@@ -727,6 +727,29 @@
     .album-detail-head .spacer{margin-left:0}
     .recruit-alt{text-align:left}
   }
+  /* 繪師日程表 */
+  .sched-line{font-size:.88rem;color:var(--sub);margin-top:6px;line-height:1.55}
+  .sched-line b{color:var(--ink)}
+  .cal-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .cal-head h3{margin:0;flex:1;text-align:center}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .cal-dow{text-align:center;font-size:.8rem;color:var(--sub);padding:4px 0}
+  .cal-day{aspect-ratio:1;border:2px solid var(--ink);border-radius:10px;background:var(--paper);
+    font:inherit;font-size:.9rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px}
+  .cal-day small{font-size:.66rem;line-height:1}
+  .cal-day.blank{border-color:transparent;background:transparent;cursor:default}
+  .cal-day.today{outline:3px solid var(--blue);outline-offset:1px}
+  .cal-day.st-busy{background:#FFF3D6}
+  .cal-day.st-off{background:#F3E2E2;color:var(--sub)}
+  .cal-day[disabled]{cursor:default;opacity:.85}
+  .cal-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:.85rem;color:var(--sub)}
+  .cal-legend i{display:inline-block;width:12px;height:12px;border:2px solid var(--ink);border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .sched-settings{display:flex;gap:16px;flex-wrap:wrap;align-items:end;margin:16px 0}
+  .sched-settings label{display:flex;flex-direction:column;gap:6px;font-size:.9rem;font-weight:700}
+  .sched-settings input{width:110px;padding:9px 10px;border:2px solid var(--ink);border-radius:10px;font:inherit;background:var(--paper);color:var(--ink)}
+  .queue-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;border:2px solid var(--ink);border-radius:12px;padding:12px 14px;margin-top:10px}
+  .queue-row .q-main{flex:1;min-width:160px}
+  .queue-row select,.queue-row input[type=date]{padding:8px;border:2px solid var(--ink);border-radius:9px;font:inherit;background:var(--paper);color:var(--ink)}
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     *{transition:none !important;animation:none !important}
@@ -753,6 +776,7 @@
 <button type="button" class="nav-login" id="navLoginBtn" data-go="login">登入</button>
 <button type="button" class="nav-join" id="navJoinBtn" data-go="join">申請會員</button>
 <button type="button" class="nav-login" id="navMessagesBtn" data-go="messages" hidden>訊息</button>
+<button type="button" class="nav-login" id="navScheduleBtn" data-go="schedule" hidden>我的日程</button>
 <button type="button" class="nav-login" id="navAdminBtn" data-go="admin" hidden>後台</button>
 <button type="button" class="nav-login" id="navLogoutBtn" hidden>登出</button>
 </div>
@@ -983,6 +1007,11 @@
 </div>
 
 <div class="panel">
+<h3>繪師日程</h3>
+<div id="ordSchedule"></div>
+</div>
+
+<div class="panel">
 <h3>預覽圖</h3>
 <div class="preview">
 <div id="previewArt" style="position:absolute;inset:0"></div>
@@ -1045,6 +1074,43 @@
 <button type="submit" class="btn btn-blue chat-send" id="mchatSend">送出</button>
 </form>
 <p class="chat-demo-note">訊息會即時送給對方並保存在站內，需求與確認都留在這裡。</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ============ 我的日程（繪師行事曆＋排單進度） ============ -->
+<section id="schedule" class="tab-panel" aria-labelledby="scheduleTitle" hidden>
+<div class="wrap">
+<div class="sec-head">
+<h2 id="scheduleTitle">我的日程</h2>
+<p>點日期切換可接案／忙碌／休假，買家委託前看得到；下方排單清單可改每單的交稿日與進度。</p>
+</div>
+<div class="conv-status" id="schedStatus">載入日程中…</div>
+<div id="schedMain" hidden>
+<div class="panel">
+<div class="cal-head">
+<button type="button" class="btn btn-ink btn-small" id="calPrev">← 上個月</button>
+<h3 id="calTitle"></h3>
+<button type="button" class="btn btn-ink btn-small" id="calNext">下個月 →</button>
+</div>
+<div class="cal-grid" id="calGrid"></div>
+<div class="cal-legend">
+<span><i style="background:var(--paper)"></i>可接案</span>
+<span><i style="background:#FFF3D6"></i>忙碌</span>
+<span><i style="background:#F3E2E2"></i>休假</span>
+<span>點日期切換，自動儲存</span>
+</div>
+<div class="sched-settings">
+<label>平均交稿天數<input type="number" id="schedAvgDays" min="1" max="90" value="7"></label>
+<label>同時排單上限<input type="number" id="schedMaxQueue" min="1" max="50" value="5"></label>
+<button type="button" class="btn btn-blue" id="schedSaveSettings">儲存設定</button>
+</div>
+<p class="note" id="schedNote"></p>
+</div>
+<div class="panel" style="margin-top:20px">
+<h3>排單進度</h3>
+<div id="queueList"></div>
 </div>
 </div>
 </div>
@@ -1478,7 +1544,7 @@ try{
   if(window.supabase && window.supabase.createClient)
     sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 }catch(e){ sb=null; }
-var currentUser=null, currentProfile=null, authChecked=false;
+var currentUser=null, currentProfile=null, authChecked=false, hasArtistProfile=false;
 var afterLoginView=null, recovering=false;
 var artistLoadedFor=null, artistStatus=null, idVerifyState="not_submitted";
 var authHashPending=/access_token|type=(recovery|signup|magiclink|invite)/.test(location.hash||"");
@@ -1547,6 +1613,7 @@ function updateNavAuth(){
   $("navJoinBtn").hidden=logged;
   $("navLogoutBtn").hidden=!logged;
   $("navMessagesBtn").hidden=!logged;
+  $("navScheduleBtn").hidden=!(logged && hasArtistProfile);
   $("navAdminBtn").hidden=!(logged && currentProfile && currentProfile.role==="admin");
   var u=$("navUser");
   u.hidden=!logged;
@@ -1562,6 +1629,13 @@ function fetchProfile(){
     if(currentUser && currentUser.id===uid){
       currentProfile=res.data||null;
       updateNavAuth();
+      sb.from("artist_profiles").select("user_id").eq("user_id",uid).maybeSingle()
+      .then(function(r){
+        if(currentUser && currentUser.id===uid){
+          hasArtistProfile=!!(r && !r.error && r.data);
+          updateNavAuth();
+        }
+      }).catch(function(){});
     }
     return currentProfile;
   });
@@ -1590,7 +1664,7 @@ function handleSession(session,event){
     toast("請設定新密碼");
   }
   if(!currentUser){
-    currentProfile=null;
+    currentProfile=null; hasArtistProfile=false;
     updateNavAuth();
     if(typeof onAuthChanged==="function") onAuthChanged();
     clearArtistState();
@@ -2086,6 +2160,7 @@ card.innerHTML=
 +(a.intro?'<p class="artist-intro">'+escHtml(a.intro)+'</p>':"")
 +progressHtml
 +'<div class="status '+a.status+'">● '+a.statusText+'</div>'
++scheduleLineHtml(a)
 +'<div class="artist-foot">'+fromPriceHtml(a)
 +commissionBtn(a)+'</div></div>';
 bindCommission(card,a);
@@ -2224,6 +2299,7 @@ $("finalSummary").innerHTML=
 +'<div class="row"><span>委託項目</span><span>'+p.name+'</span></div>'
 +'<div class="row"><span>用途授權</span><span>'+(ord.usage==="commercial"?"商用":"個人使用")+'</span></div>'
 +'<div class="row"><span>修改次數</span><span>'+ord.rev+' 次'+(ord.rev>2?"（含加購 "+(ord.rev-2)+" 次）":"（已包含）")+'</span></div>';
+renderOrderSchedule(a);
 renderEscrowStatus();
 }
 
@@ -2844,6 +2920,7 @@ var a=curArtist();
 if(a && a.real) setupOrderChat(a);
 }
 if(!$("messages").hidden) enterMessages();
+if(!$("schedule").hidden) enterSchedule();
 }
 
 /* ----- 真繪師：找繪師列表併入資料庫已核准繪師 ----- */
@@ -2853,8 +2930,17 @@ if(!sb) return;
 if(Date.now()-realArtistsLoadedAt<60000) return;
 realArtistsLoadedAt=Date.now();
 sb.from("artist_profiles")
-.select("user_id,styles,intro,accepting,is_special")
+.select("user_id,styles,intro,accepting,is_special,avg_days,max_queue")
 .eq("status","approved")
+.then(function(res){
+if(res.error){
+/* 日程欄位還沒開通（step4 SQL 未跑）時退回基本欄位 */
+return sb.from("artist_profiles")
+.select("user_id,styles,intro,accepting,is_special")
+.eq("status","approved");
+}
+return res;
+})
 .then(function(res){
 if(res.error) throw res.error;
 var rows=res.data||[];
@@ -2872,9 +2958,19 @@ safe(sb.from("artworks")
 .order("sort_order",{ascending:true})
 .order("created_at",{ascending:true})),
 safe(sb.from("artist_stats")
-.select("artist_id,completed_orders,avg_rating").in("artist_id",ids))
+.select("artist_id,completed_orders,avg_rating").in("artist_id",ids)),
+safe(sb.from("artist_queue")
+.select("artist_id,active_orders,earliest_due_date").in("artist_id",ids)),
+safe(sb.from("artist_schedule")
+.select("artist_id,day,status").in("artist_id",ids)
+.gte("day",isoDay(new Date())).lte("day",isoDay(addDays(new Date(),62))))
 ]).then(function(results){
-var nick={}, cover={}, stats={};
+var nick={}, cover={}, stats={}, queues={}, scheds={};
+(results[3]||[]).forEach(function(q){ queues[q.artist_id]=q; });
+(results[4]||[]).forEach(function(r){
+if(!scheds[r.artist_id]) scheds[r.artist_id]={};
+scheds[r.artist_id][r.day]=r.status;
+});
 results[0].forEach(function(n){ nick[n.id]=n.nickname; });
 results[1].forEach(function(w){
 if(w.is_cover || !cover[w.artist_id]) cover[w.artist_id]=w.storage_path;
@@ -2894,6 +2990,10 @@ rating:st.avg_rating? Number(st.avg_rating) : 0,
 status:r.accepting? "open" : "closed",
 statusText:r.accepting? "接單中" : "暫停接單",
 factor:1, lowTraffic:false, special:!!r.is_special,
+avgDays:r.avg_days||7, maxQueue:r.max_queue||5,
+queueCount:queues[r.user_id]? queues[r.user_id].active_orders : null,
+earliestDue:queues[r.user_id]? queues[r.user_id].earliest_due_date : null,
+schedule:scheds[r.user_id]||null,
 coverUrl:cover[r.user_id]
 ? sb.storage.from("portfolio").getPublicUrl(cover[r.user_id]).data.publicUrl
 : null,
@@ -2907,6 +3007,261 @@ renderArtists();
 }
 loadRealArtists();
 
+
+
+/* ---------- 繪師日程表（行事曆＋排單進度） ---------- */
+function isoDay(d){
+var m=("0"+(d.getMonth()+1)).slice(-2), dd=("0"+d.getDate()).slice(-2);
+return d.getFullYear()+"-"+m+"-"+dd;
+}
+function addDays(d,n){ var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); x.setDate(x.getDate()+n); return x; }
+var SCHED_LABEL={available:"可接案",busy:"忙碌",off:"休假"};
+var PROGRESS_LABEL={queued:"排隊中",sketch:"草稿",coloring:"上色",delivered:"已交稿",completed:"已完成"};
+var PKG_BY_TYPE={avatar:"頭貼",q_avatar:"Q版頭貼",half:"半身",full:"全身"};
+/* 示範繪師的假日程（本機產生，依繪師固定） */
+var DEMO_SCHED={
+ati:{queue:1,avg:5,off:[6,7],busy:[2,3]},
+xiaokui:{queue:0,avg:4,off:[13],busy:[]},
+milo:{queue:2,avg:6,off:[20,21],busy:[4]},
+haruko:{queue:3,avg:7,off:[10],busy:[1,2]},
+ashu:{queue:4,avg:7,off:[15,16],busy:[3,4,5]},
+luna:{queue:1,avg:5,off:[8],busy:[12]},
+moyan:{queue:6,avg:14,off:[25,26,27],busy:[2,3,4,5]},
+youzi:{queue:0,avg:9,off:[1,2,3,4,5,6,7],busy:[]}
+};
+function demoScheduleMap(a){
+var d=DEMO_SCHED[a.id]||{queue:0,avg:7,off:[],busy:[]};
+var map={}, today=new Date();
+d.off.forEach(function(n){ map[isoDay(addDays(today,n))]="off"; });
+d.busy.forEach(function(n){ map[isoDay(addDays(today,n))]="busy"; });
+return {map:map,queue:d.queue,avg:d.avg};
+}
+function artistSchedInfo(a){
+if(!a.real){ var d=demoScheduleMap(a); return {map:d.map,queue:d.queue,avg:d.avg,demo:true,loaded:true}; }
+return {map:a.schedule||{},queue:a.queueCount,avg:a.avgDays||7,demo:false,
+loaded:a.queueCount!==null && a.queueCount!==undefined && !!a.schedule};
+}
+function nextAvailableText(info){
+var today=new Date();
+for(var i=0;i<62;i++){
+var st=info.map[isoDay(addDays(today,i))]||"available";
+if(st==="available") return i===0? "今天可接案" : "最近可接案："+(addDays(today,i).getMonth()+1)+"/"+addDays(today,i).getDate();
+}
+return "近期休假中";
+}
+function scheduleLineHtml(a){
+var info=artistSchedInfo(a);
+if(a.real && !info.loaded) return '<p class="sched-line">日程開通中</p>';
+return '<p class="sched-line">排單中 <b>'+info.queue+'</b> 單・約 <b>'+info.avg+'</b> 天交稿・'
++nextAvailableText(info)+(info.demo?"（示範日程）":"")+"</p>";
+}
+function estimateDue(info){
+/* 預估交稿日：排隊單數＋自己這單，每單平均天數，跳過休假日 */
+var need=(info.queue+1)*info.avg, d=new Date(), counted=0, guard=0;
+while(counted<need && guard<400){
+d=addDays(d,1); guard++;
+if((info.map[isoDay(d)]||"available")!=="off") counted++;
+}
+return d;
+}
+function miniCalHtml(info){
+var now=new Date(), y=now.getFullYear(), mo=now.getMonth();
+var first=new Date(y,mo,1), days=new Date(y,mo+1,0).getDate();
+var html='<p class="sched-line"><b>'+y+" 年 "+(mo+1)+' 月</b></p><div class="cal-grid">'
++["日","一","二","三","四","五","六"].map(function(w){return '<div class="cal-dow">'+w+"</div>";}).join("");
+for(var i=0;i<first.getDay();i++) html+='<div class="cal-day blank"></div>';
+for(var day=1;day<=days;day++){
+var dt=new Date(y,mo,day), st=info.map[isoDay(dt)]||"available";
+html+='<div class="cal-day st-'+st+(day===now.getDate()?" today":"")+'" title="'+SCHED_LABEL[st]+'">'+day
++(st!=="available"? "<small>"+SCHED_LABEL[st]+"</small>":"")+"</div>";
+}
+html+='</div><div class="cal-legend"><span><i style="background:var(--paper)"></i>可接案</span>'
++'<span><i style="background:#FFF3D6"></i>忙碌</span><span><i style="background:#F3E2E2"></i>休假</span></div>';
+return html;
+}
+function renderOrderSchedule(a){
+var box=$("ordSchedule"); if(!box) return;
+var info=artistSchedInfo(a);
+if(a.real && !info.loaded){
+box.innerHTML='<p class="sched-line">日程開通中，交稿時間先在聊天室跟繪師確認。</p>';
+return;
+}
+var due=estimateDue(info);
+box.innerHTML='<p class="sched-line">目前排單 <b>'+info.queue+'</b> 單・平均約 <b>'+info.avg+'</b> 天交稿・'
++nextAvailableText(info)+"</p>"
++'<p class="sched-line">預計交稿日：<b>'+due.getFullYear()+"/"+(due.getMonth()+1)+"/"+due.getDate()
++"</b>（預估，依排單與休假推算，實際以聊天室約定為準）</p>"
++miniCalHtml(info)
++(info.demo? '<p class="note">示範繪師的日程為示範資料。</p>':"");
+}
+
+/* ----- 我的日程頁 ----- */
+var calCursor=new Date(); calCursor.setDate(1);
+var mySchedule={}, mySchedReady=false;
+function enterSchedule(){
+var status=$("schedStatus"), main=$("schedMain");
+if(!currentUser){
+main.hidden=true; status.hidden=false;
+status.innerHTML='登入繪師帳號後就能管理日程。<br><button type="button" class="btn btn-blue" id="schedLoginBtn">登入</button>';
+$("schedLoginBtn").addEventListener("click",function(){ afterLoginView="schedule"; showView("login"); });
+return;
+}
+if(!sb){ status.hidden=false; status.textContent="日程開通中，請稍後再試。"; return; }
+status.hidden=false; status.textContent="載入日程中…"; main.hidden=true;
+var me=currentUser.id;
+sb.from("artist_profiles").select("user_id,avg_days,max_queue,status").eq("user_id",me).maybeSingle()
+.then(function(res){
+if(res.error){
+/* step4 SQL 未跑：欄位不存在 */
+return sb.from("artist_profiles").select("user_id,status").eq("user_id",me).maybeSingle()
+.then(function(r2){ return {row:r2.data,notReady:true}; });
+}
+return {row:res.data,notReady:false};
+}).then(function(out){
+if(!out.row){
+status.innerHTML='你還沒有繪師資料，先完成繪師申請就能用日程表。<br><button type="button" class="btn btn-blue" id="schedApplyBtn">填寫繪師資料</button>';
+$("schedApplyBtn").addEventListener("click",function(){ showView("artist-apply"); });
+return;
+}
+hasArtistProfile=true; updateNavAuth();
+mySchedReady=!out.notReady;
+$("schedAvgDays").value=out.row.avg_days||7;
+$("schedMaxQueue").value=out.row.max_queue||5;
+$("schedNote").textContent=mySchedReady
+? "平均交稿天數與排單上限會顯示給買家估交稿日。"
+: "日程開通中：設定與行事曆要等平台開通後才能儲存。";
+status.hidden=true; main.hidden=false;
+loadMyScheduleMonth();
+loadMyQueue();
+}).catch(function(){
+status.hidden=false; status.textContent="日程開通中，請稍後再試。其他功能不受影響。";
+});
+}
+function loadMyScheduleMonth(){
+var y=calCursor.getFullYear(), mo=calCursor.getMonth();
+$("calTitle").textContent=y+" 年 "+(mo+1)+" 月";
+var from=isoDay(new Date(y,mo,1)), to=isoDay(new Date(y,mo+1,0));
+if(!sb || !currentUser){ renderMyCal(); return; }
+sb.from("artist_schedule").select("day,status")
+.eq("artist_id",currentUser.id).gte("day",from).lte("day",to)
+.then(function(res){
+mySchedule={};
+if(!res.error) (res.data||[]).forEach(function(r){ mySchedule[r.day]=r.status; });
+else mySchedReady=false;
+renderMyCal();
+}).catch(function(){ mySchedule={}; renderMyCal(); });
+}
+function renderMyCal(){
+var y=calCursor.getFullYear(), mo=calCursor.getMonth();
+var first=new Date(y,mo,1), days=new Date(y,mo+1,0).getDate(), todayIso=isoDay(new Date());
+var grid=$("calGrid"); grid.innerHTML="";
+["日","一","二","三","四","五","六"].forEach(function(w){
+var d=document.createElement("div"); d.className="cal-dow"; d.textContent=w; grid.appendChild(d);
+});
+for(var i=0;i<first.getDay();i++){
+var b=document.createElement("div"); b.className="cal-day blank"; grid.appendChild(b);
+}
+for(var day=1;day<=days;day++){
+(function(day){
+var iso=isoDay(new Date(y,mo,day));
+var st=mySchedule[iso]||"available";
+var btn=document.createElement("button"); btn.type="button";
+btn.className="cal-day st-"+st+(iso===todayIso?" today":"");
+btn.setAttribute("aria-label",iso+" "+SCHED_LABEL[st]+"，點一下切換");
+btn.innerHTML=day+(st!=="available"? "<small>"+SCHED_LABEL[st]+"</small>":"");
+btn.addEventListener("click",function(){ cycleScheduleDay(iso,btn); });
+grid.appendChild(btn);
+})(day);
+}
+}
+function cycleScheduleDay(iso,btn){
+if(!mySchedReady){ toast("日程開通中，還不能儲存"); return; }
+var cur=mySchedule[iso]||"available";
+var next=cur==="available"? "busy" : cur==="busy"? "off" : "available";
+btn.disabled=true;
+sb.from("artist_schedule").upsert(
+{artist_id:currentUser.id,day:iso,status:next,updated_at:new Date().toISOString()},
+{onConflict:"artist_id,day"})
+.then(function(res){
+btn.disabled=false;
+if(res.error){ toast(zhError(res.error)); return; }
+mySchedule[iso]=next;
+renderMyCal();
+toast(iso+" 已改為"+SCHED_LABEL[next]);
+}).catch(function(err){ btn.disabled=false; toast(zhError(err)); });
+}
+$("calPrev").addEventListener("click",function(){
+calCursor=new Date(calCursor.getFullYear(),calCursor.getMonth()-1,1); loadMyScheduleMonth();
+});
+$("calNext").addEventListener("click",function(){
+calCursor=new Date(calCursor.getFullYear(),calCursor.getMonth()+1,1); loadMyScheduleMonth();
+});
+$("schedSaveSettings").addEventListener("click",function(){
+if(!mySchedReady){ toast("日程開通中，還不能儲存"); return; }
+var avg=Math.max(1,Math.min(90,+$("schedAvgDays").value||7));
+var maxq=Math.max(1,Math.min(50,+$("schedMaxQueue").value||5));
+var btn=this; setBusy(btn,true,"儲存中…");
+sb.from("artist_profiles").update({avg_days:avg,max_queue:maxq})
+.eq("user_id",currentUser.id)
+.then(function(res){
+setBusy(btn,false);
+if(res.error){ toast(zhError(res.error)); return; }
+toast("日程設定已儲存");
+}).catch(function(err){ setBusy(btn,false); toast(zhError(err)); });
+});
+function loadMyQueue(){
+var box=$("queueList");
+box.innerHTML='<p class="sched-line">載入排單中…</p>';
+sb.from("orders")
+.select("id,buyer_id,commission_type,status,progress,due_date,created_at")
+.eq("artist_id",currentUser.id)
+.in("status",["pending_payment","paid","in_progress","delivered"])
+.order("created_at",{ascending:true})
+.then(function(res){
+if(res.error) throw res.error;
+var orders=res.data||[];
+if(!orders.length){
+box.innerHTML='<p class="sched-line">目前沒有進行中的訂單。接到單後會排在這裡，可設定交稿日與進度。</p>';
+return;
+}
+var ids=orders.map(function(o){return o.buyer_id;});
+return sb.from("public_profiles").select("id,nickname").in("id",ids)
+.then(function(r){ return {orders:orders,nickRows:r.error? [] : (r.data||[])}; },
+function(){ return {orders:orders,nickRows:[]}; });
+}).then(function(out){
+if(!out) return;
+var nick={};
+out.nickRows.forEach(function(n){ nick[n.id]=n.nickname; });
+box.innerHTML="";
+out.orders.forEach(function(o,i){
+var row=document.createElement("div"); row.className="queue-row";
+var main=document.createElement("div"); main.className="q-main";
+main.innerHTML="<b>第 "+(i+1)+" 單・"+(PKG_BY_TYPE[o.commission_type]||o.commission_type)+"</b>"
++'<div class="sched-line">買家：'+escHtml(nick[o.buyer_id]||"買家")+"</div>";
+var due=document.createElement("input"); due.type="date";
+due.value=o.due_date||""; due.setAttribute("aria-label","交稿日");
+var prog=document.createElement("select"); prog.setAttribute("aria-label","繪製進度");
+Object.keys(PROGRESS_LABEL).forEach(function(k){
+var op=document.createElement("option"); op.value=k; op.textContent=PROGRESS_LABEL[k];
+if((o.progress||"queued")===k) op.selected=true;
+prog.appendChild(op);
+});
+var save=function(){
+var patch={progress:prog.value,due_date:due.value||null,updated_at:new Date().toISOString()};
+sb.from("orders").update(patch).eq("id",o.id).then(function(res){
+if(res.error){ toast(zhError(res.error)); return; }
+toast("排單已更新");
+}).catch(function(err){ toast(zhError(err)); });
+};
+due.addEventListener("change",save);
+prog.addEventListener("change",save);
+row.appendChild(main); row.appendChild(due); row.appendChild(prog);
+box.appendChild(row);
+});
+}).catch(function(){
+box.innerHTML='<p class="sched-line">排單開通中，或目前讀不到訂單。其他功能不受影響。</p>';
+});
+}
 
 /* ---------- 平台試算 ---------- */
 function signedNT(n){ return (n<0?"−":"")+NT(Math.abs(n));}
@@ -4274,7 +4629,7 @@ $("adminRefreshBtn").addEventListener("click",function(){
 
 /* ---------- 分頁切換（只切換顯示，狀態保留） ---------- */
 var TABS=["home","artists","pricing","order"];
-var VIEWS=TABS.concat(["login","join","artist-apply","admin","messages"]);
+var VIEWS=TABS.concat(["login","join","artist-apply","admin","messages","schedule"]);
 function panelFor(id){ return id==="home"? $("panel-home") : $(id); }
 function showTab(id, opts){ showView(id, opts); }
 function showView(id, opts){
@@ -4296,6 +4651,7 @@ if(id==="artist-apply") enterArtistApply();
 if(id==="admin") enterAdmin();
 if(id==="order") enterOrder();
 if(id==="messages") enterMessages();
+if(id==="schedule") enterSchedule();
 if(id==="artists" && typeof loadRealArtists==="function") loadRealArtists();
 if(!authHashPending){
 try{ history.replaceState(null,"","#"+id);}catch(e){}

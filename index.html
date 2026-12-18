@@ -458,6 +458,63 @@
   .mchat-back{background:none;border:none;color:var(--blue);font-weight:700;
     font-size:.92rem;padding:4px 2px;margin-bottom:10px}
   .mchat-back:hover{text-decoration:underline}
+  /* FB 式浮動聊天 dock */
+  #chatDock{position:fixed;right:16px;bottom:0;z-index:70;display:flex;align-items:flex-end;gap:10px}
+  #chatDock[hidden]{display:none}
+  #dockWindows{display:flex;align-items:flex-end;gap:10px}
+  .dock-win{width:320px;height:420px;max-height:calc(100dvh - 80px);display:flex;flex-direction:column;
+    background:var(--paper);border:2px solid var(--ink);border-bottom:none;border-radius:16px 16px 0 0;
+    box-shadow:4px 4px 0 var(--ink);overflow:hidden}
+  .dock-win[hidden]{display:none}
+  .dock-head{display:flex;align-items:center;gap:9px;padding:9px 10px 9px 12px;
+    border-bottom:2px solid var(--ink);background:var(--paper);flex:none}
+  .dock-head .avatar{width:34px;height:34px;flex:none;border-radius:50%;border:2px solid var(--ink);
+    overflow:hidden;position:relative;background:var(--bg);display:grid;place-items:center;
+    font-weight:900;color:var(--blue)}
+  .dock-head .avatar svg{position:absolute;inset:0;width:100%;height:100%}
+  .dock-head-name{font-weight:900;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dock-head-btn{flex:none;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--line);
+    background:var(--bg);color:var(--ink);font-weight:900;line-height:1;display:grid;place-items:center}
+  .dock-head-btn:hover{border-color:var(--blue);color:var(--blue)}
+  .dock-win .chat-msgs{min-height:0;padding:14px}
+  .dock-win .chat-composer{padding:10px 10px 10px}
+  .dock-win .chat-send{padding:10px 14px;min-height:44px}
+  .dock-win .attach-btn{width:44px;height:44px}
+  .dock-win .chat-composer textarea{min-height:44px;padding:9px 12px}
+  .dock-win .chat-attach-preview{padding:10px 12px 0}
+  #dockSide{display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:14px}
+  #dockHeads{display:flex;flex-direction:column;gap:10px}
+  .dock-head-bubble{position:relative;width:52px;height:52px;border-radius:50%;border:2px solid var(--ink);
+    background:var(--paper);box-shadow:3px 3px 0 var(--ink);overflow:visible;padding:0;
+    display:grid;place-items:center;font-weight:900;color:var(--blue);font-size:1.05rem}
+  .dock-head-bubble .dock-head-face{position:absolute;inset:0;border-radius:50%;overflow:hidden;
+    display:grid;place-items:center}
+  .dock-head-bubble svg{position:absolute;inset:0;width:100%;height:100%}
+  .dock-head-bubble:hover{border-color:var(--blue)}
+  .dock-unread{position:absolute;top:-5px;right:-5px;min-width:21px;height:21px;padding:0 6px;
+    border-radius:999px;background:var(--coral);color:#fff;border:2px solid var(--paper);
+    font-size:.7rem;font-weight:900;display:grid;place-items:center;z-index:1}
+  #dockFab{position:relative;width:56px;height:56px;border-radius:50%;border:2px solid var(--ink);
+    background:var(--blue);color:#fff;box-shadow:3px 3px 0 var(--ink);display:grid;place-items:center}
+  #dockFab svg{width:26px;height:26px}
+  #dockFab:hover{filter:brightness(1.08)}
+  #dockPanel{position:fixed;right:16px;bottom:82px;z-index:71;width:min(360px,calc(100vw - 24px));
+    max-height:min(560px,calc(100dvh - 110px));display:flex;flex-direction:column;overflow:hidden;
+    background:var(--paper);border:2px solid var(--ink);border-radius:16px;box-shadow:5px 5px 0 var(--ink)}
+  #dockPanel[hidden]{display:none}
+  .dock-panel-head{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:2px solid var(--ink)}
+  .dock-panel-head h3{margin:0;font-size:1.05rem;flex:1}
+  #dockList{overflow-y:auto;padding:10px;display:grid;gap:8px}
+  #dockList .conv-item{box-shadow:none;padding:11px 12px;border-radius:12px}
+  #dockList .conv-avatar{width:44px;height:44px}
+  .dock-panel-foot{padding:10px 14px;border-top:1.5px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .dock-panel-foot .note{color:var(--sub);font-size:.8rem;flex:1;min-width:140px}
+  @media (max-width:600px){
+    #chatDock{right:12px}
+    .dock-win{position:fixed;left:0;right:0;bottom:0;width:100%;height:min(80dvh,640px);
+      max-height:80dvh;border-left:none;border-right:none;border-radius:18px 18px 0 0;z-index:72}
+    #dockPanel{right:12px;left:12px;width:auto;bottom:80px}
+  }
   @media (max-width:600px){
     .conv-item{padding:12px}
     .conv-avatar{width:44px;height:44px}
@@ -819,7 +876,7 @@
 <span class="nav-user" id="navUser" hidden></span>
 <button type="button" class="nav-login" id="navLoginBtn" data-go="login">登入</button>
 <button type="button" class="nav-join" id="navJoinBtn" data-go="join">申請會員</button>
-<button type="button" class="nav-login" id="navMessagesBtn" data-go="messages" hidden>訊息<span class="nav-badge" id="navMsgBadge" hidden></span></button>
+<button type="button" class="nav-login" id="navMessagesBtn" aria-haspopup="dialog" aria-expanded="false" hidden>訊息<span class="nav-badge" id="navMsgBadge" hidden></span></button>
 <button type="button" class="nav-login" id="navArtistDashBtn" data-go="artist-dashboard" hidden>繪師後台</button>
 <button type="button" class="nav-login" id="navAdminBtn" data-go="admin" hidden>後台</button>
 <button type="button" class="nav-login" id="navLogoutBtn" hidden>登出</button>
@@ -1197,7 +1254,7 @@
 <h3>訊息</h3>
 <p class="sched-line" id="dashConvCount">載入對話中…</p>
 <p class="note">買家的需求溝通都在訊息裡，交稿與確認也留在站內。</p>
-<div class="dash-row"><button type="button" class="btn btn-blue" data-go="messages">打開訊息列表</button></div>
+<div class="dash-row"><button type="button" class="btn btn-blue" id="dashOpenMessages">打開訊息列表</button></div>
 </div>
 </div>
 
@@ -1654,6 +1711,25 @@
 <button type="button" class="btn btn-ink btn-small" id="adminConfirmCancel">取消</button>
 <button type="button" class="btn btn-blue btn-small" id="adminConfirmOk">確認</button>
 </div>
+</div>
+</div>
+
+<div id="dockPanel" role="dialog" aria-label="訊息對話列表" hidden>
+<div class="dock-panel-head"><h3>訊息</h3><button type="button" class="dock-head-btn" id="dockPanelClose" aria-label="關閉對話列表">✕</button></div>
+<div id="dockList"><p class="conv-status">載入對話中…</p></div>
+<div class="dock-panel-foot" id="dockNotifyFoot" hidden>
+<button type="button" class="btn btn-ink btn-small" id="dockNotifyBtn">開啟瀏覽器通知</button>
+<span class="note">開啟後，有新訊息時即使不在這個分頁也會提醒你。</span>
+</div>
+</div>
+<div id="chatDock" hidden>
+<div id="dockWindows"></div>
+<div id="dockSide">
+<div id="dockHeads"></div>
+<button type="button" id="dockFab" aria-label="訊息" aria-haspopup="dialog" aria-expanded="false">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>
+<span class="dock-unread" id="dockFabBadge" hidden></span>
+</button>
 </div>
 </div>
 
@@ -2668,6 +2744,339 @@ var msgChat={convId:null,channel:null,seen:{},queue:[],ready:false,
    不顯示徽章與未讀數，toast 與瀏覽器通知照常，聊天不受影響。 */
 var notify={total:0,byConv:{},channel:null,uid:null,ready:false,
   convOther:{},baseTitle:document.title,lastFailAt:0,toastTimer:null,toastConvId:null};
+
+/* ----- FB 式浮動聊天 dock：右下角對話列表＋多視窗＋最小化頭像列 ----- */
+var dock={wins:{},order:[],listOpen:false,seq:0};
+function dockIsMobile(){ try{ return window.matchMedia("(max-width:600px)").matches; }catch(e){ return false; } }
+function updateDockVisibility(){
+try{
+var el=$("chatDock"); if(!el) return;
+el.hidden=!currentUser;
+if(!currentUser){ toggleDockList(false); }
+renderDockBadges();
+}catch(e){}
+}
+function renderDockBadges(){
+try{
+var fab=$("dockFabBadge");
+if(fab){
+var show=notify.ready && notify.total>0 && !!currentUser;
+fab.hidden=!show; fab.textContent=show? fmtBadge(notify.total) : "";
+}
+var fabBtn=$("dockFab");
+if(fabBtn) fabBtn.setAttribute("aria-label",
+  (notify.ready && notify.total>0)? ("訊息，"+notify.total+" 則未讀") : "訊息");
+dock.order.forEach(function(convId){
+var w=dock.wins[convId]; if(!w || !w.headBadge) return;
+var n=notify.byConv[convId]||0;
+w.headBadge.hidden=!(w.minimized && n>0);
+w.headBadge.textContent=n? fmtBadge(n) : "";
+});
+}catch(e){}
+}
+function toggleDockList(force){
+try{
+if(!currentUser){ afterLoginView=null; showView("login"); return; }
+var panel=$("dockPanel"); if(!panel) return;
+var open=(typeof force==="boolean")? force : !dock.listOpen;
+dock.listOpen=open;
+panel.hidden=!open;
+var fab=$("dockFab"); if(fab) fab.setAttribute("aria-expanded",open? "true":"false");
+var nav=$("navMessagesBtn"); if(nav) nav.setAttribute("aria-expanded",open? "true":"false");
+if(open){ updateDockNotifyFoot(); loadDockList(); }
+}catch(e){}
+}
+function updateDockNotifyFoot(){
+try{
+var foot=$("dockNotifyFoot"), btn=$("dockNotifyBtn");
+if(!foot) return;
+if(!currentUser || !("Notification" in window) || Notification.permission!=="default"){
+foot.hidden=true; return;
+}
+foot.hidden=false;
+if(btn) btn.hidden=false;
+}catch(e){}
+}
+function loadDockList(){
+var box=$("dockList"); if(!box) return;
+if(!sb || !currentUser){ box.innerHTML='<p class="conv-status">登入後就能看對話。</p>'; return; }
+var me=currentUser.id;
+box.innerHTML='<p class="conv-status">載入對話中…</p>';
+sb.from("conversations").select("id,buyer_id,artist_id,last_message_at")
+.or("buyer_id.eq."+me+",artist_id.eq."+me)
+.order("last_message_at",{ascending:false}).limit(50)
+.then(function(res){
+if(res.error) throw res.error;
+var convs=res.data||[];
+if(!convs.length){
+box.innerHTML='<p class="conv-status">還沒有對話。去找繪師點「委託他」，就能開始聊。</p>';
+return null;
+}
+var otherIds=convs.map(function(c){ return c.buyer_id===me? c.artist_id : c.buyer_id; });
+var safe=function(p){ return p.then(function(r){ return r.error? null : (r.data||[]); },
+function(){ return null; }); };
+return Promise.all([
+safe(sb.from("public_profiles").select("id,nickname").in("id",otherIds)),
+safe(sb.from("messages").select("conversation_id,sender_id,body,image_path,created_at")
+.in("conversation_id",convs.map(function(c){return c.id;}))
+.order("created_at",{ascending:false}).limit(300)),
+safe(sb.from("messages").select("conversation_id")
+.in("conversation_id",convs.map(function(c){return c.id;}))
+.neq("sender_id",me).is("read_at",null).limit(1000))
+]).then(function(results){
+if(!dock.listOpen) return;
+var nick={}, last={}, unreadBy={};
+(results[0]||[]).forEach(function(n){ nick[n.id]=n.nickname; });
+(results[1]||[]).forEach(function(m){ if(!last[m.conversation_id]) last[m.conversation_id]=m; });
+if(results[2]) results[2].forEach(function(m){
+unreadBy[m.conversation_id]=(unreadBy[m.conversation_id]||0)+1; });
+box.innerHTML="";
+convs.forEach(function(c){
+var iAmBuyer=c.buyer_id===me;
+var otherId=iAmBuyer? c.artist_id : c.buyer_id;
+var name=nick[otherId]||(iAmBuyer? "繪師" : "買家");
+var m=last[c.id];
+var preview=m? (m.body || "［圖片］") : "還沒有訊息，點進去打個招呼吧";
+if(m && m.sender_id===me) preview="你："+preview;
+cacheConvOther(c,otherId,name,iAmBuyer);
+var unreadN=unreadBy[c.id]||0;
+var item=document.createElement("button");
+item.type="button"; item.className="conv-item"+(unreadN? " unread" : "");
+item.setAttribute("data-conv-id",c.id);
+var av=document.createElement("span");
+av.className="conv-avatar"; av.setAttribute("aria-hidden","true");
+av.innerHTML=convAvatarHtml(otherId,name);
+var main=document.createElement("span"); main.className="conv-main";
+var nameEl=document.createElement("span"); nameEl.className="conv-name";
+nameEl.appendChild(document.createTextNode(name));
+var role=document.createElement("span");
+role.className="real-badge"; role.textContent=iAmBuyer? "繪師" : "買家";
+nameEl.appendChild(role);
+var prev=document.createElement("span");
+prev.className="conv-preview"; prev.textContent=preview;
+main.appendChild(nameEl); main.appendChild(prev);
+var side=document.createElement("span"); side.className="conv-side";
+var time=document.createElement("span");
+time.className="conv-time"; time.textContent=fmtChatTime(c.last_message_at);
+side.appendChild(time);
+if(unreadN){
+var ub=document.createElement("span");
+ub.className="conv-unread"; ub.textContent=fmtBadge(unreadN);
+ub.setAttribute("aria-label",unreadN+" 則未讀");
+side.appendChild(ub);
+}
+item.appendChild(av); item.appendChild(main); item.appendChild(side);
+item.addEventListener("click",function(){
+toggleDockList(false);
+openDockConversation(c,otherId,name,iAmBuyer);
+});
+box.appendChild(item);
+});
+});
+}).catch(function(){
+box.innerHTML='<p class="conv-status">聊天功能開通中，請稍後再試。其他功能不受影響。</p>';
+});
+}
+function dockExpandedCount(){
+return dock.order.filter(function(id){
+var w=dock.wins[id]; return w && !w.minimized; }).length;
+}
+function minimizeDockWin(convId){
+var w=dock.wins[convId]; if(!w) return;
+w.minimized=true; w.ctrl.isMinimized=true;
+if(w.el) w.el.hidden=true;
+if(w.head) w.head.hidden=false;
+renderDockBadges();
+}
+function restoreDockWin(convId){
+var w=dock.wins[convId]; if(!w) return;
+var max=dockIsMobile()? 1 : 3;
+while(dockExpandedCount()>=max){
+var oldest=dock.order.filter(function(id){
+var x=dock.wins[id]; return x && !x.minimized && id!==convId; })[0];
+if(!oldest) break;
+minimizeDockWin(oldest);
+}
+w.minimized=false; w.ctrl.isMinimized=false;
+if(w.el) w.el.hidden=false;
+if(w.head) w.head.hidden=true;
+try{ markConversationRead(convId); }catch(e){}
+renderDockBadges();
+var input=$(w.prefix+"Input"); if(input) input.focus({preventScroll:true});
+var box=$(w.prefix+"Msgs");
+if(box) requestAnimationFrame(function(){ box.scrollTop=box.scrollHeight; });
+}
+function closeDockWin(convId){
+var w=dock.wins[convId]; if(!w) return;
+try{ closeChatSub(w.ctrl); }catch(e){}
+try{ clearAttach(w.ctrl,w.prefix); }catch(e){}
+if(w.el) w.el.remove();
+if(w.head) w.head.remove();
+delete dock.wins[convId];
+dock.order=dock.order.filter(function(id){ return id!==convId; });
+renderDockBadges();
+}
+function closeAllDock(){
+try{
+dock.order.slice().forEach(function(id){ closeDockWin(id); });
+toggleDockList(false);
+}catch(e){}
+}
+function openDockConversation(conv,otherId,name,iAmBuyer){
+try{
+if(!conv || !conv.id) return;
+if(!currentUser){ showView("login"); return; }
+cacheConvOther(conv,otherId,name,iAmBuyer);
+var existing=dock.wins[conv.id];
+if(existing){ restoreDockWin(conv.id); return; }
+var max=dockIsMobile()? 1 : 3;
+while(dockExpandedCount()>=max){
+var oldest=dock.order.filter(function(id){
+var x=dock.wins[id]; return x && !x.minimized; })[0];
+if(!oldest) break;
+minimizeDockWin(oldest);
+}
+dock.seq++;
+var prefix="dw"+dock.seq;
+var ctrl={convId:null,channel:null,seen:{},queue:[],ready:false,sending:false,
+pendingFile:null,pendingUrl:null,sentMine:0,otherAvatar:"",isMinimized:false};
+var avHtml=convAvatarHtml(otherId,name);
+var win=document.createElement("div");
+win.className="dock-win";
+win.setAttribute("role","dialog");
+win.setAttribute("aria-label","與"+name+"的聊天視窗");
+var head=document.createElement("div"); head.className="dock-head";
+var av=document.createElement("span"); av.className="avatar";
+av.setAttribute("aria-hidden","true"); av.innerHTML=avHtml;
+var nameEl=document.createElement("span"); nameEl.className="dock-head-name";
+nameEl.textContent=name;
+var role=document.createElement("span"); role.className="real-badge";
+role.textContent=iAmBuyer? "繪師" : "買家";
+var minBtn=document.createElement("button");
+minBtn.type="button"; minBtn.className="dock-head-btn"; minBtn.textContent="—";
+minBtn.setAttribute("aria-label","最小化與"+name+"的聊天");
+var closeBtn=document.createElement("button");
+closeBtn.type="button"; closeBtn.className="dock-head-btn"; closeBtn.textContent="✕";
+closeBtn.setAttribute("aria-label","關閉與"+name+"的聊天視窗");
+head.appendChild(av); head.appendChild(nameEl); head.appendChild(role);
+head.appendChild(minBtn); head.appendChild(closeBtn);
+var msgs=document.createElement("div");
+msgs.className="chat-msgs"; msgs.id=prefix+"Msgs";
+msgs.setAttribute("role","log"); msgs.setAttribute("aria-live","polite");
+msgs.setAttribute("aria-label","與"+name+"的對話訊息");
+var attachPrev=document.createElement("div");
+attachPrev.className="chat-attach-preview"; attachPrev.id=prefix+"AttachPreview";
+attachPrev.hidden=true;
+var attachImg=document.createElement("img");
+attachImg.id=prefix+"AttachImg"; attachImg.alt="準備傳送的圖片預覽";
+var attachNote=document.createElement("span");
+attachNote.className="note"; attachNote.textContent="圖片已附上。";
+var attachRemove=document.createElement("button");
+attachRemove.type="button"; attachRemove.className="btn btn-ink btn-small";
+attachRemove.id=prefix+"AttachRemove"; attachRemove.textContent="移除";
+attachPrev.appendChild(attachImg); attachPrev.appendChild(attachNote);
+attachPrev.appendChild(attachRemove);
+var form=document.createElement("form");
+form.className="chat-composer"; form.id=prefix+"Form";
+var file=document.createElement("input");
+file.type="file"; file.id=prefix+"File"; file.className="visually-hidden";
+file.accept="image/*"; file.setAttribute("aria-label","附上圖片");
+var attachBtn=document.createElement("button");
+attachBtn.type="button"; attachBtn.className="attach-btn"; attachBtn.id=prefix+"AttachBtn";
+attachBtn.setAttribute("aria-label","附上圖片");
+attachBtn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.85 1.85 0 0 1-2.6-2.6L14.5 9"/></svg>';
+var label=document.createElement("label");
+label.className="visually-hidden"; label.setAttribute("for",prefix+"Input");
+label.textContent="傳訊息給"+name;
+var input=document.createElement("textarea");
+input.id=prefix+"Input"; input.rows=1;
+input.setAttribute("enterkeyhint","send");
+input.placeholder="輸入訊息…";
+var send=document.createElement("button");
+send.type="submit"; send.className="btn btn-blue chat-send";
+send.id=prefix+"Send"; send.textContent="送出";
+form.appendChild(file); form.appendChild(attachBtn); form.appendChild(label);
+form.appendChild(input); form.appendChild(send);
+win.appendChild(head); win.appendChild(msgs);
+win.appendChild(attachPrev); win.appendChild(form);
+/* 最小化頭像圓鈕 */
+var bubble=document.createElement("button");
+bubble.type="button"; bubble.className="dock-head-bubble"; bubble.hidden=true;
+bubble.setAttribute("aria-label","打開與"+name+"的聊天");
+bubble.title=name;
+var face=document.createElement("span");
+face.className="dock-head-face"; face.setAttribute("aria-hidden","true");
+face.innerHTML=avHtml;
+var hb=document.createElement("span");
+hb.className="dock-unread"; hb.hidden=true;
+bubble.appendChild(face); bubble.appendChild(hb);
+var w={ctrl:ctrl,prefix:prefix,el:win,head:bubble,headBadge:hb,
+minimized:false,name:name,otherId:otherId};
+dock.wins[conv.id]=w;
+dock.order.push(conv.id);
+$("dockWindows").appendChild(win);
+$("dockHeads").appendChild(bubble);
+minBtn.addEventListener("click",function(){ minimizeDockWin(conv.id); });
+closeBtn.addEventListener("click",function(){ closeDockWin(conv.id); });
+bubble.addEventListener("click",function(){ restoreDockWin(conv.id); });
+form.addEventListener("submit",function(e){
+e.preventDefault(); sendRealMessage(ctrl,prefix);
+});
+input.addEventListener("keydown",function(e){
+if(e.key==="Enter" && !e.shiftKey && !e.isComposing){
+e.preventDefault(); sendRealMessage(ctrl,prefix);
+}
+});
+input.addEventListener("input",function(){
+if(!input.value){ input.style.height=""; return; }
+input.style.height="auto";
+input.style.height=Math.min(input.scrollHeight,120)+"px";
+});
+attachBtn.addEventListener("click",function(){ file.click(); });
+file.addEventListener("change",function(){
+var f=this.files && this.files[0]; this.value="";
+if(f) attachFile(ctrl,prefix,f);
+});
+attachRemove.addEventListener("click",function(){ clearAttach(ctrl,prefix); });
+try{ markConversationRead(conv.id); }catch(e){}
+openRealConversation(ctrl,prefix,conv.id,avHtml).catch(function(){});
+input.focus({preventScroll:true});
+renderDockBadges();
+}catch(e){
+try{ toast("聊天視窗開啟失敗，請重新整理再試"); }catch(e2){}
+}
+}
+try{
+$("dockFab").addEventListener("click",function(){ toggleDockList(); });
+$("navMessagesBtn").addEventListener("click",function(){ toggleDockList(); });
+$("dockPanelClose").addEventListener("click",function(){ toggleDockList(false); });
+var dashMsgBtn=$("dashOpenMessages");
+if(dashMsgBtn) dashMsgBtn.addEventListener("click",function(){ toggleDockList(true); });
+var dockNotifyBtn=$("dockNotifyBtn");
+if(dockNotifyBtn) dockNotifyBtn.addEventListener("click",function(){
+try{
+if(!("Notification" in window)) return;
+Notification.requestPermission().then(function(p){
+updateDockNotifyFoot(); updateNotifyPermUI();
+if(p==="granted") toast("瀏覽器通知已開啟");
+}).catch(function(){ updateDockNotifyFoot(); });
+}catch(e){}
+});
+document.addEventListener("click",function(e){
+try{
+if(!dock.listOpen) return;
+var panel=$("dockPanel");
+if(panel && !panel.contains(e.target) &&
+!$("dockFab").contains(e.target) &&
+!$("navMessagesBtn").contains(e.target)) toggleDockList(false);
+}catch(err){}
+});
+document.addEventListener("keydown",function(e){
+if(e.key==="Escape" && dock.listOpen) toggleDockList(false);
+});
+}catch(e){}
+
+
 function fmtBadge(n){ return n>99? "99+" : String(n); }
 function renderUnreadBadge(){
 try{
@@ -2677,6 +3086,7 @@ if(badge){ badge.hidden=!show; badge.textContent=show? fmtBadge(notify.total) : 
 var btn=$("navMessagesBtn");
 if(btn) btn.setAttribute("aria-label", show? ("訊息，"+notify.total+" 則未讀") : "訊息");
 document.title=(show? "("+fmtBadge(notify.total)+") " : "")+notify.baseTitle;
+try{ renderDockBadges(); }catch(e2){}
 }catch(e){}
 }
 function refreshUnread(){
@@ -2715,6 +3125,7 @@ function isViewingConversation(convId){
 try{
 if(msgChat.convId===convId && !$("messages").hidden && !$("mchatWrap").hidden) return true;
 if(orderChat.convId===convId && !$("order").hidden) return true;
+try{ var dw=dock.wins[convId]; if(dw && !dw.minimized) return true; }catch(e2){}
 }catch(e){}
 return false;
 }
@@ -2747,9 +3158,8 @@ cacheConvOther(c,otherId,nick[otherId]||(iAmBuyer? "繪師" : "買家"),iAmBuyer
 function openConversationById(convId){
 try{
 var hit=notify.convOther[convId];
-if(hit){ showView("messages"); openMsgConversation(hit.conv,hit.otherId,hit.name,hit.iAmBuyer); return; }
-showView("messages");
-if(!sb || !currentUser) return;
+if(hit){ openDockConversation(hit.conv,hit.otherId,hit.name,hit.iAmBuyer); return; }
+if(!sb || !currentUser){ showView("login"); return; }
 var me=currentUser.id;
 sb.from("conversations").select("id,buyer_id,artist_id,last_message_at")
 .eq("id",convId).maybeSingle().then(function(res){
@@ -2760,10 +3170,10 @@ sb.from("public_profiles").select("id,nickname").eq("id",otherId).maybeSingle()
 .then(function(r){
 var name=(r && !r.error && r.data && r.data.nickname) || (iAmBuyer? "繪師" : "買家");
 cacheConvOther(c,otherId,name,iAmBuyer);
-openMsgConversation(c,otherId,name,iAmBuyer);
+openDockConversation(c,otherId,name,iAmBuyer);
 }).catch(function(){});
 }).catch(function(){});
-}catch(e){ try{ showView("messages"); }catch(e2){} }
+}catch(e){ try{ toggleDockList(true); }catch(e2){} }
 }
 function hideNotifyToast(){
 var t=$("notifyToast"); if(t){ t.hidden=true; t.classList.remove("show"); }
@@ -2818,6 +3228,7 @@ announce(name);
 }).catch(function(){ announce("對方"); });
 }else announce("對方");
 if(!$("messages").hidden && $("mchatWrap").hidden) loadConversations();
+try{ if(dock.listOpen) loadDockList(); }catch(e2){}
 }catch(e){}
 }
 function startNotify(){
@@ -2970,7 +3381,7 @@ ctrl.channel=sb.channel("sanbi-"+prefix+"-"+convId+"-"+Date.now())
   filter:"conversation_id=eq."+convId},function(payload){
   if(ctrl.convId!==convId) return;
   if(ctrl.ready){ appendRealBubble(ctrl,prefix,payload.new);
-    if(currentUser && payload.new.sender_id!==currentUser.id){
+    if(currentUser && payload.new.sender_id!==currentUser.id && !ctrl.isMinimized){
       try{ markConversationRead(convId); }catch(e){} } }
   else ctrl.queue.push(payload.new);
 }).subscribe();
@@ -2986,7 +3397,7 @@ box.innerHTML="";
 ctrl.ready=true;
 ctrl.queue.forEach(function(m){ appendRealBubble(ctrl,prefix,m); });
 ctrl.queue=[];
-try{ markConversationRead(convId); }catch(e){}
+if(!ctrl.isMinimized){ try{ markConversationRead(convId); }catch(e){} }
 if(!box.children.length){
 var hint=document.createElement("p");
 hint.className="conv-status"; hint.id=prefix+"EmptyHint";
@@ -3090,7 +3501,7 @@ note.hidden=true;
 $("chatChips").hidden=true; $("chatForm").hidden=true;
 $("chatMsgs").innerHTML="";
 setOrderChatGate("這是你自己的繪師頁，不能跟自己聊天。買家傳來的訊息在「訊息」裡看。",
-"看訊息",function(){ showView("messages"); });
+"看訊息",function(){ toggleDockList(true); });
 return;
 }
 note.hidden=false;
@@ -3254,7 +3665,7 @@ side.appendChild(ub);
 }
 item.appendChild(av); item.appendChild(main); item.appendChild(side);
 item.addEventListener("click",function(){
-openMsgConversation(c,otherId,name,iAmBuyer);
+openDockConversation(c,otherId,name,iAmBuyer);
 });
 list.appendChild(item);
 });
@@ -3312,8 +3723,9 @@ $("mchatAttachRemove").addEventListener("click",function(){
 clearAttach(msgChat,"mchat");
 });
 function onAuthChanged(){
-if(!currentUser){ closeChatSub(orderChat); closeChatSub(msgChat); stopNotify(); }
+if(!currentUser){ closeChatSub(orderChat); closeChatSub(msgChat); stopNotify(); try{ closeAllDock(); }catch(e){} }
 else{ try{ startNotify(); }catch(e){} }
+try{ updateDockVisibility(); }catch(e){}
 if(!$("order").hidden){
 var a=curArtist();
 if(a && a.real) setupOrderChat(a);
@@ -3686,18 +4098,17 @@ box.innerHTML='<p class="sched-line">訂單開通中，或目前讀不到訂單�
 }
 function jumpToBuyerChat(buyerId,name){
 try{
-if(!sb || !currentUser){ showView("messages"); return; }
+if(!sb || !currentUser){ showView("login"); return; }
 sb.from("conversations").select("id,buyer_id,artist_id,last_message_at")
 .eq("buyer_id",buyerId).eq("artist_id",currentUser.id).maybeSingle()
 .then(function(res){
-showView("messages");
 if(res.error || !res.data){
 toast("跟這位買家還沒有對話，買家委託時會自動開聊天室");
 return;
 }
-setTimeout(function(){ openMsgConversation(res.data,buyerId,name,false); },60);
-}).catch(function(){ showView("messages"); });
-}catch(e){ showView("messages"); }
+openDockConversation(res.data,buyerId,name,false);
+}).catch(function(){ toggleDockList(true); });
+}catch(e){ toggleDockList(true); }
 }
 
 /* ---------- 繪師後台（獨立於管理員後台） ---------- */

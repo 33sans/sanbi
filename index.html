@@ -463,6 +463,68 @@
   .modal-card p{color:var(--sub);font-size:.95rem;word-break:break-word}
   .modal-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
 
+  /* 管理員後台 */
+  #navAdminBtn{border-color:var(--coral);color:var(--coral)}
+  #navAdminBtn:hover{background:var(--coral);color:#fff}
+  .adm-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:22px}
+  .adm-head h2{font-size:clamp(1.7rem,4.5vw,2.4rem)}
+  .adm-head p{color:var(--sub);margin-top:6px}
+  .adm-stats{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--ink);border-radius:10px;background:var(--paper);overflow:hidden;margin-bottom:26px}
+  .adm-stat{padding:18px 20px}
+  .adm-stat+.adm-stat{border-left:2px dashed var(--line)}
+  .adm-stat .k{font-size:.85rem;font-weight:700;color:var(--sub)}
+  .adm-stat .v{font-size:2.1rem;font-weight:900;line-height:1.2}
+  .adm-stat.hot .v{color:var(--coral)}
+  .adm-sec{margin-bottom:34px}
+  .adm-sec-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .adm-sec-head h3{font-size:1.3rem}
+  .adm-filters{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+  .adm-filters .chip{margin-left:0;padding:7px 16px;font-size:.9rem}
+  .adm-filters .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+  .adm-list{border-top:3px solid var(--ink)}
+  .adm-row{border-bottom:1.5px solid var(--line);padding:16px 6px}
+  .adm-row-main{display:flex;gap:10px 18px;align-items:flex-start;flex-wrap:wrap}
+  .adm-row-info{flex:1 1 320px;min-width:0}
+  .adm-name{font-weight:900;font-size:1.15rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .adm-tag{display:inline-block;padding:1px 11px;border-radius:999px;font-size:.76rem;font-weight:900;border:1.5px solid var(--ink);background:var(--paper);white-space:nowrap}
+  .adm-tag.pending{background:var(--yellow);color:#20212E}
+  .adm-tag.approved{background:var(--mint);color:#0C2B22}
+  .adm-tag.rejected{background:color-mix(in srgb,var(--coral) 22%,var(--paper));color:#B3261E}
+  .adm-tag.suspended{background:var(--ink);color:var(--bg)}
+  .adm-tag.special{background:var(--coral);color:#fff}
+  @media (prefers-color-scheme:dark){.adm-tag.rejected{color:var(--coral)}}
+  .adm-meta{color:var(--sub);font-size:.9rem;margin-top:4px;display:flex;flex-wrap:wrap;gap:2px 16px}
+  .adm-intro{color:var(--sub);font-size:.93rem;margin-top:6px;word-break:break-word}
+  .adm-detail{margin-top:16px;background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:20px}
+  .adm-detail h4{margin:0 0 12px;font-size:1.05rem;font-weight:900}
+  .adm-detail h4:not(:first-child){margin-top:24px}
+  .adm-album{margin-bottom:16px}
+  .adm-album-name{font-weight:700;font-size:.95rem;margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .adm-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+  .adm-thumbs figure{margin:0;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+  .adm-thumbs img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+  .adm-id-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .adm-id-box{border:2px dashed var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+  .adm-id-box h5{margin:0 0 10px;font-size:.95rem;font-weight:900}
+  .adm-id-box img{display:block;width:100%;border-radius:8px;border:1.5px solid var(--line);background:var(--paper)}
+  .adm-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .adm-actions .adm-group-label{font-weight:900;font-size:.9rem;width:100%}
+  .adm-actions .adm-group-label:not(:first-child){margin-top:10px}
+  .adm-empty{color:var(--sub);text-align:center;padding:36px 16px;border:1.5px dashed var(--line);border-radius:12px;background:var(--paper)}
+  .adm-error{background:color-mix(in srgb,var(--coral) 13%,var(--paper));border:1.5px dashed var(--coral);border-radius:12px;padding:16px 18px;margin-bottom:20px;font-size:.95rem}
+  .adm-member{display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;padding:12px 6px;border-bottom:1.5px solid var(--line)}
+  .adm-member .adm-name{font-size:1rem}
+  .adm-member .adm-meta{margin-top:0;margin-left:auto}
+  @media (max-width:600px){
+    .adm-stats{grid-template-columns:1fr 1fr}
+    .adm-stat:nth-child(3){border-left:none}
+    .adm-stat:nth-child(n+3){border-top:2px dashed var(--line)}
+    .adm-id-grid{grid-template-columns:1fr}
+    .adm-filters{margin-left:0}
+    .adm-detail{padding:16px 14px}
+    .adm-member .adm-meta{margin-left:0}
+  }
+
   footer{margin-top:64px;border-top:1.5px solid var(--line);padding:26px 0 40px;color:var(--sub);font-size:.88rem}
   .footer-brand{display:flex;align-items:center;gap:12px;color:var(--ink);margin-bottom:14px;flex-wrap:wrap}
   .footer-brand .brand-mark{width:48px;height:48px}
@@ -561,6 +623,7 @@
 <span class="nav-user" id="navUser" hidden></span>
 <button type="button" class="nav-login" id="navLoginBtn" data-go="login">登入</button>
 <button type="button" class="nav-join" id="navJoinBtn" data-go="join">申請會員</button>
+<button type="button" class="nav-login" id="navAdminBtn" data-go="admin" hidden>後台</button>
 <button type="button" class="nav-login" id="navLogoutBtn" hidden>登出</button>
 </div>
 </div>
@@ -1131,6 +1194,36 @@
 </div>
 </div>
 </section>
+
+<!-- ============ 管理員後台（獨立畫面，不占分頁列） ============ -->
+<section id="admin" class="tab-panel" aria-labelledby="adminTitle" hidden>
+<div class="wrap">
+<button type="button" class="auth-back" data-go="home">← 返回首頁</button>
+<div class="adm-head">
+<div>
+<h2 id="adminTitle">管理員後台</h2>
+<p>審核繪師申請與身分證，開通、退回、停權都在這裡。</p>
+</div>
+<button type="button" class="btn btn-ink btn-small" id="adminRefreshBtn">重新整理</button>
+</div>
+<div class="adm-error" id="adminError" role="alert" hidden></div>
+<div id="adminBody" hidden>
+<div class="adm-stats" id="adminStats" aria-label="概覽數字"></div>
+<div class="adm-sec">
+<div class="adm-sec-head">
+<h3>繪師審核</h3>
+<div class="adm-filters" id="adminFilters" role="group" aria-label="依審核狀態篩選"></div>
+</div>
+<div class="adm-list" id="adminArtistList"></div>
+</div>
+<div class="adm-sec">
+<div class="adm-sec-head"><h3>會員列表</h3><span class="note" id="adminMemberCount"></span></div>
+<div class="adm-list" id="adminMemberList"></div>
+</div>
+</div>
+<p class="adm-empty" id="adminLoading">確認權限中…</p>
+</div>
+</section>
 </main>
 
 <footer>
@@ -1156,6 +1249,17 @@
 </div>
 </div>
 
+<div class="modal-overlay" id="adminConfirmModal" hidden>
+<div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="adminConfirmTitle" aria-describedby="adminConfirmText">
+<h3 id="adminConfirmTitle"></h3>
+<p id="adminConfirmText"></p>
+<div class="modal-actions">
+<button type="button" class="btn btn-ink btn-small" id="adminConfirmCancel">取消</button>
+<button type="button" class="btn btn-blue btn-small" id="adminConfirmOk">確認</button>
+</div>
+</div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
@@ -1164,7 +1268,7 @@
 var NT = function(n){ return "NT$" + Math.round(n).toLocaleString("zh-Hant-TW");};
 var $ = function(id){ return document.getElementById(id);};
 /* ---------- Supabase（會員＋繪師申請＋作品集＋身分證；訂單/金流尚未接） ---------- */
-var SUPABASE_URL="https://iaxtyjojhslsspijfyzs.supabase.co";
+var SUPABASE_URL="https://iaytyjojhslspijfjyzs.supabase.co";
 var SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlheXR5am9qaHNsc3BpamZqeXpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1NjA3NzUsImV4cCI6MjExMzEzNjc3NX0.PeQjkquqVEDHECrm82PkLx7XvDeMqE5Neqq7nC-zB-U";
 var sb=null;
 try{
@@ -1236,6 +1340,7 @@ function updateNavAuth(){
   $("navLoginBtn").hidden=logged;
   $("navJoinBtn").hidden=logged;
   $("navLogoutBtn").hidden=!logged;
+  $("navAdminBtn").hidden=!(logged && currentProfile && currentProfile.role==="admin");
   var u=$("navUser");
   u.hidden=!logged;
   u.textContent=logged? displayName() : "";
@@ -1282,12 +1387,15 @@ function handleSession(session,event){
     updateNavAuth();
     clearArtistState();
     if(!$("artist-apply").hidden) enterArtistApply();
+    if(!$("admin").hidden) enterAdmin();
     return;
   }
   updateNavAuth();
   /* 避免在 onAuthStateChange 回呼裡直接呼叫 supabase（官方建議延後執行） */
   setTimeout(function(){
-    fetchProfile().catch(function(err){ toast(zhError(err)); });
+    fetchProfile().then(function(){
+      if(!$("admin").hidden) enterAdmin();
+    }).catch(function(err){ toast(zhError(err)); });
     if(authHashPending){
       authHashPending=false;
       try{ history.replaceState(null,"","#home"); }catch(e){}
@@ -2894,9 +3002,402 @@ if(picked[c.textContent.trim()]) c.setAttribute("aria-pressed","true");
 }
 }
 
+/* ---------- 管理員後台（role='admin'；真正保護靠 RLS 管理員政策） ---------- */
+var adminArtists=[], adminMembers=[], adminFilter="pending", adminOpenId=null;
+var adminDetailCache={}, adminBusy=false, adminLoading=false, adminProfileFor=null;
+var ADMIN_STATUS={pending:"待審核",approved:"已開通",rejected:"未通過",suspended:"停權中"};
+var ADMIN_ID_STATUS={not_submitted:"身分證未上傳",pending:"身分證待審核",
+  approved:"身分證已通過",rejected:"身分證未通過"};
+var ADMIN_ROLE={buyer:"買家",artist:"繪師",admin:"管理員"};
+function isAdmin(){ return !!(currentUser && currentProfile && currentProfile.role==="admin"); }
+function denyAdmin(msg){
+  toast(msg||"你沒有後台權限，已回到首頁。");
+  showView("home");
+}
+function enterAdmin(){
+  if(!sb){ denyAdmin("會員系統載入失敗，請重新整理頁面再試。"); return; }
+  if(!authChecked){
+    $("adminLoading").hidden=false;
+    $("adminLoading").textContent="確認權限中…";
+    $("adminBody").hidden=true;
+    return;
+  }
+  if(!currentUser){ denyAdmin("你沒有後台權限，請以管理員帳號登入。"); return; }
+  if(!currentProfile || currentProfile.id!==currentUser.id){
+    if(adminProfileFor===currentUser.id){
+      denyAdmin("你沒有後台權限，已回到首頁。"); return;
+    }
+    $("adminLoading").hidden=false;
+    $("adminLoading").textContent="確認權限中…";
+    $("adminBody").hidden=true;
+    var uid=currentUser.id;
+    fetchProfile().then(function(){
+      adminProfileFor=uid;
+      if(!$("admin").hidden) enterAdmin();
+    }).catch(function(err){
+      adminProfileFor=uid;
+      if(!$("admin").hidden) denyAdmin("權限確認失敗："+zhError(err));
+    });
+    return;
+  }
+  if(!isAdmin()){ denyAdmin("你沒有後台權限，已回到首頁。"); return; }
+  loadAdmin();
+}
+function fmtDateTime(v){
+  if(!v) return "—";
+  var d=new Date(v);
+  if(isNaN(d.getTime())) return "—";
+  return d.toLocaleString("zh-Hant-TW",{year:"numeric",month:"2-digit",day:"2-digit",
+    hour:"2-digit",minute:"2-digit",hour12:false});
+}
+function loadAdmin(){
+  if(adminLoading) return;
+  adminLoading=true;
+  var errBox=$("adminError");
+  errBox.hidden=true; errBox.textContent="";
+  if(!adminArtists.length && !adminMembers.length){
+    $("adminLoading").hidden=false;
+    $("adminLoading").textContent="載入後台資料中…";
+    $("adminBody").hidden=true;
+  }
+  var btn=$("adminRefreshBtn");
+  setBusy(btn,true,"載入中…");
+  Promise.all([
+    sb.from("artist_profiles")
+      .select("user_id,styles,intro,accepting,status,is_special,id_verification_status,id_front_path,id_back_path,created_at")
+      .order("created_at",{ascending:false}),
+    sb.from("profiles").select("id,nickname,role,created_at")
+      .order("created_at",{ascending:false})
+  ]).then(function(results){
+    results.forEach(function(r){ if(r.error) throw r.error; });
+    adminMembers=results[1].data||[];
+    var nickById={};
+    adminMembers.forEach(function(m){ nickById[m.id]=m.nickname; });
+    adminArtists=(results[0].data||[]).map(function(a){
+      a.nickname=nickById[a.user_id]||"（未命名繪師）";
+      return a;
+    });
+    adminDetailCache={};
+    if(adminOpenId && !adminArtists.some(function(a){return a.user_id===adminOpenId;}))
+      adminOpenId=null;
+    $("adminLoading").hidden=true;
+    $("adminBody").hidden=false;
+    renderAdminAll();
+  }).catch(function(err){
+    $("adminLoading").hidden=true;
+    errBox.textContent="後台資料載入失敗："+zhError(err)+" 請按「重新整理」再試。";
+    errBox.hidden=false;
+  }).then(function(){
+    adminLoading=false;
+    setBusy(btn,false);
+  });
+}
+function renderAdminAll(){
+  renderAdminStats(); renderAdminFilters(); renderAdminList(); renderAdminMembers();
+}
+function renderAdminStats(){
+  var pending=adminArtists.filter(function(a){return a.status==="pending";}).length;
+  var approved=adminArtists.filter(function(a){return a.status==="approved";}).length;
+  var idPending=adminArtists.filter(function(a){
+    return a.id_verification_status==="pending";}).length;
+  var stats=[
+    {k:"待審核繪師",v:pending,hot:pending>0},
+    {k:"已開通繪師",v:approved},
+    {k:"會員總數",v:adminMembers.length},
+    {k:"身分證待審核",v:idPending,hot:idPending>0}
+  ];
+  $("adminStats").innerHTML=stats.map(function(s){
+    return '<div class="adm-stat'+(s.hot?" hot":"")+'"><div class="k">'+s.k
+      +'</div><div class="v">'+s.v+'</div></div>';
+  }).join("");
+}
+function renderAdminFilters(){
+  var defs=[["pending","待審核"],["all","全部"],["approved","已開通"],
+    ["rejected","未通過"],["suspended","停權"]];
+  $("adminFilters").innerHTML=defs.map(function(d){
+    var n=d[0]==="all"? adminArtists.length
+      : adminArtists.filter(function(a){return a.status===d[0];}).length;
+    return '<button type="button" class="chip" data-adm-filter="'+d[0]
+      +'" aria-pressed="'+(adminFilter===d[0])+'">'+d[1]+"（"+n+"）</button>";
+  }).join("");
+}
+function adminStatusTag(a){
+  return '<span class="adm-tag '+escHtml(a.status)+'">'
+    +escHtml(ADMIN_STATUS[a.status]||a.status)+"</span>";
+}
+function renderAdminList(){
+  var list=adminArtists.filter(function(a){
+    return adminFilter==="all" || a.status===adminFilter;
+  });
+  var box=$("adminArtistList");
+  if(!adminArtists.length){
+    box.innerHTML='<p class="adm-empty">目前還沒有繪師申請。有人送出申請後，會出現在這裡。</p>';
+    return;
+  }
+  if(!list.length){
+    box.innerHTML='<p class="adm-empty">這個分類目前沒有繪師。</p>';
+    return;
+  }
+  box.innerHTML=list.map(function(a){
+    var styles=(a.styles||[]).map(function(s){
+      return "<span>"+escHtml(s)+"</span>";}).join("");
+    var open=adminOpenId===a.user_id;
+    return '<div class="adm-row"><div class="adm-row-main">'
+      +'<div class="adm-row-info">'
+      +'<p class="adm-name">'+escHtml(a.nickname)+" "+adminStatusTag(a)
+      +(a.is_special? ' <span class="adm-tag special">特約繪師</span>' : "")+"</p>"
+      +(styles? '<div class="tags" style="margin-top:8px">'+styles+"</div>" : "")
+      +(a.intro? '<p class="adm-intro">'+escHtml(a.intro)+"</p>" : "")
+      +'<p class="adm-meta"><span>接案狀態：'+(a.accepting? "開放接案":"暫停接案")
+      +"</span><span>申請時間："+fmtDateTime(a.created_at)
+      +"</span><span>"+escHtml(ADMIN_ID_STATUS[a.id_verification_status]
+        ||a.id_verification_status)+"</span></p>"
+      +"</div>"
+      +'<button type="button" class="btn btn-ink btn-small" data-adm-toggle="'
+      +escHtml(a.user_id)+'" aria-expanded="'+open+'">'
+      +(open? "收起詳情":"查看詳情")+"</button>"
+      +"</div>"
+      +(open? '<div class="adm-detail" id="adminDetail">'+adminDetailHtml(a)+"</div>" : "")
+      +"</div>";
+  }).join("");
+}
+function adminDetailHtml(a){
+  var cache=adminDetailCache[a.user_id];
+  var html="<h4>作品集相簿</h4>";
+  if(!cache || cache.loading){
+    html+='<p class="note">載入相簿與身分證中…</p>';
+  }else if(cache.error){
+    html+='<p class="field-error">詳情載入失敗：'+escHtml(cache.error)+"</p>"
+      +'<button type="button" class="btn btn-ink btn-small" data-adm-retry="'
+      +escHtml(a.user_id)+'">重新載入詳情</button>';
+  }else{
+    if(!cache.albums.length){
+      html+='<p class="adm-empty">這位繪師還沒有建立相簿。</p>';
+    }else{
+      html+=cache.albums.map(function(al){
+        var thumbs=al.items.length? '<div class="adm-thumbs">'
+          +al.items.map(function(it){
+            return '<figure><img src="'+escHtml(it.url)+'" alt="'
+              +escHtml(it.title||al.title)+' 作品縮圖" loading="lazy"></figure>';
+          }).join("")+"</div>"
+          : '<p class="note">這個相簿還沒有作品。</p>';
+        return '<div class="adm-album"><p class="adm-album-name">'
+          +escHtml(al.title)
+          +(al.category? ' <span class="tag">'+escHtml(al.category)+"</span>" : "")
+          +' <span class="note">'+al.items.length+" 張</span></p>"+thumbs+"</div>";
+      }).join("");
+    }
+    html+="<h4>身分證（私人區，短效連結）</h4>"
+      +'<div class="adm-id-grid">'
+      +adminIdBoxHtml("正面",cache.idFrontUrl,!!a.id_front_path)
+      +adminIdBoxHtml("反面",cache.idBackUrl,!!a.id_back_path)
+      +"</div>";
+  }
+  html+="<h4>審核操作</h4>"+adminActionsHtml(a);
+  return html;
+}
+function adminIdBoxHtml(label,url,hasPath){
+  var inner;
+  if(!hasPath) inner='<p class="note">未上傳</p>';
+  else if(url) inner='<img src="'+escHtml(url)+'" alt="身分證'+label+'（審核用）">';
+  else inner='<p class="note">已上傳，但預覽連結取得失敗，請重新載入詳情。</p>';
+  return '<div class="adm-id-box"><h5>身分證'+label+"</h5>"+inner+"</div>";
+}
+function adminActionBtn(action,label,cls){
+  return '<button type="button" class="btn btn-small '+cls
+    +'" data-adm-action="'+action+'"'+(adminBusy?" disabled":"")+">"+label+"</button>";
+}
+function adminActionsHtml(a){
+  var html='<div class="adm-actions"><span class="adm-group-label">繪師狀態：'
+    +escHtml(ADMIN_STATUS[a.status]||a.status)+"</span>";
+  if(a.status==="pending"||a.status==="rejected")
+    html+=adminActionBtn("approve","核准開通","btn-blue");
+  if(a.status==="pending")
+    html+=adminActionBtn("reject","退回申請","btn-danger");
+  if(a.status==="approved")
+    html+=adminActionBtn("suspend","停權","btn-danger");
+  if(a.status==="suspended")
+    html+=adminActionBtn("unsuspend","解除停權","btn-blue");
+  html+='<span class="adm-group-label">身分驗證：'
+    +escHtml(ADMIN_ID_STATUS[a.id_verification_status]||a.id_verification_status)+"</span>";
+  if(a.id_verification_status==="pending"||a.id_verification_status==="rejected")
+    html+=adminActionBtn("id-approve","身分證通過","btn-blue");
+  if(a.id_verification_status==="pending"||a.id_verification_status==="approved")
+    html+=adminActionBtn("id-reject","身分證不通過","btn-danger");
+  if(a.id_verification_status==="not_submitted")
+    html+='<span class="note">尚未上傳身分證，無法審核。</span>';
+  html+='<span class="adm-group-label">特約繪師：'+(a.is_special? "已開啟":"未開啟")+"</span>"
+    +adminActionBtn(a.is_special? "special-off":"special-on",
+      a.is_special? "取消特約":"設為特約繪師","btn-ink")
+    +"</div>";
+  return html;
+}
+function loadAdminDetail(a){
+  adminDetailCache[a.user_id]={loading:true};
+  renderAdminList();
+  Promise.all([
+    sb.from("albums").select("id,title,category,created_at")
+      .eq("artist_id",a.user_id).order("created_at",{ascending:true}),
+    sb.from("artworks").select("id,album_id,storage_path,title,is_cover,sort_order,created_at")
+      .eq("artist_id",a.user_id)
+      .order("sort_order",{ascending:true}).order("created_at",{ascending:true}),
+    a.id_front_path
+      ? sb.storage.from("id-documents").createSignedUrl(a.id_front_path,600)
+      : Promise.resolve({data:null,error:null}),
+    a.id_back_path
+      ? sb.storage.from("id-documents").createSignedUrl(a.id_back_path,600)
+      : Promise.resolve({data:null,error:null})
+  ]).then(function(results){
+    if(results[0].error) throw results[0].error;
+    if(results[1].error) throw results[1].error;
+    var albums=(results[0].data||[]).map(function(al){
+      return {id:al.id,title:al.title,category:al.category,items:[]};
+    });
+    var byId={};
+    albums.forEach(function(al){ byId[al.id]=al; });
+    (results[1].data||[]).forEach(function(w){
+      var al=byId[w.album_id];
+      if(!al) return;
+      al.items.push({title:w.title,
+        url:sb.storage.from("portfolio").getPublicUrl(w.storage_path).data.publicUrl});
+    });
+    adminDetailCache[a.user_id]={
+      albums:albums,
+      idFrontUrl:(!results[2].error && results[2].data)? results[2].data.signedUrl : null,
+      idBackUrl:(!results[3].error && results[3].data)? results[3].data.signedUrl : null
+    };
+  }).catch(function(err){
+    adminDetailCache[a.user_id]={error:zhError(err)};
+  }).then(function(){
+    if(adminOpenId===a.user_id) renderAdminList();
+  });
+}
+function renderAdminMembers(){
+  $("adminMemberCount").textContent=adminMembers.length
+    ? "共 "+adminMembers.length+" 位（只看不改）" : "";
+  var box=$("adminMemberList");
+  if(!adminMembers.length){
+    box.innerHTML='<p class="adm-empty">目前還沒有會員。</p>';
+    return;
+  }
+  box.innerHTML=adminMembers.map(function(m){
+    return '<div class="adm-member"><p class="adm-name">'+escHtml(m.nickname||"（未命名）")
+      +' <span class="adm-tag'+(m.role==="admin"? " special":"")+'">'
+      +escHtml(ADMIN_ROLE[m.role]||m.role)+"</span></p>"
+      +'<p class="adm-meta"><span>註冊時間：'+fmtDateTime(m.created_at)+"</span></p></div>";
+  }).join("");
+}
+var adminConfirmResolve=null;
+function adminConfirm(title,text,okLabel,danger){
+  return new Promise(function(resolve){
+    adminConfirmResolve=resolve;
+    $("adminConfirmTitle").textContent=title;
+    $("adminConfirmText").textContent=text;
+    var ok=$("adminConfirmOk");
+    ok.textContent=okLabel||"確認";
+    ok.className="btn btn-small "+(danger? "btn-danger":"btn-blue");
+    $("adminConfirmModal").hidden=false;
+    ok.focus({preventScroll:true});
+  });
+}
+function closeAdminConfirm(result){
+  $("adminConfirmModal").hidden=true;
+  if(adminConfirmResolve){ var r=adminConfirmResolve; adminConfirmResolve=null; r(result); }
+}
+$("adminConfirmCancel").addEventListener("click",function(){ closeAdminConfirm(false); });
+$("adminConfirmOk").addEventListener("click",function(){ closeAdminConfirm(true); });
+$("adminConfirmModal").addEventListener("click",function(e){
+  if(e.target===this) closeAdminConfirm(false);
+});
+var ADMIN_ACTIONS={
+  "approve":{patch:{status:"approved"},title:"核准開通？",
+    text:function(a){return "核准「"+a.nickname+"」開通接案？開通後他就能從頭貼開始接單。";},
+    ok:"確認核准",done:function(a){return "已核准「"+a.nickname+"」開通";}},
+  "reject":{patch:{status:"rejected"},title:"退回申請？",danger:true,
+    text:function(a){return "退回「"+a.nickname+"」的繪師申請？他補齊資料後可以再送出。";},
+    ok:"確認退回",done:function(a){return "已退回「"+a.nickname+"」的申請";}},
+  "suspend":{patch:{status:"suspended"},title:"停權這位繪師？",danger:true,
+    text:function(a){return "停權「"+a.nickname+"」？停權期間他不能接案，之後可以解除。";},
+    ok:"確認停權",done:function(a){return "已停權「"+a.nickname+"」";}},
+  "unsuspend":{patch:{status:"approved"},title:"解除停權？",
+    text:function(a){return "解除「"+a.nickname+"」的停權，恢復接案？";},
+    ok:"確認解除",done:function(a){return "已解除「"+a.nickname+"」的停權";}},
+  "id-approve":{patch:{id_verification_status:"approved"},title:"身分證通過？",
+    text:function(a){return "確認「"+a.nickname+"」的身分證正反面無誤，通過驗證？";},
+    ok:"確認通過",done:function(a){return "「"+a.nickname+"」身分證已通過";}},
+  "id-reject":{patch:{id_verification_status:"rejected"},title:"身分證不通過？",danger:true,
+    text:function(a){return "判定「"+a.nickname+"」的身分證未通過？他需要重新上傳。";},
+    ok:"確認不通過",done:function(a){return "「"+a.nickname+"」身分證未通過";}},
+  "special-on":{patch:{is_special:true},title:"設為特約繪師？",
+    text:function(a){return "把「"+a.nickname+"」設為特約繪師？特約可跳過解鎖直接接全部品項。";},
+    ok:"確認設定",done:function(a){return "「"+a.nickname+"」已設為特約繪師";}},
+  "special-off":{patch:{is_special:false},title:"取消特約？",danger:true,
+    text:function(a){return "取消「"+a.nickname+"」的特約身分？他將回到一般解鎖規則。";},
+    ok:"確認取消",done:function(a){return "已取消「"+a.nickname+"」的特約身分";}}
+};
+function doAdminAction(a,actionKey){
+  var def=ADMIN_ACTIONS[actionKey];
+  if(!def || adminBusy) return;
+  adminConfirm(def.title,def.text(a),def.ok,def.danger).then(function(confirmed){
+    if(!confirmed || adminBusy) return;
+    adminBusy=true;
+    renderAdminList();
+    sb.from("artist_profiles").update(def.patch).eq("user_id",a.user_id)
+      .select("user_id,status,is_special,id_verification_status")
+      .then(function(res){
+        if(res.error) throw res.error;
+        if(!res.data || !res.data.length)
+          throw new Error("row-level security: no row updated");
+        var row=res.data[0];
+        a.status=row.status;
+        a.is_special=row.is_special;
+        a.id_verification_status=row.id_verification_status;
+        toast(def.done(a));
+      }).catch(function(err){
+        toast("操作失敗："+zhError(err));
+      }).then(function(){
+        adminBusy=false;
+        renderAdminAll();
+      });
+  });
+}
+$("admin").addEventListener("click",function(e){
+  var filterBtn=e.target.closest("[data-adm-filter]");
+  if(filterBtn){
+    adminFilter=filterBtn.getAttribute("data-adm-filter");
+    renderAdminFilters(); renderAdminList();
+    return;
+  }
+  var toggle=e.target.closest("[data-adm-toggle]");
+  if(toggle){
+    var uid=toggle.getAttribute("data-adm-toggle");
+    if(adminOpenId===uid){ adminOpenId=null; renderAdminList(); return; }
+    adminOpenId=uid;
+    var artist=adminArtists.filter(function(a){return a.user_id===uid;})[0];
+    if(artist && !adminDetailCache[uid]) loadAdminDetail(artist);
+    else renderAdminList();
+    return;
+  }
+  var retry=e.target.closest("[data-adm-retry]");
+  if(retry){
+    var ruid=retry.getAttribute("data-adm-retry");
+    var rArtist=adminArtists.filter(function(a){return a.user_id===ruid;})[0];
+    if(rArtist) loadAdminDetail(rArtist);
+    return;
+  }
+  var actionBtn=e.target.closest("[data-adm-action]");
+  if(actionBtn && adminOpenId){
+    var cur=adminArtists.filter(function(a){return a.user_id===adminOpenId;})[0];
+    if(cur) doAdminAction(cur,actionBtn.getAttribute("data-adm-action"));
+  }
+});
+$("adminRefreshBtn").addEventListener("click",function(){
+  if(isAdmin()) loadAdmin();
+});
+
 /* ---------- 分頁切換（只切換顯示，狀態保留） ---------- */
 var TABS=["home","artists","pricing","order"];
-var VIEWS=TABS.concat(["login","join","artist-apply"]);
+var VIEWS=TABS.concat(["login","join","artist-apply","admin"]);
 function panelFor(id){ return id==="home"? $("panel-home") : $(id); }
 function showTab(id, opts){ showView(id, opts); }
 function showView(id, opts){
@@ -2913,6 +3414,7 @@ else b.removeAttribute("aria-current");
 });
 if(id==="login"||id==="join") resetAuthView(id);
 if(id==="artist-apply") enterArtistApply();
+if(id==="admin") enterAdmin();
 if(!authHashPending){
 try{ history.replaceState(null,"","#"+id);}catch(e){}
 }

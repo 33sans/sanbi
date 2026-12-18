@@ -85,6 +85,7 @@
   .nav-join{background:var(--blue);border:2px solid var(--ink);color:#fff;box-shadow:3px 3px 0 var(--ink)}
   @media (prefers-color-scheme:dark){.nav-join{color:#14152A}}
   .nav-auth button[aria-current="page"]{outline:3px solid var(--coral);outline-offset:2px}
+  [hidden]{display:none !important}
   .tab-panel[hidden]{display:none !important}
   .tab-panel:not([hidden]){animation:tabIn .25s ease}
   @keyframes tabIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -350,6 +351,108 @@
     border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
   .auth-success h3{font-size:1.4rem;margin-bottom:8px}
   .auth-success p{color:var(--sub);margin-bottom:22px}
+  .recruit-alt{margin-top:14px;text-align:right;font-size:.92rem;color:var(--sub)}
+  .recruit-alt button{background:none;border:none;padding:4px 2px;color:var(--blue);
+    font-weight:700;font-size:.92rem;min-height:0}
+  .recruit-alt button:hover{text-decoration:underline}
+  .join-success-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+  /* 繪師資料申請 */
+  .apply-wrap{max-width:920px;margin:0 auto}
+  .apply-head{margin-bottom:22px}
+  .apply-head h2{font-size:clamp(1.7rem,4.5vw,2.4rem)}
+  .apply-head p{color:var(--sub);margin-top:8px;max-width:42em}
+  .apply-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}
+  .apply-steps button{display:flex;align-items:center;gap:10px;text-align:left;background:var(--paper);
+    border:2px solid var(--ink);border-radius:12px;padding:11px 14px;font-weight:700;color:var(--ink);font-size:.95rem}
+  .apply-steps button:hover{border-color:var(--blue);color:var(--blue)}
+  .apply-steps .no{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+    background:var(--blue);color:#fff;font-weight:900;font-size:.9rem}
+  .apply-steps button:nth-child(2) .no{background:var(--coral)}
+  .apply-steps button:nth-child(3) .no{background:var(--mint);color:#0C2B22}
+  .apply-card{background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
+    padding:26px 28px;margin-bottom:22px;scroll-margin-top:128px}
+  .apply-card-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .apply-card-head .no{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+    align-self:center;background:var(--blue);color:#fff;font-weight:900}
+  .apply-card-head .no.c2{background:var(--coral)}
+  .apply-card-head .no.c3{background:var(--mint);color:#0C2B22}
+  .apply-card-head h3{font-size:1.3rem}
+  .apply-card-head p{color:var(--sub);font-size:.92rem;width:100%}
+  .apply-card input[type="text"],.apply-card textarea,.apply-card select{
+    width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);min-height:48px}
+  .apply-card input[type="text"]:focus,.apply-card textarea:focus,.apply-card select:focus{
+    border-color:var(--blue);outline:none}
+  .apply-card input[aria-invalid="true"]{border-color:#C93A2E}
+  @media (prefers-color-scheme:dark){.apply-card input[aria-invalid="true"]{border-color:var(--coral)}}
+  .apply-remind{background:var(--bg);border:1.5px dashed var(--line);border-radius:12px;
+    padding:12px 16px;font-size:.92rem;color:var(--sub);margin-top:4px}
+  .apply-remind b{color:var(--ink)}
+  .btn-small{padding:8px 16px;font-size:.9rem;border-radius:9px}
+  .btn-danger{background:var(--paper);color:#C93A2E;border:2px solid #C93A2E}
+  .btn-danger:hover{background:color-mix(in srgb,var(--coral) 12%,var(--paper))}
+  @media (prefers-color-scheme:dark){.btn-danger{color:var(--coral);border-color:var(--coral)}}
+  .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .album-new{display:grid;grid-template-columns:1fr 180px auto;gap:10px;align-items:end;
+    background:var(--bg);border:1.5px dashed var(--line);border-radius:12px;padding:16px;margin-bottom:20px}
+  .album-new .field{margin-bottom:0}
+  .album-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .album-card{border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--paper)}
+  .album-cover{display:block;width:100%;padding:0;border:none;background:var(--bg);position:relative;
+    aspect-ratio:4/3;overflow:hidden}
+  .album-cover svg,.album-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .album-cover-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--sub);
+    font-weight:700;font-size:.92rem;padding:16px;text-align:center}
+  .album-body{padding:14px 16px 16px}
+  .album-name{font-weight:900;font-size:1.08rem;word-break:break-word}
+  .album-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 12px;
+    font-size:.88rem;color:var(--sub)}
+  .album-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .album-detail-head{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-bottom:16px}
+  .album-detail-head h4{margin:0;font-size:1.2rem;font-weight:900;word-break:break-word}
+  .album-detail-head .spacer{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .upload-label{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:9px;
+    padding:8px 16px;font-size:.9rem;font-weight:700;cursor:pointer;min-height:40px;
+    background:var(--blue);color:#fff;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+  @media (prefers-color-scheme:dark){.upload-label{color:#14152A}}
+  input:focus-visible + .upload-label{outline:3px solid var(--blue);outline-offset:3px}
+  .thumb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+  .thumb-item{margin:0;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+  .thumb-item.is-cover{border-color:var(--mint-d)}
+  .thumb-media{position:relative;aspect-ratio:4/3;overflow:hidden}
+  .thumb-media svg,.thumb-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .cover-badge{position:absolute;top:8px;left:8px;z-index:1;background:var(--mint);color:#0C2B22;
+    font-size:.76rem;font-weight:900;padding:2px 10px;border-radius:999px;border:1.5px solid var(--ink)}
+  .thumb-actions{display:flex;gap:6px;padding:10px;flex-wrap:wrap}
+  .thumb-actions button{flex:1;padding:7px 8px;font-size:.84rem;border-radius:8px;font-weight:700;white-space:nowrap}
+  .album-empty{color:var(--sub);text-align:center;padding:34px 16px;border:1.5px dashed var(--line);border-radius:12px}
+  .id-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .id-box{border:2px dashed var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+  .id-box.has-file{border-style:solid;border-color:var(--mint-d)}
+  .id-box h4{margin:0 0 10px;font-size:1rem;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .id-preview{position:relative;aspect-ratio:1.586;border-radius:8px;overflow:hidden;
+    background:var(--paper);border:1.5px solid var(--line);display:grid;place-items:center;
+    color:var(--sub);font-size:.9rem;text-align:center;padding:14px;margin-bottom:12px}
+  .id-preview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--paper)}
+  .id-file-name{font-size:.84rem;color:var(--sub);word-break:break-all;margin-bottom:10px}
+  .id-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .verify-status{display:inline-block;padding:3px 14px;border-radius:999px;font-size:.86rem;font-weight:900;
+    border:1.5px solid var(--ink);background:var(--yellow);color:#20212E}
+  .verify-status.done{background:var(--mint);color:#0C2B22}
+  .apply-submit{margin-top:4px}
+  .apply-error-summary{display:none;background:color-mix(in srgb,var(--coral) 13%,var(--paper));
+    border:1.5px dashed var(--coral);border-radius:12px;padding:14px 18px;margin-bottom:16px;font-size:.93rem}
+  .apply-error-summary.show{display:block}
+  .apply-error-summary b{display:block;margin-bottom:4px}
+  .apply-error-summary ul{margin:0;padding-left:1.3em}
+  .modal-overlay{position:fixed;inset:0;z-index:90;background:rgba(20,21,42,.55);
+    display:grid;place-items:center;padding:20px}
+  .modal-overlay[hidden]{display:none}
+  .modal-card{background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:14px;
+    box-shadow:var(--shadow);max-width:420px;width:100%;padding:26px}
+  .modal-card h3{font-size:1.2rem;margin-bottom:8px}
+  .modal-card p{color:var(--sub);font-size:.95rem;word-break:break-word}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
 
   footer{margin-top:64px;border-top:1.5px solid var(--line);padding:26px 0 40px;color:var(--sub);font-size:.88rem}
   .footer-brand{display:flex;align-items:center;gap:12px;color:var(--ink);margin-bottom:14px;flex-wrap:wrap}
@@ -416,6 +519,14 @@
     .step::before{display:none}
     .stage-row{grid-template-columns:1fr 1fr}
     .stage-row.head{display:none}
+    .apply-card{padding:22px 18px}
+    .apply-steps{gap:8px}
+    .apply-steps button{flex-direction:column;align-items:flex-start;gap:7px;padding:10px 12px;font-size:.9rem}
+    .album-new{grid-template-columns:1fr}
+    .album-grid,.id-grid{grid-template-columns:1fr}
+    .thumb-grid{grid-template-columns:repeat(2,1fr)}
+    .album-detail-head .spacer{margin-left:0}
+    .recruit-alt{text-align:left}
   }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
@@ -513,6 +624,7 @@
 </div>
 <button type="button" class="btn" data-go="join" data-role="artist">申請成為繪師</button>
 </div>
+<p class="recruit-alt">已經有會員帳號？<button type="button" data-go="artist-apply">繪師資料申請</button></p>
 </div>
 </section>
 </div>
@@ -831,9 +943,155 @@
 <div class="ok" aria-hidden="true">✓</div>
 <h3 tabindex="-1" id="joinSuccessTitle">申請已收到（示範）</h3>
 <p id="joinSuccessText"></p>
-<button type="button" class="btn btn-blue" data-go="home">回首頁</button>
+<div class="join-success-actions">
+<button type="button" class="btn btn-blue" id="joinArtistApplyBtn" data-go="artist-apply" hidden>填寫繪師資料</button>
+<button type="button" class="btn btn-ink" data-go="home">回首頁</button>
+</div>
 </div>
 <p class="auth-note">原型示範，尚未串接會員系統；輸入的資料不會傳送或儲存。</p>
+</div>
+</div>
+</section>
+<!-- ============ 繪師資料申請 ============ -->
+<section id="artist-apply" class="tab-panel" aria-labelledby="artistApplyTitle" hidden>
+<div class="wrap apply-wrap">
+<button type="button" class="auth-back" data-go="home">← 回首頁</button>
+<div class="apply-head">
+<h2 id="artistApplyTitle">繪師資料申請</h2>
+<p>三個步驟填完就能送審：基本資料、作品集相簿、身分驗證，都在這一頁捲動完成。</p>
+</div>
+
+<form id="artistApplyForm" novalidate>
+<div class="apply-steps" aria-label="申請步驟">
+<button type="button" data-apply-scroll="applySecBasic"><span class="no">1</span>基本資料</button>
+<button type="button" data-apply-scroll="applySecAlbums"><span class="no">2</span>作品集相簿</button>
+<button type="button" data-apply-scroll="applySecId"><span class="no">3</span>身分驗證</button>
+</div>
+
+<div class="apply-card" id="applySecBasic">
+<div class="apply-card-head">
+<span class="no" aria-hidden="true">1</span><h3>基本資料</h3>
+<p>買家會在你的繪師頁看到暱稱、風格與接案狀態。</p>
+</div>
+<div class="field">
+<label for="applyNickname">繪師暱稱</label>
+<input type="text" id="applyNickname" name="nickname" autocomplete="nickname" placeholder="想用什麼名字接案" aria-describedby="applyNicknameError">
+<p class="field-error" id="applyNicknameError" hidden></p>
+</div>
+<div class="field">
+<span class="flabel">擅長風格（可多選）</span>
+<div class="style-chips" id="applyStyles">
+<button type="button" class="chip" aria-pressed="false">Q版</button>
+<button type="button" class="chip" aria-pressed="false">日系</button>
+<button type="button" class="chip" aria-pressed="false">厚塗</button>
+<button type="button" class="chip" aria-pressed="false">水彩</button>
+<button type="button" class="chip" aria-pressed="false">像素</button>
+<button type="button" class="chip" aria-pressed="false">獸人</button>
+<button type="button" class="chip" aria-pressed="false">原創角色</button>
+</div>
+</div>
+<div class="field">
+<label for="applyIntro">自我介紹（選填）</label>
+<textarea id="applyIntro" name="intro" placeholder="擅長的題材、交稿習慣，一兩句就好"></textarea>
+</div>
+<div class="field">
+<span class="flabel">接案狀態</span>
+<div class="seg" id="applyStatus">
+<button type="button" data-status="open" aria-pressed="true">開放委託<small>買家可以下單</small></button>
+<button type="button" data-status="paused" aria-pressed="false">暫停接案<small>先整理作品集</small></button>
+</div>
+</div>
+<p class="apply-remind">入駐從<b>頭貼</b>開始接案，完成 <b>15／30／50 單</b>逐步解鎖 Q版頭貼、半身與全身，抽成也跟著降。</p>
+</div>
+
+<div class="apply-card" id="applySecAlbums">
+<div class="apply-card-head">
+<span class="no c2" aria-hidden="true">2</span><h3>作品集相簿</h3>
+<p>不同類型的作品分開放，買家找起來更快。先有兩個示範相簿，你可以新增自己的、換封面或刪掉。</p>
+</div>
+<div id="albumListView">
+<div class="album-new">
+<div class="field">
+<label for="albumName">新相簿名稱</label>
+<input type="text" id="albumName" placeholder="例如：半身立繪" aria-describedby="albumNameError">
+<p class="field-error" id="albumNameError" hidden></p>
+</div>
+<div class="field">
+<label for="albumCategory">分類</label>
+<select id="albumCategory">
+<option>頭貼</option><option>Q版頭貼</option><option>半身</option><option>全身</option>
+<option>原創</option><option>同人</option><option>其他</option>
+</select>
+</div>
+<button type="button" class="btn btn-blue btn-small" id="albumCreateBtn">＋ 新增相簿</button>
+</div>
+<div class="album-grid" id="albumGrid"></div>
+</div>
+<div id="albumDetailView" hidden>
+<div class="album-detail-head">
+<button type="button" class="auth-back" id="albumBackBtn" style="margin-bottom:0">← 返回相簿列表</button>
+<h4 id="albumDetailTitle"></h4>
+<span class="tag" id="albumDetailCategory"></span>
+<span class="note" id="albumDetailCount"></span>
+<span class="spacer">
+<input type="file" id="albumUpload" class="visually-hidden" accept="image/*" multiple aria-label="上傳作品圖片到這個相簿">
+<label class="upload-label" for="albumUpload">＋ 上傳作品</label>
+<button type="button" class="btn btn-danger btn-small" id="albumDeleteBtn">刪除相簿</button>
+</span>
+</div>
+<p class="note" style="margin-bottom:14px">可一次選多張圖片；點「設為封面」決定相簿列表顯示的那張。</p>
+<div class="thumb-grid" id="albumThumbGrid"></div>
+</div>
+<p class="field-error" id="applyAlbumError" hidden style="margin-top:14px"></p>
+</div>
+
+<div class="apply-card" id="applySecId">
+<div class="apply-card-head">
+<span class="no c3" aria-hidden="true">3</span><h3>身分驗證</h3>
+<p>上傳身分證正反面，僅供平台身分驗證與撥款核對，不會公開顯示。</p>
+</div>
+<p style="margin-bottom:16px">驗證狀態：<span class="verify-status" id="idVerifyStatus">尚未上傳</span></p>
+<div class="id-grid">
+<div class="id-box" id="idFrontBox">
+<h4>身分證正面 <span class="tag" id="idFrontState">尚未上傳</span></h4>
+<div class="id-preview" id="idFrontPreview"><span>尚未選擇圖片<br>請上傳證件正面照片</span></div>
+<p class="id-file-name" id="idFrontName" hidden></p>
+<div class="id-actions">
+<input type="file" id="idFrontInput" class="visually-hidden" accept="image/*" aria-label="上傳身分證正面">
+<label class="upload-label" for="idFrontInput" id="idFrontLabel">選擇正面圖片</label>
+<button type="button" class="btn btn-danger btn-small" id="idFrontRemove" hidden>移除</button>
+</div>
+</div>
+<div class="id-box" id="idBackBox">
+<h4>身分證反面 <span class="tag" id="idBackState">尚未上傳</span></h4>
+<div class="id-preview" id="idBackPreview"><span>尚未選擇圖片<br>請上傳證件反面照片</span></div>
+<p class="id-file-name" id="idBackName" hidden></p>
+<div class="id-actions">
+<input type="file" id="idBackInput" class="visually-hidden" accept="image/*" aria-label="上傳身分證反面">
+<label class="upload-label" for="idBackInput" id="idBackLabel">選擇反面圖片</label>
+<button type="button" class="btn btn-danger btn-small" id="idBackRemove" hidden>移除</button>
+</div>
+</div>
+</div>
+<p class="field-error" id="applyIdError" hidden style="margin-top:14px"></p>
+<p class="auth-note" style="text-align:left;margin-top:16px">原型示範：圖片不會上傳或儲存，正式版將以加密方式保管身分證件。</p>
+</div>
+
+<div class="apply-error-summary" id="applyErrorSummary" role="alert"></div>
+<button type="submit" class="btn btn-blue auth-submit apply-submit" id="applySubmitBtn">送出申請</button>
+<p class="auth-note">原型示範：所有圖片只在你的瀏覽器預覽，不會傳送或儲存到任何伺服器。</p>
+</form>
+
+<div class="auth-card" id="artistApplySuccess" hidden>
+<div class="auth-success">
+<div class="ok" aria-hidden="true">✓</div>
+<h3 tabindex="-1" id="artistApplySuccessTitle">繪師資料已送出（示範）</h3>
+<p id="artistApplySuccessText">團隊審核作品集與身分後開通，通過後就能從頭貼開始接案。</p>
+<div class="join-success-actions">
+<button type="button" class="btn btn-blue" data-go="home">回首頁</button>
+<button type="button" class="btn btn-ink" id="applyEditAgainBtn">返回修改</button>
+</div>
+</div>
 </div>
 </div>
 </section>
@@ -850,6 +1108,17 @@
 <p>本頁是原型示範：繪師、評價與訂單皆為示範資料，不處理真實付款、不蒐集個資。</p>
 </div>
 </footer>
+
+<div class="modal-overlay" id="albumDeleteModal" hidden>
+<div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="albumDeleteTitle" aria-describedby="albumDeleteText">
+<h3 id="albumDeleteTitle">刪除相簿？</h3>
+<p id="albumDeleteText"></p>
+<div class="modal-actions">
+<button type="button" class="btn btn-ink btn-small" id="albumDeleteCancel">取消</button>
+<button type="button" class="btn btn-danger btn-small" id="albumDeleteConfirm">確認刪除</button>
+</div>
+</div>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1639,16 +1908,339 @@ if(!terms.checked) firstBad=firstBad||terms;
 if(firstBad){ firstBad.focus(); return; }
 pw.value=""; pw2.value="";
 $("joinSuccessText").textContent = joinRole==="artist"
-? name.value.trim()+"，申請已收到。團隊審核作品集後開通，通過後從頭貼開始接案。"
+? name.value.trim()+"，申請已收到。下一步填繪師資料：作品集相簿與身分驗證，審核通過後從頭貼開始接案。"
 : name.value.trim()+"，申請已收到。登入後就能挑繪師下單了。";
+$("joinArtistApplyBtn").hidden = joinRole!=="artist";
 this.hidden=true;
 $("joinSuccess").hidden=false;
 $("joinSuccessTitle").focus({preventScroll:true});
 });
 
+/* ---------- 繪師資料申請（原型：圖片只在本機預覽，不傳送、不儲存） ---------- */
+function escHtml(s){
+return String(s).replace(/[&<>"']/g,function(c){
+return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+});
+}
+var applySeq=0;
+function nextId(prefix){ applySeq++; return prefix+"-"+applySeq; }
+function demoItem(artistId,label){
+var a=ARTISTS.filter(function(x){return x.id===artistId;})[0];
+return {id:nextId("work"), kind:"svg", art:a.art, label:label};
+}
+var albums=[
+{id:nextId("album"), name:"頭貼作品", category:"頭貼", coverId:null, items:[
+demoItem("ati","示範頭貼作品"), demoItem("milo","示範頭貼作品"), demoItem("xiaokui","示範頭貼作品")]},
+{id:nextId("album"), name:"Q版作品", category:"Q版頭貼", coverId:null, items:[
+demoItem("luna","示範Q版作品"), demoItem("ati","示範Q版作品"), demoItem("haruko","示範Q版作品")]}
+];
+albums.forEach(function(al){ al.coverId=al.items.length? al.items[0].id : null; });
+var openAlbumId=null;
+var pendingDeleteAlbumId=null;
+
+function albumById(id){ return albums.filter(function(a){return a.id===id;})[0]||null; }
+function coverItem(al){
+return al.items.filter(function(it){return it.id===al.coverId;})[0] || al.items[0] || null;
+}
+function itemMediaHtml(it,alt){
+return it.kind==="svg" ? portrait(it.art)
+: '<img src="'+it.url+'" alt="'+escHtml(alt||it.name||"作品圖片")+'">';
+}
+function clearApplySectionError(id){
+var e=$(id); if(e){ e.textContent=""; e.hidden=true; }
+}
+function renderAlbums(){
+var grid=$("albumGrid"); grid.innerHTML="";
+if(!albums.length){
+grid.innerHTML='<p class="album-empty" style="grid-column:1/-1">目前沒有相簿，用上面的表單新增第一個。</p>';
+return;
+}
+albums.forEach(function(al){
+var cover=coverItem(al);
+var card=document.createElement("article"); card.className="album-card";
+card.innerHTML=
+'<button type="button" class="album-cover" data-open-album="'+al.id+'" aria-label="開啟相簿：'+escHtml(al.name)+'">'
++(cover? itemMediaHtml(cover,al.name+"封面") : '<span class="album-cover-empty">尚未上傳作品<br>點進來加第一張</span>')
++'</button>'
++'<div class="album-body"><div class="album-name">'+escHtml(al.name)+'</div>'
++'<div class="album-meta"><span class="tag">'+escHtml(al.category)+'</span><span>'+al.items.length+' 張作品</span></div>'
++'<div class="album-actions">'
++'<button type="button" class="btn btn-blue btn-small" data-open-album="'+al.id+'">開啟相簿</button>'
++'<button type="button" class="btn btn-danger btn-small" data-delete-album="'+al.id+'">刪除相簿</button>'
++'</div></div>';
+grid.appendChild(card);
+});
+grid.querySelectorAll("[data-open-album]").forEach(function(b){
+b.addEventListener("click",function(){ openAlbum(b.getAttribute("data-open-album")); });
+});
+grid.querySelectorAll("[data-delete-album]").forEach(function(b){
+b.addEventListener("click",function(){ askDeleteAlbum(b.getAttribute("data-delete-album")); });
+});
+}
+function renderAlbumDetail(){
+var al=albumById(openAlbumId);
+if(!al){ closeAlbum(); return; }
+$("albumDetailTitle").textContent=al.name;
+$("albumDetailCategory").textContent=al.category;
+$("albumDetailCount").textContent=al.items.length+" 張作品";
+var grid=$("albumThumbGrid"); grid.innerHTML="";
+if(!al.items.length){
+grid.innerHTML='<p class="album-empty" style="grid-column:1/-1">這個相簿還沒有作品，點「上傳作品」加入。</p>';
+return;
+}
+var cover=coverItem(al);
+al.items.forEach(function(it){
+var isCover=cover && it.id===cover.id;
+var fig=document.createElement("figure");
+fig.className="thumb-item"+(isCover?" is-cover":"");
+fig.innerHTML=
+'<div class="thumb-media">'+(isCover?'<span class="cover-badge">封面</span>':"")
++itemMediaHtml(it,it.name||"作品圖片")+'</div>'
++'<div class="thumb-actions">'
++(isCover
+? '<button type="button" class="btn btn-ink" disabled>目前封面</button>'
+: '<button type="button" class="btn btn-ink" data-set-cover="'+it.id+'">設為封面</button>')
++'<button type="button" class="btn btn-danger" data-delete-work="'+it.id+'">刪除</button>'
++'</div>';
+grid.appendChild(fig);
+});
+grid.querySelectorAll("[data-set-cover]").forEach(function(b){
+b.addEventListener("click",function(){
+al.coverId=b.getAttribute("data-set-cover");
+renderAlbumDetail(); renderAlbums();
+toast("已設定「"+al.name+"」的封面");
+});
+});
+grid.querySelectorAll("[data-delete-work]").forEach(function(b){
+b.addEventListener("click",function(){
+var id=b.getAttribute("data-delete-work");
+var it=al.items.filter(function(x){return x.id===id;})[0];
+if(it && it.kind==="img" && it.url) URL.revokeObjectURL(it.url);
+al.items=al.items.filter(function(x){return x.id!==id;});
+if(al.coverId===id) al.coverId=al.items.length? al.items[0].id : null;
+renderAlbumDetail(); renderAlbums();
+toast("已刪除一張作品");
+});
+});
+}
+function openAlbum(id){
+openAlbumId=id;
+$("albumListView").hidden=true;
+$("albumDetailView").hidden=false;
+renderAlbumDetail();
+$("applySecAlbums").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function closeAlbum(){
+openAlbumId=null;
+$("albumDetailView").hidden=true;
+$("albumListView").hidden=false;
+renderAlbums();
+}
+$("albumBackBtn").addEventListener("click",closeAlbum);
+$("albumCreateBtn").addEventListener("click",function(){
+var nameInput=$("albumName"), name=nameInput.value.trim();
+if(!name){
+setFieldError(nameInput,"請先填相簿名稱"); nameInput.focus(); return;
+}
+setFieldError(nameInput,"");
+var al={id:nextId("album"), name:name, category:$("albumCategory").value, coverId:null, items:[]};
+albums.push(al);
+nameInput.value="";
+clearApplySectionError("applyAlbumError");
+renderAlbums();
+openAlbum(al.id);
+toast("已新增相簿「"+name+"」，上傳作品放進來吧");
+});
+$("albumName").addEventListener("input",function(){ setFieldError(this,""); });
+$("albumName").addEventListener("keydown",function(e){
+if(e.key==="Enter"){ e.preventDefault(); $("albumCreateBtn").click(); }
+});
+$("albumUpload").addEventListener("change",function(){
+var al=albumById(openAlbumId), files=Array.prototype.slice.call(this.files||[]);
+this.value="";
+if(!al || !files.length) return;
+var added=0, skipped=0;
+files.forEach(function(f){
+if(f.type.indexOf("image/")!==0){ skipped++; return; }
+al.items.push({id:nextId("work"), kind:"img", url:URL.createObjectURL(f), name:f.name});
+added++;
+});
+if(added && !al.coverId) al.coverId=al.items[0].id;
+if(added) clearApplySectionError("applyAlbumError");
+renderAlbumDetail(); renderAlbums();
+toast(added? "已加入 "+added+" 張作品（本機預覽）"+(skipped?"，略過 "+skipped+" 個非圖片檔案":"")
+: "選到的不是圖片檔案，請重新選擇");
+});
+$("albumDeleteBtn").addEventListener("click",function(){
+if(openAlbumId) askDeleteAlbum(openAlbumId);
+});
+function askDeleteAlbum(id){
+var al=albumById(id); if(!al) return;
+pendingDeleteAlbumId=id;
+$("albumDeleteText").textContent="確定要刪除相簿「"+al.name+"」嗎？裡面的 "+al.items.length+" 張作品預覽會一併移除。";
+$("albumDeleteModal").hidden=false;
+$("albumDeleteCancel").focus();
+}
+function closeDeleteModal(){
+pendingDeleteAlbumId=null;
+$("albumDeleteModal").hidden=true;
+}
+$("albumDeleteCancel").addEventListener("click",closeDeleteModal);
+$("albumDeleteModal").addEventListener("click",function(e){
+if(e.target===this) closeDeleteModal();
+});
+document.addEventListener("keydown",function(e){
+if(e.key==="Escape" && !$("albumDeleteModal").hidden) closeDeleteModal();
+});
+$("albumDeleteConfirm").addEventListener("click",function(){
+var al=albumById(pendingDeleteAlbumId);
+closeDeleteModal();
+if(!al) return;
+al.items.forEach(function(it){
+if(it.kind==="img" && it.url) URL.revokeObjectURL(it.url);
+});
+albums=albums.filter(function(a){return a.id!==al.id;});
+if(openAlbumId===al.id) closeAlbum(); else renderAlbums();
+toast("已刪除相簿「"+al.name+"」");
+});
+renderAlbums();
+
+/* 基本資料：風格多選＋接案狀態 */
+$("applyStyles").querySelectorAll(".chip").forEach(function(chip){
+chip.addEventListener("click",function(){
+chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed")==="true"? "false":"true");
+});
+});
+$("applyStatus").querySelectorAll("button").forEach(function(b){
+b.addEventListener("click",function(){
+$("applyStatus").querySelectorAll("button").forEach(function(x){
+x.setAttribute("aria-pressed", x===b? "true":"false");
+});
+});
+});
+$("applyNickname").addEventListener("input",function(){ setFieldError(this,""); });
+document.querySelectorAll("[data-apply-scroll]").forEach(function(b){
+b.addEventListener("click",function(){
+$(b.getAttribute("data-apply-scroll")).scrollIntoView({behavior:"smooth",block:"start"});
+});
+});
+
+/* 身分證上傳（只做本機預覽，絕不傳送或儲存） */
+var idFiles={front:null, back:null};
+function renderIdSide(side){
+var data=idFiles[side], cap=side==="front"? "Front":"Back";
+var box=$("id"+cap+"Box"), preview=$("id"+cap+"Preview"), nameEl=$("id"+cap+"Name");
+var state=$("id"+cap+"State"), label=$("id"+cap+"Label"), remove=$("id"+cap+"Remove");
+box.classList.toggle("has-file", !!data);
+if(data){
+preview.innerHTML='<img src="'+data.url+'" alt="身分證'+(side==="front"?"正面":"反面")+'預覽（僅本機顯示）">';
+nameEl.textContent=data.name; nameEl.hidden=false;
+state.textContent="已上傳，待審核"; state.classList.add("tag-mint");
+label.textContent="重新選擇";
+remove.hidden=false;
+}else{
+preview.innerHTML="<span>尚未選擇圖片<br>請上傳證件"+(side==="front"?"正面":"反面")+"照片</span>";
+nameEl.textContent=""; nameEl.hidden=true;
+state.textContent="尚未上傳"; state.classList.remove("tag-mint");
+label.textContent="選擇"+(side==="front"?"正面":"反面")+"圖片";
+remove.hidden=true;
+}
+var both=!!(idFiles.front && idFiles.back);
+var status=$("idVerifyStatus");
+status.textContent = both? "已上傳，待審核"
+: (idFiles.front||idFiles.back)? "尚未上傳（還差一面）" : "尚未上傳";
+status.classList.toggle("done", both);
+if(both) clearApplySectionError("applyIdError");
+}
+["front","back"].forEach(function(side){
+var cap=side==="front"? "Front":"Back";
+$("id"+cap+"Input").addEventListener("change",function(){
+var f=(this.files||[])[0];
+this.value="";
+if(!f) return;
+if(f.type.indexOf("image/")!==0){ toast("請選擇圖片檔案"); return; }
+if(idFiles[side]) URL.revokeObjectURL(idFiles[side].url);
+idFiles[side]={url:URL.createObjectURL(f), name:f.name};
+renderIdSide(side);
+toast("身分證"+(side==="front"?"正面":"反面")+"已加入預覽（不會上傳）");
+});
+$("id"+cap+"Remove").addEventListener("click",function(){
+if(idFiles[side]) URL.revokeObjectURL(idFiles[side].url);
+idFiles[side]=null;
+renderIdSide(side);
+});
+});
+renderIdSide("front"); renderIdSide("back");
+
+/* 送出申請驗證 */
+$("artistApplyForm").addEventListener("submit",function(e){
+e.preventDefault();
+var errors=[], firstTarget=null, focusEl=null;
+var nick=$("applyNickname");
+if(!setFieldError(nick, nick.value.trim()? "" : "請填繪師暱稱")){
+errors.push("基本資料：請填繪師暱稱");
+firstTarget=firstTarget||$("applySecBasic"); focusEl=focusEl||nick;
+}
+var hasWorks=albums.some(function(al){ return al.items.length>0; });
+var albumErr=$("applyAlbumError");
+albumErr.textContent=hasWorks? "" : "請至少在一個相簿放一張作品";
+albumErr.hidden=hasWorks;
+if(!hasWorks){
+errors.push("作品集相簿：至少一個相簿要有作品");
+firstTarget=firstTarget||$("applySecAlbums");
+}
+var idOk=!!(idFiles.front && idFiles.back);
+var idErr=$("applyIdError");
+idErr.textContent=idOk? "" : "請上傳身分證正面與反面（原型僅本機預覽）";
+idErr.hidden=idOk;
+if(!idOk){
+errors.push("身分驗證：身分證正反面都要上傳");
+firstTarget=firstTarget||$("applySecId");
+focusEl=focusEl||$(idFiles.front? "idBackInput":"idFrontInput");
+}
+var summary=$("applyErrorSummary");
+if(errors.length){
+summary.innerHTML="<b>還差幾項就能送出：</b><ul>"
++errors.map(function(m){return "<li>"+escHtml(m)+"</li>";}).join("")+"</ul>";
+summary.classList.add("show");
+firstTarget.scrollIntoView({behavior:"smooth",block:"start"});
+if(focusEl) setTimeout(function(){ focusEl.focus({preventScroll:true}); },450);
+toast("還差 "+errors.length+" 項，已捲到需要補的地方");
+return;
+}
+summary.classList.remove("show"); summary.innerHTML="";
+$("artistApplySuccessText").textContent=nick.value.trim()
++"，資料已送出（示範）。團隊審核作品集與身分後開通，通過後就能從頭貼開始接案。";
+this.hidden=true;
+$("artistApplySuccess").hidden=false;
+window.scrollTo(0,0);
+$("artistApplySuccessTitle").focus({preventScroll:true});
+});
+$("applyEditAgainBtn").addEventListener("click",function(){
+$("artistApplySuccess").hidden=true;
+$("artistApplyForm").hidden=false;
+window.scrollTo(0,0);
+});
+function prefillApplyFromJoin(){
+var nick=$("applyNickname"), joinName=$("joinName");
+if(!nick.value.trim() && joinName.value.trim()) nick.value=joinName.value.trim();
+var intro=$("applyIntro"), joinIntro=$("joinIntro");
+if(!intro.value.trim() && joinIntro.value.trim()) intro.value=joinIntro.value.trim();
+var anyPicked=$("applyStyles").querySelectorAll('.chip[aria-pressed="true"]').length;
+if(!anyPicked){
+var picked={};
+$("joinStyles").querySelectorAll('.chip[aria-pressed="true"]').forEach(function(c){
+picked[c.textContent.trim()]=true;
+});
+$("applyStyles").querySelectorAll(".chip").forEach(function(c){
+if(picked[c.textContent.trim()]) c.setAttribute("aria-pressed","true");
+});
+}
+}
+
 /* ---------- 分頁切換（只切換顯示，狀態保留） ---------- */
 var TABS=["home","artists","pricing","order"];
-var VIEWS=TABS.concat(["login","join"]);
+var VIEWS=TABS.concat(["login","join","artist-apply"]);
 function panelFor(id){ return id==="home"? $("panel-home") : $(id); }
 function showTab(id, opts){ showView(id, opts); }
 function showView(id, opts){
@@ -1664,6 +2256,7 @@ if(b.getAttribute("data-go")===id) b.setAttribute("aria-current","page");
 else b.removeAttribute("aria-current");
 });
 if(id==="login"||id==="join") resetAuthView(id);
+if(id==="artist-apply") prefillApplyFromJoin();
 try{ history.replaceState(null,"","#"+id);}catch(e){}
 if(!opts || opts.scroll!==false){
 var de=document.documentElement,prev=de.style.scrollBehavior;

@@ -52,6 +52,10 @@
     border-radius:10px;box-shadow:4px 4px 0 var(--ink);font-weight:700;text-decoration:none;
     outline:3px solid var(--blue);outline-offset:3px}
   #main-content:focus{outline:none}
+  /* 無 JavaScript 提示：找繪師/登入/聊天都需要 JS，關閉時先講清楚而不是像壞掉 */
+  .noscript-note{max-width:1120px;margin:16px auto 0;padding:14px 20px;background:var(--yellow);
+    color:#20212E;border:2px solid var(--ink);border-radius:var(--radius);font-weight:700}
+  .noscript-note a{color:#20212E}
   .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
   .hand{font-family:"LXGW WenKai TC","Noto Sans TC",sans-serif}
   .note{font-size:.88rem;color:var(--sub)}
@@ -777,6 +781,7 @@
 </head>
 <body>
 <a class="skip-link" id="skipLink" href="#main-content">跳至主要內容</a>
+<noscript><div class="noscript-note" role="alert">你的瀏覽器目前停用了 JavaScript，三筆 SANBI 的找繪師、登入與聊天功能需要它才能運作。請在瀏覽器設定開啟 JavaScript 後重新整理；若還是不行，可寫信到 <a href="mailto:33bluemoday33@gmail.com">33bluemoday33@gmail.com</a> 聯絡我們。</div></noscript>
 
 <nav aria-label="主選單">
 <div class="nav-in">

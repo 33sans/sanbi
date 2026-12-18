@@ -654,6 +654,25 @@
     .adm-member .adm-meta{margin-left:0}
   }
 
+  /* 繪師後台 */
+  .dash-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 20px}
+  .dash-tab{font:inherit;font-weight:900;padding:9px 18px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);color:var(--ink);cursor:pointer}
+  .dash-tab[aria-selected="true"]{background:var(--blue);color:#fff}
+  @media (prefers-color-scheme:dark){.dash-tab[aria-selected="true"]{color:#14152A}}
+  .dash-stats{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--ink);border-radius:10px;background:var(--paper);overflow:hidden;margin-bottom:20px}
+  .dash-stat{padding:16px 18px}
+  .dash-stat+.dash-stat{border-left:2px dashed var(--line)}
+  .dash-stat .k{font-size:.82rem;color:var(--sub);font-weight:700}
+  .dash-stat .v{font-size:1.35rem;font-weight:900;margin-top:2px}
+  .dash-stat .d{font-size:.85rem;color:var(--sub);margin-top:2px}
+  .dash-bar{height:12px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--bg);margin:8px 0 4px}
+  .dash-bar i{display:block;height:100%;background:var(--mint)}
+  .dash-row{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin:10px 0}
+  .dash-link-btn{font:inherit;font-weight:900;color:var(--blue);background:none;border:none;cursor:pointer;padding:0;text-decoration:underline}
+  @media (max-width:700px){.dash-stats{grid-template-columns:1fr 1fr}
+    .dash-stat:nth-child(3){border-left:none}
+    .dash-stat:nth-child(n+3){border-top:2px dashed var(--line)}}
+
   footer{margin-top:64px;border-top:1.5px solid var(--line);padding:26px 0 40px;color:var(--sub);font-size:.88rem}
   .footer-brand{display:flex;align-items:center;gap:12px;color:var(--ink);margin-bottom:14px;flex-wrap:wrap}
   .footer-brand .brand-mark{width:48px;height:48px}
@@ -776,7 +795,7 @@
 <button type="button" class="nav-login" id="navLoginBtn" data-go="login">登入</button>
 <button type="button" class="nav-join" id="navJoinBtn" data-go="join">申請會員</button>
 <button type="button" class="nav-login" id="navMessagesBtn" data-go="messages" hidden>訊息</button>
-<button type="button" class="nav-login" id="navScheduleBtn" data-go="schedule" hidden>我的日程</button>
+<button type="button" class="nav-login" id="navArtistDashBtn" data-go="artist-dashboard" hidden>繪師後台</button>
 <button type="button" class="nav-login" id="navAdminBtn" data-go="admin" hidden>後台</button>
 <button type="button" class="nav-login" id="navLogoutBtn" hidden>登出</button>
 </div>
@@ -1079,13 +1098,37 @@
 </div>
 </section>
 
-<!-- ============ 我的日程（繪師行事曆＋排單進度） ============ -->
-<section id="schedule" class="tab-panel" aria-labelledby="scheduleTitle" hidden>
+<!-- ============ 繪師後台（獨立於管理員後台） ============ -->
+<section id="artist-dashboard" class="tab-panel" aria-labelledby="dashTitle" hidden>
 <div class="wrap">
 <div class="sec-head">
-<h2 id="scheduleTitle">我的日程</h2>
-<p>點日期切換可接案／忙碌／休假，買家委託前看得到；下方排單清單可改每單的交稿日與進度。</p>
+<h2 id="dashTitle">繪師後台</h2>
+<p>你的接案狀態、訂單、日程、作品集與訊息都在這裡管理。</p>
 </div>
+<div class="conv-status" id="dashStatus">載入繪師後台中…</div>
+<div id="dashMain" hidden>
+<div class="dash-tabs" role="tablist" aria-label="繪師後台分區">
+<button type="button" class="dash-tab" role="tab" data-dash="overview" aria-selected="true">概覽</button>
+<button type="button" class="dash-tab" role="tab" data-dash="orders" aria-selected="false">訂單／排單</button>
+<button type="button" class="dash-tab" role="tab" data-dash="schedule" aria-selected="false">日程</button>
+<button type="button" class="dash-tab" role="tab" data-dash="portfolio" aria-selected="false">作品集</button>
+<button type="button" class="dash-tab" role="tab" data-dash="messages" aria-selected="false">訊息</button>
+<button type="button" class="dash-tab" role="tab" data-dash="settings" aria-selected="false">資料設定</button>
+</div>
+
+<div class="dash-panel" id="dashPanel-overview">
+<div id="dashOverview"><p class="sched-line">載入概覽中…</p></div>
+</div>
+
+<div class="dash-panel" id="dashPanel-orders" hidden>
+<div class="panel">
+<h3>訂單／排單進度</h3>
+<p class="note">進行中的單排在前面，可改交稿日與繪製進度；點買家暱稱可跳到訊息對話。</p>
+<div id="queueList"></div>
+</div>
+</div>
+
+<div class="dash-panel" id="dashPanel-schedule" hidden>
 <div class="conv-status" id="schedStatus">載入日程中…</div>
 <div id="schedMain" hidden>
 <div class="panel">
@@ -1099,7 +1142,7 @@
 <span><i style="background:var(--paper)"></i>可接案</span>
 <span><i style="background:#FFF3D6"></i>忙碌</span>
 <span><i style="background:#F3E2E2"></i>休假</span>
-<span>點日期切換，自動儲存</span>
+<span>點日期切換，自動儲存，買家委託前看得到</span>
 </div>
 <div class="sched-settings">
 <label>平均交稿天數<input type="number" id="schedAvgDays" min="1" max="90" value="7"></label>
@@ -1108,10 +1151,61 @@
 </div>
 <p class="note" id="schedNote"></p>
 </div>
-<div class="panel" style="margin-top:20px">
-<h3>排單進度</h3>
-<div id="queueList"></div>
 </div>
+</div>
+
+<div class="dash-panel" id="dashPanel-portfolio" hidden>
+<div class="panel">
+<h3>作品集相簿</h3>
+<p class="sched-line" id="dashAlbumCount">載入相簿中…</p>
+<p class="note">新增相簿、上傳作品、設封面都在繪師資料頁，改完買家就看得到。</p>
+<div class="dash-row"><button type="button" class="btn btn-blue" data-go="artist-apply">管理作品集相簿</button></div>
+</div>
+</div>
+
+<div class="dash-panel" id="dashPanel-messages" hidden>
+<div class="panel">
+<h3>訊息</h3>
+<p class="sched-line" id="dashConvCount">載入對話中…</p>
+<p class="note">買家的需求溝通都在訊息裡，交稿與確認也留在站內。</p>
+<div class="dash-row"><button type="button" class="btn btn-blue" data-go="messages">打開訊息列表</button></div>
+</div>
+</div>
+
+<div class="dash-panel" id="dashPanel-settings" hidden>
+<div class="panel">
+<h3>資料設定</h3>
+<div class="field">
+<label for="dashNickname">繪師暱稱</label>
+<input type="text" id="dashNickname" maxlength="40" placeholder="想用什麼名字接案">
+</div>
+<div class="field">
+<span class="flabel">擅長風格（可多選）</span>
+<div class="style-chips" id="dashStyles">
+<button type="button" class="chip" aria-pressed="false">Q版</button>
+<button type="button" class="chip" aria-pressed="false">日系</button>
+<button type="button" class="chip" aria-pressed="false">厚塗</button>
+<button type="button" class="chip" aria-pressed="false">水彩</button>
+<button type="button" class="chip" aria-pressed="false">像素</button>
+<button type="button" class="chip" aria-pressed="false">獸人</button>
+<button type="button" class="chip" aria-pressed="false">原創角色</button>
+</div>
+</div>
+<div class="field">
+<label for="dashIntro">自我介紹（選填）</label>
+<textarea id="dashIntro" maxlength="1000" placeholder="擅長的題材、交稿習慣，一兩句就好"></textarea>
+</div>
+<div class="dash-row">
+<button type="button" class="btn btn-blue" id="dashSaveSettings">儲存資料</button>
+<span class="note" id="dashSettingsNote"></span>
+</div>
+<div class="dash-row" style="margin-top:18px">
+<span>身分驗證：<b id="dashIdStatus">載入中…</b></span>
+<button type="button" class="btn btn-ink btn-small" data-go="artist-apply">身分證上傳／重新上傳</button>
+</div>
+</div>
+</div>
+
 </div>
 </div>
 </section>
@@ -1613,7 +1707,7 @@ function updateNavAuth(){
   $("navJoinBtn").hidden=logged;
   $("navLogoutBtn").hidden=!logged;
   $("navMessagesBtn").hidden=!logged;
-  $("navScheduleBtn").hidden=!(logged && hasArtistProfile);
+  $("navArtistDashBtn").hidden=!(logged && hasArtistProfile);
   $("navAdminBtn").hidden=!(logged && currentProfile && currentProfile.role==="admin");
   var u=$("navUser");
   u.hidden=!logged;
@@ -1670,6 +1764,7 @@ function handleSession(session,event){
     clearArtistState();
     if(!$("artist-apply").hidden) enterArtistApply();
     if(!$("admin").hidden) enterAdmin();
+    if(!$("artist-dashboard").hidden) enterArtistDashboard();
     return;
   }
   updateNavAuth();
@@ -1677,6 +1772,7 @@ function handleSession(session,event){
   setTimeout(function(){
     fetchProfile().then(function(){
       if(!$("admin").hidden) enterAdmin();
+      if(!$("artist-dashboard").hidden) enterArtistDashboard();
     }).catch(function(err){ toast(zhError(err)); });
     if(authHashPending){
       authHashPending=false;
@@ -2932,7 +3028,7 @@ var a=curArtist();
 if(a && a.real) setupOrderChat(a);
 }
 if(!$("messages").hidden) enterMessages();
-if(!$("schedule").hidden) enterSchedule();
+if(!$("artist-dashboard").hidden) enterArtistDashboard();
 }
 
 /* ----- 真繪師：找繪師列表併入資料庫已核准繪師 ----- */
@@ -3117,7 +3213,7 @@ var status=$("schedStatus"), main=$("schedMain");
 if(!currentUser){
 main.hidden=true; status.hidden=false;
 status.innerHTML='登入繪師帳號後就能管理日程。<br><button type="button" class="btn btn-blue" id="schedLoginBtn">登入</button>';
-$("schedLoginBtn").addEventListener("click",function(){ afterLoginView="schedule"; showView("login"); });
+$("schedLoginBtn").addEventListener("click",function(){ afterLoginView="artist-dashboard"; showView("login"); });
 return;
 }
 if(!sb){ status.hidden=false; status.textContent="日程開通中，請稍後再試。"; return; }
@@ -3146,7 +3242,6 @@ $("schedNote").textContent=mySchedReady
 : "日程開通中：設定與行事曆要等平台開通後才能儲存。";
 status.hidden=true; main.hidden=false;
 loadMyScheduleMonth();
-loadMyQueue();
 }).catch(function(){
 status.hidden=false; status.textContent="日程開通中，請稍後再試。其他功能不受影響。";
 });
@@ -3223,20 +3318,29 @@ if(res.error){ toast(zhError(res.error)); return; }
 toast("日程設定已儲存");
 }).catch(function(err){ setBusy(btn,false); toast(zhError(err)); });
 });
+var ORDER_STATUS_LABEL={pending_payment:"待付款",paid:"已付款託管",in_progress:"繪製中",
+delivered:"已交稿待確認",completed:"已完成撥款",cancelled:"已取消",disputed:"爭議中"};
 function loadMyQueue(){
-var box=$("queueList");
-box.innerHTML='<p class="sched-line">載入排單中…</p>';
-sb.from("orders")
-.select("id,buyer_id,commission_type,status,progress,due_date,created_at")
-.eq("artist_id",currentUser.id)
-.in("status",["pending_payment","paid","in_progress","delivered"])
-.order("created_at",{ascending:true})
+var box=$("queueList"); if(!box) return;
+box.innerHTML='<p class="sched-line">載入訂單中…</p>';
+if(!sb || !currentUser){ box.innerHTML='<p class="sched-line">登入後就能看你的訂單。</p>'; return; }
+var me=currentUser.id;
+var cols="id,buyer_id,commission_type,status,progress,due_date,price_twd,artist_payout_twd,created_at";
+sb.from("orders").select(cols).eq("artist_id",me)
+.order("created_at",{ascending:true}).limit(100)
 .then(function(res){
-if(res.error) throw res.error;
-var orders=res.data||[];
+if(res.error){
+/* step4 SQL 未跑：progress/due_date 欄位不存在，退回基本欄位 */
+return sb.from("orders")
+.select("id,buyer_id,commission_type,status,price_twd,artist_payout_twd,created_at")
+.eq("artist_id",me).order("created_at",{ascending:true}).limit(100)
+.then(function(r2){ if(r2.error) throw r2.error; return r2.data||[]; });
+}
+return res.data||[];
+}).then(function(orders){
 if(!orders.length){
-box.innerHTML='<p class="sched-line">目前沒有進行中的訂單。接到單後會排在這裡，可設定交稿日與進度。</p>';
-return;
+box.innerHTML='<p class="sched-line">目前還沒有訂單。接到單後會排在這裡，可設定交稿日與進度。</p>';
+return null;
 }
 var ids=orders.map(function(o){return o.buyer_id;});
 return sb.from("public_profiles").select("id,nickname").in("id",ids)
@@ -3246,12 +3350,30 @@ function(){ return {orders:orders,nickRows:[]}; });
 if(!out) return;
 var nick={};
 out.nickRows.forEach(function(n){ nick[n.id]=n.nickname; });
+var active=out.orders.filter(function(o){
+return ["pending_payment","paid","in_progress","delivered"].indexOf(o.status)>=0; });
+var done=out.orders.filter(function(o){ return active.indexOf(o)<0; });
 box.innerHTML="";
-out.orders.forEach(function(o,i){
+active.concat(done.slice().reverse()).forEach(function(o){
+var ai=active.indexOf(o);
 var row=document.createElement("div"); row.className="queue-row";
 var main=document.createElement("div"); main.className="q-main";
-main.innerHTML="<b>第 "+(i+1)+" 單・"+(PKG_BY_TYPE[o.commission_type]||o.commission_type)+"</b>"
-+'<div class="sched-line">買家：'+escHtml(nick[o.buyer_id]||"買家")+"</div>";
+var title=document.createElement("b");
+title.textContent=(ai>=0? "第 "+(ai+1)+" 單・" : "")+(PKG_BY_TYPE[o.commission_type]||o.commission_type);
+main.appendChild(title);
+var line=document.createElement("div"); line.className="sched-line";
+line.appendChild(document.createTextNode("買家："));
+var buyerBtn=document.createElement("button");
+buyerBtn.type="button"; buyerBtn.className="dash-link-btn";
+buyerBtn.textContent=nick[o.buyer_id]||"買家";
+buyerBtn.setAttribute("aria-label","傳訊息給買家"+(nick[o.buyer_id]||""));
+buyerBtn.addEventListener("click",function(){ jumpToBuyerChat(o.buyer_id,nick[o.buyer_id]||"買家"); });
+line.appendChild(buyerBtn);
+line.appendChild(document.createTextNode("・"+(ORDER_STATUS_LABEL[o.status]||o.status)
++"・訂單 "+NT(o.price_twd||0)+"・實收 "+NT(o.artist_payout_twd||0)));
+main.appendChild(line);
+row.appendChild(main);
+if(ai>=0){
 var due=document.createElement("input"); due.type="date";
 due.value=o.due_date||""; due.setAttribute("aria-label","交稿日");
 var prog=document.createElement("select"); prog.setAttribute("aria-label","繪製進度");
@@ -3269,13 +3391,259 @@ toast("排單已更新");
 };
 due.addEventListener("change",save);
 prog.addEventListener("change",save);
-row.appendChild(main); row.appendChild(due); row.appendChild(prog);
+row.appendChild(due); row.appendChild(prog);
+}else{
+var tag=document.createElement("span"); tag.className="adm-tag";
+tag.textContent=PROGRESS_LABEL[o.progress]||ORDER_STATUS_LABEL[o.status]||o.status;
+row.appendChild(tag);
+}
 box.appendChild(row);
 });
 }).catch(function(){
-box.innerHTML='<p class="sched-line">排單開通中，或目前讀不到訂單。其他功能不受影響。</p>';
+box.innerHTML='<p class="sched-line">訂單開通中，或目前讀不到訂單。其他功能不受影響。</p>';
 });
 }
+function jumpToBuyerChat(buyerId,name){
+try{
+if(!sb || !currentUser){ showView("messages"); return; }
+sb.from("conversations").select("id,buyer_id,artist_id,last_message_at")
+.eq("buyer_id",buyerId).eq("artist_id",currentUser.id).maybeSingle()
+.then(function(res){
+showView("messages");
+if(res.error || !res.data){
+toast("跟這位買家還沒有對話，買家委託時會自動開聊天室");
+return;
+}
+setTimeout(function(){ openMsgConversation(res.data,buyerId,name,false); },60);
+}).catch(function(){ showView("messages"); });
+}catch(e){ showView("messages"); }
+}
+
+/* ---------- 繪師後台（獨立於管理員後台） ---------- */
+var dashTab="overview", dashProfile=null;
+var ARTIST_STATUS_LABEL={pending:"待審核",approved:"已開通",rejected:"未通過",suspended:"停權"};
+var ID_STATUS_LABEL={not_submitted:"尚未上傳",pending:"待審核",approved:"已通過",rejected:"未通過，請重新上傳"};
+function switchDashTab(tab){
+dashTab=tab;
+document.querySelectorAll(".dash-tab").forEach(function(b){
+b.setAttribute("aria-selected", b.getAttribute("data-dash")===tab? "true":"false");
+});
+["overview","orders","schedule","portfolio","messages","settings"].forEach(function(t){
+var el=$("dashPanel-"+t); if(el) el.hidden = t!==tab;
+});
+try{
+if(tab==="orders") loadMyQueue();
+if(tab==="schedule") enterSchedule();
+}catch(e){ /* 單一分區失敗不拖垮後台 */ }
+}
+document.querySelectorAll(".dash-tab").forEach(function(b){
+b.addEventListener("click",function(){ switchDashTab(b.getAttribute("data-dash")); });
+});
+function dashGate(html,btnLabel,btnFn){
+var status=$("dashStatus");
+$("dashMain").hidden=true; status.hidden=false; status.innerHTML="";
+var span=document.createElement("span"); span.innerHTML=html; status.appendChild(span);
+if(btnLabel){
+status.appendChild(document.createElement("br"));
+var btn=document.createElement("button");
+btn.type="button"; btn.className="btn btn-blue"; btn.textContent=btnLabel;
+btn.addEventListener("click",btnFn); status.appendChild(btn);
+}
+}
+function enterArtistDashboard(){
+try{
+if(!currentUser){
+dashGate("登入繪師帳號後就能進繪師後台，管理訂單、日程與作品集。","登入",
+function(){ afterLoginView="artist-dashboard"; showView("login"); });
+return;
+}
+if(!sb){ dashGate("繪師後台開通中，請稍後再試。其他功能不受影響。"); return; }
+var status=$("dashStatus");
+status.hidden=false; status.textContent="載入繪師後台中…"; $("dashMain").hidden=true;
+var me=currentUser.id;
+sb.from("artist_profiles")
+.select("user_id,styles,intro,accepting,status,is_special,id_verification_status")
+.eq("user_id",me).maybeSingle()
+.then(function(res){
+if(res.error) throw res.error;
+if(!currentUser || currentUser.id!==me) return;
+if(!res.data){
+hasArtistProfile=false; updateNavAuth();
+dashGate("你還沒有繪師資料，先完成繪師申請，送出後就能用繪師後台。","填寫繪師資料",
+function(){ showView("artist-apply"); });
+return;
+}
+hasArtistProfile=true; updateNavAuth();
+dashProfile=res.data;
+status.hidden=true; $("dashMain").hidden=false;
+switchDashTab(dashTab||"overview");
+try{ loadDashOverview(); }catch(e){}
+try{ fillDashSettings(); }catch(e){}
+try{ loadDashCounts(); }catch(e){}
+}).catch(function(){
+dashGate("繪師後台開通中，或目前讀不到繪師資料。其他功能不受影響。");
+});
+}catch(e){
+try{ dashGate("繪師後台開通中，請稍後再試。其他功能不受影響。"); }catch(_){}
+}
+}
+function loadDashOverview(){
+var box=$("dashOverview"); if(!box || !sb || !currentUser || !dashProfile) return;
+var me=currentUser.id;
+var ordersJob=sb.from("orders")
+.select("status,artist_payout_twd,confirmed_at,updated_at")
+.eq("artist_id",me).limit(500)
+.then(function(r){ return r.error? null : (r.data||[]); },function(){ return null; });
+var statsJob=sb.from("artist_stats")
+.select("completed_orders,avg_rating,review_count")
+.eq("artist_id",me).maybeSingle()
+.then(function(r){ return r.error? null : r.data; },function(){ return null; });
+Promise.all([ordersJob,statsJob]).then(function(results){
+if(!currentUser || currentUser.id!==me) return;
+renderDashOverview(results[0],results[1]);
+}).catch(function(){ renderDashOverview(null,null); });
+}
+function renderDashOverview(orders,stats){
+var box=$("dashOverview"); if(!box || !dashProfile) return;
+var p=dashProfile;
+var completed=0, active=0, incomeMonth=0, incomeTotal=0;
+var now=new Date();
+(orders||[]).forEach(function(o){
+if(o.status==="completed"){
+completed++;
+var pay=o.artist_payout_twd||0;
+incomeTotal+=pay;
+var when=new Date(o.confirmed_at||o.updated_at||0);
+if(when.getFullYear()===now.getFullYear() && when.getMonth()===now.getMonth())
+incomeMonth+=pay;
+}
+if(["pending_payment","paid","in_progress","delivered"].indexOf(o.status)>=0) active++;
+});
+if(stats && typeof stats.completed_orders==="number") completed=stats.completed_orders;
+var stage=stageOf({done:completed,special:!!p.is_special});
+var rate=Math.round(stage.rate*100);
+var next=null;
+PACKAGES.forEach(function(pk){ if(!next && completed<pk.need) next=pk; });
+var ratingHtml=(stats && stats.review_count>0)
+? "★ "+Number(stats.avg_rating).toFixed(1)+"（"+stats.review_count+" 則評價）"
+: "尚無評價";
+var unlockHtml;
+if(p.is_special){
+unlockHtml='<p class="sched-line"><b>特約繪師</b>・全部品項可接</p>';
+}else if(next){
+var pct=Math.min(100,Math.round(completed/next.need*100));
+unlockHtml='<div class="dash-bar" role="progressbar" aria-valuenow="'+completed
++'" aria-valuemin="0" aria-valuemax="'+next.need+'" aria-label="解鎖進度"><i style="width:'+pct+'%"></i></div>'
++'<p class="sched-line">累計完成 <b>'+completed+'</b> 單・距解鎖<b>'+next.name+'</b>還差 <b>'
++(next.need-completed)+'</b> 單（滿 '+next.need+' 單）</p>';
+}else{
+unlockHtml='<p class="sched-line">累計完成 <b>'+completed+'</b> 單・<b>已解鎖全部品項</b></p>';
+}
+box.innerHTML=
+'<div class="dash-stats">'
++'<div class="dash-stat"><div class="k">審核狀態</div><div class="v">'
++escHtml(ARTIST_STATUS_LABEL[p.status]||p.status)+'</div>'
++'<div class="d">身分證：'+escHtml(ID_STATUS_LABEL[p.id_verification_status]||p.id_verification_status)+'</div></div>'
++'<div class="dash-stat"><div class="k">目前階段・抽成</div><div class="v">'
++escHtml(p.is_special? "特約繪師" : stage.stageName)+'・'+rate+'%</div>'
++'<div class="d">累計完成 '+completed+' 單</div></div>'
++'<div class="dash-stat"><div class="k">進行中排單</div><div class="v">'+active+' 單</div>'
++'<div class="d">平均評分 '+escHtml(ratingHtml)+'</div></div>'
++'<div class="dash-stat"><div class="k">本月收入（實收）</div><div class="v">'+NT(incomeMonth)+'</div>'
++'<div class="d">累計收入 '+NT(incomeTotal)+'</div></div>'
++'</div>'
++'<div class="panel"><h3>解鎖進度</h3>'+unlockHtml
++'<div class="dash-row" style="margin-top:16px"><span class="flabel">接案狀態</span>'
++'<div class="seg" id="dashAccepting">'
++'<button type="button" data-accepting="open" aria-pressed="'+(!!p.accepting)+'">開放委託<small>買家可以下單</small></button>'
++'<button type="button" data-accepting="paused" aria-pressed="'+(!p.accepting)+'">暫停接案<small>先整理作品集</small></button>'
++'</div><span class="note" id="dashAcceptingNote"></span></div>'
++(orders===null? '<p class="note">訂單資料開通中，收入與排單數字稍後顯示。</p>':"")
++'</div>';
+box.querySelectorAll("#dashAccepting button").forEach(function(b){
+b.addEventListener("click",function(){
+var open=b.getAttribute("data-accepting")==="open";
+if(open===!!dashProfile.accepting) return;
+b.disabled=true;
+sb.from("artist_profiles").update({accepting:open})
+.eq("user_id",currentUser.id)
+.then(function(res){
+b.disabled=false;
+if(res.error){ toast(zhError(res.error)); return; }
+dashProfile.accepting=open;
+box.querySelectorAll("#dashAccepting button").forEach(function(x){
+x.setAttribute("aria-pressed", String((x.getAttribute("data-accepting")==="open")===open));
+});
+$("dashAcceptingNote").textContent=open? "已開放委託" : "已暫停接案";
+toast(open? "已開放委託" : "已暫停接案");
+}).catch(function(err){ b.disabled=false; toast(zhError(err)); });
+});
+});
+}
+function loadDashCounts(){
+if(!sb || !currentUser) return;
+var me=currentUser.id;
+try{
+sb.from("albums").select("id",{count:"exact",head:true}).eq("artist_id",me)
+.then(function(r){
+var el=$("dashAlbumCount"); if(!el) return;
+el.textContent=r.error? "相簿資料開通中，稍後再試。"
+: ("目前有 "+(r.count||0)+" 本相簿。");
+}).catch(function(){});
+}catch(e){}
+try{
+sb.from("conversations").select("id",{count:"exact",head:true}).eq("artist_id",me)
+.then(function(r){
+var el=$("dashConvCount"); if(!el) return;
+el.textContent=r.error? "聊天功能開通中，稍後再試。"
+: ("目前有 "+(r.count||0)+" 間與買家的對話。");
+}).catch(function(){});
+}catch(e){}
+}
+function fillDashSettings(){
+if(!dashProfile) return;
+$("dashNickname").value=(currentProfile && currentProfile.nickname) || displayName();
+$("dashIntro").value=dashProfile.intro||"";
+$("dashIdStatus").textContent=ID_STATUS_LABEL[dashProfile.id_verification_status]
+|| dashProfile.id_verification_status || "尚未上傳";
+var styles=dashProfile.styles||[];
+document.querySelectorAll("#dashStyles .chip").forEach(function(c){
+c.setAttribute("aria-pressed", String(styles.indexOf(c.textContent.trim())>=0));
+});
+}
+document.querySelectorAll("#dashStyles .chip").forEach(function(c){
+c.addEventListener("click",function(){
+c.setAttribute("aria-pressed", String(c.getAttribute("aria-pressed")!=="true"));
+});
+});
+$("dashSaveSettings").addEventListener("click",function(){
+try{
+if(!sb || !currentUser || !dashProfile){ toast("請先登入繪師帳號"); return; }
+var nick=$("dashNickname").value.trim();
+if(!nick || nick.length>40){ toast("暱稱請填 1–40 個字"); return; }
+var styles=[];
+document.querySelectorAll("#dashStyles .chip").forEach(function(c){
+if(c.getAttribute("aria-pressed")==="true") styles.push(c.textContent.trim());
+});
+var intro=$("dashIntro").value.trim();
+var btn=this; setBusy(btn,true,"儲存中…");
+var me=currentUser.id;
+sb.from("profiles").update({nickname:nick}).eq("id",me)
+.then(function(r1){
+if(r1.error) throw r1.error;
+return sb.from("artist_profiles").update({styles:styles,intro:intro||null})
+.eq("user_id",me);
+}).then(function(r2){
+setBusy(btn,false);
+if(r2.error){ toast(zhError(r2.error)); return; }
+dashProfile.styles=styles; dashProfile.intro=intro;
+if(currentProfile) currentProfile.nickname=nick;
+updateNavAuth();
+$("dashSettingsNote").textContent="已儲存，買家看到的就是這份資料。";
+toast("資料已儲存");
+}).catch(function(err){ setBusy(btn,false); toast(zhError(err)); });
+}catch(e){ toast("儲存失敗，請稍後再試"); }
+});
 
 /* ---------- 平台試算 ---------- */
 function signedNT(n){ return (n<0?"−":"")+NT(Math.abs(n));}
@@ -4643,10 +5011,11 @@ $("adminRefreshBtn").addEventListener("click",function(){
 
 /* ---------- 分頁切換（只切換顯示，狀態保留） ---------- */
 var TABS=["home","artists","pricing","order"];
-var VIEWS=TABS.concat(["login","join","artist-apply","admin","messages","schedule"]);
+var VIEWS=TABS.concat(["login","join","artist-apply","admin","messages","artist-dashboard"]);
 function panelFor(id){ return id==="home"? $("panel-home") : $(id); }
 function showTab(id, opts){ showView(id, opts); }
 function showView(id, opts){
+if(id==="schedule"){ id="artist-dashboard"; dashTab="schedule"; }
 if(VIEWS.indexOf(id)<0) id="home";
 VIEWS.forEach(function(t){ panelFor(t).hidden = t!==id; });
 TABS.forEach(function(t){
@@ -4665,7 +5034,7 @@ if(id==="artist-apply") enterArtistApply();
 if(id==="admin") enterAdmin();
 if(id==="order") enterOrder();
 if(id==="messages") enterMessages();
-if(id==="schedule") enterSchedule();
+if(id==="artist-dashboard") enterArtistDashboard();
 if(id==="artists" && typeof loadRealArtists==="function") loadRealArtists();
 if(!authHashPending){
 try{ history.replaceState(null,"","#"+id);}catch(e){}
@@ -4721,6 +5090,7 @@ if(mainContent) mainContent.focus();
 var h=(location.hash||"").replace("#","");
 if(authHashPending) h=/type=recovery/.test(location.hash)? "login" : "home";
 if(h==="cover") h="home";
+if(h==="schedule"){ h="artist-dashboard"; dashTab="schedule"; }
 if(h==="rules") h="pricing";
 showView(VIEWS.indexOf(h)>=0? h : "home", {scroll:false});
 })();

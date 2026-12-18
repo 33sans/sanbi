@@ -221,7 +221,8 @@
   /* 找繪師 */
   .filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
   .filters label{font-weight:700;font-size:.9rem;color:var(--sub);display:flex;align-items:center;gap:8px}
-  .filters select{padding:9px 12px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);min-height:44px}
+  .filters select,.filters input[type="search"]{padding:9px 12px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);min-height:44px}
+  .filters .filter-search input[type="search"]{min-width:180px}
   .chip{border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:999px;
     padding:8px 18px;font-weight:700;font-size:.92rem;margin-left:auto}
   .chip[aria-pressed="true"]{background:var(--mint);color:#0C2B22}
@@ -979,7 +980,9 @@
     .recruit .btn{margin-left:0;width:100%}
     .filters{gap:8px}
     .filters label{flex:1 1 44%}
-    .filters select{min-height:48px;width:100%}
+    .filters select,.filters input[type="search"]{min-height:48px;width:100%}
+    .filters .filter-search{flex:1 1 100%}
+    .filters .filter-search input[type="search"]{min-width:0;flex:1}
     .filters .chip{flex:1 1 100%;margin-left:0;min-height:48px}
     .artist-foot .btn{flex:none}
     .price-table{table-layout:fixed}
@@ -1128,6 +1131,8 @@
 <p>只能委託繪師已解鎖的品項；價格與解鎖規則見<a href="#pricing" data-go="pricing">價格與規則</a>。</p>
 </div>
 <div class="filters">
+<label class="filter-search">搜尋
+<input type="search" id="filterSearch" placeholder="名字、風格或標籤" autocomplete="off" enterkeyhint="search" aria-label="依名字、風格或標籤搜尋繪師"></label>
 <label>風格
 <select id="filterStyle" aria-label="依風格篩選">
 <option>全部</option><option>Q版</option><option>日系</option><option>厚塗</option><option>水彩</option><option>像素</option><option>獸人</option><option>原創角色</option>
@@ -2638,10 +2643,12 @@ return card;
 }
 function renderArtists(){
 var style=$("filterStyle").value, stage=$("filterStage").value;
+var searchEl=$("filterSearch"), q=searchEl?searchEl.value.trim().toLowerCase():"";
 var list=ARTISTS.filter(function(a){
 var stageMatch = stage==="全部"
 || (stage==="特約繪師" ? !!a.special : (!a.special && stageOf(a).stageName===stage));
-return (style==="全部"||a.styles.indexOf(style)>=0) && stageMatch;
+var searchMatch = !q || [a.name||""].concat(a.styles||[],a.tags||[],[a.intro||""]).join(" ").toLowerCase().indexOf(q)>=0;
+return (style==="全部"||a.styles.indexOf(style)>=0) && stageMatch && searchMatch;
 });
 if(boostOn){
 list=list.slice().sort(function(x,y){
@@ -2652,10 +2659,10 @@ var countEl=$("filterResultCount");
 if(countEl) countEl.textContent=list.length? "目前顯示 "+list.length+" 位繪師" : "目前沒有符合的繪師";
 var grid=$("artistGrid"); grid.innerHTML="";
 if(!list.length){
-grid.innerHTML='<div class="empty"><p>這個組合目前沒有繪師，換個篩選看看。</p>'
+grid.innerHTML='<div class="empty"><p>目前沒有符合的繪師，換個關鍵字或篩選看看。</p>'
 +'<button type="button" class="btn btn-ink btn-small" id="clearFilters">清除篩選，看全部繪師</button></div>';
 $("clearFilters").addEventListener("click",function(){
-$("filterStyle").value="全部"; $("filterStage").value="全部";
+$("filterStyle").value="全部"; $("filterStage").value="全部"; if($("filterSearch")) $("filterSearch").value="";
 boostOn=false; $("boostToggle").setAttribute("aria-pressed","false");
 $("boostBanner").classList.remove("show");
 renderArtists(); $("filterStyle").focus();
@@ -2666,6 +2673,10 @@ list.forEach(function(a){ grid.appendChild(buildArtistCard(a)); });
 }
 $("filterStyle").addEventListener("change",renderArtists);
 $("filterStage").addEventListener("change",renderArtists);
+var searchTimer=null;
+$("filterSearch").addEventListener("input",function(){
+clearTimeout(searchTimer); searchTimer=setTimeout(renderArtists,150);
+});
 $("boostToggle").addEventListener("click",function(){
 boostOn=!boostOn;
 this.setAttribute("aria-pressed", boostOn?"true":"false");

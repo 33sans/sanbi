@@ -49,8 +49,6 @@
   .tag{display:inline-block;padding:2px 12px;border-radius:999px;font-size:.8rem;font-weight:700;
     border:1.5px solid var(--ink);background:var(--paper);color:var(--ink)}
   .tag-mint{background:var(--mint);color:#0C2B22}
-  .badge-pending{display:inline-block;padding:0 9px;border-radius:999px;font-size:.76rem;font-weight:700;
-    background:var(--yellow);color:#20212E;vertical-align:2px;white-space:nowrap}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;
     padding:12px 26px;font-size:1rem;font-weight:700;text-decoration:none;
     transition:transform .15s ease,box-shadow .15s ease}
@@ -759,73 +757,21 @@
 
 <div class="rule-list">
 <div class="rule-row"><h3>95 折補貼</h3>
-<p>近 <b>14 天 0 單</b>的繪師取得 30 天補貼資格，每位每月最多 <b>5 單</b>：買家付 95%，差額平台出，<b>繪師收入不打折</b>。新繪師須先通過作品集審核，自買自賣不適用；全站每月補貼預算上限 <span class="badge-pending">待定</span>。</p></div>
+<p>近 <b>14 天 0 單</b>的繪師取得 30 天補貼資格，每位每月最多 <b>5 單</b>：買家付 95%，差額平台出，<b>繪師收入不打折</b>。新繪師須先通過作品集審核，自買自賣不適用；補貼名額每月有限，額滿為止。</p></div>
 <div class="rule-row"><h3>託管與撥款</h3>
-<p>買家<b>全款交平台保管</b>（第三方支付／信託，不進個人帳戶），確認交稿後平台扣抽成匯給繪師；逾期未確認視同確認（自動確認天數 <span class="badge-pending">待定</span>）。</p></div>
+<p>買家<b>全款交平台保管</b>（第三方支付／信託，不進個人帳戶），確認交稿後平台扣抽成匯給繪師；逾期未確認將視同確認，詳見訂單說明。</p></div>
 <div class="rule-row"><h3>重新估價</h3>
 <p>繪師明顯進步可申請重新估價，平台依作品集、完成單數、評價與準時率評估；調整後的價格適用之後的新訂單。</p></div>
 <div class="rule-row"><h3>每月封面繪師</h3>
-<p>每月一位繪師由<b>平台付費</b>委託封面圖並署名曝光，授權範圍開工前書面約定；選拔方式與封面費 <span class="badge-pending">待定</span>。</p></div>
+<p>每月由平台選出一位繪師繪製封面並支付費用，署名曝光，授權範圍開工前書面約定。</p></div>
 <div class="rule-row"><h3>修改與授權</h3>
-<p>套餐含 2 次修改（草稿可大改構圖、上色後小修），超出加購。個人／商用下單時勾選並寫入訂單，商用倍數 <span class="badge-pending">待定</span>（原型暫以 ×2.5 示意）。</p></div>
+<p>套餐含 2 次修改（草稿可大改構圖、上色後小修），超出加購。個人／商用下單時勾選並寫入訂單，商用授權費用於下單前與繪師確認。</p></div>
 <div class="rule-row"><h3>取消與退款</h3>
 <p>未開工取消全額退；交草稿後依進度退未完成部分；交成品後原則不退。繪師逾時未交，買家可申請退款。</p></div>
 <div class="rule-row"><h3>爭議與保障</h3>
 <p>預覽圖加浮水印，確認交稿後才開放原檔；需求、修改與確認都留在站內，爭議由平台依紀錄裁決。繪師須聲明原創並揭露 AI 輔助程度；解鎖只計完成且無爭議的訂單，防止刷單。</p></div>
 </div>
 
-<details class="calc-box" id="calcBox">
-<summary>平台試算 <span class="note">原型工具，預算與封面費為示意值</span></summary>
-<div class="calc-inner">
-<p class="note">以各階段新解鎖品項的起價為代表單價；實際評估價更高時，金額等比放大。</p>
-<div class="calc">
-<div>
-<div class="field">
-<div class="range-row"><label for="calcOrders">每月訂單數</label><span class="range-val" id="calcOrdersVal"></span></div>
-<input type="range" id="calcOrders" min="10" max="1000" step="10" value="100">
-</div>
-<div class="field">
-<span class="flabel">各階段訂單占比（自動正規化為 100%）</span>
-<div class="range-row"><label for="mixIcon">頭貼階段（抽 20%）</label><span class="range-val" id="mixIconVal"></span></div>
-<input type="range" id="mixIcon" min="0" max="100" step="5" value="40">
-<div class="range-row"><label for="mixChibi">Q版已解鎖（抽 15%）</label><span class="range-val" id="mixChibiVal"></span></div>
-<input type="range" id="mixChibi" min="0" max="100" step="5" value="25">
-<div class="range-row"><label for="mixHalf">半身已解鎖（抽 10%）</label><span class="range-val" id="mixHalfVal"></span></div>
-<input type="range" id="mixHalf" min="0" max="100" step="5" value="20">
-<div class="range-row"><label for="mixFull">全身已解鎖（抽 5%）</label><span class="range-val" id="mixFullVal"></span></div>
-<input type="range" id="mixFull" min="0" max="100" step="5" value="15">
-</div>
-<div class="field">
-<div class="range-row"><label for="calcNewShare">受補貼（95 折）訂單占比</label><span class="range-val" id="calcNewShareVal"></span></div>
-<input type="range" id="calcNewShare" min="0" max="100" step="5" value="20">
-</div>
-<div class="field">
-<div class="range-row"><label for="calcPayCost">金流成本率</label><span class="range-val" id="calcPayCostVal"></span></div>
-<input type="range" id="calcPayCost" min="2" max="3" step="0.1" value="2.5">
-</div>
-<div class="field">
-<div class="range-row"><label for="calcBudget">全站每月補貼預算上限</label><span class="range-val" id="calcBudgetVal"></span></div>
-<input type="range" id="calcBudget" min="0" max="30000" step="500" value="5000">
-</div>
-<div class="field">
-<div class="range-row"><label for="calcCover">每月封面費</label><span class="range-val" id="calcCoverVal"></span></div>
-<input type="range" id="calcCover" min="0" max="10000" step="500" value="2000">
-</div>
-<button type="button" class="btn btn-ink" id="calcPreset">回到基準情境</button>
-</div>
-<div>
-<div class="calc-out" id="calcOut"></div>
-<div class="alloc">
-<p style="font-weight:700;font-size:.92rem">原價的流向</p>
-<div class="alloc-bar" id="allocBar" role="img" aria-label="金額流向比例圖"></div>
-<div class="alloc-legend" id="allocLegend"></div>
-<div class="stage-table" id="stageTable" aria-label="各階段單筆拆分"></div>
-</div>
-<div class="warn" id="fundWarn"></div>
-</div>
-</div>
-</div>
-</details>
 </div>
 </section>
 
@@ -868,7 +814,7 @@
 <span class="flabel">用途授權</span>
 <div class="seg" id="ordUsage">
 <button type="button" data-usage="personal" aria-pressed="true">個人使用</button>
-<button type="button" data-usage="commercial" aria-pressed="false">商用 ×2.5（暫定）</button>
+<button type="button" data-usage="commercial" aria-pressed="false">商用<small>費用下單前確認</small></button>
 </div>
 </div>
 <div class="field" style="margin-bottom:0">
@@ -1215,7 +1161,7 @@
 <div class="adm-head">
 <div>
 <h2 id="adminTitle">管理員後台</h2>
-<p>審核繪師申請與身分證，開通、退回、停權都在這裡。</p>
+<p>審核繪師申請與身分證，開通、退回、停權與平台試算都在這裡。</p>
 </div>
 <button type="button" class="btn btn-ink btn-small" id="adminRefreshBtn">重新整理</button>
 </div>
@@ -1235,6 +1181,60 @@
 </div>
 </div>
 <p class="adm-empty" id="adminLoading">確認權限中…</p>
+<div id="adminCalc" hidden>
+<details class="calc-box" id="calcBox">
+<summary>平台試算 <span class="note">僅管理員可見 · 預算與封面費為試算值</span></summary>
+<div class="calc-inner">
+<p class="note">以各階段新解鎖品項的起價為代表單價；實際評估價更高時，金額等比放大。</p>
+<div class="calc">
+<div>
+<div class="field">
+<div class="range-row"><label for="calcOrders">每月訂單數</label><span class="range-val" id="calcOrdersVal"></span></div>
+<input type="range" id="calcOrders" min="10" max="1000" step="10" value="100">
+</div>
+<div class="field">
+<span class="flabel">各階段訂單占比（自動正規化為 100%）</span>
+<div class="range-row"><label for="mixIcon">頭貼階段（抽 20%）</label><span class="range-val" id="mixIconVal"></span></div>
+<input type="range" id="mixIcon" min="0" max="100" step="5" value="40">
+<div class="range-row"><label for="mixChibi">Q版已解鎖（抽 15%）</label><span class="range-val" id="mixChibiVal"></span></div>
+<input type="range" id="mixChibi" min="0" max="100" step="5" value="25">
+<div class="range-row"><label for="mixHalf">半身已解鎖（抽 10%）</label><span class="range-val" id="mixHalfVal"></span></div>
+<input type="range" id="mixHalf" min="0" max="100" step="5" value="20">
+<div class="range-row"><label for="mixFull">全身已解鎖（抽 5%）</label><span class="range-val" id="mixFullVal"></span></div>
+<input type="range" id="mixFull" min="0" max="100" step="5" value="15">
+</div>
+<div class="field">
+<div class="range-row"><label for="calcNewShare">受補貼（95 折）訂單占比</label><span class="range-val" id="calcNewShareVal"></span></div>
+<input type="range" id="calcNewShare" min="0" max="100" step="5" value="20">
+</div>
+<div class="field">
+<div class="range-row"><label for="calcPayCost">金流成本率</label><span class="range-val" id="calcPayCostVal"></span></div>
+<input type="range" id="calcPayCost" min="2" max="3" step="0.1" value="2.5">
+</div>
+<div class="field">
+<div class="range-row"><label for="calcBudget">全站每月補貼預算上限</label><span class="range-val" id="calcBudgetVal"></span></div>
+<input type="range" id="calcBudget" min="0" max="30000" step="500" value="5000">
+</div>
+<div class="field">
+<div class="range-row"><label for="calcCover">每月封面費</label><span class="range-val" id="calcCoverVal"></span></div>
+<input type="range" id="calcCover" min="0" max="10000" step="500" value="2000">
+</div>
+<button type="button" class="btn btn-ink" id="calcPreset">回到基準情境</button>
+</div>
+<div>
+<div class="calc-out" id="calcOut"></div>
+<div class="alloc">
+<p style="font-weight:700;font-size:.92rem">原價的流向</p>
+<div class="alloc-bar" id="allocBar" role="img" aria-label="金額流向比例圖"></div>
+<div class="alloc-legend" id="allocLegend"></div>
+<div class="stage-table" id="stageTable" aria-label="各階段單筆拆分"></div>
+</div>
+<div class="warn" id="fundWarn"></div>
+</div>
+</div>
+</div>
+</details>
+</div>
 </div>
 </section>
 </main>
@@ -1988,7 +1988,7 @@ $("ordDiscountNote").textContent = a.lowTraffic
 : a.name+"目前不符合補貼資格。";
 $("ordBill").innerHTML=
 '<div class="row"><span>'+p.name+'評估價</span><span>'+NT(m.price)+'</span></div>'
-+(m.mult>1?'<div class="row"><span>商用授權 ×2.5（暫定）</span><span>'+NT(m.price*m.mult)+'</span></div>':"")
++(m.mult>1?'<div class="row"><span>商用授權</span><span>'+NT(m.price*m.mult)+'</span></div>':"")
 +(m.revFee?'<div class="row"><span>加購修改 '+(ord.rev-2)+' 次</span><span>+'+NT(m.revFee)+'</span></div>':"")
 +'<div class="row"><span>原價</span><span>'+NT(m.subtotal)+'</span></div>'
 +(m.discount?'<div class="row gain"><span>平台補貼 95 折</span><span>−'+NT(m.discount)+'</span></div>':"")
@@ -3024,6 +3024,7 @@ var ADMIN_ID_STATUS={not_submitted:"身分證未上傳",pending:"身分證待審
 var ADMIN_ROLE={buyer:"買家",artist:"繪師",admin:"管理員"};
 function isAdmin(){ return !!(currentUser && currentProfile && currentProfile.role==="admin"); }
 function denyAdmin(msg){
+  var calcBox=$("adminCalc"); if(calcBox) calcBox.hidden=true;
   toast(msg||"你沒有後台權限，已回到首頁。");
   showView("home");
 }
@@ -3054,6 +3055,8 @@ function enterAdmin(){
     return;
   }
   if(!isAdmin()){ denyAdmin("你沒有後台權限，已回到首頁。"); return; }
+  $("adminCalc").hidden=false;
+  calc();
   loadAdmin();
 }
 function fmtDateTime(v){
@@ -3475,7 +3478,7 @@ $("tab-"+TABS[i]).focus({preventScroll:true});
 var h=(location.hash||"").replace("#","");
 if(authHashPending) h=/type=recovery/.test(location.hash)? "login" : "home";
 if(h==="cover") h="home";
-if(h==="rules"||h==="calculator") h="pricing";
+if(h==="rules") h="pricing";
 showView(VIEWS.indexOf(h)>=0? h : "home", {scroll:false});
 })();
 </script>

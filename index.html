@@ -1150,8 +1150,8 @@
 <span>點日期切換，自動儲存，買家委託前看得到</span>
 </div>
 <div class="sched-settings">
-<label>平均交稿天數<input type="number" id="schedAvgDays" min="1" max="90" value="7"></label>
-<label>同時排單上限<input type="number" id="schedMaxQueue" min="1" max="50" value="5"></label>
+<label>平均交稿天數<input type="number" id="schedAvgDays" min="1" max="90" value="7" inputmode="numeric"></label>
+<label>同時排單上限<input type="number" id="schedMaxQueue" min="1" max="50" value="5" inputmode="numeric"></label>
 <button type="button" class="btn btn-blue" id="schedSaveSettings">儲存設定</button>
 </div>
 <p class="note" id="schedNote"></p>
@@ -1228,7 +1228,7 @@
 <form id="loginForm" novalidate>
 <div class="field">
 <label for="loginEmail">Email</label>
-<input type="email" id="loginEmail" name="email" autocomplete="email" placeholder="you@example.com" aria-describedby="loginEmailError">
+<input type="email" id="loginEmail" name="email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="you@example.com" aria-describedby="loginEmailError">
 <p class="field-error" id="loginEmailError" hidden></p>
 </div>
 <div class="field">
@@ -1294,7 +1294,7 @@
 </div>
 <div class="field">
 <label for="joinEmail">Email</label>
-<input type="email" id="joinEmail" name="email" autocomplete="email" placeholder="you@example.com" aria-describedby="joinEmailError">
+<input type="email" id="joinEmail" name="email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="you@example.com" aria-describedby="joinEmailError">
 <p class="field-error" id="joinEmailError" hidden></p>
 </div>
 <div class="field">
@@ -1324,7 +1324,7 @@
 </div>
 <div class="field">
 <label for="joinPortfolio">作品集連結</label>
-<input type="url" id="joinPortfolio" name="portfolio" autocomplete="url" placeholder="https://…" aria-describedby="joinPortfolioError">
+<input type="url" id="joinPortfolio" name="portfolio" autocomplete="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://…" aria-describedby="joinPortfolioError">
 <p class="field-error" id="joinPortfolioError" hidden></p>
 </div>
 <div class="field">

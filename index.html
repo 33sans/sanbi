@@ -1,0 +1,1705 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='53' cy='11' r='5.5' fill='%23FF6B5E' stroke='%2320212E' stroke-width='2.6'/%3E%3Cpath d='M5 53 L20 29 Q22 25 25 30 L30 38 Q36 24 43 10 Q44.5 21 50 33 L59 53 Z' fill='%233B4BD8' stroke='%2320212E' stroke-width='3.2' stroke-linejoin='round'/%3E%3Cpath d='M43 10 Q44 17 46.5 23 L43 20.5 L40.5 24 Q41.5 17 43 10 Z' fill='%23ffffff'/%3E%3Cpath d='M4 57.5 Q32 61 60 57.5' fill='none' stroke='%2320212E' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+<title>三筆 SANBI｜台灣繪師委託</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F7F8FC; --paper:#FFFFFF; --ink:#20212E; --sub:#55576E; --line:#D9DBEA;
+    --blue:#3B4BD8; --coral:#FF6B5E; --yellow:#FFD166; --mint:#37C8A3; --mint-d:#0E7A5F;
+    --shadow:8px 8px 0 var(--line); --radius:14px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#171824; --paper:#222334; --ink:#F2F3FA; --sub:#B9BBD0; --line:#3A3B52;
+      --blue:#8B97FF; --coral:#FF8A7D; --mint:#4BD9B4; --mint-d:#4BD9B4}
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC",system-ui,sans-serif;line-height:1.65;
+    font-variant-numeric:tabular-nums;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  h1,h2,h3{margin:0;font-weight:900;letter-spacing:-.02em;line-height:1.25}
+  p{margin:0}
+  button{font-family:inherit;cursor:pointer;min-height:40px}
+  input,select,textarea{font-family:inherit;font-size:1rem;color:var(--ink)}
+  :focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  .hand{font-family:"LXGW WenKai TC","Noto Sans TC",sans-serif}
+  .note{font-size:.88rem;color:var(--sub)}
+  .tag{display:inline-block;padding:2px 12px;border-radius:999px;font-size:.8rem;font-weight:700;
+    border:1.5px solid var(--ink);background:var(--paper);color:var(--ink)}
+  .tag-mint{background:var(--mint);color:#0C2B22}
+  .badge-pending{display:inline-block;padding:0 9px;border-radius:999px;font-size:.76rem;font-weight:700;
+    background:var(--yellow);color:#20212E;vertical-align:2px;white-space:nowrap}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;
+    padding:12px 26px;font-size:1rem;font-weight:700;text-decoration:none;
+    transition:transform .15s ease,box-shadow .15s ease}
+  .btn-blue{background:var(--blue);color:#fff;border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+  .btn-blue:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+  .btn-blue:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+  @media (prefers-color-scheme:dark){.btn-blue{color:#14152A}}
+  .btn-ink{background:var(--paper);color:var(--ink);border:2px solid var(--ink)}
+  .btn-ink:hover{border-color:var(--blue);color:var(--blue)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .status{font-weight:700;font-size:.88rem}
+  .status.open{color:var(--mint-d)} .status.queue{color:#B97A0E} .status.closed{color:var(--sub)}
+  @media (prefers-color-scheme:dark){.status.queue{color:var(--yellow)}}
+  .progress{height:8px;background:var(--bg);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .progress i{display:block;height:100%;background:var(--mint);border-radius:999px}
+  .demo{font-size:.7rem;font-weight:700;color:var(--sub);border:1px solid var(--line);
+    border-radius:6px;padding:1px 6px;white-space:nowrap}
+  .from-price{font-size:.88rem;color:var(--sub)}
+  .from-price b{font-size:1.1rem;color:var(--ink)}
+
+  /* nav：4 個分頁一列 */
+  nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 90%,transparent);
+    backdrop-filter:blur(10px);border-bottom:2px solid var(--ink)}
+  .nav-in{display:flex;align-items:center;gap:10px;padding:9px 20px;max-width:1120px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:10px;flex:none;
+    background:none;border:none;color:var(--ink);padding:2px;text-align:left}
+  /* 三筆 logo：一筆成山，雙峰＋筆尖峰＋珊瑚紅日 */
+  .brand-mark{width:42px;height:42px;flex:none;display:block}
+  .logo-mtn{fill:var(--blue);stroke:var(--ink);stroke-width:3.2;stroke-linejoin:round}
+  .logo-sun{fill:var(--coral);stroke:var(--ink);stroke-width:2.6}
+  .logo-snow{fill:#fff}
+  .logo-base{fill:none;stroke:var(--ink);stroke-width:3.4;stroke-linecap:round}
+  .brand-text{display:flex;flex-direction:column;line-height:1.08}
+  .brand-name{font-weight:900;font-size:1.32rem;letter-spacing:.14em}
+  .brand-sub{font-size:.6rem;font-weight:700;letter-spacing:.16em;color:var(--sub);white-space:nowrap;margin-top:2px}
+  .nav-links{display:flex;gap:4px;margin-left:auto;flex:none}
+  .nav-links button{background:none;border:none;color:var(--ink);font-weight:500;font-size:.95rem;
+    padding:9px 15px;border-radius:999px;white-space:nowrap}
+  .nav-links button:hover{color:var(--blue)}
+  .nav-links button[aria-selected="true"]{background:var(--ink);color:var(--bg);font-weight:700}
+  .nav-auth{display:flex;gap:8px;flex:none;margin-left:6px}
+  .nav-auth button{border-radius:999px;padding:9px 18px;font-weight:700;font-size:.95rem;white-space:nowrap}
+  .nav-login{background:none;border:2px solid var(--ink);color:var(--ink)}
+  .nav-login:hover{border-color:var(--blue);color:var(--blue)}
+  .nav-join{background:var(--blue);border:2px solid var(--ink);color:#fff;box-shadow:3px 3px 0 var(--ink)}
+  @media (prefers-color-scheme:dark){.nav-join{color:#14152A}}
+  .nav-auth button[aria-current="page"]{outline:3px solid var(--coral);outline-offset:2px}
+  .tab-panel[hidden]{display:none !important}
+  .tab-panel:not([hidden]){animation:tabIn .25s ease}
+  @keyframes tabIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  section{padding:48px 0 8px}
+  .sec-head{margin-bottom:24px;max-width:46em}
+  .sec-head h2{font-size:clamp(1.6rem,4vw,2.2rem)}
+  .sec-head p{color:var(--sub);margin-top:8px}
+  .sec-head a{color:var(--blue);font-weight:700}
+
+  /* 首頁 hero＋本月繪師 */
+  .home-hero{padding:40px 0 8px}
+  .home-hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+  .home-eyebrow{display:inline-block;font-weight:700;font-size:.9rem;color:var(--blue);
+    border:2px solid var(--blue);border-radius:4px;padding:3px 12px;transform:rotate(-1deg);background:var(--paper)}
+  .home-hero h1{font-size:clamp(2rem,5.2vw,3.4rem);margin:20px 0 16px;text-wrap:balance}
+  .home-lede{font-size:1.08rem;line-height:1.8;color:var(--sub);max-width:30em}
+  .home-lede b{color:var(--ink)}
+  .home-three{display:inline-block;margin-top:16px;font-size:1.18rem;font-weight:700;color:#20212E;background:var(--yellow);border:2px solid #20212E;border-radius:999px;padding:5px 18px;transform:rotate(-1deg);box-shadow:3px 3px 0 #20212E}
+  .home-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+  @keyframes heroIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .home-hero-copy{animation:heroIn .55s ease both}
+  .canvas-frame{position:relative;border:3px solid var(--ink);border-radius:8px;background:var(--paper);
+    padding:14px 14px 12px;box-shadow:var(--shadow);animation:heroIn .55s .12s ease both}
+  .canvas-art{position:relative;aspect-ratio:4/3;border:1.5px solid var(--line);overflow:hidden;border-radius:4px}
+  .canvas-art svg{position:absolute;inset:0;width:100%;height:100%}
+  .sticker-month{position:absolute;top:-16px;left:22px;z-index:2;background:var(--coral);color:#fff;
+    font-weight:900;padding:7px 18px;border:2px solid var(--ink);border-radius:999px;
+    transform:rotate(-4deg);box-shadow:3px 3px 0 var(--ink)}
+  .canvas-foot{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:14px 4px 2px}
+  .canvas-foot h2{font-size:1.35rem}
+  .canvas-foot .hand{color:var(--sub);font-size:1.02rem}
+  .canvas-meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.92rem;color:var(--sub);width:100%}
+  .canvas-meta b{color:var(--ink)}
+  .canvas-foot .btn{margin-left:auto;padding:10px 24px}
+
+  /* 首頁兩組繪師 */
+  .home-sec{padding:52px 0 4px}
+  .home-sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:22px}
+  .home-sec-head h2{font-size:clamp(1.5rem,3.8vw,2.1rem)}
+  .home-sec-head p{color:var(--sub);margin-top:6px}
+  .home-sec-head .btn{padding:9px 20px;font-size:.92rem;flex:none}
+  .rank-list{border-top:3px solid var(--ink)}
+  .rank-row{display:grid;grid-template-columns:64px 150px 1fr auto auto;gap:20px;align-items:center;
+    padding:18px 8px;border-bottom:1.5px solid var(--line)}
+  .rank-no{font-size:2.4rem;font-weight:900;line-height:1;color:var(--blue)}
+  .rank-row:nth-child(1) .rank-no{color:var(--coral)}
+  .rank-thumb{aspect-ratio:4/3;border:2px solid var(--ink);border-radius:6px;overflow:hidden;position:relative}
+  .rank-thumb svg{position:absolute;inset:0;width:100%;height:100%}
+  .rank-name{font-weight:900;font-size:1.2rem;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .rank-sub{color:var(--sub);font-size:.9rem;margin-top:3px}
+  .rank-stats{text-align:right}
+  .rank-done{font-size:2rem;font-weight:900;line-height:1.1}
+  .rank-done small{font-size:.85rem;font-weight:700;color:var(--sub)}
+  .rank-rating{color:var(--sub);font-size:.92rem}
+  .rank-rating b{color:var(--ink)}
+  .rank-row .btn{padding:10px 22px}
+  .sticker-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .sticker-card{position:relative;background:var(--paper);border:2px solid var(--ink);border-radius:14px;
+    padding:12px 12px 16px;transition:transform .15s ease}
+  .sticker-card:nth-child(1){transform:rotate(-1.2deg)}
+  .sticker-card:nth-child(2){transform:rotate(.8deg)}
+  .sticker-card:nth-child(3){transform:rotate(-.6deg)}
+  .sticker-card:hover{transform:rotate(0) translateY(-3px)}
+  .sticker-thumb{aspect-ratio:4/3;border-radius:8px;overflow:hidden;position:relative;border:1.5px solid var(--line)}
+  .sticker-thumb svg{position:absolute;inset:0;width:100%;height:100%}
+  .sticker-95{position:absolute;top:22px;right:-10px;z-index:2;background:var(--yellow);color:#20212E;
+    font-family:"LXGW WenKai TC","Noto Sans TC",sans-serif;font-weight:700;font-size:1.05rem;
+    padding:5px 16px;border:2px solid #20212E;border-radius:999px;transform:rotate(6deg);
+    box-shadow:2px 2px 0 #20212E}
+  .sticker-body{padding:14px 6px 0;display:flex;flex-direction:column;gap:7px}
+  .sticker-name{font-weight:900;font-size:1.15rem;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .sticker-meta{font-size:.9rem;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 14px}
+  .sticker-meta b{color:var(--ink)}
+  .sticker-foot{margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .sticker-foot .btn{padding:9px 20px;font-size:.92rem}
+
+  /* 三步驟＋招募帶 */
+  .steps3{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--ink);
+    border-radius:10px;background:var(--paper);overflow:hidden}
+  .steps3>div{padding:26px 24px}
+  .steps3>div+div{border-left:2px dashed var(--line)}
+  .steps3 .no{font-size:3.4rem;font-weight:900;color:var(--blue);line-height:1}
+  .steps3>div:nth-child(2) .no{color:var(--coral)}
+  .steps3>div:nth-child(3) .no{color:var(--mint-d)}
+  .steps3 b{display:block;font-size:1.18rem;margin:12px 0 4px}
+  .steps3 p{color:var(--sub);font-size:.92rem}
+  .recruit{margin-top:52px;background:#20212E;color:#F7F8FC;border-radius:14px;padding:34px 36px;
+    display:flex;gap:20px 36px;align-items:center;flex-wrap:wrap}
+  .recruit h2{font-size:clamp(1.4rem,3.6vw,2rem)}
+  .recruit p{color:#C6C8DC;margin-top:8px}
+  .recruit .btn{margin-left:auto;background:var(--yellow);color:#20212E;border:2px solid #F7F8FC;white-space:nowrap}
+  .recruit .btn:hover{background:#FFDE8A}
+
+  /* 找繪師 */
+  .filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+  .filters label{font-weight:700;font-size:.9rem;color:var(--sub);display:flex;align-items:center;gap:8px}
+  .filters select{padding:9px 12px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);min-height:44px}
+  .chip{border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:999px;
+    padding:8px 18px;font-weight:700;font-size:.92rem;margin-left:auto}
+  .chip[aria-pressed="true"]{background:var(--mint);color:#0C2B22}
+  .boost-banner{display:none;background:color-mix(in srgb,var(--mint) 16%,var(--paper));
+    border:1.5px dashed var(--mint-d);border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:.93rem}
+  .boost-banner.show{display:block}
+  .artist-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .artist{background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
+    overflow:hidden;display:flex;flex-direction:column;transition:transform .15s ease}
+  .artist:hover{transform:translateY(-3px)}
+  .artist .thumb{aspect-ratio:4/3;position:relative}
+  .artist .thumb svg{display:block;width:100%;height:100%}
+  .artist .level{position:absolute;top:10px;left:10px;background:var(--paper)}
+  .artist .boosted{position:absolute;top:10px;right:10px;background:var(--yellow);color:#20212E}
+  .artist-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:7px;flex:1}
+  .artist-name{font-weight:900;font-size:1.08rem;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tags span{font-size:.76rem;font-weight:700;background:var(--bg);border:1px solid var(--line);
+    border-radius:999px;padding:2px 10px}
+  .artist-meta{font-size:.88rem;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 14px}
+  .artist-meta b{color:var(--ink)}
+  .unlock-line{font-size:.8rem;color:var(--sub)}
+  .unlock-line b{color:var(--mint-d)}
+  .artist-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px}
+  .artist-foot .btn{padding:9px 20px;font-size:.92rem}
+  .empty{grid-column:1/-1;text-align:center;color:var(--sub);padding:40px 0}
+
+  /* 價格與規則：整合表＋短條列 */
+  .price-table{width:100%;border-collapse:separate;border-spacing:0;background:var(--paper);
+    border:2px solid var(--ink);border-radius:var(--radius);overflow:hidden}
+  .price-table th,.price-table td{padding:16px 20px;text-align:left;vertical-align:middle}
+  .price-table thead th{font-size:.85rem;color:var(--sub);border-bottom:2px solid var(--ink)}
+  .price-table tbody tr+tr td{border-top:1.5px solid var(--line)}
+  .price-table .item{font-weight:900;font-size:1.12rem}
+  .price-table .floor{font-weight:900;font-size:1.25rem;color:var(--blue);white-space:nowrap}
+  .price-table .floor small{font-size:.8rem;color:var(--sub);font-weight:500}
+  .price-table .rate{font-weight:900;font-size:1.25rem;white-space:nowrap}
+  .rule-list{margin-top:34px;border-top:3px solid var(--ink)}
+  .rule-row{display:grid;grid-template-columns:180px 1fr;gap:8px 28px;padding:18px 4px;border-bottom:1.5px solid var(--line)}
+  .rule-row h3{font-size:1.05rem}
+  .rule-row p{color:var(--sub);max-width:52em}
+  .rule-row p b{color:var(--ink)}
+
+  /* 平台試算（摺疊） */
+  .calc-box{margin-top:40px;border:2px solid var(--ink);border-radius:var(--radius);background:var(--paper)}
+  .calc-box summary{cursor:pointer;font-weight:900;font-size:1.1rem;padding:18px 22px;list-style:none;
+    display:flex;align-items:center;gap:12px}
+  .calc-box summary::-webkit-details-marker{display:none}
+  .calc-box summary::after{content:"＋";margin-left:auto;color:var(--blue);font-size:1.3rem}
+  .calc-box[open] summary::after{content:"－"}
+  .calc-box summary .note{font-weight:500}
+  .calc-inner{padding:4px 22px 24px;border-top:1.5px dashed var(--line)}
+  .calc{display:grid;grid-template-columns:.95fr 1.05fr;gap:26px;align-items:start;margin-top:18px}
+  .field{margin-bottom:16px}
+  .field>label,.field>.flabel{display:block;font-weight:700;margin-bottom:8px;font-size:.95rem}
+  .range-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .range-row label{font-weight:700;font-size:.92rem}
+  .range-val{font-weight:900;font-size:1.2rem;color:var(--blue);white-space:nowrap}
+  input[type="range"]{width:100%;accent-color:var(--blue);height:32px;margin:0}
+  .calc-out{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .stat{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .stat .k{font-size:.82rem;color:var(--sub);font-weight:700}
+  .stat .v{font-size:1.5rem;font-weight:900;line-height:1.35}
+  .stat .d{font-size:.8rem;color:var(--sub)}
+  .stat.hero-stat{grid-column:1/-1;background:#20212E;color:#F7F8FC;border-color:#20212E}
+  .stat.hero-stat .k,.stat.hero-stat .d{color:#C6C8DC}
+  .alloc{margin-top:18px}
+  .alloc-bar{display:flex;height:24px;border-radius:999px;overflow:hidden;border:1.5px solid var(--ink)}
+  .alloc-bar div{height:100%;transition:width .3s ease}
+  .alloc-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:.85rem}
+  .alloc-legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+  .stage-table{display:grid;gap:8px;margin-top:16px}
+  .stage-row{display:grid;grid-template-columns:1.2fr .8fr .9fr .9fr 1fr;gap:10px;align-items:center;
+    background:var(--bg);border-radius:12px;padding:11px 16px;font-size:.9rem}
+  .stage-row.head{background:transparent;font-weight:700;color:var(--sub);font-size:.8rem;padding:0 16px}
+  .warn{display:none;background:color-mix(in srgb,var(--coral) 14%,var(--paper));
+    border:1.5px dashed var(--coral);border-radius:12px;padding:12px 16px;font-size:.9rem;margin-top:14px}
+  .warn.show{display:block}
+
+  /* 下單流程 */
+  .sim{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:start}
+  .panel{background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);padding:24px}
+  .panel h3{font-size:1.12rem;margin-bottom:14px}
+  .field select,.field textarea{width:100%;padding:11px 14px;border:2px solid var(--line);
+    border-radius:12px;background:var(--bg);min-height:44px}
+  .field textarea{min-height:80px;resize:vertical}
+  .seg{display:flex;gap:8px;flex-wrap:wrap}
+  .seg button{flex:1;border:2px solid var(--line);background:var(--bg);border-radius:12px;
+    padding:10px 8px;font-weight:700;font-size:.92rem;color:var(--ink);min-width:100px}
+  .seg button[aria-pressed="true"]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--paper));color:var(--blue)}
+  .seg button small{display:block;font-weight:500;font-size:.76rem;color:var(--sub)}
+  .seg button[disabled]{opacity:.5;cursor:not-allowed}
+  .assessed{font-size:1.6rem;font-weight:900;color:var(--blue);line-height:1.3}
+  .summary-sticky{position:sticky;top:76px;display:grid;gap:22px}
+  .bill{display:grid;gap:8px;font-size:.97rem}
+  .bill .row{display:flex;justify-content:space-between;gap:14px}
+  .bill .row span:first-child{color:var(--sub)}
+  .bill .total{border-top:2px dashed var(--line);padding-top:10px;font-weight:900;font-size:1.12rem}
+  .bill .total span:first-child{color:var(--ink)}
+  .bill .gain{color:var(--mint-d);font-weight:700}
+  .bill .gain span:first-child{color:var(--mint-d)}
+  .preview{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:4/3;background:var(--bg);
+    border:1.5px solid var(--line)}
+  .preview svg{display:block;width:100%;height:100%}
+  .watermark{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+    font-weight:900;letter-spacing:.35em;color:rgba(255,255,255,.8);font-size:1.05rem;
+    text-shadow:0 1px 8px rgba(0,0,0,.4);transform:rotate(-14deg) scale(1.25)}
+  .preview-stage{position:absolute;left:12px;bottom:12px;background:rgba(32,33,46,.78);color:#fff;
+    border-radius:999px;padding:4px 14px;font-size:.82rem;font-weight:700}
+  .escrow{margin-top:22px}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);margin:16px 0 6px}
+  .step{text-align:center;position:relative;padding:0 6px}
+  .step::before{content:"";position:absolute;top:19px;left:-50%;width:100%;height:4px;background:var(--line);border-radius:2px}
+  .step:first-child::before{display:none}
+  .step.done::before{background:var(--mint)}
+  .step .dot{width:38px;height:38px;border-radius:50%;background:var(--paper);border:3px solid var(--line);
+    display:grid;place-items:center;font-weight:900;margin:0 auto;position:relative;z-index:1;font-size:.9rem}
+  .step.done .dot{background:var(--mint);border-color:var(--mint);color:#0C2B22}
+  .step.now .dot{border-color:var(--coral);color:var(--coral)}
+  .step b{display:block;margin-top:8px;font-size:.92rem}
+  .escrow-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px}
+  .escrow-status{background:var(--bg);border-radius:12px;padding:14px 18px;font-size:.95rem;margin-top:16px}
+  .escrow-status b{color:var(--blue)}
+
+  /* 登入／會員申請 */
+  .auth-wrap{max-width:540px;margin:0 auto}
+  .auth-back{background:none;border:none;color:var(--blue);font-weight:700;font-size:.95rem;padding:6px 2px;margin-bottom:14px}
+  .auth-back:hover{text-decoration:underline}
+  .auth-card{background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:36px 36px 30px}
+  .auth-head{text-align:center;margin-bottom:26px}
+  .auth-head .brand-mark{width:64px;height:64px;margin:0 auto 10px}
+  .auth-head h2{font-size:1.7rem}
+  .auth-head p{color:var(--sub);margin-top:6px;font-size:.95rem}
+  .auth-card .field input[type="text"],.auth-card .field input[type="email"],
+  .auth-card .field input[type="password"],.auth-card .field input[type="url"]{
+    width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);min-height:48px}
+  .auth-card .field input:focus{border-color:var(--blue);outline:none}
+  .auth-card .field input[aria-invalid="true"]{border-color:#C93A2E}
+  @media (prefers-color-scheme:dark){.auth-card .field input[aria-invalid="true"]{border-color:var(--coral)}}
+  .field-error{color:#C93A2E;font-size:.88rem;font-weight:700;margin-top:6px}
+  @media (prefers-color-scheme:dark){.field-error{color:var(--coral)}}
+  .auth-submit{width:100%;margin-top:6px}
+  .auth-links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;font-size:.93rem}
+  .auth-links button,.auth-links a{background:none;border:none;padding:4px 2px;color:var(--blue);
+    font-weight:700;font-size:.93rem;text-decoration:none;min-height:0}
+  .auth-links button:hover,.auth-links a:hover{text-decoration:underline}
+  .forgot-hint{margin-top:14px;background:var(--bg);border:1.5px dashed var(--line);
+    border-radius:12px;padding:12px 16px;font-size:.92rem;color:var(--sub)}
+  .forgot-hint a{color:var(--blue);font-weight:700;word-break:break-all}
+  .auth-note{text-align:center;color:var(--sub);font-size:.82rem;margin-top:20px}
+  .style-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .style-chips .chip{margin-left:0;padding:7px 16px;font-size:.9rem}
+  .style-chips .chip[aria-pressed="true"]{background:var(--blue);color:#fff}
+  @media (prefers-color-scheme:dark){.style-chips .chip[aria-pressed="true"]{color:#14152A}}
+  .artist-fields{border-top:2px dashed var(--line);margin-top:4px;padding-top:18px}
+  .artist-remind{font-size:.9rem;color:var(--sub);margin-bottom:16px}
+  .artist-remind a{color:var(--blue);font-weight:700}
+  .terms{display:flex;align-items:flex-start;gap:10px;font-size:.93rem;margin:4px 0 6px}
+  .terms input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--blue)}
+  .terms a{color:var(--blue);font-weight:700}
+  .auth-success{text-align:center;padding:12px 0 4px}
+  .auth-success .ok{width:64px;height:64px;border-radius:50%;background:var(--mint);color:#0C2B22;
+    display:grid;place-items:center;font-size:2rem;font-weight:900;margin:0 auto 16px;
+    border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
+  .auth-success h3{font-size:1.4rem;margin-bottom:8px}
+  .auth-success p{color:var(--sub);margin-bottom:22px}
+
+  footer{margin-top:64px;border-top:1.5px solid var(--line);padding:26px 0 40px;color:var(--sub);font-size:.88rem}
+  .footer-brand{display:flex;align-items:center;gap:12px;color:var(--ink);margin-bottom:14px;flex-wrap:wrap}
+  .footer-brand .brand-mark{width:48px;height:48px}
+  .footer-brand .brand-name{font-size:1.5rem}
+  .footer-tag{font-family:"LXGW WenKai TC","Noto Sans TC",sans-serif;font-size:1.02rem;color:var(--sub);margin-left:6px}
+  .footer-contact{margin-left:auto;font-size:.95rem;color:var(--sub)}
+  .footer-contact a{color:var(--blue);font-weight:700;word-break:break-all}
+  .toast{position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,80px);background:var(--ink);color:var(--bg);border-radius:999px;
+    padding:12px 24px;font-weight:700;font-size:.93rem;z-index:80;transition:transform .3s ease;
+    max-width:92vw;text-align:center}
+  .toast.show{transform:translate(-50%,0)}
+
+  @media (max-width:960px){
+    .home-hero-grid,.sim,.calc{grid-template-columns:1fr}
+    .summary-sticky{position:static}
+    .artist-grid{grid-template-columns:repeat(2,1fr)}
+    .sticker-grid{grid-template-columns:repeat(2,1fr)}
+    .rank-row{grid-template-columns:48px 110px 1fr auto}
+    .rank-row .btn{grid-column:3/5;justify-self:start}
+    .recruit .btn{margin-left:0}
+  }
+  @media (max-width:860px){
+    .nav-in .brand-sub{display:none}
+    .nav-links button{padding:8px 10px;font-size:.9rem}
+    .nav-auth button{padding:8px 13px;font-size:.9rem}
+  }
+  @media (max-width:600px){
+    section{padding-top:38px}
+    .nav-in{padding:8px 14px;gap:6px;flex-wrap:wrap}
+    .nav-auth{margin-left:auto}
+    .nav-auth button{padding:7px 13px;font-size:.88rem}
+    .nav-links{order:3;flex:1 1 100%;margin-left:0}
+    .nav-links button{flex:1;padding:8px 4px}
+    .auth-card{padding:28px 20px 24px;box-shadow:5px 5px 0 var(--line)}
+    .footer-contact{margin-left:0;flex:1 1 100%}
+    .brand{gap:7px}
+    .brand-mark{width:32px;height:32px}
+    .brand-name{font-size:1.12rem}
+    .nav-in .brand-sub{display:none}
+    .nav-links{gap:2px}
+    .nav-links button{padding:8px 9px;font-size:.88rem}
+    .home-hero{padding-top:26px}
+    .canvas-foot .btn{margin-left:0}
+    .artist-grid,.sticker-grid,.calc-out{grid-template-columns:1fr}
+    .rank-row{grid-template-columns:44px 1fr auto;gap:14px}
+    .rank-thumb{display:none}
+    .rank-row .btn{grid-column:2/4}
+    .rank-done{font-size:1.6rem}
+    .steps3{grid-template-columns:1fr}
+    .steps3>div+div{border-left:none;border-top:2px dashed var(--line)}
+    .recruit{padding:26px 22px}
+    .filters label{flex:1}
+    .filters select{flex:1;min-width:0}
+    .chip{margin-left:0}
+    .price-table th,.price-table td{padding:12px 8px}
+    .price-table td{font-size:.9rem}
+    .price-table .item{font-size:.98rem;white-space:nowrap}
+    .price-table .floor,.price-table .rate{font-size:1rem}
+    .rule-row{grid-template-columns:1fr;gap:4px}
+    .steps{grid-template-columns:repeat(3,1fr);gap:0}
+    .step b{font-size:.82rem}
+    .step::before{display:none}
+    .stage-row{grid-template-columns:1fr 1fr}
+    .stage-row.head{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+
+<nav aria-label="主選單">
+<div class="nav-in">
+<button type="button" class="brand" data-go="home" aria-label="三筆 SANBI，回首頁">
+<svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle class="logo-sun" cx="53" cy="11" r="5.5"/><path class="logo-mtn" d="M5 53 L20 29 Q22 25 25 30 L30 38 Q36 24 43 10 Q44.5 21 50 33 L59 53 Z"/><path class="logo-snow" d="M43 10 Q44 17 46.5 23 L43 20.5 L40.5 24 Q41.5 17 43 10 Z"/><path class="logo-base" d="M4 57.5 Q32 61 60 57.5"/></svg>
+<span class="brand-text"><span class="brand-name">三筆</span><span class="brand-sub">SANBI · 台灣繪師委託</span></span>
+</button>
+<div class="nav-links" role="tablist" aria-label="平台分頁">
+<button type="button" role="tab" id="tab-home" aria-controls="panel-home" aria-selected="true" data-tab="home">首頁</button>
+<button type="button" role="tab" id="tab-artists" aria-controls="artists" aria-selected="false" tabindex="-1" data-tab="artists">找繪師</button>
+<button type="button" role="tab" id="tab-pricing" aria-controls="pricing" aria-selected="false" tabindex="-1" data-tab="pricing">價格與規則</button>
+<button type="button" role="tab" id="tab-order" aria-controls="order" aria-selected="false" tabindex="-1" data-tab="order">下單流程</button>
+</div>
+<div class="nav-auth">
+<button type="button" class="nav-login" data-go="login">登入</button>
+<button type="button" class="nav-join" data-go="join">申請會員</button>
+</div>
+</div>
+</nav>
+
+<main>
+<!-- ============ 首頁 ============ -->
+<div class="tab-panel" id="panel-home" role="tabpanel" aria-labelledby="tab-home">
+<section class="home-hero" aria-label="本月繪師">
+<div class="wrap home-hero-grid">
+<div class="home-hero-copy">
+<span class="home-eyebrow">台灣繪師委託平台</span>
+<h1>價格先講好，<br>交稿再撥款。</h1>
+<p class="home-lede">起價由平台訂好，付款先交平台保管；你確認交稿，錢才匯給繪師。</p>
+<p class="home-three hand">三筆，三個步驟完成委託。</p>
+<div class="home-cta">
+<button type="button" class="btn btn-blue" data-go="artists">找繪師委託</button>
+<button type="button" class="btn btn-ink" data-go="pricing">看價格與規則</button>
+</div>
+</div>
+<div class="canvas-frame">
+<span class="sticker-month">本月繪師</span>
+<div class="canvas-art"><div id="coverArt" style="position:absolute;inset:0"></div></div>
+<div class="canvas-foot">
+<h2 id="coverTitle">本月繪師：阿緹</h2>
+<span class="hand" id="coverCredit">本月封面（示範）· 阿緹</span>
+<p class="canvas-meta" id="coverMeta"></p>
+<button type="button" class="btn btn-blue" id="coverCommission">委託他</button>
+</div>
+</div>
+</div>
+</section>
+
+<section class="home-sec" aria-label="口碑和單量都站得住的繪師">
+<div class="wrap">
+<div class="home-sec-head">
+<div>
+<h2>口碑和單量都站得住</h2>
+<p>評分 4.8 以上、累計完成 50 單以上，依單量排序。</p>
+</div>
+<button type="button" class="btn btn-ink" data-go="artists">看全部繪師</button>
+</div>
+<div class="rank-list" id="homeTopGrid"></div>
+</div>
+</section>
+
+<section class="home-sec" aria-label="評分高，單量還在累積的繪師">
+<div class="wrap">
+<div class="home-sec-head">
+<div>
+<h2>評分高，單量還在累積</h2>
+<p>評分 4.8 以上、累計未滿 30 單；有 95 折標籤的，折扣由平台出。</p>
+</div>
+<button type="button" class="btn btn-ink" data-go="artists">看全部繪師</button>
+</div>
+<div class="sticker-grid" id="homeRisingGrid"></div>
+</div>
+</section>
+
+<section class="home-sec" aria-label="三個步驟，完成委託">
+<div class="wrap">
+<div class="home-sec-head"><div><h2>三個步驟，完成委託</h2></div></div>
+<div class="steps3">
+<div><span class="no">1</span><b>選繪師</b><p>看起價和評分，挑喜歡的風格。</p></div>
+<div><span class="no">2</span><b>全款交平台保管</b><p>不直接進繪師帳戶。</p></div>
+<div><span class="no">3</span><b>確認交稿</b><p>平台撥款給繪師。</p></div>
+</div>
+<div class="recruit">
+<div>
+<h2>你是繪師？從頭貼開始接。</h2>
+<p>單量累積後逐步解鎖更多品項，抽成也跟著降。</p>
+</div>
+<button type="button" class="btn" data-go="join" data-role="artist">申請成為繪師</button>
+</div>
+</div>
+</section>
+</div>
+
+<!-- ============ 找繪師 ============ -->
+<section id="artists" class="tab-panel" role="tabpanel" aria-labelledby="tab-artists" hidden>
+<div class="wrap">
+<div class="sec-head">
+<h2>找繪師</h2>
+<p>只能委託繪師已解鎖的品項；價格與解鎖規則見<a href="#pricing" data-go="pricing">價格與規則</a>。</p>
+</div>
+<div class="filters">
+<label>風格
+<select id="filterStyle" aria-label="依風格篩選">
+<option>全部</option><option>Q版</option><option>日系</option><option>厚塗</option><option>水彩</option><option>像素</option>
+</select></label>
+<label>階段
+<select id="filterStage" aria-label="依階段篩選">
+<option>全部</option><option>頭貼階段</option><option>Q版已解鎖</option><option>半身已解鎖</option><option>全身已解鎖</option><option>特約繪師</option>
+</select></label>
+<button type="button" class="chip" id="boostToggle" aria-pressed="false">低流量專區</button>
+</div>
+<div class="boost-banner" id="boostBanner">符合 95 折補貼資格的繪師排到最前面；資格規則見「價格與規則」。</div>
+<div class="artist-grid" id="artistGrid"></div>
+</div>
+</section>
+
+<!-- ============ 價格與規則（唯一完整說明處） ============ -->
+<section id="pricing" class="tab-panel" role="tabpanel" aria-labelledby="tab-pricing" hidden>
+<div class="wrap">
+<div class="sec-head">
+<h2>價格與規則</h2>
+<p>起價、解鎖與抽成都在這張表；實際價格由平台評估，訂在起價以上。</p>
+</div>
+<table class="price-table">
+<thead><tr><th>項目</th><th>起價</th><th>解鎖條件</th><th>該階段抽成</th></tr></thead>
+<tbody>
+<tr><td class="item">頭貼</td><td class="floor">NT$300 <small>起</small></td><td>入駐即開放</td><td class="rate">20%</td></tr>
+<tr><td class="item">Q版頭貼</td><td class="floor">NT$200 <small>起</small></td><td>累計完成滿 15 單</td><td class="rate">15%</td></tr>
+<tr><td class="item">半身</td><td class="floor">NT$800 <small>起</small></td><td>累計完成滿 30 單</td><td class="rate">10%</td></tr>
+<tr><td class="item">全身</td><td class="floor">NT$1,000 <small>起</small></td><td>累計完成滿 50 單</td><td class="rate">5%</td></tr>
+</tbody>
+</table>
+<p class="note" style="margin-top:12px">抽成按繪師目前階段計算，適用他的所有訂單；特約繪師另有約定，可跳過解鎖直接接全部品項。</p>
+
+<div class="rule-list">
+<div class="rule-row"><h3>95 折補貼</h3>
+<p>近 <b>14 天 0 單</b>的繪師取得 30 天補貼資格，每位每月最多 <b>5 單</b>：買家付 95%，差額平台出，<b>繪師收入不打折</b>。新繪師須先通過作品集審核，自買自賣不適用；全站每月補貼預算上限 <span class="badge-pending">待定</span>。</p></div>
+<div class="rule-row"><h3>託管與撥款</h3>
+<p>買家<b>全款交平台保管</b>（第三方支付／信託，不進個人帳戶），確認交稿後平台扣抽成匯給繪師；逾期未確認視同確認（自動確認天數 <span class="badge-pending">待定</span>）。</p></div>
+<div class="rule-row"><h3>重新估價</h3>
+<p>繪師明顯進步可申請重新估價，平台依作品集、完成單數、評價與準時率評估；調整後的價格適用之後的新訂單。</p></div>
+<div class="rule-row"><h3>每月封面繪師</h3>
+<p>每月一位繪師由<b>平台付費</b>委託封面圖並署名曝光，授權範圍開工前書面約定；選拔方式與封面費 <span class="badge-pending">待定</span>。</p></div>
+<div class="rule-row"><h3>修改與授權</h3>
+<p>套餐含 2 次修改（草稿可大改構圖、上色後小修），超出加購。個人／商用下單時勾選並寫入訂單，商用倍數 <span class="badge-pending">待定</span>（原型暫以 ×2.5 示意）。</p></div>
+<div class="rule-row"><h3>取消與退款</h3>
+<p>未開工取消全額退；交草稿後依進度退未完成部分；交成品後原則不退。繪師逾時未交，買家可申請退款。</p></div>
+<div class="rule-row"><h3>爭議與保障</h3>
+<p>預覽圖加浮水印，確認交稿後才開放原檔；需求、修改與確認都留在站內，爭議由平台依紀錄裁決。繪師須聲明原創並揭露 AI 輔助程度；解鎖只計完成且無爭議的訂單，防止刷單。</p></div>
+</div>
+
+<details class="calc-box" id="calcBox">
+<summary>平台試算 <span class="note">原型工具，預算與封面費為示意值</span></summary>
+<div class="calc-inner">
+<p class="note">以各階段新解鎖品項的起價為代表單價；實際評估價更高時，金額等比放大。</p>
+<div class="calc">
+<div>
+<div class="field">
+<div class="range-row"><label for="calcOrders">每月訂單數</label><span class="range-val" id="calcOrdersVal"></span></div>
+<input type="range" id="calcOrders" min="10" max="1000" step="10" value="100">
+</div>
+<div class="field">
+<span class="flabel">各階段訂單占比（自動正規化為 100%）</span>
+<div class="range-row"><label for="mixIcon">頭貼階段（抽 20%）</label><span class="range-val" id="mixIconVal"></span></div>
+<input type="range" id="mixIcon" min="0" max="100" step="5" value="40">
+<div class="range-row"><label for="mixChibi">Q版已解鎖（抽 15%）</label><span class="range-val" id="mixChibiVal"></span></div>
+<input type="range" id="mixChibi" min="0" max="100" step="5" value="25">
+<div class="range-row"><label for="mixHalf">半身已解鎖（抽 10%）</label><span class="range-val" id="mixHalfVal"></span></div>
+<input type="range" id="mixHalf" min="0" max="100" step="5" value="20">
+<div class="range-row"><label for="mixFull">全身已解鎖（抽 5%）</label><span class="range-val" id="mixFullVal"></span></div>
+<input type="range" id="mixFull" min="0" max="100" step="5" value="15">
+</div>
+<div class="field">
+<div class="range-row"><label for="calcNewShare">受補貼（95 折）訂單占比</label><span class="range-val" id="calcNewShareVal"></span></div>
+<input type="range" id="calcNewShare" min="0" max="100" step="5" value="20">
+</div>
+<div class="field">
+<div class="range-row"><label for="calcPayCost">金流成本率</label><span class="range-val" id="calcPayCostVal"></span></div>
+<input type="range" id="calcPayCost" min="2" max="3" step="0.1" value="2.5">
+</div>
+<div class="field">
+<div class="range-row"><label for="calcBudget">全站每月補貼預算上限</label><span class="range-val" id="calcBudgetVal"></span></div>
+<input type="range" id="calcBudget" min="0" max="30000" step="500" value="5000">
+</div>
+<div class="field">
+<div class="range-row"><label for="calcCover">每月封面費</label><span class="range-val" id="calcCoverVal"></span></div>
+<input type="range" id="calcCover" min="0" max="10000" step="500" value="2000">
+</div>
+<button type="button" class="btn btn-ink" id="calcPreset">回到基準情境</button>
+</div>
+<div>
+<div class="calc-out" id="calcOut"></div>
+<div class="alloc">
+<p style="font-weight:700;font-size:.92rem">原價的流向</p>
+<div class="alloc-bar" id="allocBar" role="img" aria-label="金額流向比例圖"></div>
+<div class="alloc-legend" id="allocLegend"></div>
+<div class="stage-table" id="stageTable" aria-label="各階段單筆拆分"></div>
+</div>
+<div class="warn" id="fundWarn"></div>
+</div>
+</div>
+</div>
+</details>
+</div>
+</section>
+
+<!-- ============ 下單流程 ============ -->
+<section id="order" class="tab-panel" role="tabpanel" aria-labelledby="tab-order" hidden>
+<div class="wrap">
+<div class="sec-head">
+<h2>下單流程</h2>
+<p>款項由平台保管，確認交稿後撥款。以下為互動模擬，不處理真實付款。</p>
+</div>
+<div class="sim">
+<div class="panel">
+<h3>選繪師、項目，填需求</h3>
+<div class="field">
+<span class="flabel">委託繪師</span>
+<select id="ordArtist" aria-label="選擇繪師"></select>
+</div>
+<div class="field">
+<span class="flabel">項目</span>
+<div class="seg" id="ordPkg"></div>
+</div>
+<div class="field">
+<span class="flabel">平台評估價</span>
+<p class="assessed" id="ordPriceVal"></p>
+<p class="note" id="ordBandNote"></p>
+</div>
+<div class="field">
+<label for="ordDesc">角色設定／需求描述</label>
+<textarea id="ordDesc">粉色雙馬尾、貓耳耳機，抱著一隻橘貓，背景是夜市燈籠，表情開心比 YA。</textarea>
+</div>
+<div class="field">
+<span class="flabel">95 折補貼</span>
+<div class="seg" id="ordDiscount">
+<button type="button" data-disc="on" aria-pressed="true">適用<small>買家付 95%</small></button>
+<button type="button" data-disc="off" aria-pressed="false">不適用<small>買家付原價</small></button>
+</div>
+<p class="note" style="margin-top:8px" id="ordDiscountNote"></p>
+</div>
+<div class="field">
+<span class="flabel">用途授權</span>
+<div class="seg" id="ordUsage">
+<button type="button" data-usage="personal" aria-pressed="true">個人使用</button>
+<button type="button" data-usage="commercial" aria-pressed="false">商用 ×2.5（暫定）</button>
+</div>
+</div>
+<div class="field" style="margin-bottom:0">
+<span class="flabel">修改次數</span>
+<div class="seg" id="ordRev">
+<button type="button" data-rev="2" aria-pressed="true">2 次<small>已包含</small></button>
+<button type="button" data-rev="3" aria-pressed="false">3 次<small>+NT$150</small></button>
+<button type="button" data-rev="4" aria-pressed="false">4 次<small>+NT$300</small></button>
+</div>
+</div>
+</div>
+
+<div class="summary-sticky">
+<div class="panel">
+<h3>金額明細</h3>
+<div class="bill" id="ordBill"></div>
+</div>
+<div class="panel">
+<h3>預覽圖</h3>
+<div class="preview">
+<div id="previewArt" style="position:absolute;inset:0"></div>
+<div class="watermark" id="watermark">PREVIEW 預覽</div>
+<span class="preview-stage" id="previewStage">尚未下單</span>
+</div>
+</div>
+</div>
+</div>
+
+<div class="panel escrow">
+<h3>託管進度（模擬）</h3>
+<div class="steps" id="escrowSteps">
+<div class="step" data-step="0"><span class="dot">1</span><b>選繪師</b></div>
+<div class="step" data-step="1"><span class="dot">2</span><b>全款交平台保管</b></div>
+<div class="step" data-step="2"><span class="dot">3</span><b>確認交稿，平台撥款</b></div>
+</div>
+<div class="escrow-actions">
+<button type="button" class="btn btn-blue" id="escrowBtn">模擬：買家付全款</button>
+<button type="button" class="btn btn-ink" id="escrowReset">重新模擬</button>
+<button type="button" class="btn btn-ink" id="downloadBtn" disabled>下載交稿示範圖（SVG）</button>
+</div>
+<div class="escrow-status" id="escrowStatus">尚未下單。選好繪師與項目後，按「模擬：買家付全款」開始。</div>
+</div>
+</div>
+</section>
+
+<!-- ============ 登入 ============ -->
+<section id="login" class="tab-panel" aria-labelledby="loginTitle" hidden>
+<div class="wrap auth-wrap">
+<button type="button" class="auth-back" data-go="home">← 回首頁</button>
+<div class="auth-card">
+<div class="auth-head">
+<svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="三筆 logo：一筆畫出的雙峰山"><circle class="logo-sun" cx="53" cy="11" r="5.5"/><path class="logo-mtn" d="M5 53 L20 29 Q22 25 25 30 L30 38 Q36 24 43 10 Q44.5 21 50 33 L59 53 Z"/><path class="logo-snow" d="M43 10 Q44 17 46.5 23 L43 20.5 L40.5 24 Q41.5 17 43 10 Z"/><path class="logo-base" d="M4 57.5 Q32 61 60 57.5"/></svg>
+<h2 id="loginTitle">登入三筆</h2>
+<p>三個步驟完成委託，先從登入開始。</p>
+</div>
+<form id="loginForm" novalidate>
+<div class="field">
+<label for="loginEmail">Email</label>
+<input type="email" id="loginEmail" name="email" autocomplete="email" placeholder="you@example.com" aria-describedby="loginEmailError">
+<p class="field-error" id="loginEmailError" hidden></p>
+</div>
+<div class="field">
+<label for="loginPassword">密碼</label>
+<input type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="至少 8 碼" aria-describedby="loginPasswordError">
+<p class="field-error" id="loginPasswordError" hidden></p>
+</div>
+<button type="submit" class="btn btn-blue auth-submit">登入</button>
+<div class="auth-links">
+<span>還沒有帳號？<button type="button" data-go="join">申請會員</button></span>
+<button type="button" id="forgotBtn" aria-expanded="false" aria-controls="forgotHint">忘記密碼</button>
+</div>
+<p class="forgot-hint" id="forgotHint" hidden>忘記密碼請寫信給我們，我們會協助你重設：<a href="mailto:33bluemoday33@gmail.com">33bluemoday33@gmail.com</a></p>
+</form>
+<div class="auth-success" id="loginSuccess" hidden>
+<div class="ok" aria-hidden="true">✓</div>
+<h3 tabindex="-1" id="loginSuccessTitle">登入成功（示範）</h3>
+<p>歡迎回來，挑一位繪師開始委託吧。</p>
+<button type="button" class="btn btn-blue" data-go="home">回首頁</button>
+</div>
+<p class="auth-note">原型示範，尚未串接會員系統；輸入的資料不會傳送或儲存。</p>
+</div>
+</div>
+</section>
+
+<!-- ============ 會員申請 ============ -->
+<section id="join" class="tab-panel" aria-labelledby="joinTitle" hidden>
+<div class="wrap auth-wrap">
+<button type="button" class="auth-back" data-go="home">← 回首頁</button>
+<div class="auth-card">
+<div class="auth-head">
+<svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="三筆 logo：一筆畫出的雙峰山"><circle class="logo-sun" cx="53" cy="11" r="5.5"/><path class="logo-mtn" d="M5 53 L20 29 Q22 25 25 30 L30 38 Q36 24 43 10 Q44.5 21 50 33 L59 53 Z"/><path class="logo-snow" d="M43 10 Q44 17 46.5 23 L43 20.5 L40.5 24 Q41.5 17 43 10 Z"/><path class="logo-base" d="M4 57.5 Q32 61 60 57.5"/></svg>
+<h2 id="joinTitle">申請會員</h2>
+<p>先選身分，填好就能開始。</p>
+</div>
+<form id="joinForm" novalidate>
+<div class="field">
+<span class="flabel">你的身分</span>
+<div class="seg" id="joinRole">
+<button type="button" data-role="buyer" aria-pressed="true">我是買家<small>委託繪師畫圖</small></button>
+<button type="button" data-role="artist" aria-pressed="false">我是繪師<small>入駐接案</small></button>
+</div>
+</div>
+<div class="field">
+<label for="joinName">暱稱</label>
+<input type="text" id="joinName" name="nickname" autocomplete="nickname" placeholder="想被怎麼稱呼" aria-describedby="joinNameError">
+<p class="field-error" id="joinNameError" hidden></p>
+</div>
+<div class="field">
+<label for="joinEmail">Email</label>
+<input type="email" id="joinEmail" name="email" autocomplete="email" placeholder="you@example.com" aria-describedby="joinEmailError">
+<p class="field-error" id="joinEmailError" hidden></p>
+</div>
+<div class="field">
+<label for="joinPassword">密碼</label>
+<input type="password" id="joinPassword" name="password" autocomplete="new-password" placeholder="至少 8 碼" aria-describedby="joinPasswordError">
+<p class="field-error" id="joinPasswordError" hidden></p>
+</div>
+<div class="field">
+<label for="joinPassword2">確認密碼</label>
+<input type="password" id="joinPassword2" name="password2" autocomplete="new-password" placeholder="再輸入一次密碼" aria-describedby="joinPassword2Error">
+<p class="field-error" id="joinPassword2Error" hidden></p>
+</div>
+<div class="artist-fields" id="artistFields" hidden>
+<p class="artist-remind">入駐後從頭貼開始接案，完成 15／30／50 單逐步解鎖更多品項，抽成也跟著降。細節見<a href="#pricing" data-go="pricing">價格與規則</a>。</p>
+<div class="field">
+<span class="flabel">擅長風格（可多選）</span>
+<div class="style-chips" id="joinStyles">
+<button type="button" class="chip" aria-pressed="false">Q版</button>
+<button type="button" class="chip" aria-pressed="false">日系</button>
+<button type="button" class="chip" aria-pressed="false">厚塗</button>
+<button type="button" class="chip" aria-pressed="false">水彩</button>
+<button type="button" class="chip" aria-pressed="false">像素</button>
+<button type="button" class="chip" aria-pressed="false">獸人</button>
+<button type="button" class="chip" aria-pressed="false">原創角色</button>
+</div>
+<p class="field-error" id="joinStylesError" hidden></p>
+</div>
+<div class="field">
+<label for="joinPortfolio">作品集連結</label>
+<input type="url" id="joinPortfolio" name="portfolio" autocomplete="url" placeholder="https://…" aria-describedby="joinPortfolioError">
+<p class="field-error" id="joinPortfolioError" hidden></p>
+</div>
+<div class="field">
+<label for="joinIntro">簡短介紹（選填）</label>
+<textarea id="joinIntro" name="intro" placeholder="擅長的題材、接案習慣，一兩句就好"></textarea>
+</div>
+</div>
+<div class="terms">
+<input type="checkbox" id="joinTerms" aria-label="同意平台規則與保障" aria-describedby="joinTermsError">
+<label for="joinTerms">我同意<a href="#pricing" data-go="pricing">平台規則與保障</a>，包含託管撥款、修改與退款方式。</label>
+</div>
+<p class="field-error" id="joinTermsError" hidden></p>
+<button type="submit" class="btn btn-blue auth-submit" id="joinSubmit">送出申請</button>
+<div class="auth-links">
+<span>已經有帳號？<button type="button" data-go="login">登入</button></span>
+</div>
+</form>
+<div class="auth-success" id="joinSuccess" hidden>
+<div class="ok" aria-hidden="true">✓</div>
+<h3 tabindex="-1" id="joinSuccessTitle">申請已收到（示範）</h3>
+<p id="joinSuccessText"></p>
+<button type="button" class="btn btn-blue" data-go="home">回首頁</button>
+</div>
+<p class="auth-note">原型示範，尚未串接會員系統；輸入的資料不會傳送或儲存。</p>
+</div>
+</div>
+</section>
+</main>
+
+<footer>
+<div class="wrap">
+<div class="footer-brand">
+<svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="三筆 logo：一筆畫出的雙峰山"><circle class="logo-sun" cx="53" cy="11" r="5.5"/><path class="logo-mtn" d="M5 53 L20 29 Q22 25 25 30 L30 38 Q36 24 43 10 Q44.5 21 50 33 L59 53 Z"/><path class="logo-snow" d="M43 10 Q44 17 46.5 23 L43 20.5 L40.5 24 Q41.5 17 43 10 Z"/><path class="logo-base" d="M4 57.5 Q32 61 60 57.5"/></svg>
+<span class="brand-text"><span class="brand-name">三筆</span><span class="brand-sub">SANBI · 台灣繪師委託</span></span>
+<span class="footer-tag">一筆成山，三步完成委託。</span>
+<span class="footer-contact">聯絡我們 <a href="mailto:33bluemoday33@gmail.com">33bluemoday33@gmail.com</a></span>
+</div>
+<p>本頁是原型示範：繪師、評價與訂單皆為示範資料，不處理真實付款、不蒐集個資。</p>
+</div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+var NT = function(n){ return "NT$" + Math.round(n).toLocaleString("zh-Hant-TW");};
+var $ = function(id){ return document.getElementById(id);};
+
+/* ---------- SVG 示範插畫：剪紙卡通風原創角色 ---------- */
+var INK="#211d26";
+function fs(fill){return ' fill="'+fill+'" stroke="'+INK+'" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';}
+function pine(x,y,s,color){
+return '<g transform="translate('+x+' '+y+') scale('+s+')">'
++'<rect x="-4" y="34" width="8" height="14" fill="#7a5230"/>'
++'<path d="M0 -36 L20 0 L-20 0 Z" fill="'+color+'"/>'
++'<path d="M0 -20 L24 18 L-24 18 Z" fill="'+color+'"/>'
++'<path d="M0 -4 L27 40 L-27 40 Z" fill="'+color+'"/>'
++'<path d="M0 -36 L9 -20 L-9 -20 Z" fill="#ffffff"/></g>';
+}
+function snowDots(pts){
+return pts.map(function(p){
+return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'" fill="#ffffff" opacity=".85"/>';
+}).join("");
+}
+/* 角色本體：本地座標 200x264，頭心 (100,94)；full=true 時畫全身（長褲＋靴子） */
+function charSVG(o,full){
+var bot=full?220:254, headR=(o.hat==="hornHood")?60:64, s="";
+/* 背後髮型 */
+if(o.hairBack==="twin"){
+s+='<ellipse cx="28" cy="158" rx="19" ry="74" transform="rotate(5 28 158)"'+fs(o.hair)+'/>'
++'<ellipse cx="172" cy="158" rx="19" ry="74" transform="rotate(-5 172 158)"'+fs(o.hair)+'/>'
++'<circle cx="42" cy="88" r="10"'+fs(o.acc)+'/>'
++'<circle cx="158" cy="88" r="10"'+fs(o.acc)+'/>';
+}else if(o.hairBack==="bob"){
+s+='<rect x="29" y="20" width="142" height="156" rx="68"'+fs(o.hair)+'/>';
+}else if(o.hairBack==="sides"){
+s+='<rect x="30" y="64" width="24" height="108" rx="12"'+fs(o.hair)+'/>'
++'<rect x="146" y="64" width="24" height="108" rx="12"'+fs(o.hair)+'/>';
+}
+/* 獸角連帽（帽身在頭後） */
+if(o.hat==="hornHood"){
+s+='<path d="M54 54 Q20 34 28 4 Q56 16 70 42 Z"'+fs(o.horn)+'/>'
++'<path d="M146 54 Q180 34 172 4 Q144 16 130 42 Z"'+fs(o.horn)+'/>'
++'<circle cx="100" cy="96" r="78"'+fs(o.hood)+'/>'
++'<circle cx="100" cy="96" r="66" fill="none" stroke="#fff1dc" stroke-width="11"/>';
+}
+/* 全身：長褲與靴子 */
+if(full){
+s+='<rect x="70" y="212" width="24" height="38"'+fs(o.pants||"#5b6abf")+'/>'
++'<rect x="106" y="212" width="24" height="38"'+fs(o.pants||"#5b6abf")+'/>'
++'<rect x="62" y="246" width="36" height="16" rx="7"'+fs(o.boots||"#7a3b2e")+'/>'
++'<rect x="102" y="246" width="36" height="16" rx="7"'+fs(o.boots||"#7a3b2e")+'/>';
+}
+/* 外套 */
+s+='<path d="M44 '+bot+' L52 168 Q100 150 148 168 L156 '+bot+' Z"'+fs(o.coat)+'/>';
+if(o.hoodie){
+s+='<path d="M72 '+bot+' L80 '+(bot-34)+' L120 '+(bot-34)+' L128 '+bot+' Z"'+fs(o.coat)+'/>'
++'<path d="M88 168 L86 192 M112 168 L114 192" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>';
+}else{
+s+='<path d="M100 172 L100 '+(bot-8)+'" fill="none" stroke="'+INK+'" stroke-width="4" opacity=".5" stroke-linecap="round"/>'
++'<rect x="56" y="'+(bot-46)+'" width="26" height="19" rx="5" fill="none" stroke="'+INK+'" stroke-width="4" opacity=".55"/>'
++'<rect x="118" y="'+(bot-46)+'" width="26" height="19" rx="5" fill="none" stroke="'+INK+'" stroke-width="4" opacity=".55"/>';
+if(o.buttons){
+s+='<circle cx="113" cy="192" r="4.5" fill="#ffd166" stroke="'+INK+'" stroke-width="3"/>'
++'<circle cx="113" cy="216" r="4.5" fill="#ffd166" stroke="'+INK+'" stroke-width="3"/>';
+}
+}
+if(o.furHem){
+s+='<rect x="45" y="'+(bot-20)+'" width="110" height="20" fill="#fff1dc" stroke="'+INK+'" stroke-width="5" stroke-linejoin="round"/>';
+}
+if(o.pixel){
+s+='<rect x="68" y="192" width="13" height="13" fill="'+o.acc+'"/>'
++'<rect x="81" y="205" width="13" height="13" fill="'+o.acc+'"/>'
++'<rect x="112" y="192" width="13" height="13" fill="#ffffff"/>';
+}
+/* 手臂與手套 */
+s+='<path d="M54 170 Q28 186 32 224 L58 228 Q60 198 66 182 Z"'+fs(o.coat)+'/>'
++'<path d="M146 170 Q172 186 168 224 L142 228 Q140 198 134 182 Z"'+fs(o.coat)+'/>'
++'<circle cx="44" cy="230" r="13"'+fs(o.mitten)+'/>'
++'<circle cx="156" cy="230" r="13"'+fs(o.mitten)+'/>';
+/* 頭 */
+if(o.hat!=="hornHood"){
+s+='<circle cx="37" cy="102" r="11"'+fs(o.skin)+'/>'
++'<circle cx="163" cy="102" r="11"'+fs(o.skin)+'/>';
+}
+s+='<circle cx="100" cy="94" r="'+headR+'"'+fs(o.skin)+'/>';
+/* 瀏海／尖髮 */
+if(o.hairTop==="spiky"){
+s+='<path d="M38 86 Q40 38 100 36 Q160 38 162 86 Q130 64 100 68 Q66 64 38 86 Z"'+fs(o.hair)+'/>'
++'<path d="M48 52 L58 26 L74 44 L88 20 L102 42 L116 22 L128 46 L144 30 L150 56 Q124 40 100 42 Q70 40 48 52 Z"'+fs(o.hair)+'/>';
+}else if(o.fringe==="full"){
+s+='<path d="M38 88 Q40 30 100 30 Q160 30 162 88 Q132 64 100 66 Q68 64 38 88 Z"'+fs(o.hair)+'/>';
+}else if(o.fringe==="peek"){
+s+='<path d="M44 80 Q58 94 72 81 Q86 95 100 82 Q114 95 128 81 Q142 94 156 80 L156 64 L44 64 Z" fill="'+o.hair+'"/>';
+}
+/* 帽子／配件（頭上） */
+if(o.hat==="catear"){
+s+='<path d="M54 46 L44 6 L86 28 Z"'+fs(o.hatColor)+'/>'
++'<path d="M146 46 L156 6 L114 28 Z"'+fs(o.hatColor)+'/>'
++'<path d="M56 38 L51 18 L72 29 Z" fill="#ffb7c9"/>'
++'<path d="M144 38 L149 18 L128 29 Z" fill="#ffb7c9"/>'
++'<path d="M35 76 Q37 24 100 22 Q163 24 165 76 Z"'+fs(o.hatColor)+'/>'
++'<rect x="31" y="64" width="138" height="24" rx="12"'+fs(o.trim)+'/>'
++'<path d="M62 67 L62 85 M100 67 L100 85 M138 67 L138 85" stroke="'+o.hatColor+'" stroke-width="5" stroke-linecap="round"/>';
+}else if(o.hat==="pompom"){
+s+='<path d="M35 76 Q37 24 100 22 Q163 24 165 76 Z"'+fs(o.hatColor)+'/>'
++'<rect x="31" y="64" width="138" height="24" rx="12"'+fs(o.trim)+'/>'
++'<circle cx="100" cy="16" r="15"'+fs(o.trim)+'/>';
+}else if(o.hat==="beret"){
+s+='<ellipse cx="104" cy="42" rx="68" ry="25" transform="rotate(-7 104 42)"'+fs(o.hatColor)+'/>'
++'<rect x="98" y="12" width="9" height="12" rx="4"'+fs(o.hatColor)+'/>';
+if(o.flower){
+s+='<g><circle cx="146" cy="20" r="7"'+fs(o.flower)+'/>'
++'<circle cx="156" cy="28" r="7"'+fs(o.flower)+'/>'
++'<circle cx="152" cy="40" r="7"'+fs(o.flower)+'/>'
++'<circle cx="140" cy="40" r="7"'+fs(o.flower)+'/>'
++'<circle cx="136" cy="28" r="7"'+fs(o.flower)+'/>'
++'<circle cx="146" cy="30" r="5.5" fill="#ffd166" stroke="'+INK+'" stroke-width="3.5"/></g>';
+}
+}else if(o.hat==="earmuffs"){
+s+='<path d="M40 96 Q42 24 100 22 Q158 24 160 96" fill="none" stroke="'+o.acc+'" stroke-width="9" stroke-linecap="round"/>'
++'<circle cx="36" cy="98" r="21"'+fs(o.acc)+'/>'
++'<circle cx="164" cy="98" r="21"'+fs(o.acc)+'/>'
++'<circle cx="36" cy="98" r="10" fill="#ffffff" opacity=".55"/>'
++'<circle cx="164" cy="98" r="10" fill="#ffffff" opacity=".55"/>';
+}else if(o.hat==="headphones"){
+s+='<path d="M38 94 Q40 20 100 18 Q160 20 162 94" fill="none" stroke="'+o.acc+'" stroke-width="11" stroke-linecap="round"/>'
++'<rect x="19" y="80" width="31" height="50" rx="13"'+fs(o.acc)+'/>'
++'<rect x="150" y="80" width="31" height="50" rx="13"'+fs(o.acc)+'/>'
++'<rect x="27" y="92" width="15" height="26" rx="7" fill="'+INK+'" opacity=".35"/>'
++'<rect x="158" y="92" width="15" height="26" rx="7" fill="'+INK+'" opacity=".35"/>';
+}
+/* 髮夾 */
+if(o.pin==="moon"){
+s+='<path d="M154 34 Q138 44 147 62 Q131 56 131 41 Q131 26 148 24 Q139 30 154 34 Z" fill="#ffd166" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/>'
++'<path d="M162 58 L165 66 L173 66 L167 71 L169 79 L162 74 L155 79 L157 71 L151 66 L159 66 Z" fill="#ffd166" stroke="'+INK+'" stroke-width="3.5" stroke-linejoin="round"/>';
+}else if(o.pin==="citrus"){
+s+='<circle cx="142" cy="76" r="12" fill="#f7a832" stroke="'+INK+'" stroke-width="4"/>'
++'<circle cx="142" cy="76" r="7.5" fill="#ffd9a0"/>'
++'<path d="M142 69 L142 83 M135 76 L149 76" stroke="#f7a832" stroke-width="3"/>';
+}
+/* 臉：腮紅、圓點眼、小嘴 */
+s+='<ellipse cx="60" cy="118" rx="10" ry="6" fill="'+(o.blush||"#ff9e9e")+'" opacity=".55"/>'
++'<ellipse cx="140" cy="118" rx="10" ry="6" fill="'+(o.blush||"#ff9e9e")+'" opacity=".55"/>';
+if(o.brows){
+s+='<path d="M64 86 Q78 80 92 86 M108 86 Q122 80 136 86" fill="none" stroke="'+INK+'" stroke-width="4" stroke-linecap="round"/>';
+}
+s+='<circle cx="78" cy="102" r="5.5" fill="'+INK+'"/>'
++'<circle cx="122" cy="102" r="5.5" fill="'+INK+'"/>';
+if(o.mouth==="cat"){
+s+='<path d="M84 120 Q92 131 100 121 Q108 131 116 120" fill="none" stroke="'+INK+'" stroke-width="4.5" stroke-linecap="round"/>';
+}else if(o.mouth==="open"){
+s+='<ellipse cx="100" cy="125" rx="8.5" ry="10.5" fill="#7c3f35" stroke="'+INK+'" stroke-width="4"/>'
++'<ellipse cx="100" cy="131" rx="5" ry="3.5" fill="#ff9e9e"/>';
+}else if(o.mouth==="flat"){
+s+='<path d="M90 125 L110 125" stroke="'+INK+'" stroke-width="4.5" stroke-linecap="round"/>';
+}else{
+s+='<path d="M87 120 Q100 133 113 120" fill="none" stroke="'+INK+'" stroke-width="4.5" stroke-linecap="round"/>';
+}
+if(o.glasses){
+s+='<g fill="#ffffff" fill-opacity=".18" stroke="'+INK+'" stroke-width="5">'
++'<circle cx="78" cy="102" r="21"/><circle cx="122" cy="102" r="21"/></g>'
++'<path d="M99 100 L101 100 M57 98 L40 92 M143 98 L160 92" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>';
+}
+/* 圍巾（或領結） */
+if(o.scarf){
+s+='<rect x="117" y="164" width="26" height="54" rx="9" transform="rotate(5 130 191)"'+fs(o.scarf)+'/>'
++'<path d="M120 196 L142 194 M121 208 L143 206" stroke="'+INK+'" stroke-width="3.5" opacity=".35" stroke-linecap="round"/>'
++'<rect x="54" y="144" width="92" height="27" rx="13"'+fs(o.scarf)+'/>'
++'<path d="M76 147 L76 168 M100 147 L100 168 M124 147 L124 168" stroke="'+INK+'" stroke-width="3.5" opacity=".25" stroke-linecap="round"/>';
+}
+if(o.bow){
+s+='<path d="M100 158 L76 144 L78 172 Z"'+fs(o.bow)+'/>'
++'<path d="M100 158 L124 144 L122 172 Z"'+fs(o.bow)+'/>'
++'<circle cx="100" cy="158" r="8"'+fs(o.bow)+'/>';
+}
+/* 手持小物（依繪師標籤） */
+if(o.held==="cat"){
+s+='<g transform="translate(60 218)">'
++'<path d="M-14 -12 L-18 -30 L-2 -20 Z"'+fs("#ffffff")+'/>'
++'<path d="M14 -12 L18 -30 L2 -20 Z"'+fs("#ffffff")+'/>'
++'<ellipse cx="0" cy="22" rx="24" ry="18"'+fs("#ffffff")+'/>'
++'<circle cx="0" cy="-4" r="18"'+fs("#ffffff")+'/>'
++'<circle cx="-6" cy="-6" r="2.6" fill="'+INK+'"/><circle cx="6" cy="-6" r="2.6" fill="'+INK+'"/>'
++'<path d="M-3 1 Q0 4 3 1" fill="none" stroke="'+INK+'" stroke-width="3" stroke-linecap="round"/>'
++'<path d="M22 26 Q38 22 36 6" fill="none" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/></g>';
+}else if(o.held==="bouquet"){
+s+='<path d="M156 232 L166 198 M156 232 L184 208 M156 232 L150 192" stroke="#4e7a5a" stroke-width="5" stroke-linecap="round"/>'
++'<circle cx="168" cy="190" r="11"'+fs("#f27ba7")+'/>'
++'<circle cx="188" cy="202" r="10"'+fs("#ffd166")+'/>'
++'<circle cx="148" cy="184" r="10"'+fs("#ffffff")+'/>'
++'<circle cx="168" cy="190" r="4" fill="#fff3d6"/><circle cx="188" cy="202" r="3.6" fill="#f2762e"/><circle cx="148" cy="184" r="3.6" fill="#ffd166"/>'
++'<circle cx="156" cy="230" r="12"'+fs(o.mitten)+'/>';
+}else if(o.held==="controller"){
+s+='<rect x="66" y="220" width="68" height="36" rx="17"'+fs("#2e3448")+'/>'
++'<path d="M84 232 L84 244 M78 238 L90 238" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>'
++'<circle cx="114" cy="233" r="4.5" fill="#f45d3a"/><circle cx="124" cy="241" r="4.5" fill="#37c8a3"/>'
++'<circle cx="104" cy="241" r="4.5" fill="#ffd166"/>';
+}else if(o.held==="book"){
+s+='<g transform="rotate(8 154 224)">'
++'<rect x="130" y="194" width="48" height="60" rx="6"'+fs("#d94f4f")+'/>'
++'<rect x="138" y="202" width="32" height="44" rx="3" fill="#fff8ec"/>'
++'<path d="M144 214 L164 214 M144 224 L164 224 M144 234 L158 234" stroke="#c9a86a" stroke-width="3.5" stroke-linecap="round"/></g>'
++'<circle cx="156" cy="232" r="12"'+fs(o.mitten)+'/>';
+}else if(o.held==="brush"){
+s+='<path d="M158 234 L184 176" stroke="#8a5a33" stroke-width="8" stroke-linecap="round"/>'
++'<path d="M180 184 L188 162 L196 180 L186 190 Z"'+fs(o.paint||"#37c8a3")+'/>'
++'<circle cx="156" cy="230" r="12"'+fs(o.mitten)+'/>';
+}else if(o.held==="wand"){
+s+='<path d="M158 232 L182 184" stroke="#c9a227" stroke-width="6" stroke-linecap="round"/>'
++'<path d="M186 152 L193 164 L206 165 L196 173 L199 186 L186 179 L173 186 L176 173 L166 165 L179 164 Z" fill="#ffd166" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/>'
++'<circle cx="156" cy="230" r="12"'+fs(o.mitten)+'/>';
+}else if(o.held==="tablet"){
+s+='<g transform="rotate(-4 100 236)">'
++'<rect x="56" y="212" width="88" height="48" rx="9"'+fs("#33363f")+'/>'
++'<rect x="64" y="220" width="72" height="32" rx="5" fill="#bfe3f2"/>'
++'<path d="M72 242 Q88 226 100 238 Q112 248 128 230" fill="none" stroke="#3b4bd8" stroke-width="4" stroke-linecap="round"/></g>'
++'<path d="M150 240 L176 206" stroke="#f2f3fa" stroke-width="6" stroke-linecap="round"/>'
++'<circle cx="156" cy="232" r="12"'+fs(o.mitten)+'/>';
+}else if(o.held==="palette"){
+s+='<ellipse cx="36" cy="224" rx="28" ry="21" transform="rotate(-14 36 224)"'+fs("#c98d4e")+'/>'
++'<circle cx="22" cy="212" r="7" fill="#f45d3a"/><circle cx="40" cy="206" r="7" fill="#3b4bd8"/>'
++'<circle cx="54" cy="216" r="7" fill="#37c8a3"/><circle cx="32" cy="230" r="7" fill="#ffd166"/>'
++'<circle cx="48" cy="234" r="5" fill="'+o.bg+'" stroke="'+INK+'" stroke-width="3.5"/>'
++'<path d="M158 234 L180 188" stroke="#8a5a33" stroke-width="7" stroke-linecap="round"/>'
++'<path d="M176 196 L183 176 L191 192 L182 200 Z"'+fs("#f2762e")+'/>'
++'<circle cx="156" cy="230" r="12"'+fs(o.mitten)+'/>';
+}
+return s;
+}
+/* 頭像圖（卡片／列表／下單預覽共用） */
+function portrait(o){
+return '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="剪紙風示範頭像">'
++'<rect width="400" height="300" fill="'+o.bg+'"/>'
++'<circle cx="200" cy="138" r="108" fill="#ffffff" opacity=".5"/>'
++pine(34,198,1.15,"#6e9b8f")+pine(366,192,1.3,"#6e9b8f")
++pine(74,226,.8,"#8fb8ac")+pine(330,228,.85,"#8fb8ac")
++'<ellipse cx="200" cy="324" rx="252" ry="58" fill="#ffffff"/>'
++snowDots([[30,42,4],[72,92,3],[340,52,4],[368,122,3],[50,152,3],[354,172,4],[112,30,3],[298,28,3]])
++'<g transform="translate(85 8) scale(1.15)">'+charSVG(o,false)+'</g>'
++'</svg>';
+}
+/* 本月繪師封面大圖：同風格角色站在雪地小鎮前 */
+function house(x,y,w,h,wall,roof){
+var cx=x+w/2;
+return '<g>'
++'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+wall+'" stroke="'+INK+'" stroke-width="4"/>'
++'<path d="M'+(x-9)+' '+y+' L'+cx+' '+(y-36)+' L'+(x+w+9)+' '+y+' Z" fill="'+roof+'" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/>'
++'<path d="M'+(cx-22)+' '+(y-23)+' L'+cx+' '+(y-36)+' L'+(cx+22)+' '+(y-23)+' L'+(cx+11)+' '+(y-19)+' L'+cx+' '+(y-25)+' L'+(cx-11)+' '+(y-19)+' Z" fill="#ffffff"/>'
++'<rect x="'+(cx-10)+'" y="'+(y+h-30)+'" width="20" height="30" fill="#7a5230" stroke="'+INK+'" stroke-width="3.5"/>'
++'<rect x="'+(x+10)+'" y="'+(y+14)+'" width="16" height="16" fill="#ffd98a" stroke="'+INK+'" stroke-width="3.5"/>'
++'<rect x="'+(x+w-26)+'" y="'+(y+14)+'" width="16" height="16" fill="#ffd98a" stroke="'+INK+'" stroke-width="3.5"/>'
++'</g>';
+}
+function coverScene(o){
+return '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="本月繪師剪紙風封面圖">'
++'<rect width="400" height="300" fill="#b9dff0"/>'
++'<circle cx="48" cy="44" r="23" fill="#fff3b0"/>'
++'<path d="M-10 176 L66 94 L142 176 Z" fill="#9fb8cc"/>'
++'<path d="M92 176 L182 76 L272 176 Z" fill="#8aa9c2"/>'
++'<path d="M236 176 L322 94 L410 176 Z" fill="#9fb8cc"/>'
++'<path d="M66 94 L84 114 L72 120 L60 112 L48 118 Z" fill="#ffffff"/>'
++'<path d="M182 76 L204 100 L190 106 L178 98 L164 104 Z" fill="#ffffff"/>'
++'<path d="M322 94 L340 114 L328 120 L316 112 L304 118 Z" fill="#ffffff"/>'
++house(118,164,72,58,"#f2e3c9","#8c5a44")
++house(222,168,66,54,"#dcead9","#5f7a8c")
++house(6,176,94,64,"#f7ead2","#b0523f")
++house(300,172,94,68,"#e8dff2","#4e6e8e")
++'<circle cx="22" cy="168" r="4" fill="#f45d3a"/><circle cx="52" cy="160" r="4" fill="#ffd166"/><circle cx="82" cy="168" r="4" fill="#37c8a3"/>'
++'<circle cx="318" cy="164" r="4" fill="#ffd166"/><circle cx="348" cy="156" r="4" fill="#f27ba7"/><circle cx="378" cy="164" r="4" fill="#37c8a3"/>'
++'<rect y="234" width="400" height="66" fill="#ffffff"/>'
++'<ellipse cx="70" cy="252" rx="86" ry="14" fill="#e3eef7"/>'
++'<ellipse cx="336" cy="258" rx="92" ry="15" fill="#e3eef7"/>'
++pine(112,206,1,"#4e7a6b")+pine(288,210,.9,"#4e7a6b")+pine(382,222,.75,"#6e9b8f")
+/* 雪人 */
++'<g><path d="M34 240 L14 228 M62 240 L82 226" stroke="#7a5230" stroke-width="5" stroke-linecap="round"/>'
++'<circle cx="48" cy="258" r="18" fill="#ffffff" stroke="'+INK+'" stroke-width="4"/>'
++'<circle cx="48" cy="230" r="13" fill="#ffffff" stroke="'+INK+'" stroke-width="4"/>'
++'<circle cx="43" cy="228" r="2.4" fill="'+INK+'"/><circle cx="53" cy="228" r="2.4" fill="'+INK+'"/>'
++'<path d="M48 232 L62 235 L48 238 Z" fill="#f2762e"/>'
++'<rect x="35" y="240" width="26" height="8" rx="4" fill="#d94f4f" stroke="'+INK+'" stroke-width="3.5"/></g>'
+/* 路燈 */
++'<g><path d="M356 272 L356 214" stroke="'+INK+'" stroke-width="6" stroke-linecap="round"/>'
++'<circle cx="356" cy="204" r="12" fill="#ffd98a" stroke="'+INK+'" stroke-width="4"/>'
++'<path d="M342 196 L356 184 L370 196 Z" fill="#4e6e8e" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"/></g>'
++'<ellipse cx="200" cy="272" rx="64" ry="10" fill="#c7dcea"/>'
++'<g transform="translate(108 26) scale(.92)">'+charSVG(o,true)+'</g>'
++snowDots([[26,96,3.5],[96,52,3],[150,110,3],[252,44,3.5],[330,84,3],[378,130,3.5],[196,26,3],[64,150,3],[300,140,3],[130,196,3],[272,206,3]])
++'</svg>';
+}
+
+/* ---------- 資料（示範） ---------- */
+var ARTISTS=[
+{id:"ati", name:"阿緹", level:"新人", styles:["Q版"], tags:["Q版","貓耳","貼圖"], done:3, rating:5.0, status:"open", statusText:"接單中", factor:1, lowTraffic:true,
+art:{bg:"#fde3ee",skin:"#ffe0c2",hair:"#f27ba7",hairBack:"sides",fringe:"peek",hat:"catear",hatColor:"#e85d8a",trim:"#fff1f6",coat:"#f45d3a",scarf:"#fff3d6",mitten:"#e85d8a",mouth:"cat",lashes:true,held:"cat",pants:"#5b6abf",boots:"#7a3b2e"}},
+{id:"xiaokui", name:"小葵", level:"新人", styles:["水彩","日系"], tags:["水彩","日系","花草"], done:2, rating:5.0, status:"open", statusText:"接單中", factor:1.2, lowTraffic:true,
+art:{bg:"#eaf3d8",skin:"#f2c894",hair:"#6e9b3f",hairBack:"sides",fringe:"peek",hat:"beret",hatColor:"#e9a13b",flower:"#f27ba7",coat:"#4e7a5a",scarf:"#fff6e0",mitten:"#e9a13b",mouth:"open",held:"bouquet"}},
+{id:"milo", name:"米洛", level:"新人", styles:["像素"], tags:["像素","遊戲風","頭貼"], done:18, rating:4.9, status:"open", statusText:"接單中", factor:1.1, lowTraffic:true,
+art:{bg:"#dce8fd",skin:"#ffdfc4",hair:"#3e63c8",hairTop:"spiky",hat:"headphones",acc:"#f2b705",coat:"#2e3a5c",hoodie:true,pixel:true,mitten:"#f2b705",mouth:"smile",held:"controller"}},
+{id:"haruko", name:"晴子", level:"進階", styles:["日系"], tags:["日系","半身","制服"], done:34, rating:4.9, status:"open", statusText:"接單中", factor:1.8, lowTraffic:false,
+art:{bg:"#fdebd2",skin:"#ffe3c8",hair:"#8a5a3b",hairBack:"twin",fringe:"full",hat:"earmuffs",acc:"#d94f4f",coat:"#7c4d9e",scarf:"#ffffff",bow:"#d94f4f",mitten:"#d94f4f",mouth:"smile",lashes:true,held:"book"}},
+{id:"ashu", name:"阿樹", level:"進階", styles:["厚塗"], tags:["厚塗","奇幻","獸耳"], done:64, rating:4.8, status:"queue", statusText:"排單中 · 約 7 天", factor:2, lowTraffic:false,
+art:{bg:"#ddeee6",skin:"#9c6642",blush:"#e88b6d",hair:"#2e2a26",hat:"hornHood",hood:"#3d6b4f",horn:"#d9b98a",coat:"#3d6b4f",furHem:true,scarf:"#c65d3b",mitten:"#c65d3b",mouth:"smile",brows:true,held:"brush",paint:"#37c8a3"}},
+{id:"luna", name:"露娜 Luna", level:"進階", styles:["Q版","日系"], tags:["Q版","貼圖","表情包"], done:16, rating:5.0, status:"open", statusText:"接單中", factor:1.6, lowTraffic:false,
+art:{bg:"#e9e2f7",skin:"#ffe8d6",hair:"#7c4d9e",hairBack:"bob",fringe:"full",pin:"moon",coat:"#9b7ed9",scarf:"#ffd166",mitten:"#7c4d9e",mouth:"cat",lashes:true,held:"wand"}},
+{id:"moyan", name:"墨言", level:"精選", styles:["厚塗"], tags:["厚塗","商用","立繪"], done:210, rating:5.0, status:"queue", statusText:"排單中 · 約 14 天", factor:3, lowTraffic:false, special:true,
+art:{bg:"#ede6da",skin:"#d9a066",hair:"#2b2724",hairBack:"bob",fringe:"full",glasses:true,coat:"#8c2f39",buttons:true,scarf:"#c9cdd6",mitten:"#5a5e6b",mouth:"flat",brows:true,held:"tablet"}},
+{id:"youzi", name:"柚子", level:"精選", styles:["日系","水彩"], tags:["日系","全身","水彩"], done:178, rating:4.9, status:"closed", statusText:"暫停接單", factor:2.5, lowTraffic:false,
+art:{bg:"#fff0c9",skin:"#ffd9b0",hair:"#e8862e",hairBack:"sides",fringe:"peek",hat:"pompom",hatColor:"#17808a",trim:"#fff6e0",pin:"citrus",coat:"#f7e8c9",scarf:"#f2762e",mitten:"#e8862e",mouth:"open",held:"palette"}}
+];
+var PACKAGES=[
+{id:"icon", name:"頭貼", floor:300, need:0, rate:0.20, stageName:"頭貼階段"},
+{id:"chibi", name:"Q版頭貼", floor:200, need:15, rate:0.15, stageName:"Q版已解鎖"},
+{id:"half", name:"半身", floor:800, need:30, rate:0.10, stageName:"半身已解鎖"},
+{id:"full", name:"全身", floor:1000, need:50, rate:0.05, stageName:"全身已解鎖"}
+];
+
+function stageIndex(a){
+if(a.special) return 3;
+var idx=0;
+PACKAGES.forEach(function(pk,i){ if(a.done>=pk.need) idx=i; });
+return idx;
+}
+function stageOf(a){ return PACKAGES[stageIndex(a)]; }
+function commissionRate(a){ return stageOf(a).rate; }
+function isUnlocked(a,pk){ return !!a.special || a.done>=pk.need; }
+function stageLabel(a){ return a.special? "特約繪師" : stageOf(a).stageName; }
+function assessedPrice(artist,pkg){
+return Math.max(pkg.floor, Math.round(pkg.floor*artist.factor/50)*50);
+}
+function fromPrice(artist){ return assessedPrice(artist,PACKAGES[0]); }
+
+var toastTimer=null;
+function toast(msg){
+var t=$("toast"); t.textContent=msg; t.classList.add("show");
+clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},3200);
+}
+function bindCommission(el,a){
+var btn=el.querySelector("[data-commission]");
+if(btn && !btn.disabled){
+btn.addEventListener("click",function(){
+selectArtist(a.id);
+showTab("order");
+toast("已帶入繪師 "+a.name+"，選項目就能模擬下單");
+});
+}
+}
+function commissionBtn(a){
+return '<button type="button" class="btn '+(a.status==="closed"?"btn-ink":"btn-blue")+'" data-commission="'+a.id+'"'
++(a.status==="closed"?" disabled":"")+'>'+(a.status==="closed"?"暫停接單":"委託他")+'</button>';
+}
+
+/* ---------- 本月繪師 ---------- */
+var COVER_ARTIST_ID="ati";
+(function(){
+var a=ARTISTS.filter(function(x){return x.id===COVER_ARTIST_ID;})[0];
+$("coverArt").innerHTML=coverScene(a.art);
+$("coverTitle").textContent="本月繪師："+a.name;
+$("coverCredit").textContent="本月封面（示範）· "+a.name;
+$("coverMeta").innerHTML="<span>評價 <b>★ "+a.rating.toFixed(1)+"</b></span>"
++"<span>累計完成 <b>"+a.done+"</b> 單</span>"
++'<span class="status '+a.status+'">● '+a.statusText+"</span>"
++(a.lowTraffic?'<span class="tag tag-mint">95折補貼資格</span>':"");
+$("coverCommission").addEventListener("click",function(){
+selectArtist(a.id);
+showTab("order");
+toast("已帶入本月繪師 "+a.name+"，選項目就能模擬下單");
+});
+})();
+
+/* ---------- 首頁兩組精選（本月繪師不重複出現） ---------- */
+function buildRankRow(a, rank){
+var row=document.createElement("article"); row.className="rank-row";
+row.innerHTML=
+'<span class="rank-no" aria-label="第 '+rank+' 名">'+rank+'</span>'
++'<div class="rank-thumb">'+portrait(a.art)+'</div>'
++'<div><div class="rank-name">'+a.name+'<span class="demo">示範繪師</span></div>'
++'<p class="rank-sub">'+stageLabel(a)+' · '+a.tags.join("、")
++' · <span class="status '+a.status+'">● '+a.statusText+'</span><br>'
++'<span class="from-price">頭貼 <b>'+NT(fromPrice(a))+'</b> 起</span></p></div>'
++'<div class="rank-stats"><p class="rank-done">'+a.done+' <small>單</small></p>'
++'<p class="rank-rating">累計完成 · 評價 <b>★ '+a.rating.toFixed(1)+'</b></p></div>'
++commissionBtn(a);
+bindCommission(row,a);
+return row;
+}
+function buildStickerCard(a){
+var card=document.createElement("article"); card.className="sticker-card";
+card.innerHTML=
+(a.lowTraffic?'<span class="sticker-95">平台補貼 95 折</span>':"")
++'<div class="sticker-thumb">'+portrait(a.art)+'</div>'
++'<div class="sticker-body">'
++'<div class="sticker-name">'+a.name+'<span class="demo">示範繪師</span></div>'
++'<div class="sticker-meta"><span>評價 <b>★ '+a.rating.toFixed(1)+'</b></span><span>累計 <b>'+a.done+'</b> 單</span><span>'+stageLabel(a)+'</span></div>'
++'<div class="status '+a.status+'">● '+a.statusText+'</div>'
++'<div class="sticker-foot"><span class="from-price">頭貼 <b>'+NT(fromPrice(a))+'</b> 起</span>'
++commissionBtn(a)+'</div></div>';
+bindCommission(card,a);
+return card;
+}
+(function renderHomeGroups(){
+var pool=ARTISTS.filter(function(a){ return a.id!==COVER_ARTIST_ID; });
+var top=pool.filter(function(a){ return a.rating>=4.8 && a.done>=50; })
+.slice().sort(function(x,y){ return y.done-x.done || y.rating-x.rating; }).slice(0,3);
+var rising=pool.filter(function(a){ return a.rating>=4.8 && a.done<30; })
+.slice().sort(function(x,y){ return y.rating-x.rating || x.done-y.done; }).slice(0,3);
+top.forEach(function(a,i){ $("homeTopGrid").appendChild(buildRankRow(a,i+1)); });
+rising.forEach(function(a){ $("homeRisingGrid").appendChild(buildStickerCard(a)); });
+})();
+
+/* ---------- 找繪師 ---------- */
+var boostOn=false;
+function buildArtistCard(a){
+var card=document.createElement("article"); card.className="artist";
+var next=PACKAGES[stageIndex(a)+1];
+var progressHtml;
+if(a.special){
+progressHtml='<p class="unlock-line"><b>特約繪師</b> · 全部品項可接</p>';
+}else if(next){
+var pct=Math.min(100,Math.round(a.done/next.need*100));
+progressHtml='<div class="progress" role="img" aria-label="解鎖進度 '+a.done+'/'+next.need+' 單"><i style="width:'+pct+'%"></i></div>'
++'<p class="unlock-line">距解鎖'+next.name+'還差 <b>'+(next.need-a.done)+'</b> 單</p>';
+}else{
+progressHtml='<p class="unlock-line"><b>已解鎖全部品項</b></p>';
+}
+card.innerHTML=
+'<div class="thumb">'+portrait(a.art)
++'<span class="tag level">'+stageLabel(a)+'</span>'
++(a.lowTraffic?'<span class="tag boosted">95折補貼</span>':"")
++'</div><div class="artist-body">'
++'<div class="artist-name">'+a.name+'<span class="demo">示範繪師</span></div>'
++'<div class="artist-meta"><span>評價 <b>★ '+a.rating.toFixed(1)+'</b></span><span>累計 <b>'+a.done+'</b> 單</span></div>'
++'<div class="tags">'+a.tags.map(function(t){return "<span>"+t+"</span>";}).join("")+'</div>'
++progressHtml
++'<div class="status '+a.status+'">● '+a.statusText+'</div>'
++'<div class="artist-foot"><span class="from-price">頭貼 <b>'+NT(fromPrice(a))+'</b> 起</span>'
++commissionBtn(a)+'</div></div>';
+bindCommission(card,a);
+return card;
+}
+function renderArtists(){
+var style=$("filterStyle").value, stage=$("filterStage").value;
+var list=ARTISTS.filter(function(a){
+var stageMatch = stage==="全部"
+|| (stage==="特約繪師" ? !!a.special : (!a.special && stageOf(a).stageName===stage));
+return (style==="全部"||a.styles.indexOf(style)>=0) && stageMatch;
+});
+if(boostOn){
+list=list.slice().sort(function(x,y){
+return (x.lowTraffic?0:1)-(y.lowTraffic?0:1) || x.done-y.done;
+});
+}
+var grid=$("artistGrid"); grid.innerHTML="";
+if(!list.length){
+grid.innerHTML='<p class="empty">這個組合目前沒有示範繪師，換個篩選看看。</p>'; return;
+}
+list.forEach(function(a){ grid.appendChild(buildArtistCard(a)); });
+}
+$("filterStyle").addEventListener("change",renderArtists);
+$("filterStage").addEventListener("change",renderArtists);
+$("boostToggle").addEventListener("click",function(){
+boostOn=!boostOn;
+this.setAttribute("aria-pressed", boostOn?"true":"false");
+$("boostBanner").classList.toggle("show",boostOn);
+renderArtists();
+});
+renderArtists();
+
+/* ---------- 下單模擬 ---------- */
+var DISCOUNT_RATE=0.05;
+var ord={artistId:"ati", pkgId:"icon", usage:"personal", rev:2, discountOn:true, stage:-1};
+var artistSel=$("ordArtist");
+ARTISTS.forEach(function(a){
+var o=document.createElement("option"); o.value=a.id;
+o.textContent=a.name+"（"+stageLabel(a)+" · "+a.done+" 單"+(a.lowTraffic?" · 95折補貼":"")+"）";
+if(a.status==="closed") o.disabled=true;
+artistSel.appendChild(o);
+});
+artistSel.value=ord.artistId;
+artistSel.addEventListener("change",function(){ selectArtist(this.value);});
+
+function curArtist(){ return ARTISTS.filter(function(a){return a.id===ord.artistId;})[0];}
+function curPkg(){ return PACKAGES.filter(function(p){return p.id===ord.pkgId;})[0];}
+function renderPkgSeg(){
+var seg=$("ordPkg"); seg.innerHTML="";
+var a=curArtist();
+PACKAGES.forEach(function(p){
+var b=document.createElement("button"); b.type="button";
+var unlocked=isUnlocked(a,p);
+b.disabled=!unlocked;
+b.setAttribute("aria-pressed", p.id===ord.pkgId?"true":"false");
+b.innerHTML=unlocked
+? p.name+"<small>"+NT(p.floor)+" 起</small>"
+: "🔒 "+p.name+"<small>滿 "+p.need+" 單解鎖</small>";
+b.addEventListener("click",function(){ selectPackage(p.id);});
+seg.appendChild(b);
+});
+}
+function syncDiscountSeg(){
+$("ordDiscount").querySelectorAll("button").forEach(function(x){
+x.setAttribute("aria-pressed",(x.dataset.disc==="on")===ord.discountOn?"true":"false");
+});
+}
+function selectArtist(id){
+ord.artistId=id; artistSel.value=id;
+if(!isUnlocked(curArtist(),curPkg())) ord.pkgId="icon";
+ord.discountOn=curArtist().lowTraffic;
+syncDiscountSeg();
+$("previewArt").innerHTML=portrait(curArtist().art);
+resetEscrow(); updateOrder();
+}
+function selectPackage(id){
+var pk=PACKAGES.filter(function(x){return x.id===id;})[0];
+if(!isUnlocked(curArtist(),pk)){
+toast(curArtist().name+"尚未解鎖"+pk.name+"：累計完成滿 "+pk.need+" 單才開放");
+ord.pkgId="icon";
+}else{
+ord.pkgId=id;
+}
+resetEscrow(); updateOrder();
+}
+function segWire(id, apply){
+$(id).querySelectorAll("button").forEach(function(b){
+b.addEventListener("click",function(){
+$(id).querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});
+apply(b);
+resetEscrow(); updateOrder();
+});
+});
+}
+segWire("ordDiscount",function(b){ ord.discountOn=b.dataset.disc==="on"; });
+segWire("ordUsage",function(b){ ord.usage=b.dataset.usage; });
+segWire("ordRev",function(b){ ord.rev=+b.dataset.rev; });
+
+function orderMath(){
+var price=assessedPrice(curArtist(),curPkg());
+var mult = ord.usage==="commercial"? 2.5: 1;
+var revFee = Math.max(0, ord.rev-2)*150;
+var subtotal = price*mult + revFee;
+var discount = ord.discountOn? subtotal*DISCOUNT_RATE: 0;
+var rate = commissionRate(curArtist());
+return {price:price, mult:mult, revFee:revFee, subtotal:subtotal, discount:discount,
+buyerPay:subtotal-discount, artistNet:subtotal*(1-rate), rate:rate};
+}
+function updateOrder(){
+var p=curPkg(), a=curArtist(), m=orderMath();
+renderPkgSeg();
+$("ordPriceVal").textContent=NT(m.price);
+$("ordBandNote").textContent=p.name+"起價 "+NT(p.floor)+"，"+a.name+"的評估價如上。";
+$("ordDiscountNote").textContent = a.lowTraffic
+? a.name+"符合補貼資格，買家付 95%。"
+: a.name+"目前不符合補貼資格。";
+$("ordBill").innerHTML=
+'<div class="row"><span>'+p.name+'評估價</span><span>'+NT(m.price)+'</span></div>'
++(m.mult>1?'<div class="row"><span>商用授權 ×2.5（暫定）</span><span>'+NT(m.price*m.mult)+'</span></div>':"")
++(m.revFee?'<div class="row"><span>加購修改 '+(ord.rev-2)+' 次</span><span>+'+NT(m.revFee)+'</span></div>':"")
++'<div class="row"><span>原價</span><span>'+NT(m.subtotal)+'</span></div>'
++(m.discount?'<div class="row gain"><span>平台補貼 95 折</span><span>−'+NT(m.discount)+'</span></div>':"")
++'<div class="row total"><span>買家實付</span><span>'+NT(m.buyerPay)+'</span></div>'
++'<div class="row"><span>繪師實收</span><span>'+NT(m.artistNet)+'</span></div>';
+if(ord.stage>=0) renderEscrowStatus();
+}
+
+/* 託管模擬：付全款 → 交預覽 → 確認交件 → 平台匯款 */
+var STAGE_PREVIEW=["等待繪師交預覽","預覽圖（浮水印）","已確認交件，待匯款","完成圖 · 原檔已交付"];
+var STAGE_BTN=["模擬：買家付全款","模擬：繪師交預覽","模擬：買家確認交件","模擬：平台匯款給繪師"];
+function renderEscrowStatus(){
+var m=orderMath(), a=curArtist();
+document.querySelectorAll("#escrowSteps .step").forEach(function(el,i){
+var done = i<2 ? ord.stage>=0 : ord.stage>=3;
+var now = ord.stage<0 ? i===0 : (ord.stage<3 && i===2);
+el.classList.toggle("done", done);
+el.classList.toggle("now", now);
+});
+$("previewStage").textContent = ord.stage<0? "尚未下單": STAGE_PREVIEW[ord.stage];
+$("watermark").style.display = ord.stage===3? "none": "grid";
+$("downloadBtn").disabled = ord.stage!==3;
+var btn=$("escrowBtn");
+if(ord.stage>=3){ btn.disabled=true; btn.textContent="訂單完成 ✓";}
+else{ btn.disabled=false; btn.textContent=STAGE_BTN[ord.stage+1];}
+var s=$("escrowStatus");
+if(ord.stage<0){
+s.textContent="尚未下單。選好繪師與項目後，按「模擬：買家付全款」開始。";
+}else if(ord.stage===0){
+s.innerHTML="買家已付全款 <b>"+NT(m.buyerPay)+"</b>，由平台保管，"+a.name+"可以開工。";
+}else if(ord.stage===1){
+s.innerHTML=a.name+"已交預覽圖（浮水印保護），等買家確認。";
+}else if(ord.stage===2){
+s.innerHTML="買家已確認交件，平台準備匯款 <b>"+NT(m.artistNet)+"</b> 給"+a.name+"。";
+}else{
+s.innerHTML="平台已匯款 <b>"+NT(m.artistNet)+"</b> 給"+a.name+"，原檔已開放下載。";
+}
+}
+function resetEscrow(){ ord.stage=-1; renderEscrowStatus();}
+$("escrowBtn").addEventListener("click",function(){
+if(ord.stage<0 && !$("ordDesc").value.trim()){
+toast("先填角色設定，繪師才知道要畫什麼"); $("ordDesc").focus(); return;
+}
+ord.stage=Math.min(3,ord.stage+1);
+renderEscrowStatus();
+if(ord.stage===3) toast("平台已匯款，交件完成！可下載示範圖");
+});
+$("escrowReset").addEventListener("click",function(){ resetEscrow(); toast("已重置，可重新模擬一次");});
+$("downloadBtn").addEventListener("click",function(){
+var blob=new Blob([portrait(curArtist().art)],{type:"image/svg+xml"});
+var a=document.createElement("a");
+a.href=URL.createObjectURL(blob); a.download="commission-demo.svg"; a.click();
+setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+});
+$("previewArt").innerHTML=portrait(curArtist().art);
+syncDiscountSeg();
+updateOrder(); resetEscrow();
+
+/* ---------- 平台試算 ---------- */
+function signedNT(n){ return (n<0?"−":"")+NT(Math.abs(n));}
+function calc(){
+var N=+$("calcOrders").value,
+share=+$("calcNewShare").value/100, payRate=+$("calcPayCost").value/100,
+budget=+$("calcBudget").value, coverFee=+$("calcCover").value;
+var mixRaw=[$("mixIcon").value,$("mixChibi").value,$("mixHalf").value,$("mixFull").value].map(Number);
+var mixSum=mixRaw.reduce(function(x,y){return x+y;},0)||1;
+var mix=mixRaw.map(function(x){return x/mixSum;});
+$("calcOrdersVal").textContent=N+" 單";
+["mixIconVal","mixChibiVal","mixHalfVal","mixFullVal"].forEach(function(id,i){
+$(id).textContent=Math.round(mix[i]*100)+"%";
+});
+$("calcNewShareVal").textContent=Math.round(share*100)+"%";
+$("calcPayCostVal").textContent=(payRate*100).toFixed(1)+"%";
+$("calcBudgetVal").textContent=NT(budget);
+$("calcCoverVal").textContent=NT(coverFee);
+
+var gmv=0, commission=0, artistNetTotal=0;
+PACKAGES.forEach(function(pk,i){
+var orders=N*mix[i];
+gmv+=orders*pk.floor;
+commission+=orders*pk.floor*pk.rate;
+artistNetTotal+=orders*pk.floor*(1-pk.rate);
+});
+var subsidyNeed=gmv*share*DISCOUNT_RATE;
+var subsidyOut=Math.min(subsidyNeed,budget);
+var capped=subsidyNeed>budget;
+var buyerPayTotal=gmv-subsidyOut;
+var payCost=buyerPayTotal*payRate;
+var platformNet=commission-subsidyOut-payCost-coverFee;
+var avgRate=gmv? commission/gmv:0;
+
+$("calcOut").innerHTML=
+'<div class="stat hero-stat"><div class="k">平台每月淨額（未扣營運客服）</div>'
++'<div class="v" style="color:'+(platformNet<0?"#ff9d85":"inherit")+'">'+signedNT(platformNet)+'</div>'
++'<div class="d">原價交易額 '+NT(gmv)+' · 平均抽成率 '+(avgRate*100).toFixed(1)+'%</div></div>'
++'<div class="stat"><div class="k">平台抽成收入</div><div class="v">'+NT(commission)+'</div></div>'
++'<div class="stat"><div class="k">繪師實收總額</div><div class="v">'+NT(artistNetTotal)+'</div>'
++'<div class="d">另加封面費 '+NT(coverFee)+' 給當月封面繪師。</div></div>'
++'<div class="stat"><div class="k">買家實付總額</div><div class="v">'+NT(buyerPayTotal)+'</div></div>'
++'<div class="stat"><div class="k">補貼＋金流＋封面費</div>'
++'<div class="v" style="color:'+(subsidyOut+payCost+coverFee>commission?"var(--coral)":"inherit")+'">−'+NT(subsidyOut+payCost+coverFee)+'</div>'
++'<div class="d">補貼 '+NT(subsidyOut)+(capped?"（需求 "+NT(subsidyNeed)+" 已超預算上限，超出訂單不享 95 折）":"")
++' ＋ 金流 '+NT(payCost)+' ＋ 封面費 '+NT(coverFee)+'。</div></div>';
+
+var artistPct=gmv? Math.round(artistNetTotal/gmv*1000)/10:95;
+var commPct=Math.round((100-artistPct)*10)/10;
+$("allocBar").innerHTML='<div style="width:'+artistPct+'%;background:#37C8A3"></div>'
++'<div style="width:'+commPct+'%;background:#FF6B5E"></div>';
+$("allocLegend").innerHTML='<span><i style="background:#37C8A3"></i>繪師實收 '+artistPct+'%</span>'
++'<span><i style="background:#FF6B5E"></i>平台抽成 '+commPct+'%</span>'
++'<span>補貼、金流與封面費由平台抽成支出</span>';
+
+var rows='<div class="stage-row head"><span>階段（代表品項 · 起價）</span><span>抽成</span><span>繪師實收</span><span>一般單平台淨額</span><span>95折補貼單平台淨額</span></div>';
+PACKAGES.forEach(function(pk){
+var comm=pk.floor*pk.rate;
+var normalNet=comm-pk.floor*payRate;
+var subNet=comm-pk.floor*DISCOUNT_RATE-pk.floor*(1-DISCOUNT_RATE)*payRate;
+rows+='<div class="stage-row"><span><b>'+pk.stageName+'</b><br>'+pk.name+' '+NT(pk.floor)+' 起</span>'
++'<span>'+Math.round(pk.rate*100)+'%（'+NT(comm)+'）</span>'
++'<span>'+NT(pk.floor-comm)+'</span>'
++'<span style="color:'+(normalNet<0?"var(--coral)":"var(--mint-d)")+';font-weight:700">'+signedNT(normalNet)+'</span>'
++'<span style="color:'+(subNet<0?"var(--coral)":"var(--mint-d)")+';font-weight:700">'+signedNT(subNet)+'</span></div>';
+});
+$("stageTable").innerHTML='<p style="font-weight:700;font-size:.92rem;margin-bottom:4px">各階段單筆拆分（以起價計）</p>'+rows;
+
+var warn=$("fundWarn");
+if(platformNet<0){
+warn.className="warn show";
+warn.innerHTML="<b>淨額為負：</b>這個情境下平台每月倒貼 "+NT(Math.abs(platformNet))
++"（未計營運客服）。多數訂單在全身階段、補貼占比高，或封面費相對單量太高時會發生。";
+}else{
+warn.className="warn"; warn.innerHTML="";
+}
+}
+["calcOrders","mixIcon","mixChibi","mixHalf","mixFull","calcNewShare","calcPayCost","calcBudget","calcCover"].forEach(function(id){
+$(id).addEventListener("input",calc);
+});
+$("calcPreset").addEventListener("click",function(){
+$("calcOrders").value=100;
+$("mixIcon").value=40; $("mixChibi").value=25; $("mixHalf").value=20; $("mixFull").value=15;
+$("calcNewShare").value=20; $("calcPayCost").value=2.5; $("calcBudget").value=5000; $("calcCover").value=2000; calc();
+toast("已回到基準情境：月 100 單 · 階段占比 40／25／20／15");
+});
+calc();
+
+/* ---------- 登入／會員申請（原型：不傳送、不儲存任何輸入） ---------- */
+var EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function setFieldError(input,msg){
+var err=$(input.id+"Error");
+if(err){ err.textContent=msg||""; err.hidden=!msg; }
+input.setAttribute("aria-invalid", msg? "true":"false");
+return !msg;
+}
+function clearAuthErrors(form){
+form.querySelectorAll(".field-error").forEach(function(e){ e.textContent=""; e.hidden=true; });
+form.querySelectorAll("[aria-invalid]").forEach(function(el){ el.setAttribute("aria-invalid","false"); });
+}
+["loginForm","joinForm"].forEach(function(fid){
+$(fid).querySelectorAll("input,textarea").forEach(function(el){
+el.addEventListener("input",function(){ if(el.id) setFieldError(el,""); });
+});
+});
+function resetAuthView(id){
+var form=$(id+"Form"), ok=$(id+"Success");
+form.hidden=false; ok.hidden=true;
+clearAuthErrors(form);
+form.querySelectorAll('input[type="password"]').forEach(function(el){ el.value=""; });
+if(id==="login"){
+$("forgotHint").hidden=true;
+$("forgotBtn").setAttribute("aria-expanded","false");
+}
+}
+$("forgotBtn").addEventListener("click",function(){
+var hint=$("forgotHint"), show=hint.hidden;
+hint.hidden=!show;
+this.setAttribute("aria-expanded", show? "true":"false");
+});
+$("loginForm").addEventListener("submit",function(e){
+e.preventDefault();
+var email=$("loginEmail"), pw=$("loginPassword"), firstBad=null;
+if(!setFieldError(email, EMAIL_RE.test(email.value.trim())? "" : "請輸入正確的 Email 格式")) firstBad=email;
+if(!setFieldError(pw, pw.value.length>=8? "" : "密碼至少 8 碼")) firstBad=firstBad||pw;
+if(firstBad){ firstBad.focus(); return; }
+pw.value="";
+this.hidden=true;
+$("loginSuccess").hidden=false;
+$("loginSuccessTitle").focus({preventScroll:true});
+});
+
+var joinRole="buyer";
+function setJoinRole(role){
+joinRole=role==="artist"? "artist":"buyer";
+$("joinRole").querySelectorAll("button").forEach(function(b){
+b.setAttribute("aria-pressed", b.getAttribute("data-role")===joinRole? "true":"false");
+});
+$("artistFields").hidden = joinRole!=="artist";
+$("joinSubmit").textContent = joinRole==="artist"? "申請成為繪師" : "送出申請";
+}
+$("joinRole").querySelectorAll("button").forEach(function(b){
+b.addEventListener("click",function(){ setJoinRole(b.getAttribute("data-role")); });
+});
+$("joinStyles").querySelectorAll(".chip").forEach(function(chip){
+chip.addEventListener("click",function(){
+var on=chip.getAttribute("aria-pressed")==="true";
+chip.setAttribute("aria-pressed", on? "false":"true");
+var err=$("joinStylesError"); err.textContent=""; err.hidden=true;
+});
+});
+$("joinTerms").addEventListener("change",function(){
+var err=$("joinTermsError"); err.textContent=""; err.hidden=true;
+});
+$("joinForm").addEventListener("submit",function(e){
+e.preventDefault();
+var name=$("joinName"), email=$("joinEmail"), pw=$("joinPassword"), pw2=$("joinPassword2");
+var firstBad=null;
+if(!setFieldError(name, name.value.trim()? "" : "請填暱稱")) firstBad=name;
+if(!setFieldError(email, EMAIL_RE.test(email.value.trim())? "" : "請輸入正確的 Email 格式")) firstBad=firstBad||email;
+if(!setFieldError(pw, pw.value.length>=8? "" : "密碼至少 8 碼")) firstBad=firstBad||pw;
+if(!setFieldError(pw2, pw2.value && pw2.value===pw.value? "" : "兩次密碼不一致，請再確認")) firstBad=firstBad||pw2;
+if(joinRole==="artist"){
+var picked=$("joinStyles").querySelectorAll('.chip[aria-pressed="true"]').length;
+var sErr=$("joinStylesError");
+sErr.textContent=picked? "" : "請至少選一個擅長風格"; sErr.hidden=!!picked;
+if(!picked) firstBad=firstBad||$("joinStyles").querySelector(".chip");
+var pf=$("joinPortfolio"), pfOk=false;
+try{ var u=new URL(pf.value.trim()); pfOk=(u.protocol==="http:"||u.protocol==="https:"); }catch(err){ pfOk=false; }
+if(!setFieldError(pf, pfOk? "" : "請填作品集連結（http 或 https 開頭）")) firstBad=firstBad||pf;
+}
+var terms=$("joinTerms"), tErr=$("joinTermsError");
+tErr.textContent=terms.checked? "" : "請先勾選同意平台規則與保障"; tErr.hidden=terms.checked;
+if(!terms.checked) firstBad=firstBad||terms;
+if(firstBad){ firstBad.focus(); return; }
+pw.value=""; pw2.value="";
+$("joinSuccessText").textContent = joinRole==="artist"
+? name.value.trim()+"，申請已收到。團隊審核作品集後開通，通過後從頭貼開始接案。"
+: name.value.trim()+"，申請已收到。登入後就能挑繪師下單了。";
+this.hidden=true;
+$("joinSuccess").hidden=false;
+$("joinSuccessTitle").focus({preventScroll:true});
+});
+
+/* ---------- 分頁切換（只切換顯示，狀態保留） ---------- */
+var TABS=["home","artists","pricing","order"];
+var VIEWS=TABS.concat(["login","join"]);
+function panelFor(id){ return id==="home"? $("panel-home") : $(id); }
+function showTab(id, opts){ showView(id, opts); }
+function showView(id, opts){
+if(VIEWS.indexOf(id)<0) id="home";
+VIEWS.forEach(function(t){ panelFor(t).hidden = t!==id; });
+TABS.forEach(function(t){
+var btn=$("tab-"+t);
+btn.setAttribute("aria-selected", t===id? "true":"false");
+btn.tabIndex = (t===id || (TABS.indexOf(id)<0 && t==="home"))? 0 : -1;
+});
+document.querySelectorAll(".nav-auth button").forEach(function(b){
+if(b.getAttribute("data-go")===id) b.setAttribute("aria-current","page");
+else b.removeAttribute("aria-current");
+});
+if(id==="login"||id==="join") resetAuthView(id);
+try{ history.replaceState(null,"","#"+id);}catch(e){}
+if(!opts || opts.scroll!==false){
+var de=document.documentElement,prev=de.style.scrollBehavior;
+de.style.scrollBehavior="auto"; window.scrollTo(0,0);
+requestAnimationFrame(function(){window.scrollTo(0,0);de.style.scrollBehavior=prev;});
+}
+}
+document.querySelectorAll("[data-tab]").forEach(function(btn){
+btn.addEventListener("click",function(){ showTab(btn.getAttribute("data-tab"));});
+});
+document.querySelectorAll("[data-go]").forEach(function(el){
+el.addEventListener("click",function(e){
+e.preventDefault();
+if(el.getAttribute("data-role")) setJoinRole(el.getAttribute("data-role"));
+showView(el.getAttribute("data-go"));
+});
+});
+document.querySelector(".nav-links").addEventListener("keydown",function(e){
+var keys=["ArrowRight","ArrowLeft","Home","End"];
+if(keys.indexOf(e.key)<0) return;
+var cur=TABS.filter(function(t){return $("tab-"+t).getAttribute("aria-selected")==="true";})[0];
+var i=Math.max(0,TABS.indexOf(cur));
+if(e.key==="ArrowRight") i=(i+1)%TABS.length;
+else if(e.key==="ArrowLeft") i=(i-1+TABS.length)%TABS.length;
+else if(e.key==="Home") i=0;
+else i=TABS.length-1;
+e.preventDefault();
+showTab(TABS[i]);
+$("tab-"+TABS[i]).focus({preventScroll:true});
+});
+(function(){
+var h=(location.hash||"").replace("#","");
+if(h==="cover") h="home";
+if(h==="rules"||h==="calculator") h="pricing";
+showView(VIEWS.indexOf(h)>=0? h : "home", {scroll:false});
+})();
+</script>
+</body>
+</html>

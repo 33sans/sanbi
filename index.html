@@ -22,6 +22,12 @@
 </script>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F8FC" />
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171824" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="data:image/png;base64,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" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="三筆" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -117,6 +123,13 @@
   .nav-user{font-weight:900;font-size:.95rem;align-self:center;max-width:9em;overflow:hidden;
     text-overflow:ellipsis;white-space:nowrap}
   .nav-auth button[disabled]{opacity:.5;cursor:not-allowed}
+  /* 安裝 App（PWA）：頁首最右邊，黃底醒目但不搶申請會員 */
+  .nav-install{background:var(--yellow);border:2px solid var(--ink);color:#20212E;
+    box-shadow:3px 3px 0 var(--ink);padding:9px 14px}
+  .nav-install:hover{transform:translate(-1px,-1px)}
+  .install-steps{margin:10px 0 0;padding-left:1.4em;color:var(--sub)}
+  .install-steps li{margin:6px 0}
+  .install-steps b{color:var(--ink)}
   .apply-gate{background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
     box-shadow:var(--shadow);padding:36px 30px;text-align:center;margin-bottom:22px}
   .apply-gate h3{font-size:1.35rem;margin-bottom:8px}
@@ -1055,6 +1068,7 @@
 <button type="button" class="nav-login" id="navArtistDashBtn" data-go="artist-dashboard" hidden>繪師後台</button>
 <button type="button" class="nav-login" id="navAdminBtn" data-go="admin" hidden>後台</button>
 <button type="button" class="nav-login" id="navLogoutBtn" hidden>登出</button>
+<button type="button" class="nav-install" id="navInstallBtn" aria-haspopup="dialog">安裝 App</button>
 </div>
 </div>
 </nav>
@@ -1957,6 +1971,17 @@
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>
 <span class="dock-unread" id="dockFabBadge" hidden></span>
 </button>
+</div>
+</div>
+
+<div class="modal-overlay" id="installModal" hidden>
+<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="installTitle">
+<h3 id="installTitle">把三筆裝到主畫面</h3>
+<p id="installText">裝好後點主畫面圖示就能開，像 App 一樣全螢幕使用。</p>
+<ol class="install-steps" id="installSteps"></ol>
+<div class="modal-actions">
+<button type="button" class="btn btn-ink" id="installCloseBtn">知道了</button>
+</div>
 </div>
 </div>
 
@@ -6467,6 +6492,87 @@ showView(viewFromHash());
 var h=viewFromHash();
 if(authHashPending) h=/type=recovery/.test(location.hash)? "login" : "home";
 showView(h, {scroll:false});
+})();
+</script>
+<script>
+/* PWA 安裝 App：獨立 script＋try/catch，失敗不影響主站 */
+(function(){
+try{
+  var btn=document.getElementById("navInstallBtn");
+  var modal=document.getElementById("installModal");
+  var steps=document.getElementById("installSteps");
+  var closeBtn=document.getElementById("installCloseBtn");
+  if(!btn) return;
+  var deferredPrompt=null;
+  function isStandalone(){
+    return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)
+      || window.navigator.standalone===true;
+  }
+  function refreshBtn(){ btn.hidden=isStandalone(); }
+  refreshBtn();
+  if(window.matchMedia){
+    var mq=window.matchMedia("(display-mode: standalone)");
+    if(mq.addEventListener) mq.addEventListener("change",refreshBtn);
+  }
+  window.addEventListener("beforeinstallprompt",function(e){
+    e.preventDefault();
+    deferredPrompt=e;
+    refreshBtn();
+  });
+  window.addEventListener("appinstalled",function(){
+    deferredPrompt=null;
+    btn.hidden=true;
+    if(modal) modal.hidden=true;
+  });
+  function isIOS(){
+    var ua=navigator.userAgent||"";
+    return /iPhone|iPad|iPod/.test(ua)
+      || (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  }
+  function openGuide(){
+    if(!modal||!steps) return;
+    var items=isIOS()
+      ? ["點 Safari 下方的<b>分享</b>按鈕（方框加向上箭頭）",
+         "往下滑，點<b>加入主畫面</b>",
+         "點右上角<b>加入</b>，主畫面就會出現「三筆」"]
+      : ["點瀏覽器右上角的<b>選單（⋮）</b>",
+         "點<b>安裝應用程式</b>或<b>加入主畫面</b>",
+         "確認安裝，主畫面就會出現「三筆」"];
+    steps.innerHTML=items.map(function(t){return "<li>"+t+"</li>";}).join("");
+    modal.hidden=false;
+    if(closeBtn) closeBtn.focus();
+  }
+  function closeGuide(){
+    if(modal) modal.hidden=true;
+    btn.focus();
+  }
+  btn.addEventListener("click",function(){
+    if(deferredPrompt){
+      var p=deferredPrompt;
+      deferredPrompt=null;
+      p.prompt();
+      if(p.userChoice&&p.userChoice.then){
+        p.userChoice.then(function(choice){
+          if(choice&&choice.outcome==="accepted") btn.hidden=true;
+        }).catch(function(){});
+      }
+    }else{
+      openGuide();
+    }
+  });
+  if(closeBtn) closeBtn.addEventListener("click",closeGuide);
+  if(modal) modal.addEventListener("click",function(e){
+    if(e.target===modal) closeGuide();
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape"&&modal&&!modal.hidden) closeGuide();
+  });
+  if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
+    window.addEventListener("load",function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+}catch(err){ /* PWA 失敗不擋網站 */ }
 })();
 </script>
 </body>

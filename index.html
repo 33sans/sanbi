@@ -563,9 +563,19 @@
   .privacy-promise p{font-weight:700}
   .privacy-promise p+p{margin-top:4px}
   .style-chips{display:flex;flex-wrap:wrap;gap:8px}
-  .style-chips .chip{margin-left:0;padding:7px 16px;font-size:.9rem}
-  .style-chips .chip[aria-pressed="true"]{background:var(--blue);color:#fff}
-  @media (prefers-color-scheme:dark){.style-chips .chip[aria-pressed="true"]{color:#14152A}}
+  .style-chips .chip,.style-groups .chip{margin-left:0;padding:7px 16px;font-size:.9rem}
+  .style-chips .chip[aria-pressed="true"],.style-groups .chip[aria-pressed="true"]{background:var(--blue);color:#fff}
+  @media (prefers-color-scheme:dark){.style-chips .chip[aria-pressed="true"],.style-groups .chip[aria-pressed="true"]{color:#14152A}}
+  .style-groups{display:grid;gap:10px}
+  .style-group{display:grid;grid-template-columns:72px 1fr;gap:4px 10px;align-items:start}
+  .style-group-title{font-weight:900;font-size:.85rem;color:var(--sub);padding-top:9px;white-space:nowrap}
+  .style-chips-row{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+  .style-count{font-weight:700;color:var(--sub);font-size:.85rem;margin-left:8px;white-space:nowrap}
+  @media (max-width:600px){
+    .style-group{grid-template-columns:1fr;gap:4px}
+    .style-group-title{padding-top:2px}
+    .style-groups .chip{padding:8px 14px;min-height:44px}
+  }
   .artist-fields{border-top:2px dashed var(--line);margin-top:4px;padding-top:18px}
   .artist-remind{font-size:.9rem;color:var(--sub);margin-bottom:16px}
   .artist-remind a{color:var(--blue);font-weight:700}
@@ -1135,7 +1145,7 @@
 <input type="search" id="filterSearch" placeholder="名字、風格或標籤" autocomplete="off" enterkeyhint="search" aria-label="依名字、風格或標籤搜尋繪師"></label>
 <label>風格
 <select id="filterStyle" aria-label="依風格篩選">
-<option>全部</option><option>Q版</option><option>日系</option><option>厚塗</option><option>水彩</option><option>像素</option><option>獸人</option><option>原創角色</option>
+<option>全部</option>
 </select></label>
 <label>階段
 <select id="filterStage" aria-label="依階段篩選">
@@ -1506,16 +1516,8 @@
 <input type="text" id="dashNickname" maxlength="40" placeholder="想用什麼名字接案">
 </div>
 <div class="field">
-<span class="flabel">擅長風格（可多選）</span>
-<div class="style-chips" id="dashStyles">
-<button type="button" class="chip" aria-pressed="false">Q版</button>
-<button type="button" class="chip" aria-pressed="false">日系</button>
-<button type="button" class="chip" aria-pressed="false">厚塗</button>
-<button type="button" class="chip" aria-pressed="false">水彩</button>
-<button type="button" class="chip" aria-pressed="false">像素</button>
-<button type="button" class="chip" aria-pressed="false">獸人</button>
-<button type="button" class="chip" aria-pressed="false">原創角色</button>
-</div>
+<span class="flabel">擅長風格（可多選，最多 8 個）<span class="style-count" id="dashStylesCount" aria-live="polite"></span></span>
+<div class="style-groups" id="dashStyles"></div>
 </div>
 <div class="field">
 <label for="dashIntro">自我介紹（選填）</label>
@@ -1636,16 +1638,8 @@
 <div class="artist-fields" id="artistFields" hidden>
 <p class="artist-remind">入駐後從頭貼開始接案，完成 15／30／50 單逐步解鎖更多品項，抽成也跟著降。細節見<a href="#pricing" data-go="pricing">價格與規則</a>。</p>
 <div class="field">
-<span class="flabel">擅長風格（可多選）</span>
-<div class="style-chips" id="joinStyles">
-<button type="button" class="chip" aria-pressed="false">Q版</button>
-<button type="button" class="chip" aria-pressed="false">日系</button>
-<button type="button" class="chip" aria-pressed="false">厚塗</button>
-<button type="button" class="chip" aria-pressed="false">水彩</button>
-<button type="button" class="chip" aria-pressed="false">像素</button>
-<button type="button" class="chip" aria-pressed="false">獸人</button>
-<button type="button" class="chip" aria-pressed="false">原創角色</button>
-</div>
+<span class="flabel">擅長風格（可多選，最多 8 個）<span class="style-count" id="joinStylesCount" aria-live="polite"></span></span>
+<div class="style-groups" id="joinStyles"></div>
 <p class="field-error" id="joinStylesError" hidden></p>
 </div>
 <div class="field">
@@ -1718,16 +1712,8 @@
 <p class="field-error" id="applyNicknameError" hidden></p>
 </div>
 <div class="field">
-<span class="flabel">擅長風格（可多選）</span>
-<div class="style-chips" id="applyStyles">
-<button type="button" class="chip" aria-pressed="false">Q版</button>
-<button type="button" class="chip" aria-pressed="false">日系</button>
-<button type="button" class="chip" aria-pressed="false">厚塗</button>
-<button type="button" class="chip" aria-pressed="false">水彩</button>
-<button type="button" class="chip" aria-pressed="false">像素</button>
-<button type="button" class="chip" aria-pressed="false">獸人</button>
-<button type="button" class="chip" aria-pressed="false">原創角色</button>
-</div>
+<span class="flabel">擅長風格（可多選，最多 8 個）<span class="style-count" id="applyStylesCount" aria-live="polite"></span></span>
+<div class="style-groups" id="applyStyles"></div>
 </div>
 <div class="field">
 <label for="applyIntro">自我介紹（選填）</label>
@@ -2443,23 +2429,77 @@ return '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" xmlns="h
 +'</svg>';
 }
 
+/* ---------- 繪師風格分類（申請／後台／找繪師篩選共用同一份） ---------- */
+/* 舊風格名「水彩」「像素」保留不改名，真繪師舊資料直接相容。 */
+var STYLE_GROUPS=[
+{label:"畫風",styles:["日系","韓系","歐美風","Q版","寫實","半寫實","厚塗","平塗","賽璐璐","水彩","像素","剪紙/扁平","美式卡通","少女漫","少年漫","古風","水墨"]},
+{label:"題材",styles:["原創角色","同人","獸人","獸耳","機甲/科幻","奇幻/魔法","日常","校園","戀愛","暗黑/哥德","恐怖","萌系","性感","搞笑/迷因"]},
+{label:"用途／專長",styles:["Vtuber","遊戲立繪","頭貼專門","貼圖/表情包","漫畫","插畫","角色設計","寵物/動物","食物擬人"]}
+];
+var STYLE_MAX=8;
+function updateStyleCount(containerId){
+var box=$(containerId), el=$(containerId+"Count");
+if(!box||!el) return;
+var n=box.querySelectorAll('.chip[aria-pressed="true"]').length;
+el.textContent="已選 "+n+"／"+STYLE_MAX;
+}
+function buildStyleChips(containerId){
+var box=$(containerId); if(!box) return;
+box.innerHTML="";
+STYLE_GROUPS.forEach(function(g){
+var group=document.createElement("div"); group.className="style-group";
+var title=document.createElement("span"); title.className="style-group-title"; title.textContent=g.label;
+var row=document.createElement("div"); row.className="style-chips-row";
+g.styles.forEach(function(st){
+var b=document.createElement("button");
+b.type="button"; b.className="chip"; b.setAttribute("aria-pressed","false"); b.textContent=st;
+b.addEventListener("click",function(){
+var on=b.getAttribute("aria-pressed")==="true";
+if(!on && box.querySelectorAll('.chip[aria-pressed="true"]').length>=STYLE_MAX){
+toast("擅長風格最多選 "+STYLE_MAX+" 個，先取消一個再選");
+return;
+}
+b.setAttribute("aria-pressed", on? "false":"true");
+updateStyleCount(containerId);
+if(containerId==="joinStyles"){ var err=$("joinStylesError"); if(err){ err.textContent=""; err.hidden=true; } }
+});
+row.appendChild(b);
+});
+group.appendChild(title); group.appendChild(row); box.appendChild(group);
+});
+updateStyleCount(containerId);
+}
+function buildStyleFilter(){
+var sel=$("filterStyle"); if(!sel) return;
+sel.innerHTML="";
+var all=document.createElement("option"); all.textContent="全部"; sel.appendChild(all);
+STYLE_GROUPS.forEach(function(g){
+var og=document.createElement("optgroup"); og.label=g.label;
+g.styles.forEach(function(st){
+var o=document.createElement("option"); o.textContent=st; og.appendChild(o);
+});
+sel.appendChild(og);
+});
+}
+try{ buildStyleFilter(); buildStyleChips("dashStyles"); buildStyleChips("joinStyles"); buildStyleChips("applyStyles"); }catch(e){}
+
 /* ---------- 資料（示範） ---------- */
 var ARTISTS=[
-{id:"ati", name:"阿緹", level:"新人", styles:["Q版"], tags:["Q版","貓耳","貼圖"], done:3, rating:5.0, status:"open", statusText:"接單中", factor:1, lowTraffic:true,
+{id:"ati", name:"阿緹", level:"新人", styles:["Q版","萌系","貼圖/表情包","獸耳","搞笑/迷因"], tags:["Q版","萌系","貼圖/表情包"], done:3, rating:5.0, status:"open", statusText:"接單中", factor:1, lowTraffic:true,
 art:{bg:"#fde3ee",skin:"#ffe0c2",hair:"#f27ba7",hairBack:"sides",fringe:"peek",hat:"catear",hatColor:"#e85d8a",trim:"#fff1f6",coat:"#f45d3a",scarf:"#fff3d6",mitten:"#e85d8a",mouth:"cat",lashes:true,held:"cat",pants:"#5b6abf",boots:"#7a3b2e"}},
-{id:"xiaokui", name:"小葵", level:"新人", styles:["水彩","日系"], tags:["水彩","日系","花草"], done:2, rating:5.0, status:"open", statusText:"接單中", factor:1.2, lowTraffic:true,
+{id:"xiaokui", name:"小葵", level:"新人", styles:["水彩","日系","日常","插畫","寵物/動物"], tags:["水彩","日系","日常"], done:2, rating:5.0, status:"open", statusText:"接單中", factor:1.2, lowTraffic:true,
 art:{bg:"#eaf3d8",skin:"#f2c894",hair:"#6e9b3f",hairBack:"sides",fringe:"peek",hat:"beret",hatColor:"#e9a13b",flower:"#f27ba7",coat:"#4e7a5a",scarf:"#fff6e0",mitten:"#e9a13b",mouth:"open",held:"bouquet"}},
-{id:"milo", name:"米洛", level:"新人", styles:["像素"], tags:["像素","遊戲風","頭貼"], done:18, rating:4.9, status:"open", statusText:"接單中", factor:1.1, lowTraffic:true,
+{id:"milo", name:"米洛", level:"新人", styles:["像素","遊戲立繪","頭貼專門","機甲/科幻","少年漫"], tags:["像素","遊戲立繪","頭貼專門"], done:18, rating:4.9, status:"open", statusText:"接單中", factor:1.1, lowTraffic:true,
 art:{bg:"#dce8fd",skin:"#ffdfc4",hair:"#3e63c8",hairTop:"spiky",hat:"headphones",acc:"#f2b705",coat:"#2e3a5c",hoodie:true,pixel:true,mitten:"#f2b705",mouth:"smile",held:"controller"}},
-{id:"haruko", name:"晴子", level:"進階", styles:["日系"], tags:["日系","半身","制服"], done:34, rating:4.9, status:"open", statusText:"接單中", factor:1.8, lowTraffic:false,
+{id:"haruko", name:"晴子", level:"進階", styles:["日系","少女漫","校園","戀愛","賽璐璐"], tags:["日系","少女漫","校園"], done:34, rating:4.9, status:"open", statusText:"接單中", factor:1.8, lowTraffic:false,
 art:{bg:"#fdebd2",skin:"#ffe3c8",hair:"#8a5a3b",hairBack:"twin",fringe:"full",hat:"earmuffs",acc:"#d94f4f",coat:"#7c4d9e",scarf:"#ffffff",bow:"#d94f4f",mitten:"#d94f4f",mouth:"smile",lashes:true,held:"book"}},
-{id:"ashu", name:"阿樹", level:"進階", styles:["厚塗"], tags:["厚塗","奇幻","獸耳"], done:64, rating:4.8, status:"queue", statusText:"排單中 · 約 7 天", factor:2, lowTraffic:false,
+{id:"ashu", name:"阿樹", level:"進階", styles:["厚塗","奇幻/魔法","獸耳","半寫實","獸人"], tags:["厚塗","奇幻/魔法","獸耳"], done:64, rating:4.8, status:"queue", statusText:"排單中 · 約 7 天", factor:2, lowTraffic:false,
 art:{bg:"#ddeee6",skin:"#9c6642",blush:"#e88b6d",hair:"#2e2a26",hat:"hornHood",hood:"#3d6b4f",horn:"#d9b98a",coat:"#3d6b4f",furHem:true,scarf:"#c65d3b",mitten:"#c65d3b",mouth:"smile",brows:true,held:"brush",paint:"#37c8a3"}},
-{id:"luna", name:"露娜 Luna", level:"進階", styles:["Q版","日系"], tags:["Q版","貼圖","表情包"], done:16, rating:5.0, status:"open", statusText:"接單中", factor:1.6, lowTraffic:false,
+{id:"luna", name:"露娜 Luna", level:"進階", styles:["Q版","日系","萌系","貼圖/表情包","Vtuber"], tags:["Q版","萌系","貼圖/表情包"], done:16, rating:5.0, status:"open", statusText:"接單中", factor:1.6, lowTraffic:false,
 art:{bg:"#e9e2f7",skin:"#ffe8d6",hair:"#7c4d9e",hairBack:"bob",fringe:"full",pin:"moon",coat:"#9b7ed9",scarf:"#ffd166",mitten:"#7c4d9e",mouth:"cat",lashes:true,held:"wand"}},
-{id:"moyan", name:"墨言", level:"精選", styles:["厚塗"], tags:["厚塗","商用","立繪"], done:210, rating:5.0, status:"queue", statusText:"排單中 · 約 14 天", factor:3, lowTraffic:false, special:true,
+{id:"moyan", name:"墨言", level:"精選", styles:["厚塗","半寫實","角色設計","遊戲立繪","暗黑/哥德"], tags:["厚塗","商用","立繪"], done:210, rating:5.0, status:"queue", statusText:"排單中 · 約 14 天", factor:3, lowTraffic:false, special:true,
 art:{bg:"#ede6da",skin:"#d9a066",hair:"#2b2724",hairBack:"bob",fringe:"full",glasses:true,coat:"#8c2f39",buttons:true,scarf:"#c9cdd6",mitten:"#5a5e6b",mouth:"flat",brows:true,held:"tablet"}},
-{id:"youzi", name:"柚子", level:"精選", styles:["日系","水彩"], tags:["日系","全身","水彩"], done:178, rating:4.9, status:"closed", statusText:"暫停接單", factor:2.5, lowTraffic:false,
+{id:"youzi", name:"柚子", level:"精選", styles:["日系","水彩","插畫","日常","平塗"], tags:["日系","全身","水彩"], done:178, rating:4.9, status:"closed", statusText:"暫停接單", factor:2.5, lowTraffic:false,
 art:{bg:"#fff0c9",skin:"#ffd9b0",hair:"#e8862e",hairBack:"sides",fringe:"peek",hat:"pompom",hatColor:"#17808a",trim:"#fff6e0",pin:"citrus",coat:"#f7e8c9",scarf:"#f2762e",mitten:"#e8862e",mouth:"open",held:"palette"}}
 ];
 var PACKAGES=[
@@ -4928,12 +4968,8 @@ var styles=dashProfile.styles||[];
 document.querySelectorAll("#dashStyles .chip").forEach(function(c){
 c.setAttribute("aria-pressed", String(styles.indexOf(c.textContent.trim())>=0));
 });
+updateStyleCount("dashStyles");
 }
-document.querySelectorAll("#dashStyles .chip").forEach(function(c){
-c.addEventListener("click",function(){
-c.setAttribute("aria-pressed", String(c.getAttribute("aria-pressed")!=="true"));
-});
-});
 $("dashSaveSettings").addEventListener("click",function(){
 try{
 if(!sb || !currentUser || !dashProfile){ toast("請先登入繪師帳號"); return; }
@@ -4943,6 +4979,7 @@ var styles=[];
 document.querySelectorAll("#dashStyles .chip").forEach(function(c){
 if(c.getAttribute("aria-pressed")==="true") styles.push(c.textContent.trim());
 });
+if(styles.length>STYLE_MAX){ toast("擅長風格最多選 "+STYLE_MAX+" 個，請先取消幾個"); return; }
 var intro=$("dashIntro").value.trim();
 var btn=this; setBusy(btn,true,"儲存中…");
 var me=currentUser.id;
@@ -5210,13 +5247,6 @@ $("joinSubmit").textContent = joinRole==="artist"? "申請成為繪師" : "送�
 $("joinRole").querySelectorAll("button").forEach(function(b){
 b.addEventListener("click",function(){ setJoinRole(b.getAttribute("data-role")); });
 });
-$("joinStyles").querySelectorAll(".chip").forEach(function(chip){
-chip.addEventListener("click",function(){
-var on=chip.getAttribute("aria-pressed")==="true";
-chip.setAttribute("aria-pressed", on? "false":"true");
-var err=$("joinStylesError"); err.textContent=""; err.hidden=true;
-});
-});
 $("joinTerms").addEventListener("change",function(){
 var err=$("joinTermsError"); err.textContent=""; err.hidden=true;
 });
@@ -5235,8 +5265,9 @@ $("joinStyles").querySelectorAll('.chip[aria-pressed="true"]').forEach(function(
 pickedStyles.push(c.textContent.trim());
 });
 var sErr=$("joinStylesError");
-sErr.textContent=pickedStyles.length? "" : "請至少選一個擅長風格"; sErr.hidden=!!pickedStyles.length;
-if(!pickedStyles.length) firstBad=firstBad||$("joinStyles").querySelector(".chip");
+var styleMsg=!pickedStyles.length? "請至少選一個擅長風格" : (pickedStyles.length>STYLE_MAX? "擅長風格最多選 "+STYLE_MAX+" 個" : "");
+sErr.textContent=styleMsg; sErr.hidden=!styleMsg;
+if(styleMsg) firstBad=firstBad||$("joinStyles").querySelector(".chip");
 var pf=$("joinPortfolio"), pfOk=false;
 try{ var u=new URL(pf.value.trim()); pfOk=(u.protocol==="http:"||u.protocol==="https:"); }catch(err){ pfOk=false; }
 if(!setFieldError(pf, pfOk? "" : "請填作品集連結（http 或 https 開頭）")) firstBad=firstBad||pf;
@@ -5583,12 +5614,7 @@ toast(zhError(err));
 });
 renderAlbums();
 
-/* 基本資料：風格多選＋接案狀態 */
-$("applyStyles").querySelectorAll(".chip").forEach(function(chip){
-chip.addEventListener("click",function(){
-chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed")==="true"? "false":"true");
-});
-});
+/* 基本資料：風格多選（buildStyleChips 統一處理）＋接案狀態 */
 $("applyStatus").querySelectorAll("button").forEach(function(b){
 b.addEventListener("click",function(){
 $("applyStatus").querySelectorAll("button").forEach(function(x){
@@ -5802,6 +5828,7 @@ var picked={};
 $("applyStyles").querySelectorAll(".chip").forEach(function(c){
 c.setAttribute("aria-pressed", picked[c.textContent.trim()]? "true":"false");
 });
+updateStyleCount("applyStyles");
 }
 function setApplyAccepting(accepting){
 $("applyStatus").querySelectorAll("button").forEach(function(b){
@@ -5928,6 +5955,7 @@ picked[c.textContent.trim()]=true;
 $("applyStyles").querySelectorAll(".chip").forEach(function(c){
 if(picked[c.textContent.trim()]) c.setAttribute("aria-pressed","true");
 });
+updateStyleCount("applyStyles");
 }
 }
 

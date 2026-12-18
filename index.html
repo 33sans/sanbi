@@ -2133,6 +2133,18 @@ top.forEach(function(a,i){ $("homeTopGrid").appendChild(buildRankRow(a,i+1)); })
 rising.forEach(function(a){ $("homeRisingGrid").appendChild(buildStickerCard(a)); });
 })();
 
+/* 示範日程資料須在首次渲染前定義（原定義在日程區段，太晚會讓 renderArtists throw 癱瘓全站） */
+var DEMO_SCHED={
+ati:{queue:1,avg:5,off:[6,7],busy:[2,3]},
+xiaokui:{queue:0,avg:4,off:[13],busy:[]},
+milo:{queue:2,avg:6,off:[20,21],busy:[4]},
+haruko:{queue:3,avg:7,off:[10],busy:[1,2]},
+ashu:{queue:4,avg:7,off:[15,16],busy:[3,4,5]},
+luna:{queue:1,avg:5,off:[8],busy:[12]},
+moyan:{queue:6,avg:14,off:[25,26,27],busy:[2,3,4,5]},
+youzi:{queue:0,avg:9,off:[1,2,3,4,5,6,7],busy:[]}
+};
+
 /* ---------- 找繪師 ---------- */
 var boostOn=false;
 function buildArtistCard(a){
@@ -3030,7 +3042,7 @@ moyan:{queue:6,avg:14,off:[25,26,27],busy:[2,3,4,5]},
 youzi:{queue:0,avg:9,off:[1,2,3,4,5,6,7],busy:[]}
 };
 function demoScheduleMap(a){
-var d=DEMO_SCHED[a.id]||{queue:0,avg:7,off:[],busy:[]};
+var d=(typeof DEMO_SCHED!=="undefined"&&DEMO_SCHED[a.id])||{queue:0,avg:7,off:[],busy:[]};
 var map={}, today=new Date();
 d.off.forEach(function(n){ map[isoDay(addDays(today,n))]="off"; });
 d.busy.forEach(function(n){ map[isoDay(addDays(today,n))]="busy"; });
@@ -3050,10 +3062,12 @@ if(st==="available") return i===0? "今天可接案" : "最近可接案："+(add
 return "近期休假中";
 }
 function scheduleLineHtml(a){
+try{
 var info=artistSchedInfo(a);
 if(a.real && !info.loaded) return '<p class="sched-line">日程開通中</p>';
 return '<p class="sched-line">排單中 <b>'+info.queue+'</b> 單・約 <b>'+info.avg+'</b> 天交稿・'
 +nextAvailableText(info)+(info.demo?"（示範日程）":"")+"</p>";
+}catch(e){ return ""; }
 }
 function estimateDue(info){
 /* 預估交稿日：排隊單數＋自己這單，每單平均天數，跳過休假日 */

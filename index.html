@@ -409,6 +409,43 @@
     .ord-empty{padding:38px 22px}
   }
 
+  /* 真繪師／真聊天／訊息列表 */
+  .real-badge{font-size:.7rem;font-weight:900;color:#fff;background:var(--blue);
+    border:1.5px solid var(--ink);border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .artist .thumb{overflow:hidden}
+  img.cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .artist-intro{color:var(--sub);font-size:.88rem;line-height:1.55;margin-top:6px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .chat-gate{padding:22px 18px;text-align:center;background:var(--paper);
+    border-top:2px solid var(--line);display:grid;gap:12px;justify-items:center}
+  .chat-gate p{color:var(--sub);line-height:1.7;max-width:34em}
+  .msg-time{display:block;font-size:.72rem;opacity:.65;margin-top:5px;text-align:right}
+  .bubble .chat-img-loading{min-width:180px;min-height:120px;background:var(--bg)}
+  .conv-list{display:grid;gap:12px;margin-top:18px}
+  .conv-item{display:flex;gap:14px;align-items:center;text-align:left;width:100%;
+    background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
+    padding:14px 16px;box-shadow:3px 3px 0 var(--ink);color:var(--ink)}
+  .conv-item:hover{border-color:var(--blue)}
+  .conv-avatar{width:52px;height:52px;flex:none;border-radius:50%;border:2px solid var(--ink);
+    overflow:hidden;position:relative;background:var(--bg);display:grid;place-items:center;
+    font-weight:900;font-size:1.2rem;color:var(--blue)}
+  .conv-avatar svg{position:absolute;inset:0;width:100%;height:100%}
+  .conv-main{flex:1;min-width:0}
+  .conv-name{font-weight:900;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .conv-preview{color:var(--sub);font-size:.9rem;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;margin-top:2px}
+  .conv-time{color:var(--sub);font-size:.8rem;flex:none;align-self:flex-start}
+  .conv-status{color:var(--sub);line-height:1.7;padding:28px 0;text-align:center}
+  .conv-status .btn{margin-top:12px}
+  #mchatPanel{margin-top:22px}
+  .mchat-back{background:none;border:none;color:var(--blue);font-weight:700;
+    font-size:.92rem;padding:4px 2px;margin-bottom:10px}
+  .mchat-back:hover{text-decoration:underline}
+  @media (max-width:600px){
+    .conv-item{padding:12px}
+    .conv-avatar{width:44px;height:44px}
+  }
+
   /* 登入／會員申請 */
   .auth-wrap{max-width:540px;margin:0 auto}
   .auth-back{background:none;border:none;color:var(--blue);font-weight:700;font-size:.95rem;padding:6px 2px;margin-bottom:14px}
@@ -715,6 +752,7 @@
 <span class="nav-user" id="navUser" hidden></span>
 <button type="button" class="nav-login" id="navLoginBtn" data-go="login">登入</button>
 <button type="button" class="nav-join" id="navJoinBtn" data-go="join">申請會員</button>
+<button type="button" class="nav-login" id="navMessagesBtn" data-go="messages" hidden>訊息</button>
 <button type="button" class="nav-login" id="navAdminBtn" data-go="admin" hidden>後台</button>
 <button type="button" class="nav-login" id="navLogoutBtn" hidden>登出</button>
 </div>
@@ -875,7 +913,7 @@
 <div class="artist-fixed">
 <div class="avatar" id="ordAvatar" aria-hidden="true"></div>
 <div>
-<div class="artist-fixed-name"><span id="ordArtistName"></span><span class="demo">示範繪師</span><span class="tag tag-95" id="ord95Tag" hidden>95折</span></div>
+<div class="artist-fixed-name"><span id="ordArtistName"></span><span class="demo" id="ordArtistBadge">示範繪師</span><span class="tag tag-95" id="ord95Tag" hidden>95折</span></div>
 <p class="artist-fixed-meta" id="ordArtistMeta"></p>
 <button type="button" class="change-artist" data-go="artists">想換一位？回找繪師</button>
 </div>
@@ -909,10 +947,11 @@
 <div class="chat-head-name" id="chatArtistName"></div>
 <div class="status" id="chatArtistStatus"></div>
 </div>
-<span class="demo">示範聊天</span>
+<span class="demo" id="chatBadge">示範聊天</span>
 </div>
 <div class="chat-msgs" id="chatMsgs" role="log" aria-live="polite" aria-label="與繪師的對話"></div>
-<div class="chat-chips" aria-label="快速填入需求">
+<div class="chat-gate" id="chatGate" hidden><p id="chatGateText"></p><button type="button" class="btn btn-blue" id="chatGateBtn">登入</button></div>
+<div class="chat-chips" id="chatChips" aria-label="快速填入需求">
 <button type="button" data-chip="髮型：">髮型</button>
 <button type="button" data-chip="服裝：">服裝</button>
 <button type="button" data-chip="表情：">表情</button>
@@ -933,7 +972,7 @@
 <textarea id="chatInput" rows="1" placeholder="跟繪師說說角色設定…"></textarea>
 <button type="submit" class="btn btn-blue chat-send" id="chatSend">送出</button>
 </form>
-<p class="chat-demo-note">示範聊天：訊息只留在這個頁面，不會真的送出或儲存。</p>
+<p class="chat-demo-note" id="chatNote">示範繪師無法真聊：訊息只留在這個頁面，不會真的送出或儲存。</p>
 </div>
 
 <div class="panel">
@@ -966,6 +1005,47 @@
 <button type="button" class="btn btn-ink" id="downloadBtn" disabled>下載交稿示範圖（SVG）</button>
 </div>
 <div class="escrow-status" id="escrowStatus">先選一位繪師，點「委託他」進來，就能聊天溝通並模擬付款。</div>
+</div>
+</div>
+</section>
+
+<!-- ============ 訊息（真聊天對話列表，買家與繪師共用） ============ -->
+<section id="messages" class="tab-panel" aria-labelledby="messagesTitle" hidden>
+<div class="wrap">
+<div class="sec-head">
+<h2 id="messagesTitle">訊息</h2>
+<p>你跟繪師、買家的對話都在這裡，點一間就能繼續聊。</p>
+</div>
+<div class="conv-status" id="convStatus">載入對話中…</div>
+<div class="conv-list" id="convList"></div>
+<div id="mchatWrap" hidden>
+<button type="button" class="mchat-back" id="mchatBack">← 回對話列表</button>
+<div class="panel chat-panel" id="mchatPanel">
+<div class="chat-head">
+<div class="avatar" id="mchatAvatar" aria-hidden="true"></div>
+<div>
+<div class="chat-head-name" id="mchatName"></div>
+<div class="status" id="mchatStatus"></div>
+</div>
+<span class="real-badge">真人聊天</span>
+</div>
+<div class="chat-msgs" id="mchatMsgs" role="log" aria-live="polite" aria-label="對話訊息"></div>
+<div class="chat-attach-preview" id="mchatAttachPreview" hidden>
+<img id="mchatAttachImg" alt="準備傳送的圖片預覽">
+<span class="note">圖片已附上，送出後會出現在對話裡。</span>
+<button type="button" class="btn btn-ink btn-small" id="mchatAttachRemove">移除</button>
+</div>
+<form class="chat-composer" id="mchatForm">
+<input type="file" id="mchatFile" class="visually-hidden" accept="image/*" aria-label="附上圖片">
+<button type="button" class="attach-btn" id="mchatAttachBtn" aria-label="附上圖片">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.85 1.85 0 0 1-2.6-2.6L14.5 9"/></svg>
+</button>
+<label class="visually-hidden" for="mchatInput">傳訊息</label>
+<textarea id="mchatInput" rows="1" placeholder="輸入訊息…"></textarea>
+<button type="submit" class="btn btn-blue chat-send" id="mchatSend">送出</button>
+</form>
+<p class="chat-demo-note">訊息會即時送給對方並保存在站內，需求與確認都留在這裡。</p>
+</div>
 </div>
 </div>
 </section>
@@ -1429,6 +1509,9 @@ function zhError(err){
   if(low.indexOf("mime type")>=0 || low.indexOf("invalid file type")>=0)
     return "不支援這個檔案格式，請上傳圖片。";
   if(low.indexOf("bucket not found")>=0) return "儲存區尚未設定好，請聯絡平台處理。";
+  if(low.indexOf("does not exist")>=0 || low.indexOf("schema cache")>=0 ||
+     low.indexOf("could not find the table")>=0)
+    return "聊天功能開通中，請稍後再試。";
   if(low.indexOf("duplicate key")>=0) return "這筆資料已存在，請重新整理後再試。";
   return "操作失敗，請稍後再試。" + (m? "（"+m+"）" : "");
 }
@@ -1463,6 +1546,7 @@ function updateNavAuth(){
   $("navLoginBtn").hidden=logged;
   $("navJoinBtn").hidden=logged;
   $("navLogoutBtn").hidden=!logged;
+  $("navMessagesBtn").hidden=!logged;
   $("navAdminBtn").hidden=!(logged && currentProfile && currentProfile.role==="admin");
   var u=$("navUser");
   u.hidden=!logged;
@@ -1508,6 +1592,7 @@ function handleSession(session,event){
   if(!currentUser){
     currentProfile=null;
     updateNavAuth();
+    if(typeof onAuthChanged==="function") onAuthChanged();
     clearArtistState();
     if(!$("artist-apply").hidden) enterArtistApply();
     if(!$("admin").hidden) enterAdmin();
@@ -1525,6 +1610,7 @@ function handleSession(session,event){
       if(event==="SIGNED_IN" && !recovering) toast("驗證完成，已登入，歡迎回來");
     }
     if(!$("artist-apply").hidden) enterArtistApply();
+    if(typeof onAuthChanged==="function") onAuthChanged();
   },0);
 }
 if(sb){
@@ -1883,6 +1969,16 @@ function fromPriceHtml(a){
 return '<span class="from-price">頭貼 <b>'+NT(displayPrice(a,PACKAGES[0]))+'</b> 起'
 +(a.lowTraffic?' <span class="disc-note">95折後</span>':"")+"</span>";
 }
+function avatarHtml(a){
+return (a && a.coverUrl)
+? '<img class="cover-img" src="'+escHtml(a.coverUrl)+'" alt="" loading="lazy">'
+: portrait(a.art);
+}
+function ratingHtml(a){
+return a.rating>0
+? '<span>評價 <b>★ '+a.rating.toFixed(1)+'</b></span>'
+: '<span><b>新繪師</b></span>';
+}
 
 var toastTimer=null;
 function toast(msg){
@@ -1979,13 +2075,15 @@ progressHtml='<div class="progress" role="img" aria-label="解鎖進度 '+a.done
 progressHtml='<p class="unlock-line"><b>已解鎖全部品項</b></p>';
 }
 card.innerHTML=
-'<div class="thumb">'+portrait(a.art)
+'<div class="thumb">'+avatarHtml(a)
 +'<span class="tag level">'+stageLabel(a)+'</span>'
 +(a.lowTraffic?'<span class="tag boosted">95折</span>':"")
 +'</div><div class="artist-body">'
-+'<div class="artist-name">'+a.name+'<span class="demo">示範繪師</span></div>'
-+'<div class="artist-meta"><span>評價 <b>★ '+a.rating.toFixed(1)+'</b></span><span>累計 <b>'+a.done+'</b> 單</span></div>'
-+'<div class="tags">'+a.tags.map(function(t){return "<span>"+t+"</span>";}).join("")+'</div>'
++'<div class="artist-name">'+escHtml(a.name)
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
++'<div class="artist-meta">'+ratingHtml(a)+'<span>累計 <b>'+a.done+'</b> 單</span></div>'
++'<div class="tags">'+a.tags.map(function(t){return "<span>"+escHtml(t)+"</span>";}).join("")+'</div>'
++(a.intro?'<p class="artist-intro">'+escHtml(a.intro)+'</p>':"")
 +progressHtml
 +'<div class="status '+a.status+'">● '+a.statusText+'</div>'
 +'<div class="artist-foot">'+fromPriceHtml(a)
@@ -2007,7 +2105,7 @@ return (x.lowTraffic?0:1)-(y.lowTraffic?0:1) || x.done-y.done;
 }
 var grid=$("artistGrid"); grid.innerHTML="";
 if(!list.length){
-grid.innerHTML='<p class="empty">這個組合目前沒有示範繪師，換個篩選看看。</p>'; return;
+grid.innerHTML='<p class="empty">這個組合目前沒有繪師，換個篩選看看。</p>'; return;
 }
 list.forEach(function(a){ grid.appendChild(buildArtistCard(a)); });
 }
@@ -2025,7 +2123,7 @@ renderArtists();
 var DISCOUNT_RATE=0.05;
 var ord={artistId:null, pkgId:"icon", usage:"personal", rev:2, stage:-1};
 var chats={};
-var pendingImg=null;
+/* 附圖狀態在 orderChat.pendingFile / pendingUrl（真聊天上傳原檔，示範用預覽網址） */
 
 function curArtist(){ return ARTISTS.filter(function(a){return a.id===ord.artistId;})[0]||null; }
 function curPkg(){ return PACKAGES.filter(function(p){return p.id===ord.pkgId;})[0]; }
@@ -2033,7 +2131,7 @@ function chatState(id){
 if(!chats[id]) chats[id]={msgs:[], buyerCount:0, replyCount:0};
 return chats[id];
 }
-function enterOrder(){ updateOrder(); }
+function enterOrder(){ updateOrder(); var a=curArtist(); if(a) setupOrderChat(a); }
 
 function renderPkgSeg(){
 var seg=$("ordPkg"); seg.innerHTML="";
@@ -2053,16 +2151,16 @@ seg.appendChild(b);
 function selectArtist(id){
 var a=ARTISTS.filter(function(x){return x.id===id;})[0];
 if(!a) return;
-if(ord.artistId===id){ updateOrder(); return; }
+if(ord.artistId===id){ updateOrder(); setupOrderChat(a); return; }
+closeChatSub(orderChat); orderChat.convId=null; orderChat.artistUserId=null;
 ord.artistId=id;
 if(!isUnlocked(a,curPkg())) ord.pkgId="icon";
 ord.stage=-1;
-$("previewArt").innerHTML=portrait(a.art);
+$("previewArt").innerHTML=avatarHtml(a);
 clearPendingImg();
 $("chatInput").value=""; autoGrowChat();
-ensureGreeting(a);
-renderChat();
 updateOrder();
+setupOrderChat(a);
 }
 function selectPackage(id){
 var a=curArtist(); if(!a) return;
@@ -2102,24 +2200,27 @@ var a=curArtist();
 $("ordEmpty").hidden=!!a;
 $("ordMain").hidden=!a;
 if(!a){ renderEscrowStatus(); return; }
-$("ordAvatar").innerHTML=portrait(a.art);
+$("ordAvatar").innerHTML=avatarHtml(a);
 $("ordArtistName").textContent=a.name;
+var ob=$("ordArtistBadge");
+ob.textContent=a.real? "真繪師" : "示範繪師";
+ob.className=a.real? "real-badge" : "demo";
 $("ord95Tag").hidden=!a.lowTraffic;
-$("ordArtistMeta").innerHTML="<span>評價 <b>★ "+a.rating.toFixed(1)+"</b></span>"
+$("ordArtistMeta").innerHTML=ratingHtml(a)
 +"<span>累計完成 <b>"+a.done+"</b> 單</span>"
 +"<span>"+stageLabel(a)+"</span>"
 +'<span class="status '+a.status+'">● '+a.statusText+"</span>";
-$("chatAvatar").innerHTML=portrait(a.art);
+$("chatAvatar").innerHTML=avatarHtml(a);
 $("chatArtistName").textContent=a.name;
 var st=$("chatArtistStatus");
 st.textContent="● "+a.statusText;
 st.className="status "+a.status;
-$("chatPanel").setAttribute("aria-label","與"+a.name+"的聊天室（示範）");
+$("chatPanel").setAttribute("aria-label","與"+a.name+"的聊天室"+(a.real?"":"（示範）"));
 renderPkgSeg();
 var m=orderMath(), p=curPkg();
 $("finalAmount").textContent=NT(m.buyerPay);
 $("finalSummary").innerHTML=
-'<div class="row"><span>委託繪師</span><span>'+a.name+'</span></div>'
+'<div class="row"><span>委託繪師</span><span>'+escHtml(a.name)+'</span></div>'
 +'<div class="row"><span>委託項目</span><span>'+p.name+'</span></div>'
 +'<div class="row"><span>用途授權</span><span>'+(ord.usage==="commercial"?"商用":"個人使用")+'</span></div>'
 +'<div class="row"><span>修改次數</span><span>'+ord.rev+' 次'+(ord.rev>2?"（含加購 "+(ord.rev-2)+" 次）":"（已包含）")+'</span></div>';
@@ -2143,7 +2244,7 @@ row.className="msg-row "+(msg.from==="buyer"?"me":"them");
 if(msg.from!=="buyer"){
 var av=document.createElement("div");
 av.className="avatar"; av.setAttribute("aria-hidden","true");
-av.innerHTML=portrait(a.art);
+av.innerHTML=avatarHtml(a);
 row.appendChild(av);
 }
 var bubble=document.createElement("div");
@@ -2219,19 +2320,21 @@ if(!input.value){ input.style.height=""; return; }
 input.style.height="auto";
 input.style.height=Math.min(input.scrollHeight,120)+"px";
 }
-function clearPendingImg(){
-if(pendingImg) URL.revokeObjectURL(pendingImg);
-pendingImg=null;
-$("chatAttachPreview").hidden=true;
-$("chatAttachImg").removeAttribute("src");
-}
+function clearPendingImg(){ clearAttach(orderChat,"chat"); }
 function sendChat(){
 var a=curArtist(); if(!a) return;
+if(a.real){
+if(orderChat.mode==="real") sendRealMessage(orderChat,"chat");
+else if(orderChat.mode==="login") toast("登入後就能跟"+a.name+"真聊");
+else if(orderChat.mode==="self") toast("這是你自己的繪師頁，不能跟自己聊天");
+else toast("聊天功能開通中，請稍後再試");
+return;
+}
 var input=$("chatInput");
 var text=input.value.trim();
-if(!text && !pendingImg){ input.focus(); return; }
-var img=pendingImg;
-pendingImg=null;
+if(!text && !orderChat.pendingUrl){ input.focus(); return; }
+var img=orderChat.pendingUrl;
+orderChat.pendingUrl=null; orderChat.pendingFile=null;
 $("chatAttachPreview").hidden=true;
 $("chatAttachImg").removeAttribute("src");
 input.value=""; autoGrowChat();
@@ -2263,13 +2366,7 @@ $("chatAttachBtn").addEventListener("click",function(){ $("chatFile").click(); }
 $("chatFile").addEventListener("change",function(){
 var file=this.files && this.files[0];
 this.value="";
-if(!file) return;
-if(!/^image\//.test(file.type)){ toast("只能附上圖片喔"); return; }
-if(pendingImg) URL.revokeObjectURL(pendingImg);
-pendingImg=URL.createObjectURL(file);
-$("chatAttachImg").src=pendingImg;
-$("chatAttachPreview").hidden=false;
-$("chatInput").focus();
+if(file) attachFile(orderChat,"chat",file);
 });
 $("chatAttachRemove").addEventListener("click",clearPendingImg);
 
@@ -2302,21 +2399,21 @@ var s=$("escrowStatus");
 if(!a){
 s.textContent="先選一位繪師，點「委託他」進來，就能聊天溝通並模擬付款。";
 }else if(ord.stage<0){
-s.innerHTML="跟"+a.name+"聊好需求後，按「模擬：買家付全款」開始。款項先交平台保管，確認交稿後才撥款。";
+s.innerHTML="跟"+escHtml(a.name)+"聊好需求後，按「模擬：買家付全款」開始。款項先交平台保管，確認交稿後才撥款。";
 }else if(ord.stage===0){
 s.innerHTML="買家已付全款 <b>"+NT(orderMath().buyerPay)+"</b>，由平台保管，"+a.name+"可以開工。";
 }else if(ord.stage===1){
-s.innerHTML=a.name+"已交預覽圖（浮水印保護），等買家確認。";
+s.innerHTML=escHtml(a.name)+"已交預覽圖（浮水印保護），等買家確認。";
 }else if(ord.stage===2){
 s.innerHTML="買家已確認交件，平台準備撥款給"+a.name+"。";
 }else{
-s.innerHTML="平台已撥款給"+a.name+"，原檔已開放下載。";
+s.innerHTML="平台已撥款給"+escHtml(a.name)+"，原檔已開放下載。";
 }
 }
 function resetEscrow(){ ord.stage=-1; renderEscrowStatus();}
 $("escrowBtn").addEventListener("click",function(){
 var a=curArtist(); if(!a) return;
-if(ord.stage<0 && chatState(a.id).buyerCount===0){
+if(ord.stage<0 && (a.real? orderChat.sentMine===0 : chatState(a.id).buyerCount===0)){
 toast("先在聊天室跟"+a.name+"說說角色設定，再付款下單");
 $("chatPanel").scrollIntoView({behavior:"smooth",block:"center"});
 setTimeout(function(){ $("chatInput").focus({preventScroll:true}); },450);
@@ -2324,7 +2421,7 @@ return;
 }
 ord.stage=Math.min(3,ord.stage+1);
 renderEscrowStatus();
-pushMsg(a.id,{from:"artist", text:STAGE_CHAT[ord.stage]});
+if(!a.real) pushMsg(a.id,{from:"artist", text:STAGE_CHAT[ord.stage]});
 if(ord.stage===3) toast("平台已撥款，交件完成！可下載示範圖");
 });
 $("escrowReset").addEventListener("click",function(){ resetEscrow(); toast("已重置，可重新模擬一次");});
@@ -2336,6 +2433,480 @@ link.href=URL.createObjectURL(blob); link.download="commission-demo.svg"; link.c
 setTimeout(function(){URL.revokeObjectURL(link.href);},2000);
 });
 updateOrder();
+
+/* ---------- 真聊天（Supabase conversations/messages + Realtime） ---------- */
+/* 示範繪師走上面的示範聊天；真繪師（a.real，有 userId）走這裡。
+   step3 SQL 未執行時表不存在，一律降級顯示「聊天功能開通中」，不弄壞頁面。 */
+var orderChat={mode:"demo",convId:null,channel:null,seen:{},queue:[],ready:false,
+  sending:false,pendingFile:null,pendingUrl:null,artistUserId:null,uid:null,
+  sentMine:0,otherAvatar:"",gateAction:null,loadingFor:null};
+var msgChat={convId:null,channel:null,seen:{},queue:[],ready:false,
+  sending:false,pendingFile:null,pendingUrl:null,sentMine:0,otherAvatar:"",conv:null};
+
+function fmtChatTime(iso){
+var d=new Date(iso); if(isNaN(d)) return "";
+var now=new Date(), hh=("0"+d.getHours()).slice(-2), mm=("0"+d.getMinutes()).slice(-2);
+if(d.toDateString()===now.toDateString()) return hh+":"+mm;
+return (d.getMonth()+1)+"/"+d.getDate()+" "+hh+":"+mm;
+}
+function scrollMsgs(prefix){
+var el=$(prefix+"Msgs");
+requestAnimationFrame(function(){ el.scrollTop=el.scrollHeight; });
+}
+function closeChatSub(ctrl){
+if(ctrl.channel && sb){ try{ sb.removeChannel(ctrl.channel); }catch(e){} }
+ctrl.channel=null; ctrl.ready=false; ctrl.queue=[];
+}
+function attachFile(ctrl,prefix,file){
+var err=checkImageFile(file);
+if(err){ toast(err); return; }
+if(ctrl.pendingUrl) URL.revokeObjectURL(ctrl.pendingUrl);
+ctrl.pendingFile=file;
+ctrl.pendingUrl=URL.createObjectURL(file);
+$(prefix+"AttachImg").src=ctrl.pendingUrl;
+$(prefix+"AttachPreview").hidden=false;
+$(prefix+"Input").focus();
+}
+function clearAttach(ctrl,prefix){
+if(ctrl.pendingUrl) URL.revokeObjectURL(ctrl.pendingUrl);
+ctrl.pendingFile=null; ctrl.pendingUrl=null;
+$(prefix+"AttachPreview").hidden=true;
+$(prefix+"AttachImg").removeAttribute("src");
+}
+function appendRealBubble(ctrl,prefix,msg){
+if(!msg || ctrl.seen[msg.id]) return;
+ctrl.seen[msg.id]=1;
+var hint=$(prefix+"EmptyHint"); if(hint) hint.remove();
+var mine=currentUser && msg.sender_id===currentUser.id;
+if(mine) ctrl.sentMine++;
+var row=document.createElement("div");
+row.className="msg-row "+(mine?"me":"them");
+if(!mine){
+var av=document.createElement("div");
+av.className="avatar"; av.setAttribute("aria-hidden","true");
+av.innerHTML=ctrl.otherAvatar;
+row.appendChild(av);
+}
+var bubble=document.createElement("div");
+bubble.className="bubble";
+if(msg.image_path){
+var img=document.createElement("img");
+img.className="chat-img-loading"; img.alt="聊天圖片載入中";
+bubble.appendChild(img);
+if(sb) sb.storage.from("chat-images").createSignedUrl(msg.image_path,3600)
+.then(function(res){
+if(res.error || !res.data){ img.alt="圖片載入失敗"; return; }
+img.src=res.data.signedUrl; img.alt="聊天附圖";
+img.classList.remove("chat-img-loading");
+img.addEventListener("load",function(){ scrollMsgs(prefix); });
+}).catch(function(){ img.alt="圖片載入失敗"; });
+}
+if(msg.body) bubble.appendChild(document.createTextNode(msg.body));
+var time=document.createElement("span");
+time.className="msg-time"; time.textContent=fmtChatTime(msg.created_at);
+bubble.appendChild(time);
+row.appendChild(bubble);
+$(prefix+"Msgs").appendChild(row);
+scrollMsgs(prefix);
+}
+function openRealConversation(ctrl,prefix,convId,otherAvatar){
+closeChatSub(ctrl);
+ctrl.convId=convId; ctrl.seen={}; ctrl.queue=[]; ctrl.ready=false; ctrl.sentMine=0;
+ctrl.otherAvatar=otherAvatar||"";
+var box=$(prefix+"Msgs");
+box.innerHTML='<p class="conv-status">載入訊息中…</p>';
+if(!sb) return Promise.reject(new Error("no supabase"));
+/* 先訂閱再載入，載入期間的新訊息先排隊，之後去重補上，不漏訊息 */
+ctrl.channel=sb.channel("sanbi-"+prefix+"-"+convId+"-"+Date.now())
+.on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",
+  filter:"conversation_id=eq."+convId},function(payload){
+  if(ctrl.convId!==convId) return;
+  if(ctrl.ready) appendRealBubble(ctrl,prefix,payload.new);
+  else ctrl.queue.push(payload.new);
+}).subscribe();
+return sb.from("messages")
+.select("id,conversation_id,sender_id,body,image_path,created_at")
+.eq("conversation_id",convId)
+.order("created_at",{ascending:true}).limit(500)
+.then(function(res){
+if(res.error) throw res.error;
+if(ctrl.convId!==convId) return;
+box.innerHTML="";
+(res.data||[]).forEach(function(m){ appendRealBubble(ctrl,prefix,m); });
+ctrl.ready=true;
+ctrl.queue.forEach(function(m){ appendRealBubble(ctrl,prefix,m); });
+ctrl.queue=[];
+if(!box.children.length){
+var hint=document.createElement("p");
+hint.className="conv-status"; hint.id=prefix+"EmptyHint";
+hint.textContent="還沒有訊息，跟對方打個招呼、說說需求吧。";
+box.appendChild(hint);
+}
+scrollMsgs(prefix);
+}).catch(function(err){
+if(ctrl.convId===convId){
+closeChatSub(ctrl); ctrl.convId=null;
+box.innerHTML='<p class="conv-status">聊天功能開通中，請稍後再試。</p>';
+}
+throw err;
+});
+}
+function sendRealMessage(ctrl,prefix){
+if(ctrl.sending || !ctrl.convId || !currentUser) return;
+var input=$(prefix+"Input");
+var text=input.value.trim();
+var file=ctrl.pendingFile;
+if(!text && !file){ input.focus(); return; }
+if(text.length>2000){ toast("訊息太長了，請控制在 2000 字以內"); return; }
+var sendBtn=$(prefix+"Send"), attachBtn=$(prefix+"AttachBtn");
+ctrl.sending=true;
+sendBtn.disabled=true; attachBtn.disabled=true;
+sendBtn.textContent="傳送中…";
+var imagePath=null;
+var job=Promise.resolve();
+if(file){
+var safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"-").slice(-60) || ("img."+fileExt(file.name));
+imagePath=ctrl.convId+"/"+Date.now()+"-"+safe;
+job=sb.storage.from("chat-images")
+.upload(imagePath,file,{contentType:file.type,upsert:false})
+.then(function(res){ if(res.error) throw res.error; });
+}
+job.then(function(){
+return sb.from("messages").insert({
+conversation_id:ctrl.convId, sender_id:currentUser.id,
+body:text||null, image_path:imagePath
+}).select("id,conversation_id,sender_id,body,image_path,created_at").single();
+}).then(function(res){
+if(res.error) throw res.error;
+appendRealBubble(ctrl,prefix,res.data); /* 與 Realtime 推播去重 */
+input.value=""; input.style.height="";
+clearAttach(ctrl,prefix);
+input.focus();
+}).catch(function(err){
+toast("訊息送出失敗："+zhError(err));
+}).then(function(){
+ctrl.sending=false;
+sendBtn.disabled=false; attachBtn.disabled=false;
+sendBtn.textContent="送出";
+});
+}
+
+/* ----- 下單頁聊天室：示範 / 真聊 / 未登入 / 自己 / 開通中 ----- */
+function setOrderChatGate(text,btnText,action){
+var gate=$("chatGate");
+if(!text){ gate.hidden=true; orderChat.gateAction=null; return; }
+$("chatGateText").textContent=text;
+var btn=$("chatGateBtn");
+btn.hidden=!btnText;
+btn.textContent=btnText||"";
+orderChat.gateAction=action||null;
+gate.hidden=false;
+}
+$("chatGateBtn").addEventListener("click",function(){
+if(orderChat.gateAction) orderChat.gateAction();
+});
+function setupOrderChat(a){
+var badge=$("chatBadge"), note=$("chatNote");
+var uid=currentUser? currentUser.id : null;
+if(orderChat.uid!==uid){
+closeChatSub(orderChat);
+orderChat.convId=null; orderChat.artistUserId=null; orderChat.sentMine=0;
+orderChat.uid=uid;
+}
+if(!a.real){
+orderChat.mode="demo";
+badge.textContent="示範聊天"; badge.className="demo";
+note.hidden=false;
+note.textContent="示範繪師無法真聊：訊息只留在這個頁面，不會真的送出或儲存。";
+setOrderChatGate(null);
+$("chatChips").hidden=false; $("chatForm").hidden=false;
+ensureGreeting(a); renderChat();
+return;
+}
+badge.textContent="真人聊天"; badge.className="real-badge";
+if(!currentUser){
+orderChat.mode="login";
+note.hidden=true;
+$("chatChips").hidden=true; $("chatForm").hidden=true;
+$("chatMsgs").innerHTML="";
+setOrderChatGate("登入後就能直接跟"+a.name+"真聊，訊息會即時送給繪師並保存在站內。",
+"登入",function(){ afterLoginView="order"; showView("login"); });
+return;
+}
+if(currentUser.id===a.userId){
+orderChat.mode="self";
+note.hidden=true;
+$("chatChips").hidden=true; $("chatForm").hidden=true;
+$("chatMsgs").innerHTML="";
+setOrderChatGate("這是你自己的繪師頁，不能跟自己聊天。買家傳來的訊息在「訊息」裡看。",
+"看訊息",function(){ showView("messages"); });
+return;
+}
+note.hidden=false;
+note.textContent="訊息會即時送給繪師並保存在站內，需求與確認都留在這裡。";
+if(orderChat.convId && orderChat.artistUserId===a.userId && orderChat.channel){
+orderChat.mode="real";
+setOrderChatGate(null);
+$("chatChips").hidden=false; $("chatForm").hidden=false;
+return;
+}
+if(orderChat.loadingFor===a.userId) return;
+orderChat.mode="loading"; orderChat.loadingFor=a.userId;
+$("chatChips").hidden=true; $("chatForm").hidden=true;
+$("chatMsgs").innerHTML="";
+setOrderChatGate("連接聊天室中…",null,null);
+var artistId=a.userId, myId=currentUser.id;
+var openIt=function(convId){
+orderChat.artistUserId=artistId;
+return openRealConversation(orderChat,"chat",convId,avatarHtml(a));
+};
+var job;
+if(orderChat.convId && orderChat.artistUserId===artistId){
+job=openIt(orderChat.convId); /* 離開頁面關了訂閱，回來直接重開同一間 */
+}else if(sb){
+/* upsert 建立對話（已存在就忽略），再查回那一間 */
+job=sb.from("conversations")
+.upsert({buyer_id:myId,artist_id:artistId},
+{onConflict:"buyer_id,artist_id",ignoreDuplicates:true})
+.then(function(res){
+if(res.error) throw res.error;
+return sb.from("conversations").select("id")
+.eq("buyer_id",myId).eq("artist_id",artistId).single();
+}).then(function(res){
+if(res.error) throw res.error;
+return openIt(res.data.id);
+});
+}else{
+job=Promise.reject(new Error("no supabase"));
+}
+job.then(function(){
+orderChat.loadingFor=null;
+var cur=curArtist();
+if(!cur || cur.userId!==artistId) return;
+orderChat.mode="real";
+setOrderChatGate(null);
+$("chatChips").hidden=false; $("chatForm").hidden=false;
+}).catch(function(err){
+orderChat.loadingFor=null;
+var cur=curArtist();
+if(!cur || cur.userId!==artistId) return;
+orderChat.mode="unavailable";
+$("chatMsgs").innerHTML="";
+setOrderChatGate("聊天功能開通中，請稍後再試。其他功能不受影響。",
+"重新載入",function(){ setupOrderChat(cur); });
+});
+}
+
+/* ----- 訊息頁：對話列表（買家與繪師共用） ----- */
+function convAvatarHtml(otherId,name){
+var a=ARTISTS.filter(function(x){return x.userId===otherId;})[0];
+if(a) return avatarHtml(a);
+return escHtml((name||"？").charAt(0));
+}
+function enterMessages(){
+var status=$("convStatus"), list=$("convList");
+if(!currentUser){
+list.innerHTML=""; $("mchatWrap").hidden=true;
+status.hidden=false;
+status.innerHTML="";
+status.appendChild(document.createTextNode("登入後就能看你跟繪師、買家的對話。"));
+var br=document.createElement("br");
+var btn=document.createElement("button");
+btn.type="button"; btn.className="btn btn-blue"; btn.textContent="登入";
+btn.addEventListener("click",function(){ afterLoginView="messages"; showView("login"); });
+status.appendChild(br); status.appendChild(btn);
+return;
+}
+loadConversations();
+if(msgChat.convId && msgChat.conv && !$("mchatWrap").hidden && !msgChat.channel){
+openRealConversation(msgChat,"mchat",msgChat.convId,msgChat.otherAvatar)
+.catch(function(){});
+}
+}
+function loadConversations(){
+var status=$("convStatus"), list=$("convList");
+if(!sb || !currentUser) return;
+var me=currentUser.id;
+status.hidden=false; status.textContent="載入對話中…";
+sb.from("conversations").select("id,buyer_id,artist_id,last_message_at")
+.or("buyer_id.eq."+me+",artist_id.eq."+me)
+.order("last_message_at",{ascending:false}).limit(50)
+.then(function(res){
+if(res.error) throw res.error;
+var convs=res.data||[];
+if(!convs.length){
+list.innerHTML="";
+status.hidden=false;
+status.textContent="還沒有對話。去找繪師點「委託他」，就能開始聊。";
+return null;
+}
+var otherIds=convs.map(function(c){ return c.buyer_id===me? c.artist_id : c.buyer_id; });
+var nickJob=sb.from("public_profiles").select("id,nickname").in("id",otherIds)
+.then(function(r){ return r.error? [] : (r.data||[]); },function(){ return []; });
+var lastJob=sb.from("messages")
+.select("conversation_id,sender_id,body,image_path,created_at")
+.in("conversation_id",convs.map(function(c){return c.id;}))
+.order("created_at",{ascending:false}).limit(300)
+.then(function(r){ return r.error? [] : (r.data||[]); },function(){ return []; });
+return Promise.all([nickJob,lastJob]).then(function(results){
+var nick={};
+results[0].forEach(function(n){ nick[n.id]=n.nickname; });
+var last={};
+results[1].forEach(function(m){ if(!last[m.conversation_id]) last[m.conversation_id]=m; });
+status.hidden=true;
+list.innerHTML="";
+convs.forEach(function(c){
+var iAmBuyer=c.buyer_id===me;
+var otherId=iAmBuyer? c.artist_id : c.buyer_id;
+var name=nick[otherId]||(iAmBuyer? "繪師" : "買家");
+var m=last[c.id];
+var preview=m? (m.body || "［圖片］") : "還沒有訊息，點進去打個招呼吧";
+if(m && m.sender_id===me) preview="你："+preview;
+var item=document.createElement("button");
+item.type="button"; item.className="conv-item";
+var av=document.createElement("span");
+av.className="conv-avatar"; av.setAttribute("aria-hidden","true");
+av.innerHTML=convAvatarHtml(otherId,name);
+var main=document.createElement("span"); main.className="conv-main";
+var nameEl=document.createElement("span"); nameEl.className="conv-name";
+nameEl.appendChild(document.createTextNode(name));
+var role=document.createElement("span");
+role.className="real-badge";
+role.textContent=iAmBuyer? "繪師" : "買家";
+nameEl.appendChild(role);
+var prev=document.createElement("span");
+prev.className="conv-preview"; prev.textContent=preview;
+main.appendChild(nameEl); main.appendChild(prev);
+var time=document.createElement("span");
+time.className="conv-time";
+time.textContent=fmtChatTime(c.last_message_at);
+item.appendChild(av); item.appendChild(main); item.appendChild(time);
+item.addEventListener("click",function(){
+openMsgConversation(c,otherId,name,iAmBuyer);
+});
+list.appendChild(item);
+});
+});
+}).catch(function(err){
+list.innerHTML="";
+status.hidden=false;
+status.textContent="聊天功能開通中，請稍後再試。其他功能不受影響。";
+});
+}
+function openMsgConversation(conv,otherId,name,iAmBuyer){
+msgChat.conv=conv;
+$("mchatWrap").hidden=false;
+$("mchatName").textContent=name;
+var st=$("mchatStatus");
+st.textContent=iAmBuyer? "● 繪師" : "● 買家";
+st.className="status open";
+var avHtml=convAvatarHtml(otherId,name);
+$("mchatAvatar").innerHTML=avHtml;
+openRealConversation(msgChat,"mchat",conv.id,avHtml).catch(function(){});
+$("mchatPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("mchatBack").addEventListener("click",function(){
+closeChatSub(msgChat);
+msgChat.convId=null; msgChat.conv=null;
+$("mchatWrap").hidden=true;
+loadConversations();
+window.scrollTo(0,0);
+});
+$("mchatForm").addEventListener("submit",function(e){
+e.preventDefault();
+sendRealMessage(msgChat,"mchat");
+});
+$("mchatInput").addEventListener("keydown",function(e){
+if(e.key==="Enter" && !e.shiftKey && !e.isComposing){
+e.preventDefault();
+sendRealMessage(msgChat,"mchat");
+}
+});
+$("mchatInput").addEventListener("input",function(){
+var input=$("mchatInput");
+if(!input.value){ input.style.height=""; return; }
+input.style.height="auto";
+input.style.height=Math.min(input.scrollHeight,120)+"px";
+});
+$("mchatAttachBtn").addEventListener("click",function(){ $("mchatFile").click(); });
+$("mchatFile").addEventListener("change",function(){
+var file=this.files && this.files[0];
+this.value="";
+if(file) attachFile(msgChat,"mchat",file);
+});
+$("mchatAttachRemove").addEventListener("click",function(){
+clearAttach(msgChat,"mchat");
+});
+function onAuthChanged(){
+if(!currentUser){ closeChatSub(orderChat); closeChatSub(msgChat); }
+if(!$("order").hidden){
+var a=curArtist();
+if(a && a.real) setupOrderChat(a);
+}
+if(!$("messages").hidden) enterMessages();
+}
+
+/* ----- 真繪師：找繪師列表併入資料庫已核准繪師 ----- */
+var realArtistsLoadedAt=0;
+function loadRealArtists(){
+if(!sb) return;
+if(Date.now()-realArtistsLoadedAt<60000) return;
+realArtistsLoadedAt=Date.now();
+sb.from("artist_profiles")
+.select("user_id,styles,intro,accepting,is_special")
+.eq("status","approved")
+.then(function(res){
+if(res.error) throw res.error;
+var rows=res.data||[];
+if(!rows.length) return null;
+var ids=rows.map(function(r){return r.user_id;});
+var safe=function(p){
+return p.then(function(r){ return r.error? [] : (r.data||[]); },
+function(){ return []; });
+};
+return Promise.all([
+safe(sb.from("public_profiles").select("id,nickname").in("id",ids)),
+safe(sb.from("artworks")
+.select("artist_id,storage_path,is_cover,sort_order,created_at")
+.in("artist_id",ids)
+.order("sort_order",{ascending:true})
+.order("created_at",{ascending:true})),
+safe(sb.from("artist_stats")
+.select("artist_id,completed_orders,avg_rating").in("artist_id",ids))
+]).then(function(results){
+var nick={}, cover={}, stats={};
+results[0].forEach(function(n){ nick[n.id]=n.nickname; });
+results[1].forEach(function(w){
+if(w.is_cover || !cover[w.artist_id]) cover[w.artist_id]=w.storage_path;
+});
+results[2].forEach(function(st){ stats[st.artist_id]=st; });
+var realOnes=rows.map(function(r){
+var st=stats[r.user_id]||{};
+var styles=(r.styles&&r.styles.length)? r.styles : [];
+return {
+id:"real-"+r.user_id, userId:r.user_id, real:true,
+name:nick[r.user_id]||"未命名繪師",
+level:"新人", styles:styles,
+tags:styles.length? styles : ["繪師"],
+intro:r.intro||"",
+done:st.completed_orders||0,
+rating:st.avg_rating? Number(st.avg_rating) : 0,
+status:r.accepting? "open" : "closed",
+statusText:r.accepting? "接單中" : "暫停接單",
+factor:1, lowTraffic:false, special:!!r.is_special,
+coverUrl:cover[r.user_id]
+? sb.storage.from("portfolio").getPublicUrl(cover[r.user_id]).data.publicUrl
+: null,
+art:ARTISTS[0].art
+};
+});
+ARTISTS=ARTISTS.filter(function(x){return !x.real;}).concat(realOnes);
+renderArtists();
+});
+}).catch(function(){ /* 查不到就維持示範繪師，不弄壞找繪師頁 */ });
+}
+loadRealArtists();
+
 
 /* ---------- 平台試算 ---------- */
 function signedNT(n){ return (n<0?"−":"")+NT(Math.abs(n));}
@@ -3703,7 +4274,7 @@ $("adminRefreshBtn").addEventListener("click",function(){
 
 /* ---------- 分頁切換（只切換顯示，狀態保留） ---------- */
 var TABS=["home","artists","pricing","order"];
-var VIEWS=TABS.concat(["login","join","artist-apply","admin"]);
+var VIEWS=TABS.concat(["login","join","artist-apply","admin","messages"]);
 function panelFor(id){ return id==="home"? $("panel-home") : $(id); }
 function showTab(id, opts){ showView(id, opts); }
 function showView(id, opts){
@@ -3718,10 +4289,14 @@ document.querySelectorAll(".nav-auth button").forEach(function(b){
 if(b.getAttribute("data-go")===id) b.setAttribute("aria-current","page");
 else b.removeAttribute("aria-current");
 });
+if(id!=="order" && typeof closeChatSub==="function") closeChatSub(orderChat);
+if(id!=="messages" && typeof closeChatSub==="function") closeChatSub(msgChat);
 if(id==="login"||id==="join") resetAuthView(id);
 if(id==="artist-apply") enterArtistApply();
 if(id==="admin") enterAdmin();
 if(id==="order") enterOrder();
+if(id==="messages") enterMessages();
+if(id==="artists" && typeof loadRealArtists==="function") loadRealArtists();
 if(!authHashPending){
 try{ history.replaceState(null,"","#"+id);}catch(e){}
 }

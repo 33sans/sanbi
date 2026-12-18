@@ -6381,6 +6381,14 @@ document.querySelectorAll(".nav-auth button").forEach(function(b){
 if(b.getAttribute("data-go")===id) b.setAttribute("aria-current","page");
 else b.removeAttribute("aria-current");
 });
+/* 分頁標題跟著畫面走（書籤/歷史/分頁列分得出在哪頁）；未讀 (N) 前綴由 renderUnreadBadge 重套 */
+try{
+var VIEW_TITLES={home:"三筆 SANBI｜台灣繪師委託",artists:"找繪師｜三筆 SANBI",pricing:"價格與規則｜三筆 SANBI",order:"下單流程｜三筆 SANBI",login:"登入｜三筆 SANBI",join:"申請會員｜三筆 SANBI","artist-apply":"繪師資料申請｜三筆 SANBI",admin:"管理員後台｜三筆 SANBI",messages:"訊息｜三筆 SANBI","artist-dashboard":"繪師後台｜三筆 SANBI"};
+var viewTitle=VIEW_TITLES[id]||VIEW_TITLES.home;
+if(typeof notify!=="undefined" && notify && typeof renderUnreadBadge==="function"){
+notify.baseTitle=viewTitle; renderUnreadBadge();
+}else{ document.title=viewTitle; }
+}catch(e){}
 if(id!=="order" && typeof closeChatSub==="function") closeChatSub(orderChat);
 if(id!=="messages" && typeof closeChatSub==="function") closeChatSub(msgChat);
 if(id==="login"||id==="join") resetAuthView(id);

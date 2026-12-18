@@ -477,6 +477,13 @@
     border-radius:12px;padding:12px 16px;font-size:.92rem;color:var(--sub)}
   .forgot-hint a{color:var(--blue);font-weight:700;word-break:break-all}
   .auth-note{text-align:center;color:var(--sub);font-size:.82rem;margin-top:20px}
+  /* 隱私承諾（使用者定調）：註冊頁醒目貼紙區塊，自動改善不得弱化或移除 */
+  .privacy-promise{border:2px solid var(--ink);border-radius:var(--radius);background:var(--bg);
+    box-shadow:4px 4px 0 var(--ink);transform:rotate(-.5deg);padding:14px 16px;margin-bottom:20px}
+  .privacy-promise .pp-title{display:inline-block;background:var(--mint);color:#0C2B22;font-weight:900;
+    padding:2px 12px;border-radius:999px;border:1.5px solid var(--ink);margin-bottom:8px}
+  .privacy-promise p{font-weight:700}
+  .privacy-promise p+p{margin-top:4px}
   .style-chips{display:flex;flex-wrap:wrap;gap:8px}
   .style-chips .chip{margin-left:0;padding:7px 16px;font-size:.9rem}
   .style-chips .chip[aria-pressed="true"]{background:var(--blue);color:#fff}
@@ -891,7 +898,7 @@
 <div class="filters">
 <label>風格
 <select id="filterStyle" aria-label="依風格篩選">
-<option>全部</option><option>Q版</option><option>日系</option><option>厚塗</option><option>水彩</option><option>像素</option>
+<option>全部</option><option>Q版</option><option>日系</option><option>厚塗</option><option>水彩</option><option>像素</option><option>獸人</option><option>原創角色</option>
 </select></label>
 <label>階段
 <select id="filterStage" aria-label="依階段篩選">
@@ -1280,6 +1287,11 @@
 <p>先選身分，填好就能開始。</p>
 </div>
 <form id="joinForm" novalidate>
+<div class="privacy-promise">
+<span class="pp-title">我們的承諾</span>
+<p>你的個人資料絕不出售給任何人——不管對方出價多高、有多想收購。</p>
+<p>你的作品與圖片絕不提供給 AI 做訓練，一張都不會。</p>
+</div>
 <div class="field">
 <span class="flabel">你的身分</span>
 <div class="seg" id="joinRole">
@@ -1487,7 +1499,7 @@
 </div>
 </div>
 <p class="field-error" id="applyIdError" hidden style="margin-top:14px"></p>
-<p class="auth-note" style="text-align:left;margin-top:16px">身分證存放在平台的私人儲存區，只有你與平台審核人員看得到，不會公開顯示。</p>
+<p class="auth-note" style="text-align:left;margin-top:16px">身分證存放在平台的私人儲存區，只有你與平台審核人員看得到，不會公開顯示。<strong>承諾：你的個資絕不出售給任何人（出價再高也一樣），身分證與作品圖片也絕不提供給 AI 做訓練。</strong></p>
 </div>
 
 <div class="apply-error-summary" id="applyErrorSummary" role="alert"></div>
@@ -1602,7 +1614,7 @@
 <span class="footer-tag">一筆成山，三步完成委託。</span>
 <span class="footer-contact">聯絡我們 <a href="mailto:33bluemoday33@gmail.com">33bluemoday33@gmail.com</a></span>
 </div>
-<p>首頁與找繪師的繪師列表、評價及下單流程目前為示範資料，尚未開放真實付款；會員申請與繪師資料會存入平台資料庫，身分證件僅供審核、不公開。</p>
+<p>首頁與找繪師的繪師列表、評價及下單流程目前為示範資料，尚未開放真實付款；會員申請與繪師資料會存入平台資料庫，身分證件僅供審核、不公開。你的個資絕不出售給任何人，作品圖片絕不提供給 AI 做訓練。</p>
 </div>
 </footer>
 

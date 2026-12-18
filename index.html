@@ -1289,7 +1289,7 @@
 </div>
 <div class="field">
 <label for="joinName">暱稱</label>
-<input type="text" id="joinName" name="nickname" autocomplete="nickname" placeholder="想被怎麼稱呼" aria-describedby="joinNameError">
+<input type="text" id="joinName" name="nickname" maxlength="40" autocomplete="nickname" placeholder="想被怎麼稱呼" aria-describedby="joinNameError">
 <p class="field-error" id="joinNameError" hidden></p>
 </div>
 <div class="field">
@@ -1329,7 +1329,7 @@
 </div>
 <div class="field">
 <label for="joinIntro">簡短介紹（選填）</label>
-<textarea id="joinIntro" name="intro" placeholder="擅長的題材、接案習慣，一兩句就好"></textarea>
+<textarea id="joinIntro" name="intro" maxlength="1000" placeholder="擅長的題材、接案習慣，一兩句就好"></textarea>
 </div>
 </div>
 <div class="terms">
@@ -1388,7 +1388,7 @@
 </div>
 <div class="field">
 <label for="applyNickname">繪師暱稱</label>
-<input type="text" id="applyNickname" name="nickname" autocomplete="nickname" placeholder="想用什麼名字接案" aria-describedby="applyNicknameError">
+<input type="text" id="applyNickname" name="nickname" maxlength="40" autocomplete="nickname" placeholder="想用什麼名字接案" aria-describedby="applyNicknameError">
 <p class="field-error" id="applyNicknameError" hidden></p>
 </div>
 <div class="field">
@@ -1405,7 +1405,7 @@
 </div>
 <div class="field">
 <label for="applyIntro">自我介紹（選填）</label>
-<textarea id="applyIntro" name="intro" placeholder="擅長的題材、交稿習慣，一兩句就好"></textarea>
+<textarea id="applyIntro" name="intro" maxlength="1000" placeholder="擅長的題材、交稿習慣，一兩句就好"></textarea>
 </div>
 <div class="field">
 <span class="flabel">接案狀態</span>
@@ -1426,7 +1426,7 @@
 <div class="album-new">
 <div class="field">
 <label for="albumName">新相簿名稱</label>
-<input type="text" id="albumName" placeholder="例如：半身立繪" aria-describedby="albumNameError">
+<input type="text" id="albumName" maxlength="60" placeholder="例如：半身立繪" aria-describedby="albumNameError">
 <p class="field-error" id="albumNameError" hidden></p>
 </div>
 <div class="field">

@@ -872,7 +872,6 @@
 <button type="button" role="tab" id="tab-home" aria-controls="panel-home" aria-selected="true" data-tab="home">首頁</button>
 <button type="button" role="tab" id="tab-artists" aria-controls="artists" aria-selected="false" tabindex="-1" data-tab="artists">找繪師</button>
 <button type="button" role="tab" id="tab-pricing" aria-controls="pricing" aria-selected="false" tabindex="-1" data-tab="pricing">價格與規則</button>
-<button type="button" role="tab" id="tab-order" aria-controls="order" aria-selected="false" tabindex="-1" data-tab="order">下單流程</button>
 </div>
 <div class="nav-auth">
 <span class="nav-user" id="navUser" hidden></span>
@@ -1022,9 +1021,10 @@
 </section>
 
 <!-- ============ 下單流程 ============ -->
-<section id="order" class="tab-panel" role="tabpanel" aria-labelledby="tab-order" hidden>
+<section id="order" class="tab-panel" aria-label="下單流程" hidden>
 <div class="wrap">
 <div class="sec-head">
+<button type="button" class="auth-back" data-go="artists">← 回去選其他繪師</button>
 <h2>下單流程</h2>
 <p>先跟繪師聊好角色設定與需求，再付款下單；款項由平台保管，確認交稿後撥款。以下為互動模擬，不處理真實付款。</p>
 </div>
@@ -5704,13 +5704,21 @@ $("adminRefreshBtn").addEventListener("click",function(){
 });
 
 /* ---------- 分頁切換（只切換顯示，狀態保留） ---------- */
-var TABS=["home","artists","pricing","order"];
-var VIEWS=TABS.concat(["login","join","artist-apply","admin","messages","artist-dashboard"]);
+/* 下單頁不是分頁：只能按某繪師「委託他」進入（見 showView 路由守衛） */
+var TABS=["home","artists","pricing"];
+var VIEWS=TABS.concat(["order","login","join","artist-apply","admin","messages","artist-dashboard"]);
 function panelFor(id){ return id==="home"? $("panel-home") : $(id); }
 function showTab(id, opts){ showView(id, opts); }
 function showView(id, opts){
 if(id==="schedule"){ id="artist-dashboard"; dashTab="schedule"; }
 if(VIEWS.indexOf(id)<0) id="home";
+/* 路由守衛：下單頁只能經「委託他」進入（已選繪師才放行）；
+   直接打 #order、舊連結、上一頁回到無繪師的下單頁，一律轉找繪師 */
+if(id==="order" && !(typeof curArtist==="function" && curArtist())){
+showView("artists", {replace:true, scroll:opts?opts.scroll:undefined});
+toast("先選一位繪師，按「委託他」開始");
+return;
+}
 VIEWS.forEach(function(t){ panelFor(t).hidden = t!==id; });
 TABS.forEach(function(t){
 var btn=$("tab-"+t);
@@ -5731,7 +5739,10 @@ if(id==="messages") enterMessages();
 if(id==="artist-dashboard") enterArtistDashboard();
 if(id==="artists" && typeof loadRealArtists==="function") loadRealArtists();
 if(!authHashPending && location.hash!=="#"+id){
-try{ history.pushState(null,"","#"+id);}catch(e){}
+try{
+if(opts && opts.replace) history.replaceState(null,"","#"+id);
+else history.pushState(null,"","#"+id);
+}catch(e){}
 }
 if(!opts || opts.scroll!==false){
 var de=document.documentElement,prev=de.style.scrollBehavior;

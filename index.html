@@ -2300,7 +2300,8 @@ this.setAttribute("aria-pressed", boostOn?"true":"false");
 $("boostBanner").classList.toggle("show",boostOn);
 renderArtists();
 });
-renderArtists();
+/* 初始化隔離：渲染失敗不能拖垮後面整段 script（癱瘓事故教訓） */
+try{ renderArtists(); }catch(e){}
 
 /* ---------- 下單：固定繪師＋聊天室溝通＋最終金額 ---------- */
 var DISCOUNT_RATE=0.05;
@@ -2372,9 +2373,9 @@ segWire("ordRev",function(b){ ord.rev=+b.dataset.rev; });
 function orderMath(){
 var a=curArtist();
 var price=assessedPrice(a,curPkg());
-var mult = ord.usage==="commercial"? 2.5: 1;
+/* 商用授權費用下單前與繪師確認，不在這裡偷偷乘倍數 */
 var revFee = Math.max(0, ord.rev-2)*150;
-var subtotal = price*mult + revFee;
+var subtotal = price + revFee;
 var discount = a.lowTraffic? subtotal*DISCOUNT_RATE: 0;
 return {buyerPay:Math.round(subtotal-discount)};
 }
@@ -2405,7 +2406,7 @@ $("finalAmount").textContent=NT(m.buyerPay);
 $("finalSummary").innerHTML=
 '<div class="row"><span>委託繪師</span><span>'+escHtml(a.name)+'</span></div>'
 +'<div class="row"><span>委託項目</span><span>'+p.name+'</span></div>'
-+'<div class="row"><span>用途授權</span><span>'+(ord.usage==="commercial"?"商用":"個人使用")+'</span></div>'
++'<div class="row"><span>用途授權</span><span>'+(ord.usage==="commercial"?"商用（授權費用下單前確認）":"個人使用")+'</span></div>'
 +'<div class="row"><span>修改次數</span><span>'+ord.rev+' 次'+(ord.rev>2?"（含加購 "+(ord.rev-2)+" 次）":"（已包含）")+'</span></div>';
 renderOrderSchedule(a);
 renderEscrowStatus();
@@ -2585,11 +2586,11 @@ s.textContent="先選一位繪師，點「委託他」進來，就能聊天溝�
 }else if(ord.stage<0){
 s.innerHTML="跟"+escHtml(a.name)+"聊好需求後，按「模擬：買家付全款」開始。款項先交平台保管，確認交稿後才撥款。";
 }else if(ord.stage===0){
-s.innerHTML="買家已付全款 <b>"+NT(orderMath().buyerPay)+"</b>，由平台保管，"+a.name+"可以開工。";
+s.innerHTML="買家已付全款 <b>"+NT(orderMath().buyerPay)+"</b>，由平台保管，"+escHtml(a.name)+"可以開工。";
 }else if(ord.stage===1){
 s.innerHTML=escHtml(a.name)+"已交預覽圖（浮水印保護），等買家確認。";
 }else if(ord.stage===2){
-s.innerHTML="買家已確認交件，平台準備撥款給"+a.name+"。";
+s.innerHTML="買家已確認交件，平台準備撥款給"+escHtml(a.name)+"。";
 }else{
 s.innerHTML="平台已撥款給"+escHtml(a.name)+"，原檔已開放下載。";
 }
@@ -2616,7 +2617,7 @@ var link=document.createElement("a");
 link.href=URL.createObjectURL(blob); link.download="commission-demo.svg"; link.click();
 setTimeout(function(){URL.revokeObjectURL(link.href);},2000);
 });
-updateOrder();
+try{ updateOrder(); }catch(e){}
 
 /* ---------- 真聊天（Supabase conversations/messages + Realtime） ---------- */
 /* 示範繪師走上面的示範聊天；真繪師（a.real，有 userId）走這裡。
@@ -3113,7 +3114,7 @@ renderArtists();
 });
 }).catch(function(){ /* 查不到就維持示範繪師，不弄壞找繪師頁 */ });
 }
-loadRealArtists();
+try{ loadRealArtists(); }catch(e){}
 
 
 
@@ -3126,17 +3127,7 @@ function addDays(d,n){ var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());
 var SCHED_LABEL={available:"可接案",busy:"忙碌",off:"休假"};
 var PROGRESS_LABEL={queued:"排隊中",sketch:"草稿",coloring:"上色",delivered:"已交稿",completed:"已完成"};
 var PKG_BY_TYPE={avatar:"頭貼",q_avatar:"Q版頭貼",half:"半身",full:"全身"};
-/* 示範繪師的假日程（本機產生，依繪師固定） */
-var DEMO_SCHED={
-ati:{queue:1,avg:5,off:[6,7],busy:[2,3]},
-xiaokui:{queue:0,avg:4,off:[13],busy:[]},
-milo:{queue:2,avg:6,off:[20,21],busy:[4]},
-haruko:{queue:3,avg:7,off:[10],busy:[1,2]},
-ashu:{queue:4,avg:7,off:[15,16],busy:[3,4,5]},
-luna:{queue:1,avg:5,off:[8],busy:[12]},
-moyan:{queue:6,avg:14,off:[25,26,27],busy:[2,3,4,5]},
-youzi:{queue:0,avg:9,off:[1,2,3,4,5,6,7],busy:[]}
-};
+/* 示範繪師的假日程 DEMO_SCHED 定義在找繪師區之前（首次渲染前），這裡不要重複定義 */
 function demoScheduleMap(a){
 var d=(typeof DEMO_SCHED!=="undefined"&&DEMO_SCHED[a.id])||{queue:0,avg:7,off:[],busy:[]};
 var map={}, today=new Date();
@@ -5036,8 +5027,8 @@ if(id==="order") enterOrder();
 if(id==="messages") enterMessages();
 if(id==="artist-dashboard") enterArtistDashboard();
 if(id==="artists" && typeof loadRealArtists==="function") loadRealArtists();
-if(!authHashPending){
-try{ history.replaceState(null,"","#"+id);}catch(e){}
+if(!authHashPending && location.hash!=="#"+id){
+try{ history.pushState(null,"","#"+id);}catch(e){}
 }
 if(!opts || opts.scroll!==false){
 var de=document.documentElement,prev=de.style.scrollBehavior;
@@ -5086,13 +5077,22 @@ e.preventDefault();
 var mainContent=$("main-content");
 if(mainContent) mainContent.focus();
 });
-(function(){
+function viewFromHash(){
 var h=(location.hash||"").replace("#","");
-if(authHashPending) h=/type=recovery/.test(location.hash)? "login" : "home";
 if(h==="cover") h="home";
 if(h==="schedule"){ h="artist-dashboard"; dashTab="schedule"; }
 if(h==="rules") h="pricing";
-showView(VIEWS.indexOf(h)>=0? h : "home", {scroll:false});
+return VIEWS.indexOf(h)>=0? h : "home";
+}
+/* 上一頁/下一頁/手動改 hash 也要切換畫面（原本沒有監聽，改 hash 沒反應） */
+window.addEventListener("hashchange",function(){
+if(/access_token|type=(recovery|signup|magiclink|invite)/.test(location.hash||"")) return;
+showView(viewFromHash());
+});
+(function(){
+var h=viewFromHash();
+if(authHashPending) h=/type=recovery/.test(location.hash)? "login" : "home";
+showView(h, {scroll:false});
 })();
 </script>
 </body>

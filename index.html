@@ -439,19 +439,6 @@
   .conv-preview{color:var(--sub);font-size:.9rem;white-space:nowrap;overflow:hidden;
     text-overflow:ellipsis;margin-top:2px}
   .conv-time{color:var(--sub);font-size:.8rem;flex:none;align-self:flex-start}
-  /* 訊息通知：未讀徽章／列表未讀／通知 toast */
-  .nav-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;
-    margin-left:7px;border-radius:999px;background:var(--coral);color:#fff;
-    font-size:.72rem;font-weight:900;line-height:1;vertical-align:2px}
-  .conv-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;align-self:flex-start}
-  .conv-unread{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 7px;
-    border-radius:999px;background:var(--coral);color:#fff;font-size:.75rem;font-weight:900;line-height:1}
-  .conv-item.unread{border-color:var(--coral)}
-  .conv-item.unread .conv-preview{color:var(--ink);font-weight:700}
-  .notify-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
-  .notify-row .note{color:var(--sub);font-size:.88rem}
-  .notify-toast{cursor:pointer}
-  .notify-toast:hover{outline:3px solid var(--coral);outline-offset:2px}
   .conv-status{color:var(--sub);line-height:1.7;padding:28px 0;text-align:center}
   .conv-status .btn{margin-top:12px}
   #mchatPanel{margin-top:22px}
@@ -490,13 +477,6 @@
     border-radius:12px;padding:12px 16px;font-size:.92rem;color:var(--sub)}
   .forgot-hint a{color:var(--blue);font-weight:700;word-break:break-all}
   .auth-note{text-align:center;color:var(--sub);font-size:.82rem;margin-top:20px}
-  /* 隱私承諾（使用者定調）：註冊頁醒目貼紙區塊，自動改善不得弱化或移除 */
-  .privacy-promise{border:2px solid var(--ink);border-radius:var(--radius);background:var(--bg);
-    box-shadow:4px 4px 0 var(--ink);transform:rotate(-.5deg);padding:14px 16px;margin-bottom:20px}
-  .privacy-promise .pp-title{display:inline-block;background:var(--mint);color:#0C2B22;font-weight:900;
-    padding:2px 12px;border-radius:999px;border:1.5px solid var(--ink);margin-bottom:8px}
-  .privacy-promise p{font-weight:700}
-  .privacy-promise p+p{margin-top:4px}
   .style-chips{display:flex;flex-wrap:wrap;gap:8px}
   .style-chips .chip{margin-left:0;padding:7px 16px;font-size:.9rem}
   .style-chips .chip[aria-pressed="true"]{background:var(--blue);color:#fff}
@@ -819,7 +799,7 @@
 <span class="nav-user" id="navUser" hidden></span>
 <button type="button" class="nav-login" id="navLoginBtn" data-go="login">登入</button>
 <button type="button" class="nav-join" id="navJoinBtn" data-go="join">申請會員</button>
-<button type="button" class="nav-login" id="navMessagesBtn" data-go="messages" hidden>訊息<span class="nav-badge" id="navMsgBadge" hidden></span></button>
+<button type="button" class="nav-login" id="navMessagesBtn" data-go="messages" hidden>訊息</button>
 <button type="button" class="nav-login" id="navArtistDashBtn" data-go="artist-dashboard" hidden>繪師後台</button>
 <button type="button" class="nav-login" id="navAdminBtn" data-go="admin" hidden>後台</button>
 <button type="button" class="nav-login" id="navLogoutBtn" hidden>登出</button>
@@ -1088,10 +1068,6 @@
 <div class="sec-head">
 <h2 id="messagesTitle">訊息</h2>
 <p>你跟繪師、買家的對話都在這裡，點一間就能繼續聊。</p>
-<div class="notify-row" id="notifyRow" hidden>
-<button type="button" class="btn btn-ink btn-small" id="notifyPermBtn">開啟瀏覽器通知</button>
-<span class="note" id="notifyPermNote">開啟後，有新訊息時即使不在這個分頁也會提醒你。</span>
-</div>
 </div>
 <div class="conv-status" id="convStatus">載入對話中…</div>
 <div class="conv-list" id="convList"></div>
@@ -1304,11 +1280,6 @@
 <p>先選身分，填好就能開始。</p>
 </div>
 <form id="joinForm" novalidate>
-<div class="privacy-promise">
-<span class="pp-title">我們的承諾</span>
-<p>你的個人資料絕不出售給任何人——不管對方出價多高、有多想收購。</p>
-<p>你的作品與圖片絕不提供給 AI 做訓練，一張都不會。</p>
-</div>
 <div class="field">
 <span class="flabel">你的身分</span>
 <div class="seg" id="joinRole">
@@ -1516,7 +1487,7 @@
 </div>
 </div>
 <p class="field-error" id="applyIdError" hidden style="margin-top:14px"></p>
-<p class="auth-note" style="text-align:left;margin-top:16px">身分證存放在平台的私人儲存區，只有你與平台審核人員看得到，不會公開顯示。<strong>承諾：你的個資絕不出售給任何人（出價再高也一樣），身分證與作品圖片也絕不提供給 AI 做訓練。</strong></p>
+<p class="auth-note" style="text-align:left;margin-top:16px">身分證存放在平台的私人儲存區，只有你與平台審核人員看得到，不會公開顯示。</p>
 </div>
 
 <div class="apply-error-summary" id="applyErrorSummary" role="alert"></div>
@@ -1631,7 +1602,7 @@
 <span class="footer-tag">一筆成山，三步完成委託。</span>
 <span class="footer-contact">聯絡我們 <a href="mailto:33bluemoday33@gmail.com">33bluemoday33@gmail.com</a></span>
 </div>
-<p>首頁與找繪師的繪師列表、評價及下單流程目前為示範資料，尚未開放真實付款；會員申請與繪師資料會存入平台資料庫，身分證件僅供審核、不公開。你的個資絕不出售給任何人，作品圖片絕不提供給 AI 做訓練。</p>
+<p>首頁與找繪師的繪師列表、評價及下單流程目前為示範資料，尚未開放真實付款；會員申請與繪師資料會存入平台資料庫，身分證件僅供審核、不公開。</p>
 </div>
 </footer>
 
@@ -1658,7 +1629,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="toast notify-toast" id="notifyToast" role="button" tabindex="0" aria-live="polite" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
 <script>
@@ -2663,234 +2633,6 @@ var orderChat={mode:"demo",convId:null,channel:null,seen:{},queue:[],ready:false
 var msgChat={convId:null,channel:null,seen:{},queue:[],ready:false,
   sending:false,pendingFile:null,pendingUrl:null,sentMine:0,otherAvatar:"",conv:null};
 
-/* ----- 訊息通知：未讀徽章＋即時 toast＋瀏覽器通知 -----
-   step5 SQL 未執行（read_at / my_unread_count 不存在）時降級：
-   不顯示徽章與未讀數，toast 與瀏覽器通知照常，聊天不受影響。 */
-var notify={total:0,byConv:{},channel:null,uid:null,ready:false,
-  convOther:{},baseTitle:document.title,lastFailAt:0,toastTimer:null,toastConvId:null};
-function fmtBadge(n){ return n>99? "99+" : String(n); }
-function renderUnreadBadge(){
-try{
-var badge=$("navMsgBadge");
-var show=notify.ready && notify.total>0 && !!currentUser;
-if(badge){ badge.hidden=!show; badge.textContent=show? fmtBadge(notify.total) : ""; }
-var btn=$("navMessagesBtn");
-if(btn) btn.setAttribute("aria-label", show? ("訊息，"+notify.total+" 則未讀") : "訊息");
-document.title=(show? "("+fmtBadge(notify.total)+") " : "")+notify.baseTitle;
-}catch(e){}
-}
-function refreshUnread(){
-if(!sb || !currentUser) return Promise.resolve();
-var me=currentUser.id;
-return sb.rpc("my_unread_count").then(function(res){
-if(!currentUser || currentUser.id!==me) return;
-if(res.error) throw res.error;
-notify.ready=true;
-notify.total=Math.max(0,parseInt(res.data,10)||0);
-renderUnreadBadge();
-}).catch(function(){
-if(!currentUser || currentUser.id!==me) return;
-notify.ready=false; notify.total=0; notify.lastFailAt=Date.now();
-renderUnreadBadge();
-});
-}
-function markConversationRead(convId){
-if(!convId || !sb || !currentUser) return;
-var me=currentUser.id;
-try{
-var n=notify.byConv[convId]||0;
-if(n){ notify.total=Math.max(0,notify.total-n); delete notify.byConv[convId]; renderUnreadBadge(); }
-var item=document.querySelector('.conv-item[data-conv-id="'+convId+'"]');
-if(item){ item.classList.remove("unread");
-  var ub=item.querySelector(".conv-unread"); if(ub) ub.remove(); }
-}catch(e){}
-sb.from("messages").update({read_at:new Date().toISOString()})
-.eq("conversation_id",convId).neq("sender_id",me).is("read_at",null)
-.then(function(res){
-if(res.error){ notify.ready=false; renderUnreadBadge(); return; }
-refreshUnread();
-}).catch(function(){});
-}
-function isViewingConversation(convId){
-try{
-if(msgChat.convId===convId && !$("messages").hidden && !$("mchatWrap").hidden) return true;
-if(orderChat.convId===convId && !$("order").hidden) return true;
-}catch(e){}
-return false;
-}
-function cacheConvOther(conv,otherId,name,iAmBuyer){
-if(conv && conv.id) notify.convOther[conv.id]={conv:conv,otherId:otherId,name:name,iAmBuyer:iAmBuyer};
-}
-function preloadConvOthers(me){
-try{
-sb.from("conversations").select("id,buyer_id,artist_id,last_message_at")
-.or("buyer_id.eq."+me+",artist_id.eq."+me)
-.order("last_message_at",{ascending:false}).limit(50)
-.then(function(res){
-if(res.error || !currentUser || currentUser.id!==me) return;
-var convs=res.data||[];
-var otherIds=convs.map(function(c){ return c.buyer_id===me? c.artist_id : c.buyer_id; });
-if(!otherIds.length) return;
-sb.from("public_profiles").select("id,nickname").in("id",otherIds)
-.then(function(r){
-var nick={};
-((r && !r.error && r.data)||[]).forEach(function(x){ nick[x.id]=x.nickname; });
-convs.forEach(function(c){
-var iAmBuyer=c.buyer_id===me;
-var otherId=iAmBuyer? c.artist_id : c.buyer_id;
-cacheConvOther(c,otherId,nick[otherId]||(iAmBuyer? "繪師" : "買家"),iAmBuyer);
-});
-}).catch(function(){});
-}).catch(function(){});
-}catch(e){}
-}
-function openConversationById(convId){
-try{
-var hit=notify.convOther[convId];
-if(hit){ showView("messages"); openMsgConversation(hit.conv,hit.otherId,hit.name,hit.iAmBuyer); return; }
-showView("messages");
-if(!sb || !currentUser) return;
-var me=currentUser.id;
-sb.from("conversations").select("id,buyer_id,artist_id,last_message_at")
-.eq("id",convId).maybeSingle().then(function(res){
-if(res.error || !res.data) return;
-var c=res.data, iAmBuyer=c.buyer_id===me;
-var otherId=iAmBuyer? c.artist_id : c.buyer_id;
-sb.from("public_profiles").select("id,nickname").eq("id",otherId).maybeSingle()
-.then(function(r){
-var name=(r && !r.error && r.data && r.data.nickname) || (iAmBuyer? "繪師" : "買家");
-cacheConvOther(c,otherId,name,iAmBuyer);
-openMsgConversation(c,otherId,name,iAmBuyer);
-}).catch(function(){});
-}).catch(function(){});
-}catch(e){ try{ showView("messages"); }catch(e2){} }
-}
-function hideNotifyToast(){
-var t=$("notifyToast"); if(t){ t.hidden=true; t.classList.remove("show"); }
-clearTimeout(notify.toastTimer); notify.toastConvId=null;
-}
-function showNotifyToast(name,convId){
-try{
-var t=$("notifyToast"); if(!t) return;
-t.textContent=name+" 傳來新訊息，點我查看";
-notify.toastConvId=convId;
-t.hidden=false;
-requestAnimationFrame(function(){ t.classList.add("show"); });
-clearTimeout(notify.toastTimer);
-notify.toastTimer=setTimeout(hideNotifyToast,6000);
-}catch(e){}
-}
-function browserNotify(name,msg,convId){
-try{
-if(!("Notification" in window) || Notification.permission!=="granted") return;
-if(!document.hidden) return;
-var body=msg && msg.body? msg.body : "傳來一張圖片";
-if(body.length>80) body=body.slice(0,80)+"…";
-var n=new Notification(name+" 傳來新訊息",{body:body,tag:"sanbi-"+convId});
-n.onclick=function(){ try{ window.focus(); }catch(e){} openConversationById(convId); n.close(); };
-}catch(e){}
-}
-function handleIncomingMessage(msg){
-try{
-if(!msg || !currentUser || msg.sender_id===currentUser.id) return;
-var convId=msg.conversation_id;
-if(isViewingConversation(convId)){ markConversationRead(convId); return; }
-if(notify.ready){
-notify.byConv[convId]=(notify.byConv[convId]||0)+1;
-notify.total++;
-renderUnreadBadge();
-}else if(Date.now()-notify.lastFailAt>60000){
-refreshUnread();
-}
-var hit=notify.convOther[convId];
-var announce=function(name){
-showNotifyToast(name,convId);
-browserNotify(name,msg,convId);
-};
-if(hit && hit.otherId===msg.sender_id){ announce(hit.name); }
-else if(sb){
-var senderId=msg.sender_id;
-sb.from("public_profiles").select("id,nickname").eq("id",senderId).maybeSingle()
-.then(function(r){
-var name=(r && !r.error && r.data && r.data.nickname) || "對方";
-if(!hit) preloadConvOthers(currentUser.id);
-announce(name);
-}).catch(function(){ announce("對方"); });
-}else announce("對方");
-if(!$("messages").hidden && $("mchatWrap").hidden) loadConversations();
-}catch(e){}
-}
-function startNotify(){
-try{
-if(!sb || !currentUser) return;
-var me=currentUser.id;
-if(notify.uid===me && notify.channel) return;
-stopNotify();
-notify.uid=me;
-refreshUnread();
-preloadConvOthers(me);
-notify.channel=sb.channel("sanbi-notify-"+me+"-"+Date.now())
-.on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},
-function(payload){ handleIncomingMessage(payload.new); })
-.subscribe();
-updateNotifyPermUI();
-}catch(e){}
-}
-function stopNotify(){
-try{
-if(notify.channel && sb){ try{ sb.removeChannel(notify.channel); }catch(e){} }
-notify.channel=null; notify.uid=null; notify.total=0; notify.byConv={};
-notify.ready=false; notify.convOther={};
-hideNotifyToast();
-renderUnreadBadge();
-updateNotifyPermUI();
-}catch(e){}
-}
-function updateNotifyPermUI(){
-try{
-var row=$("notifyRow"), btn=$("notifyPermBtn"), note=$("notifyPermNote");
-if(!row || !btn) return;
-if(!currentUser || !("Notification" in window)){ row.hidden=true; return; }
-if(Notification.permission==="default"){
-row.hidden=false; btn.hidden=false;
-if(note) note.textContent="開啟後，有新訊息時即使不在這個分頁也會提醒你。";
-}else if(Notification.permission==="granted"){
-row.hidden=false; btn.hidden=true;
-if(note) note.textContent="瀏覽器通知已開啟，新訊息會即時提醒你。";
-}else{
-row.hidden=true; /* 被拒就不再吵 */
-}
-}catch(e){}
-}
-try{
-$("notifyPermBtn").addEventListener("click",function(){
-try{
-if(!("Notification" in window)) return;
-Notification.requestPermission().then(function(p){
-updateNotifyPermUI();
-if(p==="granted") toast("瀏覽器通知已開啟");
-}).catch(function(){ updateNotifyPermUI(); });
-}catch(e){}
-});
-var nt=$("notifyToast");
-nt.addEventListener("click",function(){
-var id=notify.toastConvId; hideNotifyToast();
-if(id) openConversationById(id);
-});
-nt.addEventListener("keydown",function(e){
-if(e.key==="Enter" || e.key===" "){ e.preventDefault(); nt.click(); }
-});
-document.addEventListener("visibilitychange",function(){
-try{
-if(document.hidden || !currentUser) return;
-refreshUnread();
-var viewing=msgChat.convId && isViewingConversation(msgChat.convId)? msgChat.convId
-  : (orderChat.convId && isViewingConversation(orderChat.convId)? orderChat.convId : null);
-if(viewing) markConversationRead(viewing);
-}catch(e){}
-});
-}catch(e){}
-
 function fmtChatTime(iso){
 var d=new Date(iso); if(isNaN(d)) return "";
 var now=new Date(), hh=("0"+d.getHours()).slice(-2), mm=("0"+d.getMinutes()).slice(-2);
@@ -2969,9 +2711,7 @@ ctrl.channel=sb.channel("sanbi-"+prefix+"-"+convId+"-"+Date.now())
 .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",
   filter:"conversation_id=eq."+convId},function(payload){
   if(ctrl.convId!==convId) return;
-  if(ctrl.ready){ appendRealBubble(ctrl,prefix,payload.new);
-    if(currentUser && payload.new.sender_id!==currentUser.id){
-      try{ markConversationRead(convId); }catch(e){} } }
+  if(ctrl.ready) appendRealBubble(ctrl,prefix,payload.new);
   else ctrl.queue.push(payload.new);
 }).subscribe();
 return sb.from("messages")
@@ -2986,7 +2726,6 @@ box.innerHTML="";
 ctrl.ready=true;
 ctrl.queue.forEach(function(m){ appendRealBubble(ctrl,prefix,m); });
 ctrl.queue=[];
-try{ markConversationRead(convId); }catch(e){}
 if(!box.children.length){
 var hint=document.createElement("p");
 hint.className="conv-status"; hint.id=prefix+"EmptyHint";
@@ -3168,7 +2907,6 @@ btn.addEventListener("click",function(){ afterLoginView="messages"; showView("lo
 status.appendChild(br); status.appendChild(btn);
 return;
 }
-updateNotifyPermUI();
 loadConversations();
 if(msgChat.convId && msgChat.conv && !$("mchatWrap").hidden && !msgChat.channel){
 openRealConversation(msgChat,"mchat",msgChat.convId,msgChat.otherAvatar)
@@ -3200,20 +2938,11 @@ var lastJob=sb.from("messages")
 .in("conversation_id",convs.map(function(c){return c.id;}))
 .order("created_at",{ascending:false}).limit(300)
 .then(function(r){ return r.error? [] : (r.data||[]); },function(){ return []; });
-var unreadJob=sb.from("messages").select("conversation_id")
-.in("conversation_id",convs.map(function(c){return c.id;}))
-.neq("sender_id",me).is("read_at",null).limit(1000)
-.then(function(r){ return r.error? null : (r.data||[]); },function(){ return null; });
-return Promise.all([nickJob,lastJob,unreadJob]).then(function(results){
+return Promise.all([nickJob,lastJob]).then(function(results){
 var nick={};
 results[0].forEach(function(n){ nick[n.id]=n.nickname; });
 var last={};
 results[1].forEach(function(m){ if(!last[m.conversation_id]) last[m.conversation_id]=m; });
-var unreadBy={};
-if(results[2]){
-results[2].forEach(function(m){ unreadBy[m.conversation_id]=(unreadBy[m.conversation_id]||0)+1; });
-try{ notify.byConv=unreadBy; if(notify.ready) refreshUnread(); }catch(e){}
-}
 status.hidden=true;
 list.innerHTML="";
 convs.forEach(function(c){
@@ -3223,11 +2952,8 @@ var name=nick[otherId]||(iAmBuyer? "繪師" : "買家");
 var m=last[c.id];
 var preview=m? (m.body || "［圖片］") : "還沒有訊息，點進去打個招呼吧";
 if(m && m.sender_id===me) preview="你："+preview;
-cacheConvOther(c,otherId,name,iAmBuyer);
-var unreadN=unreadBy[c.id]||0;
 var item=document.createElement("button");
-item.type="button"; item.className="conv-item"+(unreadN? " unread" : "");
-item.setAttribute("data-conv-id",c.id);
+item.type="button"; item.className="conv-item";
 var av=document.createElement("span");
 av.className="conv-avatar"; av.setAttribute("aria-hidden","true");
 av.innerHTML=convAvatarHtml(otherId,name);
@@ -3241,18 +2967,10 @@ nameEl.appendChild(role);
 var prev=document.createElement("span");
 prev.className="conv-preview"; prev.textContent=preview;
 main.appendChild(nameEl); main.appendChild(prev);
-var side=document.createElement("span"); side.className="conv-side";
 var time=document.createElement("span");
 time.className="conv-time";
 time.textContent=fmtChatTime(c.last_message_at);
-side.appendChild(time);
-if(unreadN){
-var ub=document.createElement("span");
-ub.className="conv-unread"; ub.textContent=fmtBadge(unreadN);
-ub.setAttribute("aria-label",unreadN+" 則未讀");
-side.appendChild(ub);
-}
-item.appendChild(av); item.appendChild(main); item.appendChild(side);
+item.appendChild(av); item.appendChild(main); item.appendChild(time);
 item.addEventListener("click",function(){
 openMsgConversation(c,otherId,name,iAmBuyer);
 });
@@ -3267,8 +2985,6 @@ status.textContent="聊天功能開通中，請稍後再試。其他功能不受
 }
 function openMsgConversation(conv,otherId,name,iAmBuyer){
 msgChat.conv=conv;
-cacheConvOther(conv,otherId,name,iAmBuyer);
-try{ markConversationRead(conv.id); }catch(e){}
 $("mchatWrap").hidden=false;
 $("mchatName").textContent=name;
 var st=$("mchatStatus");
@@ -3312,8 +3028,7 @@ $("mchatAttachRemove").addEventListener("click",function(){
 clearAttach(msgChat,"mchat");
 });
 function onAuthChanged(){
-if(!currentUser){ closeChatSub(orderChat); closeChatSub(msgChat); stopNotify(); }
-else{ try{ startNotify(); }catch(e){} }
+if(!currentUser){ closeChatSub(orderChat); closeChatSub(msgChat); }
 if(!$("order").hidden){
 var a=curArtist();
 if(a && a.real) setupOrderChat(a);

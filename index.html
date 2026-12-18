@@ -857,6 +857,162 @@
   .queue-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;border:2px solid var(--ink);border-radius:12px;padding:12px 14px;margin-top:10px}
   .queue-row .q-main{flex:1;min-width:160px}
   .queue-row select,.queue-row input[type=date]{padding:8px;border:2px solid var(--ink);border-radius:9px;font:inherit;background:var(--paper);color:var(--ink)}
+
+  /* ===== 訊息雙模式＋LINE 風聊天＋緊湊日程＋手機優化（2026-12-18） ===== */
+  img,svg{max-width:100%}
+  .wrap,.panel,.artist,.conv-item,.msg-list-pane,.msg-chat-pane{min-width:0}
+  /* LINE 風氣泡：對方白氣泡在左、自己薄荷綠在右、時間/已讀在氣泡旁 */
+  .chat-msgs{background:color-mix(in srgb,var(--mint) 12%,var(--bg));gap:10px;padding:16px 14px}
+  .msg-row{gap:8px;max-width:86%}
+  .msg-row .avatar{width:36px;height:36px;border-width:1.5px}
+  .bubble{border:none;border-radius:18px;padding:9px 13px;line-height:1.55;
+    box-shadow:0 1px 2px rgba(32,33,46,.14);background:var(--paper);color:var(--ink)}
+  .msg-row.them .bubble{border-bottom-left-radius:6px}
+  .msg-row.me .bubble{background:var(--mint);color:#0C2B22;border-bottom-right-radius:6px;box-shadow:0 1px 2px rgba(32,33,46,.14)}
+  @media (prefers-color-scheme:dark){.msg-row.me .bubble{color:#0C2B22}}
+  .msg-meta{display:flex;flex-direction:column;justify-content:flex-end;gap:1px;flex:none;
+    font-size:.68rem;color:var(--sub);line-height:1.3;padding-bottom:2px}
+  .msg-row.me .msg-meta{text-align:right}
+  .msg-read{font-weight:700;color:var(--mint-d)}
+  .chat-date-sep{align-self:center;background:color-mix(in srgb,var(--ink) 55%,transparent);
+    color:#fff;font-size:.72rem;font-weight:700;border-radius:999px;padding:3px 12px;margin:4px 0}
+  .chat-composer{position:sticky;bottom:0;z-index:2;flex:none;gap:8px;
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
+    border-top:1.5px solid var(--line)}
+  .chat-composer textarea{border-radius:24px;padding:11px 16px}
+  .attach-btn{border-radius:50%}
+  .chat-send{border-radius:999px}
+  .dock-win{height:min(500px,calc(100dvh - 70px))}
+  /* 訊息獨立頁：左列表右聊天 */
+  .msg-pref-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+  .msg-pref-row .note{color:var(--sub);font-size:.88rem}
+  .msg-pref-seg{display:inline-flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--paper)}
+  .msg-pref-seg button{border:none;background:none;color:var(--ink);font-weight:700;
+    font-size:.9rem;padding:8px 18px;min-height:40px;white-space:nowrap}
+  .msg-pref-seg button[aria-pressed="true"]{background:var(--blue);color:#fff}
+  @media (prefers-color-scheme:dark){.msg-pref-seg button[aria-pressed="true"]{color:#14152A}}
+  .msg-layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;align-items:start}
+  .msg-list-pane{padding:14px;max-height:min(76dvh,780px);overflow-y:auto;overscroll-behavior:contain}
+  .msg-list-pane .conv-list{margin-top:0;gap:8px}
+  .msg-list-pane .conv-item{box-shadow:none;padding:11px 12px;border-radius:12px;border-width:1.5px}
+  .msg-list-pane .conv-avatar{width:44px;height:44px}
+  .conv-item.active{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--paper))}
+  .msg-empty{display:grid;place-items:center;text-align:center;color:var(--sub);
+    min-height:min(72dvh,720px);padding:40px 24px;line-height:1.8}
+  #mchatWrap{margin-top:0}
+  #mchatPanel{height:min(72dvh,720px);min-height:520px;margin-top:0}
+  .mchat-back{display:none}
+  /* 緊湊日程：小格子＋顏色點，一眼看完整月 */
+  .cal-grid{gap:4px;max-width:540px}
+  .cal-dow{font-size:.75rem;padding:2px 0}
+  .cal-day{aspect-ratio:auto;min-height:44px;height:48px;border-width:1.5px;border-radius:9px;
+    font-size:.86rem;padding:3px 2px;overflow:hidden}
+  .cal-day small{font-size:.6rem;line-height:1.15;max-width:100%;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;border-radius:999px;padding:0 5px}
+  .cal-day .cal-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--mint)}
+  .cal-day.st-busy .cal-dot{background:#E8A13B}
+  .cal-day.st-off .cal-dot{background:var(--coral)}
+  .cal-day.selected{outline:3px solid var(--blue);outline-offset:1px}
+  .cal-legend{gap:8px 14px;font-size:.8rem;margin-top:10px}
+  .sched-tools{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+  .sched-tool{border:1.5px dashed var(--line);border-radius:12px;padding:14px 16px;background:var(--bg)}
+  .sched-tool h4{margin:0 0 10px;font-size:.98rem}
+  .sched-tool .note{margin-top:8px}
+  .sched-tool label{display:flex;flex-direction:column;gap:5px;font-size:.88rem;font-weight:700;margin-bottom:10px}
+  .sched-tool input[type="text"],.sched-tool input[type="date"],.sched-tool select{
+    padding:9px 11px;border:2px solid var(--line);border-radius:10px;background:var(--paper);
+    color:var(--ink);font:inherit;font-weight:500;min-height:44px;width:100%}
+  .sched-tool input:focus,.sched-tool select:focus{border-color:var(--blue);outline:none}
+  .sched-status-seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .sched-status-seg button{flex:1;border:2px solid var(--line);background:var(--paper);color:var(--ink);
+    border-radius:999px;padding:8px 6px;font-weight:700;font-size:.9rem;min-height:44px;white-space:nowrap}
+  .sched-status-seg button[aria-pressed="true"]{border-color:var(--blue);color:var(--blue);
+    background:color-mix(in srgb,var(--blue) 10%,var(--paper))}
+  .sched-swatches{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  .sched-swatch{width:34px;height:34px;min-height:34px;border-radius:50%;border:2px solid var(--ink);padding:0}
+  .sched-swatch[aria-pressed="true"]{outline:3px solid var(--blue);outline-offset:2px}
+  .sched-batch-row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+  .sched-batch-row label{flex:1;min-width:130px}
+  .weekly-off-row{display:flex;gap:6px;flex-wrap:wrap}
+  .weekly-off-row button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);
+    background:var(--paper);color:var(--ink);font-weight:900}
+  .weekly-off-row button[aria-pressed="true"]{background:var(--coral);border-color:var(--ink);color:#fff}
+  .price-ladder{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  .price-ladder .rung{border:2px solid var(--ink);border-radius:12px;background:var(--paper);
+    padding:8px 14px;font-weight:900}
+  .price-ladder .rung small{display:block;font-weight:700;color:var(--sub);font-size:.75rem}
+  .price-ladder .arrow{color:var(--sub);font-weight:900}
+  @media (max-width:860px){
+    .msg-layout{grid-template-columns:280px minmax(0,1fr)}
+  }
+  @media (max-width:760px){
+    .msg-layout{grid-template-columns:minmax(0,1fr)}
+    .msg-list-pane{max-height:none;overflow:visible}
+    .msg-empty{display:none}
+    .msg-layout:not(.chat-open) .msg-chat-pane{display:none}
+    .msg-layout.chat-open .msg-list-pane{display:none}
+    #messages.chat-open .sec-head{display:none}
+    .mchat-back{display:inline-block;min-height:44px}
+    #mchatPanel{height:calc(100dvh - 190px);min-height:420px}
+  }
+  /* 手機全面優化：觸控目標、字級、溢出 */
+  @media (max-width:600px){
+    html,body{overflow-x:hidden}
+    .wrap{padding:0 16px}
+    section{padding-top:32px}
+    .btn{min-height:48px}
+    button{min-height:44px}
+    input,select,textarea{font-size:16px}
+    .nav-in{padding:8px 12px}
+    .nav-auth{gap:6px;flex-wrap:wrap;justify-content:flex-end}
+    .nav-auth button{padding:8px 12px;font-size:.88rem;min-height:44px}
+    .nav-user{max-width:6em}
+    .nav-links button{min-height:44px;font-size:.92rem}
+    .home-hero{padding-top:22px}
+    .home-lede{font-size:1rem}
+    .home-cta .btn{flex:1}
+    .canvas-frame{padding:10px 10px 8px}
+    .sticker-95{right:6px}
+    .rank-row{padding:14px 2px;gap:12px}
+    .rank-row .btn{width:100%}
+    .recruit{padding:24px 20px}
+    .recruit .btn{margin-left:0;width:100%}
+    .filters{gap:8px}
+    .filters label{flex:1 1 44%}
+    .filters select{min-height:48px;width:100%}
+    .filters .chip{flex:1 1 100%;margin-left:0;min-height:48px}
+    .artist-foot .btn{flex:none}
+    .price-table{table-layout:fixed}
+    .price-table th,.price-table td{padding:12px 7px;word-break:break-word}
+    .price-table .item{white-space:normal}
+    .panel{padding:18px 16px}
+    .seg button{min-width:0;flex:1 1 42%;min-height:52px}
+    .artist-fixed{gap:12px}
+    .chat-panel{height:min(76dvh,640px);min-height:460px}
+    .msg-row{max-width:92%}
+    .bubble img{max-width:min(220px,100%)}
+    .chat-composer{gap:7px;padding:9px 10px calc(9px + env(safe-area-inset-bottom,0px))}
+    .chat-composer textarea{min-height:46px;padding:10px 14px}
+    .attach-btn{width:46px;height:46px}
+    .chat-send{padding:10px 16px;min-height:46px}
+    .dock-win{height:min(92dvh,720px);max-height:92dvh}
+    #dockPanel{max-height:calc(100dvh - 96px)}
+    .dash-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+    .dash-tab{flex:none;min-height:46px}
+    .dash-stat{padding:13px 14px}
+    .queue-row{padding:12px}
+    .queue-row select,.queue-row input[type="date"]{flex:1;min-width:0;min-height:46px}
+    .sched-tools{grid-template-columns:1fr}
+    .cal-day{min-height:46px;height:50px}
+    .sched-settings label{flex:1;min-width:130px}
+    .sched-settings input{width:100%;min-height:48px}
+    .sched-settings .btn{flex:1 1 100%}
+    .cal-head .btn{padding:9px 12px}
+    .adm-stat{padding:13px 12px}
+    .stage-row{grid-template-columns:1fr 1fr}
+    .toast{width:calc(100vw - 32px)}
+    footer{padding-bottom:96px}
+  }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     *{transition:none !important;animation:none !important}
@@ -898,7 +1054,7 @@
 <div class="home-hero-copy">
 <span class="home-eyebrow">台灣繪師委託平台</span>
 <h1>價格先講好，<br>交稿再撥款。</h1>
-<p class="home-lede">起價由平台訂好，付款先交平台保管；你確認交稿，錢才匯給繪師。</p>
+<p class="home-lede">所有繪師頭貼都從 <b>NT$200</b> 開始，照單量一步一步漲價；付款先交平台保管，你確認交稿，錢才匯給繪師。</p>
 <p class="home-three hand">三筆，三個步驟完成委託。</p>
 <div class="home-cta">
 <button type="button" class="btn btn-blue" data-go="artists">找繪師委託</button>
@@ -993,17 +1149,24 @@
 <div class="wrap">
 <div class="sec-head">
 <h2>價格與規則</h2>
-<p>起價、解鎖與抽成都在這張表；實際價格由平台評估，訂在起價以上。</p>
+<p>所有繪師都從頭貼 NT$200 開始，照累計單量一步一步提升價格；起價、解鎖與抽成都在這張表。</p>
 </div>
 <table class="price-table">
 <thead><tr><th>項目</th><th>起價</th><th>解鎖條件</th><th>該階段抽成</th></tr></thead>
 <tbody>
-<tr><td class="item">頭貼</td><td class="floor">NT$300 <small>起</small></td><td>入駐即開放</td><td class="rate">20%</td></tr>
+<tr><td class="item">頭貼</td><td class="floor">NT$200 <small>起</small></td><td>入駐即開放</td><td class="rate">20%</td></tr>
 <tr><td class="item">Q版頭貼</td><td class="floor">NT$200 <small>起</small></td><td>累計完成滿 15 單</td><td class="rate">15%</td></tr>
 <tr><td class="item">半身</td><td class="floor">NT$800 <small>起</small></td><td>累計完成滿 30 單</td><td class="rate">10%</td></tr>
 <tr><td class="item">全身</td><td class="floor">NT$1,000 <small>起</small></td><td>累計完成滿 50 單</td><td class="rate">5%</td></tr>
 </tbody>
 </table>
+<div class="price-ladder" aria-label="頭貼價格階梯">
+<span class="rung">NT$200<small>起始價</small></span><span class="arrow">→</span>
+<span class="rung">NT$300<small>滿 15 單</small></span><span class="arrow">→</span>
+<span class="rung">NT$500<small>滿 30 單</small></span><span class="arrow">→</span>
+<span class="rung">NT$800<small>滿 50 單</small></span>
+</div>
+<p class="note" style="margin-top:10px">價格階梯：每位繪師頭貼都從 NT$200 開始，累計完成滿 15 單起價可至 NT$300、滿 30 單 NT$500、滿 50 單 NT$800，一步一步以品質與單量提升；同一門檻也解鎖新品項（Q版／半身／全身）。</p>
 <p class="note" style="margin-top:12px">抽成按繪師目前階段計算，適用他的所有訂單；特約繪師另有約定，可跳過解鎖直接接全部品項。</p>
 
 <div class="rule-list">
@@ -1147,19 +1310,31 @@
 </div>
 </section>
 
-<!-- ============ 訊息（真聊天對話列表，買家與繪師共用） ============ -->
+<!-- ============ 訊息（獨立頁：左列表右聊天；浮動視窗並行） ============ -->
 <section id="messages" class="tab-panel" aria-labelledby="messagesTitle" hidden>
 <div class="wrap">
 <div class="sec-head">
 <h2 id="messagesTitle">訊息</h2>
-<p>你跟繪師、買家的對話都在這裡，點一間就能繼續聊。</p>
+<p>你跟繪師、買家的對話都在這裡。也可以用右下角浮動視窗邊逛邊聊，看你習慣。</p>
+<div class="msg-pref-row">
+<span class="note">點新訊息通知時開啟：</span>
+<span class="msg-pref-seg" role="group" aria-label="訊息開啟方式偏好">
+<button type="button" id="msgPrefPage" aria-pressed="true">獨立頁面</button>
+<button type="button" id="msgPrefDock" aria-pressed="false">浮動視窗</button>
+</span>
+</div>
 <div class="notify-row" id="notifyRow" hidden>
 <button type="button" class="btn btn-ink btn-small" id="notifyPermBtn">開啟瀏覽器通知</button>
 <span class="note" id="notifyPermNote">開啟後，有新訊息時即使不在這個分頁也會提醒你。</span>
 </div>
 </div>
+<div class="msg-layout" id="msgLayout">
+<div class="msg-list-pane panel">
 <div class="conv-status" id="convStatus">載入對話中…</div>
 <div class="conv-list" id="convList"></div>
+</div>
+<div class="msg-chat-pane">
+<div class="panel msg-empty" id="mchatEmpty"><p>選左邊一間對話，就能在這裡繼續聊。<br>需求、確認與交稿都留在站內。</p></div>
 <div id="mchatWrap" hidden>
 <button type="button" class="mchat-back" id="mchatBack">← 回對話列表</button>
 <div class="panel chat-panel" id="mchatPanel">
@@ -1187,6 +1362,8 @@
 <button type="submit" class="btn btn-blue chat-send" id="mchatSend">送出</button>
 </form>
 <p class="chat-demo-note">訊息會即時送給對方並保存在站內，需求與確認都留在這裡。</p>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -1233,10 +1410,60 @@
 </div>
 <div class="cal-grid" id="calGrid"></div>
 <div class="cal-legend">
-<span><i style="background:var(--paper)"></i>可接案</span>
-<span><i style="background:#FFF3D6"></i>忙碌</span>
-<span><i style="background:#F3E2E2"></i>休假</span>
-<span>點日期切換，自動儲存，買家委託前看得到</span>
+<span><i style="background:var(--mint)"></i>可接案</span>
+<span><i style="background:#E8A13B"></i>忙碌</span>
+<span><i style="background:var(--coral)"></i>休假</span>
+<span>點日期切換狀態，自動儲存；買家委託前看得到</span>
+</div>
+<div class="sched-tools">
+<div class="sched-tool">
+<h4>自定義這一天：<span id="schedSelDate">先點一個日期</span></h4>
+<div class="sched-status-seg" role="group" aria-label="這一天的狀態">
+<button type="button" data-sched-status="available" aria-pressed="true">可接案</button>
+<button type="button" data-sched-status="busy" aria-pressed="false">忙碌</button>
+<button type="button" data-sched-status="off" aria-pressed="false">休假</button>
+</div>
+<label>自定義標籤（顯示在日期格上）<input type="text" id="schedCustomLabel" maxlength="12" placeholder="例如：趕稿中、只接急件"></label>
+<div class="sched-swatches" role="group" aria-label="標籤顏色">
+<span class="note">標籤顏色</span>
+<button type="button" class="sched-swatch" data-sched-color="#37C8A3" style="background:#37C8A3" aria-pressed="true" aria-label="薄荷綠"></button>
+<button type="button" class="sched-swatch" data-sched-color="#FFD166" style="background:#FFD166" aria-pressed="false" aria-label="黃色"></button>
+<button type="button" class="sched-swatch" data-sched-color="#FF8A7D" style="background:#FF8A7D" aria-pressed="false" aria-label="珊瑚紅"></button>
+<button type="button" class="sched-swatch" data-sched-color="#8B97FF" style="background:#8B97FF" aria-pressed="false" aria-label="藍色"></button>
+<button type="button" class="sched-swatch" data-sched-color="#F27BA7" style="background:#F27BA7" aria-pressed="false" aria-label="粉色"></button>
+</div>
+<label>這一天的備註<input type="text" id="schedDayNote" maxlength="60" placeholder="例如：晚上才回訊息"></label>
+<div class="sched-batch-row">
+<button type="button" class="btn btn-blue btn-small" id="schedDaySave">儲存這一天</button>
+<button type="button" class="btn btn-ink btn-small" id="schedDayClear">清除自定義</button>
+</div>
+<p class="note" id="schedCustomNote"></p>
+</div>
+<div class="sched-tool">
+<h4>批次設定</h4>
+<div class="sched-batch-row">
+<label>從<input type="date" id="schedBatchFrom"></label>
+<label>到<input type="date" id="schedBatchTo"></label>
+</div>
+<label>整段設為
+<select id="schedBatchStatus">
+<option value="off">休假</option>
+<option value="busy">忙碌</option>
+<option value="available">可接案</option>
+</select></label>
+<button type="button" class="btn btn-blue btn-small" id="schedBatchApply">套用整段日期</button>
+<h4 style="margin-top:18px">每週固定休假</h4>
+<div class="weekly-off-row" role="group" aria-label="每週固定休假日">
+<button type="button" data-weekly-off="0" aria-pressed="false" aria-label="每週日休假">日</button>
+<button type="button" data-weekly-off="1" aria-pressed="false" aria-label="每週一休假">一</button>
+<button type="button" data-weekly-off="2" aria-pressed="false" aria-label="每週二休假">二</button>
+<button type="button" data-weekly-off="3" aria-pressed="false" aria-label="每週三休假">三</button>
+<button type="button" data-weekly-off="4" aria-pressed="false" aria-label="每週四休假">四</button>
+<button type="button" data-weekly-off="5" aria-pressed="false" aria-label="每週五休假">五</button>
+<button type="button" data-weekly-off="6" aria-pressed="false" aria-label="每週六休假">六</button>
+</div>
+<p class="note">點星期切換；固定休假會自動顯示在日曆上，單日設定可以蓋過它。</p>
+</div>
 </div>
 <div class="sched-settings">
 <label>平均交稿天數<input type="number" id="schedAvgDays" min="1" max="90" value="7" inputmode="numeric"></label>
@@ -1725,9 +1952,10 @@
 <div id="dockPanel" role="dialog" aria-label="訊息對話列表" hidden>
 <div class="dock-panel-head"><h3>訊息</h3><button type="button" class="dock-head-btn" id="dockPanelClose" aria-label="關閉對話列表">✕</button></div>
 <div id="dockList"><p class="conv-status">載入對話中…</p></div>
-<div class="dock-panel-foot" id="dockNotifyFoot" hidden>
-<button type="button" class="btn btn-ink btn-small" id="dockNotifyBtn">開啟瀏覽器通知</button>
-<span class="note">開啟後，有新訊息時即使不在這個分頁也會提醒你。</span>
+<div class="dock-panel-foot" id="dockNotifyFoot">
+<button type="button" class="btn btn-ink btn-small" id="dockOpenPageBtn">開啟完整訊息頁</button>
+<button type="button" class="btn btn-ink btn-small" id="dockNotifyBtn" hidden>開啟瀏覽器通知</button>
+<span class="note" id="dockNotifyNote" hidden>開啟後，有新訊息時即使不在這個分頁也會提醒你。</span>
 </div>
 </div>
 <div id="chatDock" hidden>
@@ -2230,7 +2458,7 @@ art:{bg:"#ede6da",skin:"#d9a066",hair:"#2b2724",hairBack:"bob",fringe:"full",gla
 art:{bg:"#fff0c9",skin:"#ffd9b0",hair:"#e8862e",hairBack:"sides",fringe:"peek",hat:"pompom",hatColor:"#17808a",trim:"#fff6e0",pin:"citrus",coat:"#f7e8c9",scarf:"#f2762e",mitten:"#e8862e",mouth:"open",held:"palette"}}
 ];
 var PACKAGES=[
-{id:"icon", name:"頭貼", floor:300, need:0, rate:0.20, stageName:"頭貼階段"},
+{id:"icon", name:"頭貼", floor:200, need:0, rate:0.20, stageName:"頭貼階段"},
 {id:"chibi", name:"Q版頭貼", floor:200, need:15, rate:0.15, stageName:"Q版已解鎖"},
 {id:"half", name:"半身", floor:800, need:30, rate:0.10, stageName:"半身已解鎖"},
 {id:"full", name:"全身", floor:1000, need:50, rate:0.05, stageName:"全身已解鎖"}
@@ -2246,7 +2474,22 @@ function stageOf(a){ return PACKAGES[stageIndex(a)]; }
 function commissionRate(a){ return stageOf(a).rate; }
 function isUnlocked(a,pk){ return !!a.special || a.done>=pk.need; }
 function stageLabel(a){ return a.special? "特約繪師" : stageOf(a).stageName; }
+/* 價格階梯（使用者定調）：所有繪師頭貼從 NT$200 開始，
+   滿 15 單起價 NT$300、滿 30 單 NT$500、滿 50 單 NT$800，
+   與品項解鎖（Q版15/半身30/全身50）並行，抽成 20/15/10/5% 不變。
+   Q版 NT$200、半身 NT$800、全身 NT$1,000 地板價維持。 */
+var PRICE_LADDER=[{need:0,price:200},{need:15,price:300},{need:30,price:500},{need:50,price:800}];
+function ladderTier(a){
+var done=a? (a.done||0) : 0, idx=0;
+PRICE_LADDER.forEach(function(t,i){ if(done>=t.need) idx=i; });
+if(a && a.special) idx=PRICE_LADDER.length-1;
+return {index:idx,price:PRICE_LADDER[idx].price,need:PRICE_LADDER[idx].need,
+next:PRICE_LADDER[idx+1]||null,done:done};
+}
 function assessedPrice(artist,pkg){
+/* 頭貼以目前階梯價為起價呈現，不再乘示範評估倍率，
+   避免還沒滿下一階就跳到下一階的價格 */
+if(pkg.id==="icon") return ladderTier(artist).price;
 return Math.max(pkg.floor, Math.round(pkg.floor*artist.factor/50)*50);
 }
 /* 95折在進下單頁前就套好：卡片與項目價格直接顯示折後價 */
@@ -2570,12 +2813,19 @@ bubble.appendChild(img);
 }
 if(msg.text) bubble.appendChild(document.createTextNode(msg.text));
 row.appendChild(bubble);
+var meta=document.createElement("span");
+meta.className="msg-meta";
+var time=document.createElement("span");
+time.textContent=fmtMsgClock(new Date().toISOString());
+meta.appendChild(time);
+row.appendChild(meta);
 $("chatMsgs").appendChild(row);
 }
 function renderChat(){
 var a=curArtist();
 $("chatMsgs").innerHTML="";
 if(!a) return;
+appendDateSep($("chatMsgs"),new Date().toISOString());
 chatState(a.id).msgs.forEach(function(msg){ appendBubble(msg,a); });
 scrollChatBottom();
 }
@@ -2765,6 +3015,32 @@ var notify={total:0,byConv:{},channel:null,uid:null,ready:false,
 
 /* ----- FB 式浮動聊天 dock：右下角對話列表＋多視窗＋最小化頭像列 ----- */
 var dock={wins:{},order:[],listOpen:false,seq:0};
+/* 訊息雙模式：頁首「訊息」進獨立頁、右下角圓鈕開浮動面板；
+   點通知/toast 依使用者偏好開（存 localStorage，預設獨立頁） */
+var MSG_PREF_KEY="sanbi-msg-pref";
+function msgPref(){
+try{ return localStorage.getItem(MSG_PREF_KEY)==="dock"? "dock" : "page"; }
+catch(e){ return "page"; }
+}
+function renderMsgPref(){
+try{
+var pref=msgPref();
+var bp=$("msgPrefPage"), bd=$("msgPrefDock");
+if(bp) bp.setAttribute("aria-pressed", pref==="page"? "true":"false");
+if(bd) bd.setAttribute("aria-pressed", pref==="dock"? "true":"false");
+}catch(e){}
+}
+function setMsgPref(pref){
+try{ localStorage.setItem(MSG_PREF_KEY,pref); }catch(e){}
+renderMsgPref();
+toast(pref==="dock"? "之後點通知會開浮動視窗" : "之後點通知會開獨立訊息頁");
+}
+function openConversationPreferred(conv,otherId,name,iAmBuyer){
+if(msgPref()==="dock"){ openDockConversation(conv,otherId,name,iAmBuyer); return; }
+toggleDockList(false);
+showView("messages");
+openMsgConversation(conv,otherId,name,iAmBuyer);
+}
 function dockIsMobile(){ try{ return window.matchMedia("(max-width:600px)").matches; }catch(e){ return false; } }
 function updateDockVisibility(){
 try{
@@ -2806,13 +3082,10 @@ if(open){ updateDockNotifyFoot(); loadDockList(); }
 }
 function updateDockNotifyFoot(){
 try{
-var foot=$("dockNotifyFoot"), btn=$("dockNotifyBtn");
-if(!foot) return;
-if(!currentUser || !("Notification" in window) || Notification.permission!=="default"){
-foot.hidden=true; return;
-}
-foot.hidden=false;
-if(btn) btn.hidden=false;
+var btn=$("dockNotifyBtn"), note=$("dockNotifyNote");
+var show=!!currentUser && ("Notification" in window) && Notification.permission==="default";
+if(btn) btn.hidden=!show;
+if(note) note.hidden=!show;
 }catch(e){}
 }
 function loadDockList(){
@@ -3066,10 +3339,19 @@ try{ toast("聊天視窗開啟失敗，請重新整理再試"); }catch(e2){}
 }
 try{
 $("dockFab").addEventListener("click",function(){ toggleDockList(); });
-$("navMessagesBtn").addEventListener("click",function(){ toggleDockList(); });
+$("navMessagesBtn").addEventListener("click",function(){ toggleDockList(false); showView("messages"); });
 $("dockPanelClose").addEventListener("click",function(){ toggleDockList(false); });
 var dashMsgBtn=$("dashOpenMessages");
-if(dashMsgBtn) dashMsgBtn.addEventListener("click",function(){ toggleDockList(true); });
+if(dashMsgBtn) dashMsgBtn.addEventListener("click",function(){
+if(msgPref()==="dock") toggleDockList(true); else showView("messages");
+});
+var dockPageBtn=$("dockOpenPageBtn");
+if(dockPageBtn) dockPageBtn.addEventListener("click",function(){
+toggleDockList(false); showView("messages");
+});
+var prefPageBtn=$("msgPrefPage"), prefDockBtn=$("msgPrefDock");
+if(prefPageBtn) prefPageBtn.addEventListener("click",function(){ setMsgPref("page"); });
+if(prefDockBtn) prefDockBtn.addEventListener("click",function(){ setMsgPref("dock"); });
 var dockNotifyBtn=$("dockNotifyBtn");
 if(dockNotifyBtn) dockNotifyBtn.addEventListener("click",function(){
 try{
@@ -3128,9 +3410,10 @@ var me=currentUser.id;
 try{
 var n=notify.byConv[convId]||0;
 if(n){ notify.total=Math.max(0,notify.total-n); delete notify.byConv[convId]; renderUnreadBadge(); }
-var item=document.querySelector('.conv-item[data-conv-id="'+convId+'"]');
-if(item){ item.classList.remove("unread");
-  var ub=item.querySelector(".conv-unread"); if(ub) ub.remove(); }
+document.querySelectorAll('.conv-item[data-conv-id="'+convId+'"]').forEach(function(item){
+item.classList.remove("unread");
+var ub=item.querySelector(".conv-unread"); if(ub) ub.remove();
+});
 }catch(e){}
 sb.from("messages").update({read_at:new Date().toISOString()})
 .eq("conversation_id",convId).neq("sender_id",me).is("read_at",null)
@@ -3176,7 +3459,7 @@ cacheConvOther(c,otherId,nick[otherId]||(iAmBuyer? "繪師" : "買家"),iAmBuyer
 function openConversationById(convId){
 try{
 var hit=notify.convOther[convId];
-if(hit){ openDockConversation(hit.conv,hit.otherId,hit.name,hit.iAmBuyer); return; }
+if(hit){ openConversationPreferred(hit.conv,hit.otherId,hit.name,hit.iAmBuyer); return; }
 if(!sb || !currentUser){ showView("login"); return; }
 var me=currentUser.id;
 sb.from("conversations").select("id,buyer_id,artist_id,last_message_at")
@@ -3188,7 +3471,7 @@ sb.from("public_profiles").select("id,nickname").eq("id",otherId).maybeSingle()
 .then(function(r){
 var name=(r && !r.error && r.data && r.data.nickname) || (iAmBuyer? "繪師" : "買家");
 cacheConvOther(c,otherId,name,iAmBuyer);
-openDockConversation(c,otherId,name,iAmBuyer);
+openConversationPreferred(c,otherId,name,iAmBuyer);
 }).catch(function(){});
 }).catch(function(){});
 }catch(e){ try{ toggleDockList(true); }catch(e2){} }
@@ -3245,7 +3528,7 @@ if(!hit) preloadConvOthers(currentUser.id);
 announce(name);
 }).catch(function(){ announce("對方"); });
 }else announce("對方");
-if(!$("messages").hidden && $("mchatWrap").hidden) loadConversations();
+if(!$("messages").hidden) loadConversations();
 try{ if(dock.listOpen) loadDockList(); }catch(e2){}
 }catch(e){}
 }
@@ -3320,6 +3603,22 @@ if(viewing) markConversationRead(viewing);
 });
 }catch(e){}
 
+function fmtMsgClock(iso){
+var d=new Date(iso); if(isNaN(d)) return "";
+return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+}
+function fmtDateSep(iso){
+var d=new Date(iso); if(isNaN(d)) return "";
+var now=new Date(), yest=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1);
+if(d.toDateString()===now.toDateString()) return "今天";
+if(d.toDateString()===yest.toDateString()) return "昨天";
+return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日";
+}
+function appendDateSep(box,iso){
+var sep=document.createElement("div");
+sep.className="chat-date-sep"; sep.textContent=fmtDateSep(iso);
+box.appendChild(sep);
+}
 function fmtChatTime(iso){
 var d=new Date(iso); if(isNaN(d)) return "";
 var now=new Date(), hh=("0"+d.getHours()).slice(-2), mm=("0"+d.getMinutes()).slice(-2);
@@ -3356,8 +3655,12 @@ ctrl.seen[msg.id]=1;
 var hint=$(prefix+"EmptyHint"); if(hint) hint.remove();
 var mine=currentUser && msg.sender_id===currentUser.id;
 if(mine) ctrl.sentMine++;
+var box=$(prefix+"Msgs");
+var dayKey=msg.created_at? new Date(msg.created_at).toDateString() : "";
+if(dayKey && ctrl.lastDay!==dayKey){ ctrl.lastDay=dayKey; appendDateSep(box,msg.created_at); }
 var row=document.createElement("div");
 row.className="msg-row "+(mine?"me":"them");
+row.dataset.msgId=msg.id;
 if(!mine){
 var av=document.createElement("div");
 av.className="avatar"; av.setAttribute("aria-hidden","true");
@@ -3379,16 +3682,24 @@ img.addEventListener("load",function(){ scrollMsgs(prefix); });
 }).catch(function(){ img.alt="圖片載入失敗"; });
 }
 if(msg.body) bubble.appendChild(document.createTextNode(msg.body));
-var time=document.createElement("span");
-time.className="msg-time"; time.textContent=fmtChatTime(msg.created_at);
-bubble.appendChild(time);
 row.appendChild(bubble);
-$(prefix+"Msgs").appendChild(row);
+var meta=document.createElement("span");
+meta.className="msg-meta";
+if(mine){
+var read=document.createElement("span");
+read.className="msg-read"; read.textContent=msg.read_at? "已讀" : "";
+meta.appendChild(read);
+}
+var time=document.createElement("span");
+time.textContent=fmtMsgClock(msg.created_at);
+meta.appendChild(time);
+row.appendChild(meta);
+box.appendChild(row);
 scrollMsgs(prefix);
 }
 function openRealConversation(ctrl,prefix,convId,otherAvatar){
 closeChatSub(ctrl);
-ctrl.convId=convId; ctrl.seen={}; ctrl.queue=[]; ctrl.ready=false; ctrl.sentMine=0;
+ctrl.convId=convId; ctrl.seen={}; ctrl.queue=[]; ctrl.ready=false; ctrl.sentMine=0; ctrl.lastDay=null;
 ctrl.otherAvatar=otherAvatar||"";
 var box=$(prefix+"Msgs");
 box.innerHTML='<p class="conv-status">載入訊息中…</p>';
@@ -3402,11 +3713,25 @@ ctrl.channel=sb.channel("sanbi-"+prefix+"-"+convId+"-"+Date.now())
     if(currentUser && payload.new.sender_id!==currentUser.id && !ctrl.isMinimized){
       try{ markConversationRead(convId); }catch(e){} } }
   else ctrl.queue.push(payload.new);
+})
+.on("postgres_changes",{event:"UPDATE",schema:"public",table:"messages",
+  filter:"conversation_id=eq."+convId},function(payload){
+  var m=payload.new;
+  if(!m || !m.read_at || !currentUser || m.sender_id!==currentUser.id) return;
+  var row=$(prefix+"Msgs").querySelector('[data-msg-id="'+m.id+'"] .msg-read');
+  if(row) row.textContent="已讀";
 }).subscribe();
-return sb.from("messages")
-.select("id,conversation_id,sender_id,body,image_path,created_at")
+var loadMsgs=function(cols){
+return sb.from("messages").select(cols)
 .eq("conversation_id",convId)
-.order("created_at",{ascending:true}).limit(500)
+.order("created_at",{ascending:true}).limit(500);
+};
+/* read_at 需 step5 SQL；未跑時退回不含 read_at 的查詢，聊天照常 */
+return loadMsgs("id,conversation_id,sender_id,body,image_path,created_at,read_at")
+.then(function(res){
+if(res.error) return loadMsgs("id,conversation_id,sender_id,body,image_path,created_at");
+return res;
+})
 .then(function(res){
 if(res.error) throw res.error;
 if(ctrl.convId!==convId) return;
@@ -3519,7 +3844,7 @@ note.hidden=true;
 $("chatChips").hidden=true; $("chatForm").hidden=true;
 $("chatMsgs").innerHTML="";
 setOrderChatGate("這是你自己的繪師頁，不能跟自己聊天。買家傳來的訊息在「訊息」裡看。",
-"看訊息",function(){ toggleDockList(true); });
+"看訊息",function(){ showView("messages"); });
 return;
 }
 note.hidden=false;
@@ -3585,8 +3910,12 @@ return escHtml((name||"？").charAt(0));
 }
 function enterMessages(){
 var status=$("convStatus"), list=$("convList");
+renderMsgPref();
 if(!currentUser){
 list.innerHTML=""; $("mchatWrap").hidden=true;
+$("mchatEmpty").hidden=false;
+$("msgLayout").classList.remove("chat-open");
+$("messages").classList.remove("chat-open");
 status.hidden=false;
 status.innerHTML="";
 status.appendChild(document.createTextNode("登入後就能看你跟繪師、買家的對話。"));
@@ -3682,8 +4011,9 @@ ub.setAttribute("aria-label",unreadN+" 則未讀");
 side.appendChild(ub);
 }
 item.appendChild(av); item.appendChild(main); item.appendChild(side);
+if(msgChat.convId===c.id) item.classList.add("active");
 item.addEventListener("click",function(){
-openDockConversation(c,otherId,name,iAmBuyer);
+openMsgConversation(c,otherId,name,iAmBuyer);
 });
 list.appendChild(item);
 });
@@ -3698,7 +4028,13 @@ function openMsgConversation(conv,otherId,name,iAmBuyer){
 msgChat.conv=conv;
 cacheConvOther(conv,otherId,name,iAmBuyer);
 try{ markConversationRead(conv.id); }catch(e){}
+$("mchatEmpty").hidden=true;
 $("mchatWrap").hidden=false;
+$("msgLayout").classList.add("chat-open");
+$("messages").classList.add("chat-open");
+document.querySelectorAll("#convList .conv-item").forEach(function(el){
+el.classList.toggle("active", el.getAttribute("data-conv-id")===conv.id);
+});
 $("mchatName").textContent=name;
 var st=$("mchatStatus");
 st.textContent=iAmBuyer? "● 繪師" : "● 買家";
@@ -3706,12 +4042,16 @@ st.className="status open";
 var avHtml=convAvatarHtml(otherId,name);
 $("mchatAvatar").innerHTML=avHtml;
 openRealConversation(msgChat,"mchat",conv.id,avHtml).catch(function(){});
-$("mchatPanel").scrollIntoView({behavior:"smooth",block:"start"});
+if(dockIsMobile()) window.scrollTo(0,0);
+var input=$("mchatInput"); if(input && !dockIsMobile()) input.focus({preventScroll:true});
 }
 $("mchatBack").addEventListener("click",function(){
 closeChatSub(msgChat);
 msgChat.convId=null; msgChat.conv=null;
 $("mchatWrap").hidden=true;
+$("mchatEmpty").hidden=false;
+$("msgLayout").classList.remove("chat-open");
+$("messages").classList.remove("chat-open");
 loadConversations();
 window.scrollTo(0,0);
 });
@@ -3759,14 +4099,22 @@ if(!sb) return;
 if(Date.now()-realArtistsLoadedAt<60000) return;
 realArtistsLoadedAt=Date.now();
 sb.from("artist_profiles")
-.select("user_id,styles,intro,accepting,is_special,avg_days,max_queue")
+.select("user_id,styles,intro,accepting,is_special,avg_days,max_queue,weekly_off")
 .eq("status","approved")
 .then(function(res){
 if(res.error){
+/* weekly_off 還沒開通（step6 SQL 未跑）先退回 step4 欄位 */
+return sb.from("artist_profiles")
+.select("user_id,styles,intro,accepting,is_special,avg_days,max_queue")
+.eq("status","approved").then(function(r2){
+if(r2.error){
 /* 日程欄位還沒開通（step4 SQL 未跑）時退回基本欄位 */
 return sb.from("artist_profiles")
 .select("user_id,styles,intro,accepting,is_special")
 .eq("status","approved");
+}
+return r2;
+});
 }
 return res;
 })
@@ -3798,6 +4146,16 @@ var nick={}, cover={}, stats={}, queues={}, scheds={};
 (results[3]||[]).forEach(function(q){ queues[q.artist_id]=q; });
 (results[4]||[]).forEach(function(r){
 if(!scheds[r.artist_id]) scheds[r.artist_id]={};
+/* 每週固定休假展開到未來 62 天，單日設定優先 */
+rows.forEach(function(r){
+if(!r.weekly_off || !r.weekly_off.length) return;
+if(!scheds[r.user_id]) scheds[r.user_id]={};
+for(var i=0;i<63;i++){
+var d=addDays(new Date(),i), iso=isoDay(d);
+if(r.weekly_off.indexOf(d.getDay())>=0 && !scheds[r.user_id][iso])
+scheds[r.user_id][iso]="off";
+}
+});
 scheds[r.artist_id][r.day]=r.status;
 });
 results[0].forEach(function(n){ nick[n.id]=n.nickname; });
@@ -3894,10 +4252,11 @@ for(var i=0;i<first.getDay();i++) html+='<div class="cal-day blank"></div>';
 for(var day=1;day<=days;day++){
 var dt=new Date(y,mo,day), st=info.map[isoDay(dt)]||"available";
 html+='<div class="cal-day st-'+st+(day===now.getDate()?" today":"")+'" title="'+SCHED_LABEL[st]+'">'+day
++'<span class="cal-dot" aria-hidden="true"></span>'
 +(st!=="available"? "<small>"+SCHED_LABEL[st]+"</small>":"")+"</div>";
 }
-html+='</div><div class="cal-legend"><span><i style="background:var(--paper)"></i>可接案</span>'
-+'<span><i style="background:#FFF3D6"></i>忙碌</span><span><i style="background:#F3E2E2"></i>休假</span></div>';
+html+='</div><div class="cal-legend"><span><i style="background:var(--mint)"></i>可接案</span>'
++'<span><i style="background:#E8A13B"></i>忙碌</span><span><i style="background:var(--coral)"></i>休假</span></div>';
 return html;
 }
 function renderOrderSchedule(a){
@@ -3916,9 +4275,29 @@ box.innerHTML='<p class="sched-line">目前排單 <b>'+info.queue+'</b> 單・�
 +(info.demo? '<p class="note">示範繪師的日程為示範資料。</p>':"");
 }
 
-/* ----- 我的日程頁 ----- */
+/* ----- 我的日程頁：緊湊月曆＋自定義 ----- */
+/* 自定義欄位（custom_label/custom_color/weekly_off）需 step6 SQL；
+   未跑時存 localStorage 降級，狀態本身照常存資料庫（step4）。 */
 var calCursor=new Date(); calCursor.setDate(1);
-var mySchedule={}, mySchedReady=false;
+var mySchedule={}, myScheduleRows={}, mySchedReady=false, schedCustomReady=false;
+var schedSelDay=null, schedSelStatus="available", schedSelColor="#37C8A3";
+var weeklyOff=[];
+function schedLocalKey(){ return "sanbi-sched-custom-"+(currentUser? currentUser.id : "guest"); }
+function schedLocalLoad(){
+try{
+var raw=localStorage.getItem(schedLocalKey());
+return raw? JSON.parse(raw) : {days:{},weeklyOff:null};
+}catch(e){ return {days:{},weeklyOff:null}; }
+}
+function schedLocalSave(data){
+try{ localStorage.setItem(schedLocalKey(),JSON.stringify(data)); }catch(e){}
+}
+function schedLocalMergeDay(iso,patch){
+var data=schedLocalLoad();
+data.days=data.days||{};
+data.days[iso]=Object.assign({},data.days[iso]||{},patch);
+schedLocalSave(data);
+}
 function enterSchedule(){
 var status=$("schedStatus"), main=$("schedMain");
 if(!currentUser){
@@ -3930,14 +4309,17 @@ return;
 if(!sb){ status.hidden=false; status.textContent="日程開通中，請稍後再試。"; return; }
 status.hidden=false; status.textContent="載入日程中…"; main.hidden=true;
 var me=currentUser.id;
-sb.from("artist_profiles").select("user_id,avg_days,max_queue,status").eq("user_id",me).maybeSingle()
-.then(function(res){
-if(res.error){
-/* step4 SQL 未跑：欄位不存在 */
-return sb.from("artist_profiles").select("user_id,status").eq("user_id",me).maybeSingle()
-.then(function(r2){ return {row:r2.data,notReady:true}; });
-}
-return {row:res.data,notReady:false};
+var tryCols=function(cols){
+return sb.from("artist_profiles").select(cols).eq("user_id",me).maybeSingle();
+};
+tryCols("user_id,avg_days,max_queue,weekly_off,status").then(function(res){
+if(!res.error) return {row:res.data,notReady:false,customReady:true};
+return tryCols("user_id,avg_days,max_queue,status").then(function(r2){
+if(!r2.error) return {row:r2.data,notReady:false,customReady:false};
+return tryCols("user_id,status").then(function(r3){
+return {row:r3.data,notReady:true,customReady:false};
+});
+});
 }).then(function(out){
 if(!out.row){
 status.innerHTML='你還沒有繪師資料，先完成繪師申請就能用日程表。<br><button type="button" class="btn btn-blue" id="schedApplyBtn">填寫繪師資料</button>';
@@ -3946,12 +4328,21 @@ return;
 }
 hasArtistProfile=true; updateNavAuth();
 mySchedReady=!out.notReady;
+schedCustomReady=!!out.customReady;
 $("schedAvgDays").value=out.row.avg_days||7;
 $("schedMaxQueue").value=out.row.max_queue||5;
+var local=schedLocalLoad();
+weeklyOff=Array.isArray(out.row.weekly_off)? out.row.weekly_off.slice()
+: (Array.isArray(local.weeklyOff)? local.weeklyOff.slice() : []);
+renderWeeklyOff();
 $("schedNote").textContent=mySchedReady
 ? "平均交稿天數與排單上限會顯示給買家估交稿日。"
 : "日程開通中：設定與行事曆要等平台開通後才能儲存。";
+var cn=$("schedCustomNote");
+if(cn) cn.textContent=schedCustomReady? ""
+: "自定義標籤／備註／固定休假目前先存在這台裝置，平台開通後會同步到帳號。";
 status.hidden=true; main.hidden=false;
+if(!schedSelDay) selectScheduleDay(isoDay(new Date()),false);
 loadMyScheduleMonth();
 }).catch(function(){
 status.hidden=false; status.textContent="日程開通中，請稍後再試。其他功能不受影響。";
@@ -3962,14 +4353,46 @@ var y=calCursor.getFullYear(), mo=calCursor.getMonth();
 $("calTitle").textContent=y+" 年 "+(mo+1)+" 月";
 var from=isoDay(new Date(y,mo,1)), to=isoDay(new Date(y,mo+1,0));
 if(!sb || !currentUser){ renderMyCal(); return; }
-sb.from("artist_schedule").select("day,status")
-.eq("artist_id",currentUser.id).gte("day",from).lte("day",to)
-.then(function(res){
-mySchedule={};
-if(!res.error) (res.data||[]).forEach(function(r){ mySchedule[r.day]=r.status; });
+var load=function(cols){
+return sb.from("artist_schedule").select(cols)
+.eq("artist_id",currentUser.id).gte("day",from).lte("day",to);
+};
+load("day,status,note,custom_label,custom_color").then(function(res){
+if(res.error){ schedCustomReady=false; return load("day,status"); }
+schedCustomReady=true;
+return res;
+}).then(function(res){
+mySchedule={}; myScheduleRows={};
+if(!res.error) (res.data||[]).forEach(function(r){
+mySchedule[r.day]=r.status;
+myScheduleRows[r.day]={status:r.status,note:r.note||"",
+custom_label:r.custom_label||"",custom_color:r.custom_color||""};
+});
 else mySchedReady=false;
+/* 本機自定義補上（step6 未跑或該日只有本機資料） */
+var local=schedLocalLoad();
+Object.keys(local.days||{}).forEach(function(iso){
+if(iso<from || iso>to) return;
+var d=local.days[iso];
+if(!myScheduleRows[iso]){
+myScheduleRows[iso]={status:d.status||"available",note:d.note||"",
+custom_label:d.custom_label||"",custom_color:d.custom_color||""};
+if(d.status) mySchedule[iso]=d.status;
+}else{
+if(!myScheduleRows[iso].custom_label && d.custom_label) myScheduleRows[iso].custom_label=d.custom_label;
+if(!myScheduleRows[iso].custom_color && d.custom_color) myScheduleRows[iso].custom_color=d.custom_color;
+if(!myScheduleRows[iso].note && d.note) myScheduleRows[iso].note=d.note;
+}
+});
 renderMyCal();
-}).catch(function(){ mySchedule={}; renderMyCal(); });
+if(schedSelDay) fillSchedEditor(schedSelDay);
+}).catch(function(){ mySchedule={}; myScheduleRows={}; renderMyCal(); });
+}
+function effectiveDayStatus(iso){
+if(mySchedule[iso]) return mySchedule[iso];
+var d=new Date(iso+"T00:00:00");
+if(weeklyOff.indexOf(d.getDay())>=0) return "off";
+return "available";
 }
 function renderMyCal(){
 var y=calCursor.getFullYear(), mo=calCursor.getMonth();
@@ -3984,32 +4407,200 @@ var b=document.createElement("div"); b.className="cal-day blank"; grid.appendChi
 for(var day=1;day<=days;day++){
 (function(day){
 var iso=isoDay(new Date(y,mo,day));
-var st=mySchedule[iso]||"available";
+var st=effectiveDayStatus(iso);
+var row=myScheduleRows[iso]||{};
+var isWeeklyOff=!mySchedule[iso] && st==="off";
 var btn=document.createElement("button"); btn.type="button";
-btn.className="cal-day st-"+st+(iso===todayIso?" today":"");
-btn.setAttribute("aria-label",iso+" "+SCHED_LABEL[st]+"，點一下切換");
-btn.innerHTML=day+(st!=="available"? "<small>"+SCHED_LABEL[st]+"</small>":"");
+btn.className="cal-day st-"+st+(iso===todayIso?" today":"")+(iso===schedSelDay?" selected":"");
+var label=row.custom_label || (isWeeklyOff? "固定休假" : (st!=="available"? SCHED_LABEL[st] : (row.note? "備註" : "")));
+btn.setAttribute("aria-label",iso+" "+SCHED_LABEL[st]+(label? "，"+label : "")+"，點一下切換狀態");
+var num=document.createElement("span"); num.textContent=day; btn.appendChild(num);
+var dot=document.createElement("span"); dot.className="cal-dot"; dot.setAttribute("aria-hidden","true");
+btn.appendChild(dot);
+if(label){
+var small=document.createElement("small"); small.textContent=label;
+if(row.custom_label && row.custom_color){
+small.style.background=row.custom_color; small.style.color="#20212E";
+}
+btn.appendChild(small);
+}
+if(row.note) btn.title=row.note;
 btn.addEventListener("click",function(){ cycleScheduleDay(iso,btn); });
 grid.appendChild(btn);
 })(day);
 }
 }
-function cycleScheduleDay(iso,btn){
-if(!mySchedReady){ toast("日程開通中，還不能儲存"); return; }
-var cur=mySchedule[iso]||"available";
-var next=cur==="available"? "busy" : cur==="busy"? "off" : "available";
-btn.disabled=true;
-sb.from("artist_schedule").upsert(
-{artist_id:currentUser.id,day:iso,status:next,updated_at:new Date().toISOString()},
-{onConflict:"artist_id,day"})
-.then(function(res){
-btn.disabled=false;
-if(res.error){ toast(zhError(res.error)); return; }
-mySchedule[iso]=next;
-renderMyCal();
-toast(iso+" 已改為"+SCHED_LABEL[next]);
-}).catch(function(err){ btn.disabled=false; toast(zhError(err)); });
+function selectScheduleDay(iso,rerender){
+schedSelDay=iso;
+fillSchedEditor(iso);
+if(rerender!==false) renderMyCal();
 }
+function fillSchedEditor(iso){
+try{
+var row=myScheduleRows[iso]||{};
+schedSelStatus=effectiveDayStatus(iso);
+if(row.custom_color) schedSelColor=row.custom_color;
+var title=$("schedSelDate");
+if(title){
+var d=new Date(iso+"T00:00:00");
+title.textContent=(d.getMonth()+1)+"/"+d.getDate()+"（週"+"日一二三四五六"[d.getDay()]+"）";
+}
+document.querySelectorAll("[data-sched-status]").forEach(function(b){
+b.setAttribute("aria-pressed", b.getAttribute("data-sched-status")===schedSelStatus? "true":"false");
+});
+document.querySelectorAll("[data-sched-color]").forEach(function(b){
+b.setAttribute("aria-pressed", b.getAttribute("data-sched-color")===schedSelColor? "true":"false");
+});
+var li=$("schedCustomLabel"), ni=$("schedDayNote");
+if(li) li.value=row.custom_label||"";
+if(ni) ni.value=row.note||"";
+}catch(e){}
+}
+/* 存一天：先試完整欄位，step6 未跑就狀態存 DB、自定義存本機 */
+function saveScheduleDay(iso,patch){
+var row=Object.assign({},myScheduleRows[iso]||{},patch);
+myScheduleRows[iso]=row;
+if(row.status) mySchedule[iso]=row.status;
+renderMyCal();
+if(schedSelDay===iso) fillSchedEditor(iso);
+if(!sb || !currentUser || !mySchedReady){
+schedLocalMergeDay(iso,row);
+return Promise.resolve("local");
+}
+var full={artist_id:currentUser.id,day:iso,status:row.status||"available",
+note:row.note||null,custom_label:row.custom_label||null,
+custom_color:row.custom_color||null,updated_at:new Date().toISOString()};
+return sb.from("artist_schedule").upsert(full,{onConflict:"artist_id,day"})
+.then(function(res){
+if(!res.error){ schedCustomReady=true; return "db"; }
+schedCustomReady=false;
+schedLocalMergeDay(iso,row);
+return sb.from("artist_schedule").upsert(
+{artist_id:currentUser.id,day:iso,status:full.status,updated_at:full.updated_at},
+{onConflict:"artist_id,day"}).then(function(r2){
+return r2.error? "local" : "db-status";
+});
+}).catch(function(){ schedLocalMergeDay(iso,row); return "local"; });
+}
+function cycleScheduleDay(iso,btn){
+schedSelDay=iso;
+var cur=effectiveDayStatus(iso);
+var next=cur==="available"? "busy" : cur==="busy"? "off" : "available";
+if(btn) btn.disabled=true;
+saveScheduleDay(iso,{status:next}).then(function(){
+toast(iso+" 已改為"+SCHED_LABEL[next]);
+});
+}
+function renderWeeklyOff(){
+document.querySelectorAll("[data-weekly-off]").forEach(function(b){
+b.setAttribute("aria-pressed",
+weeklyOff.indexOf(+b.getAttribute("data-weekly-off"))>=0? "true":"false");
+});
+}
+function saveWeeklyOff(){
+renderWeeklyOff(); renderMyCal();
+if(!sb || !currentUser || !schedCustomReady){
+var data=schedLocalLoad(); data.weeklyOff=weeklyOff.slice(); schedLocalSave(data);
+toast("每週固定休假已更新（先存在這台裝置）");
+return;
+}
+sb.from("artist_profiles").update({weekly_off:weeklyOff})
+.eq("user_id",currentUser.id).then(function(res){
+if(res.error){
+schedCustomReady=false;
+var data=schedLocalLoad(); data.weeklyOff=weeklyOff.slice(); schedLocalSave(data);
+toast("每週固定休假已更新（先存在這台裝置）");
+return;
+}
+toast("每週固定休假已儲存");
+}).catch(function(){
+var data=schedLocalLoad(); data.weeklyOff=weeklyOff.slice(); schedLocalSave(data);
+});
+}
+try{
+document.querySelectorAll("[data-sched-status]").forEach(function(b){
+b.addEventListener("click",function(){
+schedSelStatus=b.getAttribute("data-sched-status");
+document.querySelectorAll("[data-sched-status]").forEach(function(x){
+x.setAttribute("aria-pressed", x===b? "true":"false");
+});
+});
+});
+document.querySelectorAll("[data-sched-color]").forEach(function(b){
+b.addEventListener("click",function(){
+schedSelColor=b.getAttribute("data-sched-color");
+document.querySelectorAll("[data-sched-color]").forEach(function(x){
+x.setAttribute("aria-pressed", x===b? "true":"false");
+});
+});
+});
+document.querySelectorAll("[data-weekly-off]").forEach(function(b){
+b.addEventListener("click",function(){
+var d=+b.getAttribute("data-weekly-off");
+var i=weeklyOff.indexOf(d);
+if(i>=0) weeklyOff.splice(i,1); else weeklyOff.push(d);
+weeklyOff.sort();
+saveWeeklyOff();
+});
+});
+$("schedDaySave").addEventListener("click",function(){
+if(!schedSelDay){ toast("先點一個日期"); return; }
+var label=$("schedCustomLabel").value.trim().slice(0,12);
+var note=$("schedDayNote").value.trim().slice(0,60);
+saveScheduleDay(schedSelDay,{status:schedSelStatus,custom_label:label,
+custom_color:label? schedSelColor : "",note:note}).then(function(where){
+toast(where==="db"? "這一天已儲存" : "這一天已儲存（自定義先存在這台裝置）");
+});
+});
+$("schedDayClear").addEventListener("click",function(){
+if(!schedSelDay){ toast("先點一個日期"); return; }
+saveScheduleDay(schedSelDay,{custom_label:"",custom_color:"",note:""}).then(function(){
+toast("已清除這一天的自定義");
+});
+});
+$("schedBatchApply").addEventListener("click",function(){
+var from=$("schedBatchFrom").value, to=$("schedBatchTo").value;
+var st=$("schedBatchStatus").value;
+if(!from || !to){ toast("先選開始和結束日期"); return; }
+if(from>to){ var t=from; from=to; to=t; }
+var days=[], d=new Date(from+"T00:00:00"), end=new Date(to+"T00:00:00");
+while(d<=end && days.length<93){ days.push(isoDay(d)); d=addDays(d,1); }
+if(days.length>92){ toast("一次最多設定 92 天"); return; }
+var btn=this; btn.disabled=true;
+var jobs=days.map(function(iso){
+var row=Object.assign({},myScheduleRows[iso]||{},{status:st});
+myScheduleRows[iso]=row; mySchedule[iso]=st;
+return row;
+});
+renderMyCal();
+var done=function(msg){ btn.disabled=false; toast(msg); };
+if(!sb || !currentUser || !mySchedReady){
+days.forEach(function(iso,i){ schedLocalMergeDay(iso,jobs[i]); });
+done("已把 "+days.length+" 天設為"+SCHED_LABEL[st]+"（先存在這台裝置）");
+return;
+}
+var payload=days.map(function(iso,i){
+return {artist_id:currentUser.id,day:iso,status:st,
+note:jobs[i].note||null,custom_label:jobs[i].custom_label||null,
+custom_color:jobs[i].custom_color||null,updated_at:new Date().toISOString()};
+});
+sb.from("artist_schedule").upsert(payload,{onConflict:"artist_id,day"})
+.then(function(res){
+if(!res.error){ done("已把 "+days.length+" 天設為"+SCHED_LABEL[st]); return; }
+schedCustomReady=false;
+days.forEach(function(iso,i){ schedLocalMergeDay(iso,jobs[i]); });
+return sb.from("artist_schedule").upsert(payload.map(function(r){
+return {artist_id:r.artist_id,day:r.day,status:r.status,updated_at:r.updated_at};
+}),{onConflict:"artist_id,day"}).then(function(r2){
+done(r2.error? "批次設定先存在這台裝置"
+: "已把 "+days.length+" 天設為"+SCHED_LABEL[st]);
+});
+}).catch(function(){
+days.forEach(function(iso,i){ schedLocalMergeDay(iso,jobs[i]); });
+done("批次設定先存在這台裝置");
+});
+});
+}catch(e){ /* 自定義工具初始化失敗不拖垮日程 */ }
 $("calPrev").addEventListener("click",function(){
 calCursor=new Date(calCursor.getFullYear(),calCursor.getMonth()-1,1); loadMyScheduleMonth();
 });
@@ -4124,7 +4715,7 @@ if(res.error || !res.data){
 toast("跟這位買家還沒有對話，買家委託時會自動開聊天室");
 return;
 }
-openDockConversation(res.data,buyerId,name,false);
+openConversationPreferred(res.data,buyerId,name,false);
 }).catch(function(){ toggleDockList(true); });
 }catch(e){ toggleDockList(true); }
 }
@@ -4249,6 +4840,12 @@ unlockHtml='<div class="dash-bar" role="progressbar" aria-valuenow="'+completed
 }else{
 unlockHtml='<p class="sched-line">累計完成 <b>'+completed+'</b> 單・<b>已解鎖全部品項</b></p>';
 }
+var tier=ladderTier({done:completed,special:!!p.is_special});
+var ladderHtml=p.is_special
+? '<p class="sched-line"><b>特約繪師</b>・頭貼起價 <b>'+NT(tier.price)+'</b></p>'
+: '<p class="sched-line">目前頭貼起價 <b>'+NT(tier.price)+'</b>（價格階梯 200→300→500→800）'
++(tier.next? '・距下一階 '+NT(tier.next.price)+' 還差 <b>'+(tier.next.need-completed)+'</b> 單（滿 '+tier.next.need+' 單）'
+: '・<b>已達最高階</b>')+'</p>';
 box.innerHTML=
 '<div class="dash-stats">'
 +'<div class="dash-stat"><div class="k">審核狀態</div><div class="v">'
@@ -4262,7 +4859,7 @@ box.innerHTML=
 +'<div class="dash-stat"><div class="k">本月收入（實收）</div><div class="v">'+NT(incomeMonth)+'</div>'
 +'<div class="d">累計收入 '+NT(incomeTotal)+'</div></div>'
 +'</div>'
-+'<div class="panel"><h3>解鎖進度</h3>'+unlockHtml
++'<div class="panel"><h3>價格階梯與解鎖進度</h3>'+ladderHtml+unlockHtml
 +'<div class="dash-row" style="margin-top:16px"><span class="flabel">接案狀態</span>'
 +'<div class="seg" id="dashAccepting">'
 +'<button type="button" data-accepting="open" aria-pressed="'+(!!p.accepting)+'">開放委託<small>買家可以下單</small></button>'

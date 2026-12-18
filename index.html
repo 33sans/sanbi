@@ -228,6 +228,8 @@
   .boost-banner{display:none;background:color-mix(in srgb,var(--mint) 16%,var(--paper));
     border:1.5px dashed var(--mint-d);border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:.93rem}
   .boost-banner.show{display:block}
+  .filter-count{margin:-8px 0 14px}
+  .empty .btn{margin-top:14px}
   .artist-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
   .artist{background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
     overflow:hidden;display:flex;flex-direction:column;transition:transform .15s ease}
@@ -981,6 +983,7 @@
 <button type="button" class="chip" id="boostToggle" aria-pressed="false">95折專區</button>
 </div>
 <div class="boost-banner" id="boostBanner">標示 95 折的繪師排到最前面。</div>
+<p class="note filter-count" id="filterResultCount" role="status" aria-live="polite"></p>
 <div class="artist-grid" id="artistGrid"></div>
 </div>
 </section>
@@ -2402,9 +2405,19 @@ list=list.slice().sort(function(x,y){
 return (x.lowTraffic?0:1)-(y.lowTraffic?0:1) || x.done-y.done;
 });
 }
+var countEl=$("filterResultCount");
+if(countEl) countEl.textContent=list.length? "目前顯示 "+list.length+" 位繪師" : "目前沒有符合的繪師";
 var grid=$("artistGrid"); grid.innerHTML="";
 if(!list.length){
-grid.innerHTML='<p class="empty">這個組合目前沒有繪師，換個篩選看看。</p>'; return;
+grid.innerHTML='<div class="empty"><p>這個組合目前沒有繪師，換個篩選看看。</p>'
++'<button type="button" class="btn btn-ink btn-small" id="clearFilters">清除篩選，看全部繪師</button></div>';
+$("clearFilters").addEventListener("click",function(){
+$("filterStyle").value="全部"; $("filterStage").value="全部";
+boostOn=false; $("boostToggle").setAttribute("aria-pressed","false");
+$("boostBanner").classList.remove("show");
+renderArtists(); $("filterStyle").focus();
+});
+return;
 }
 list.forEach(function(a){ grid.appendChild(buildArtistCard(a)); });
 }

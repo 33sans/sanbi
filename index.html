@@ -293,7 +293,7 @@
   .warn.show{display:block}
 
   /* 下單流程 */
-  .sim{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:start}
+  .sim{display:grid;grid-template-columns:.95fr 1.05fr;gap:22px;align-items:stretch}
   .panel{background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);padding:24px}
   .panel h3{font-size:1.12rem;margin-bottom:14px}
   .field select,.field textarea{width:100%;padding:11px 14px;border:2px solid var(--line);
@@ -305,15 +305,6 @@
   .seg button[aria-pressed="true"]{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--paper));color:var(--blue)}
   .seg button small{display:block;font-weight:500;font-size:.76rem;color:var(--sub)}
   .seg button[disabled]{opacity:.5;cursor:not-allowed}
-  .assessed{font-size:1.6rem;font-weight:900;color:var(--blue);line-height:1.3}
-  .summary-sticky{position:sticky;top:76px;display:grid;gap:22px}
-  .bill{display:grid;gap:8px;font-size:.97rem}
-  .bill .row{display:flex;justify-content:space-between;gap:14px}
-  .bill .row span:first-child{color:var(--sub)}
-  .bill .total{border-top:2px dashed var(--line);padding-top:10px;font-weight:900;font-size:1.12rem}
-  .bill .total span:first-child{color:var(--ink)}
-  .bill .gain{color:var(--mint-d);font-weight:700}
-  .bill .gain span:first-child{color:var(--mint-d)}
   .preview{position:relative;border-radius:12px;overflow:hidden;aspect-ratio:4/3;background:var(--bg);
     border:1.5px solid var(--line)}
   .preview svg{display:block;width:100%;height:100%}
@@ -336,6 +327,87 @@
   .escrow-actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px}
   .escrow-status{background:var(--bg);border-radius:12px;padding:14px 18px;font-size:.95rem;margin-top:16px}
   .escrow-status b{color:var(--blue)}
+
+  /* 下單：固定繪師＋聊天室＋最終金額 */
+  .disc-note{font-weight:900;color:#C93A2E;font-size:.8rem;white-space:nowrap}
+  @media (prefers-color-scheme:dark){.disc-note{color:var(--coral)}}
+  .ord-empty{background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:48px 30px;text-align:center}
+  .ord-empty h3{font-size:1.6rem;margin-bottom:10px}
+  .ord-empty p{color:var(--sub);max-width:32em;margin:0 auto 24px}
+  .artist-fixed{display:flex;gap:16px;align-items:center;padding-bottom:18px;margin-bottom:18px;
+    border-bottom:2px dashed var(--line)}
+  .artist-fixed .avatar{width:84px;height:84px;flex:none;border:2px solid var(--ink);
+    border-radius:14px;overflow:hidden;position:relative;background:var(--bg)}
+  .artist-fixed .avatar svg,.chat-head .avatar svg,.msg-row .avatar svg{
+    position:absolute;inset:0;width:100%;height:100%}
+  .artist-fixed-name{font-weight:900;font-size:1.35rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .tag-95{background:var(--yellow);color:#20212E}
+  .artist-fixed-meta{color:var(--sub);font-size:.92rem;display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}
+  .artist-fixed-meta b{color:var(--ink)}
+  .change-artist{background:none;border:none;color:var(--blue);font-weight:700;font-size:.88rem;
+    padding:4px 0;min-height:0}
+  .change-artist:hover{text-decoration:underline}
+  .final-amount{font-size:2.5rem;font-weight:900;color:var(--blue);line-height:1.2}
+  .final-summary{display:grid;gap:6px;margin:14px 0;font-size:.95rem}
+  .final-summary .row{display:flex;justify-content:space-between;gap:14px}
+  .final-summary .row span:first-child{color:var(--sub)}
+  .final-summary .row span:last-child{font-weight:700;text-align:right}
+  .chat-panel{display:flex;flex-direction:column;padding:0;overflow:hidden;min-height:520px}
+  .chat-head{display:flex;align-items:center;gap:12px;padding:14px 18px;
+    border-bottom:2px solid var(--ink);background:var(--paper)}
+  .chat-head .avatar{width:44px;height:44px;flex:none;border-radius:50%;border:2px solid var(--ink);
+    overflow:hidden;position:relative;background:var(--bg)}
+  .chat-head-name{font-weight:900;font-size:1.08rem}
+  .chat-head .status{font-size:.85rem}
+  .chat-head .demo{margin-left:auto}
+  .chat-msgs{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:18px;min-height:260px;
+    display:flex;flex-direction:column;gap:14px;
+    background:color-mix(in srgb,var(--bg) 65%,var(--paper))}
+  .msg-row{display:flex;gap:9px;align-items:flex-end;max-width:88%}
+  .msg-row.me{align-self:flex-end;flex-direction:row-reverse}
+  .msg-row .avatar{width:34px;height:34px;flex:none;border-radius:50%;border:2px solid var(--ink);
+    overflow:hidden;position:relative;background:var(--paper)}
+  .bubble{border:2px solid var(--ink);border-radius:16px;padding:10px 14px;line-height:1.6;
+    word-break:break-word;white-space:pre-wrap;background:var(--paper)}
+  .msg-row.them .bubble{border-bottom-left-radius:5px}
+  .msg-row.me .bubble{background:var(--blue);color:#fff;border-bottom-right-radius:5px;
+    box-shadow:3px 3px 0 var(--ink)}
+  @media (prefers-color-scheme:dark){.msg-row.me .bubble{color:#14152A}}
+  .bubble img{display:block;max-width:min(260px,100%);border-radius:10px;
+    border:1.5px solid var(--ink);margin-bottom:8px}
+  .bubble img:last-child{margin-bottom:0}
+  .typing{display:inline-flex;gap:5px;padding:14px 16px}
+  .typing i{width:8px;height:8px;border-radius:50%;background:var(--sub);
+    animation:typingBounce 1s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}
+  .typing i:nth-child(3){animation-delay:.3s}
+  @keyframes typingBounce{0%,60%,100%{transform:none;opacity:.45}30%{transform:translateY(-4px);opacity:1}}
+  .chat-chips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0;background:var(--paper)}
+  .chat-chips button{border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);
+    border-radius:999px;padding:5px 14px;font-size:.85rem;font-weight:700;min-height:34px}
+  .chat-chips button:hover{border-color:var(--blue);color:var(--blue)}
+  .chat-attach-preview{display:flex;align-items:center;gap:12px;padding:12px 16px 0;background:var(--paper)}
+  .chat-attach-preview img{width:56px;height:56px;object-fit:cover;border-radius:10px;
+    border:2px solid var(--ink);flex:none}
+  .chat-composer{display:flex;gap:10px;align-items:flex-end;padding:12px 16px 8px;background:var(--paper)}
+  .chat-composer textarea{flex:1;min-width:0;border:2px solid var(--line);border-radius:12px;
+    background:var(--bg);padding:11px 14px;min-height:48px;max-height:120px;resize:none;line-height:1.5}
+  .chat-composer textarea:focus{border-color:var(--blue);outline:none}
+  .attach-btn{flex:none;width:48px;height:48px;border-radius:12px;border:2px solid var(--ink);
+    background:var(--paper);color:var(--ink);display:grid;place-items:center}
+  .attach-btn:hover{border-color:var(--blue);color:var(--blue)}
+  .attach-btn svg{width:22px;height:22px}
+  .chat-send{flex:none;padding:12px 22px;min-height:48px}
+  .chat-demo-note{padding:0 16px 14px;background:var(--paper);color:var(--sub);font-size:.8rem}
+  @media (max-width:600px){
+    .chat-panel{height:min(74dvh,620px);min-height:440px}
+    .msg-row{max-width:94%}
+    .artist-fixed .avatar{width:68px;height:68px}
+    .final-amount{font-size:2.1rem}
+    .chat-send{padding:12px 16px}
+    .ord-empty{padding:38px 22px}
+  }
 
   /* 登入／會員申請 */
   .auth-wrap{max-width:540px;margin:0 auto}
@@ -560,7 +632,6 @@
 
   @media (max-width:960px){
     .home-hero-grid,.sim,.calc{grid-template-columns:1fr}
-    .summary-sticky{position:static}
     .artist-grid{grid-template-columns:repeat(2,1fr)}
     .sticker-grid{grid-template-columns:repeat(2,1fr)}
     .rank-row{grid-template-columns:48px 110px 1fr auto}
@@ -790,35 +861,29 @@
 <div class="wrap">
 <div class="sec-head">
 <h2>下單流程</h2>
-<p>款項由平台保管，確認交稿後撥款。以下為互動模擬，不處理真實付款。</p>
+<p>先跟繪師聊好角色設定與需求，再付款下單；款項由平台保管，確認交稿後撥款。以下為互動模擬，不處理真實付款。</p>
 </div>
-<div class="sim">
+
+<div class="ord-empty" id="ordEmpty">
+<h3>先去找繪師</h3>
+<p>挑一位喜歡的風格，點卡片上的「委託他」，就會直接帶到這裡跟他聊需求、下單。</p>
+<button type="button" class="btn btn-blue" data-go="artists">去找繪師</button>
+</div>
+
+<div class="sim" id="ordMain" hidden>
 <div class="panel">
-<h3>選繪師、項目，填需求</h3>
-<div class="field">
-<span class="flabel">委託繪師</span>
-<select id="ordArtist" aria-label="選擇繪師"></select>
+<div class="artist-fixed">
+<div class="avatar" id="ordAvatar" aria-hidden="true"></div>
+<div>
+<div class="artist-fixed-name"><span id="ordArtistName"></span><span class="demo">示範繪師</span><span class="tag tag-95" id="ord95Tag" hidden>95折</span></div>
+<p class="artist-fixed-meta" id="ordArtistMeta"></p>
+<button type="button" class="change-artist" data-go="artists">想換一位？回找繪師</button>
 </div>
+</div>
+<h3>委託內容</h3>
 <div class="field">
-<span class="flabel">項目</span>
+<span class="flabel">委託項目</span>
 <div class="seg" id="ordPkg"></div>
-</div>
-<div class="field">
-<span class="flabel">平台評估價</span>
-<p class="assessed" id="ordPriceVal"></p>
-<p class="note" id="ordBandNote"></p>
-</div>
-<div class="field">
-<label for="ordDesc">角色設定／需求描述</label>
-<textarea id="ordDesc">粉色雙馬尾、貓耳耳機，抱著一隻橘貓，背景是夜市燈籠，表情開心比 YA。</textarea>
-</div>
-<div class="field">
-<span class="flabel">95 折</span>
-<div class="seg" id="ordDiscount">
-<button type="button" data-disc="on" aria-pressed="true">適用<small>買家付 95%</small></button>
-<button type="button" data-disc="off" aria-pressed="false">不適用<small>買家付原價</small></button>
-</div>
-<p class="note" style="margin-top:8px" id="ordDiscountNote"></p>
 </div>
 <div class="field">
 <span class="flabel">用途授權</span>
@@ -837,18 +902,53 @@
 </div>
 </div>
 
-<div class="summary-sticky">
-<div class="panel">
-<h3>金額明細</h3>
-<div class="bill" id="ordBill"></div>
+<div class="panel chat-panel" id="chatPanel">
+<div class="chat-head">
+<div class="avatar" id="chatAvatar" aria-hidden="true"></div>
+<div>
+<div class="chat-head-name" id="chatArtistName"></div>
+<div class="status" id="chatArtistStatus"></div>
 </div>
+<span class="demo">示範聊天</span>
+</div>
+<div class="chat-msgs" id="chatMsgs" role="log" aria-live="polite" aria-label="與繪師的對話"></div>
+<div class="chat-chips" aria-label="快速填入需求">
+<button type="button" data-chip="髮型：">髮型</button>
+<button type="button" data-chip="服裝：">服裝</button>
+<button type="button" data-chip="表情：">表情</button>
+<button type="button" data-chip="用途：">用途</button>
+<button type="button" data-chip="其他想補充的：">其他想補充的</button>
+</div>
+<div class="chat-attach-preview" id="chatAttachPreview" hidden>
+<img id="chatAttachImg" alt="準備傳送的參考圖預覽">
+<span class="note">參考圖已附上，送出後會出現在對話裡。</span>
+<button type="button" class="btn btn-ink btn-small" id="chatAttachRemove">移除</button>
+</div>
+<form class="chat-composer" id="chatForm">
+<input type="file" id="chatFile" class="visually-hidden" accept="image/*" aria-label="附上參考圖">
+<button type="button" class="attach-btn" id="chatAttachBtn" aria-label="附上參考圖">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.85 1.85 0 0 1-2.6-2.6L14.5 9"/></svg>
+</button>
+<label class="visually-hidden" for="chatInput">傳訊息給繪師，描述角色設定與需求</label>
+<textarea id="chatInput" rows="1" placeholder="跟繪師說說角色設定…"></textarea>
+<button type="submit" class="btn btn-blue chat-send" id="chatSend">送出</button>
+</form>
+<p class="chat-demo-note">示範聊天：訊息只留在這個頁面，不會真的送出或儲存。</p>
+</div>
+
+<div class="panel">
+<h3>最終金額</h3>
+<p class="final-amount" id="finalAmount"></p>
+<div class="final-summary" id="finalSummary"></div>
+<p class="note">全款交平台保管，確認交稿後才撥款給繪師。</p>
+</div>
+
 <div class="panel">
 <h3>預覽圖</h3>
 <div class="preview">
 <div id="previewArt" style="position:absolute;inset:0"></div>
 <div class="watermark" id="watermark">PREVIEW 預覽</div>
 <span class="preview-stage" id="previewStage">尚未下單</span>
-</div>
 </div>
 </div>
 </div>
@@ -861,11 +961,11 @@
 <div class="step" data-step="2"><span class="dot">3</span><b>確認交稿，平台撥款</b></div>
 </div>
 <div class="escrow-actions">
-<button type="button" class="btn btn-blue" id="escrowBtn">模擬：買家付全款</button>
-<button type="button" class="btn btn-ink" id="escrowReset">重新模擬</button>
+<button type="button" class="btn btn-blue" id="escrowBtn" disabled>模擬：買家付全款</button>
+<button type="button" class="btn btn-ink" id="escrowReset" disabled>重新模擬</button>
 <button type="button" class="btn btn-ink" id="downloadBtn" disabled>下載交稿示範圖（SVG）</button>
 </div>
-<div class="escrow-status" id="escrowStatus">尚未下單。選好繪師與項目後，按「模擬：買家付全款」開始。</div>
+<div class="escrow-status" id="escrowStatus">先選一位繪師，點「委託他」進來，就能聊天溝通並模擬付款。</div>
 </div>
 </div>
 </section>
@@ -1774,7 +1874,15 @@ function stageLabel(a){ return a.special? "特約繪師" : stageOf(a).stageName;
 function assessedPrice(artist,pkg){
 return Math.max(pkg.floor, Math.round(pkg.floor*artist.factor/50)*50);
 }
-function fromPrice(artist){ return assessedPrice(artist,PACKAGES[0]); }
+/* 95折在進下單頁前就套好：卡片與項目價格直接顯示折後價 */
+function displayPrice(artist,pkg){
+var price=assessedPrice(artist,pkg);
+return artist.lowTraffic? Math.round(price*(1-0.05)) : price;
+}
+function fromPriceHtml(a){
+return '<span class="from-price">頭貼 <b>'+NT(displayPrice(a,PACKAGES[0]))+'</b> 起'
++(a.lowTraffic?' <span class="disc-note">95折後</span>':"")+"</span>";
+}
 
 var toastTimer=null;
 function toast(msg){
@@ -1787,7 +1895,7 @@ if(btn && !btn.disabled){
 btn.addEventListener("click",function(){
 selectArtist(a.id);
 showTab("order");
-toast("已帶入繪師 "+a.name+"，選項目就能模擬下單");
+toast("已帶入繪師 "+a.name+"，在聊天室跟他說說需求吧");
 });
 }
 }
@@ -1805,12 +1913,13 @@ $("coverTitle").textContent="本月繪師："+a.name;
 $("coverCredit").textContent="本月封面（示範）· "+a.name;
 $("coverMeta").innerHTML="<span>評價 <b>★ "+a.rating.toFixed(1)+"</b></span>"
 +"<span>累計完成 <b>"+a.done+"</b> 單</span>"
++fromPriceHtml(a)
 +'<span class="status '+a.status+'">● '+a.statusText+"</span>"
 +(a.lowTraffic?'<span class="tag tag-mint">95折</span>':"");
 $("coverCommission").addEventListener("click",function(){
 selectArtist(a.id);
 showTab("order");
-toast("已帶入本月繪師 "+a.name+"，選項目就能模擬下單");
+toast("已帶入本月繪師 "+a.name+"，在聊天室跟他說說需求吧");
 });
 })();
 
@@ -1823,7 +1932,7 @@ row.innerHTML=
 +'<div><div class="rank-name">'+a.name+'<span class="demo">示範繪師</span></div>'
 +'<p class="rank-sub">'+stageLabel(a)+' · '+a.tags.join("、")
 +' · <span class="status '+a.status+'">● '+a.statusText+'</span><br>'
-+'<span class="from-price">頭貼 <b>'+NT(fromPrice(a))+'</b> 起</span></p></div>'
++fromPriceHtml(a)+'</p></div>'
 +'<div class="rank-stats"><p class="rank-done">'+a.done+' <small>單</small></p>'
 +'<p class="rank-rating">累計完成 · 評價 <b>★ '+a.rating.toFixed(1)+'</b></p></div>'
 +commissionBtn(a);
@@ -1839,7 +1948,7 @@ card.innerHTML=
 +'<div class="sticker-name">'+a.name+'<span class="demo">示範繪師</span></div>'
 +'<div class="sticker-meta"><span>評價 <b>★ '+a.rating.toFixed(1)+'</b></span><span>累計 <b>'+a.done+'</b> 單</span><span>'+stageLabel(a)+'</span></div>'
 +'<div class="status '+a.status+'">● '+a.statusText+'</div>'
-+'<div class="sticker-foot"><span class="from-price">頭貼 <b>'+NT(fromPrice(a))+'</b> 起</span>'
++'<div class="sticker-foot">'+fromPriceHtml(a)
 +commissionBtn(a)+'</div></div>';
 bindCommission(card,a);
 return card;
@@ -1879,7 +1988,7 @@ card.innerHTML=
 +'<div class="tags">'+a.tags.map(function(t){return "<span>"+t+"</span>";}).join("")+'</div>'
 +progressHtml
 +'<div class="status '+a.status+'">● '+a.statusText+'</div>'
-+'<div class="artist-foot"><span class="from-price">頭貼 <b>'+NT(fromPrice(a))+'</b> 起</span>'
++'<div class="artist-foot">'+fromPriceHtml(a)
 +commissionBtn(a)+'</div></div>';
 bindCommission(card,a);
 return card;
@@ -1912,53 +2021,54 @@ renderArtists();
 });
 renderArtists();
 
-/* ---------- 下單模擬 ---------- */
+/* ---------- 下單：固定繪師＋聊天室溝通＋最終金額 ---------- */
 var DISCOUNT_RATE=0.05;
-var ord={artistId:"ati", pkgId:"icon", usage:"personal", rev:2, discountOn:true, stage:-1};
-var artistSel=$("ordArtist");
-ARTISTS.forEach(function(a){
-var o=document.createElement("option"); o.value=a.id;
-o.textContent=a.name+"（"+stageLabel(a)+" · "+a.done+" 單"+(a.lowTraffic?" · 95折":"")+"）";
-if(a.status==="closed") o.disabled=true;
-artistSel.appendChild(o);
-});
-artistSel.value=ord.artistId;
-artistSel.addEventListener("change",function(){ selectArtist(this.value);});
+var ord={artistId:null, pkgId:"icon", usage:"personal", rev:2, stage:-1};
+var chats={};
+var pendingImg=null;
 
-function curArtist(){ return ARTISTS.filter(function(a){return a.id===ord.artistId;})[0];}
-function curPkg(){ return PACKAGES.filter(function(p){return p.id===ord.pkgId;})[0];}
+function curArtist(){ return ARTISTS.filter(function(a){return a.id===ord.artistId;})[0]||null; }
+function curPkg(){ return PACKAGES.filter(function(p){return p.id===ord.pkgId;})[0]; }
+function chatState(id){
+if(!chats[id]) chats[id]={msgs:[], buyerCount:0, replyCount:0};
+return chats[id];
+}
+function enterOrder(){ updateOrder(); }
+
 function renderPkgSeg(){
 var seg=$("ordPkg"); seg.innerHTML="";
-var a=curArtist();
+var a=curArtist(); if(!a) return;
 PACKAGES.forEach(function(p){
 var b=document.createElement("button"); b.type="button";
 var unlocked=isUnlocked(a,p);
 b.disabled=!unlocked;
 b.setAttribute("aria-pressed", p.id===ord.pkgId?"true":"false");
 b.innerHTML=unlocked
-? p.name+"<small>"+NT(p.floor)+" 起</small>"
-: "🔒 "+p.name+"<small>滿 "+p.need+" 單解鎖</small>";
+? p.name+"<small>"+NT(displayPrice(a,p))+"</small>"
+: p.name+"<small>未解鎖 · 滿 "+p.need+" 單</small>";
 b.addEventListener("click",function(){ selectPackage(p.id);});
 seg.appendChild(b);
 });
 }
-function syncDiscountSeg(){
-$("ordDiscount").querySelectorAll("button").forEach(function(x){
-x.setAttribute("aria-pressed",(x.dataset.disc==="on")===ord.discountOn?"true":"false");
-});
-}
 function selectArtist(id){
-ord.artistId=id; artistSel.value=id;
-if(!isUnlocked(curArtist(),curPkg())) ord.pkgId="icon";
-ord.discountOn=curArtist().lowTraffic;
-syncDiscountSeg();
-$("previewArt").innerHTML=portrait(curArtist().art);
-resetEscrow(); updateOrder();
+var a=ARTISTS.filter(function(x){return x.id===id;})[0];
+if(!a) return;
+if(ord.artistId===id){ updateOrder(); return; }
+ord.artistId=id;
+if(!isUnlocked(a,curPkg())) ord.pkgId="icon";
+ord.stage=-1;
+$("previewArt").innerHTML=portrait(a.art);
+clearPendingImg();
+$("chatInput").value=""; autoGrowChat();
+ensureGreeting(a);
+renderChat();
+updateOrder();
 }
 function selectPackage(id){
+var a=curArtist(); if(!a) return;
 var pk=PACKAGES.filter(function(x){return x.id===id;})[0];
-if(!isUnlocked(curArtist(),pk)){
-toast(curArtist().name+"尚未解鎖"+pk.name+"：累計完成滿 "+pk.need+" 單才開放");
+if(!isUnlocked(a,pk)){
+toast(a.name+"尚未解鎖"+pk.name+"：累計完成滿 "+pk.need+" 單才開放");
 ord.pkgId="icon";
 }else{
 ord.pkgId=id;
@@ -1974,88 +2084,258 @@ resetEscrow(); updateOrder();
 });
 });
 }
-segWire("ordDiscount",function(b){ ord.discountOn=b.dataset.disc==="on"; });
 segWire("ordUsage",function(b){ ord.usage=b.dataset.usage; });
 segWire("ordRev",function(b){ ord.rev=+b.dataset.rev; });
 
+/* 最終金額：95折在進下單頁前就套好，這裡只算出要付的總額 */
 function orderMath(){
-var price=assessedPrice(curArtist(),curPkg());
+var a=curArtist();
+var price=assessedPrice(a,curPkg());
 var mult = ord.usage==="commercial"? 2.5: 1;
 var revFee = Math.max(0, ord.rev-2)*150;
 var subtotal = price*mult + revFee;
-var discount = ord.discountOn? subtotal*DISCOUNT_RATE: 0;
-var rate = commissionRate(curArtist());
-return {price:price, mult:mult, revFee:revFee, subtotal:subtotal, discount:discount,
-buyerPay:subtotal-discount, artistNet:subtotal*(1-rate), rate:rate};
+var discount = a.lowTraffic? subtotal*DISCOUNT_RATE: 0;
+return {buyerPay:Math.round(subtotal-discount)};
 }
 function updateOrder(){
-var p=curPkg(), a=curArtist(), m=orderMath();
+var a=curArtist();
+$("ordEmpty").hidden=!!a;
+$("ordMain").hidden=!a;
+if(!a){ renderEscrowStatus(); return; }
+$("ordAvatar").innerHTML=portrait(a.art);
+$("ordArtistName").textContent=a.name;
+$("ord95Tag").hidden=!a.lowTraffic;
+$("ordArtistMeta").innerHTML="<span>評價 <b>★ "+a.rating.toFixed(1)+"</b></span>"
++"<span>累計完成 <b>"+a.done+"</b> 單</span>"
++"<span>"+stageLabel(a)+"</span>"
++'<span class="status '+a.status+'">● '+a.statusText+"</span>";
+$("chatAvatar").innerHTML=portrait(a.art);
+$("chatArtistName").textContent=a.name;
+var st=$("chatArtistStatus");
+st.textContent="● "+a.statusText;
+st.className="status "+a.status;
+$("chatPanel").setAttribute("aria-label","與"+a.name+"的聊天室（示範）");
 renderPkgSeg();
-$("ordPriceVal").textContent=NT(m.price);
-$("ordBandNote").textContent=p.name+"起價 "+NT(p.floor)+"，"+a.name+"的評估價如上。";
-$("ordDiscountNote").textContent = a.lowTraffic
-? "95折，買家付 95%，差額平台出"
-: "";
-$("ordBill").innerHTML=
-'<div class="row"><span>'+p.name+'評估價</span><span>'+NT(m.price)+'</span></div>'
-+(m.mult>1?'<div class="row"><span>商用授權</span><span>'+NT(m.price*m.mult)+'</span></div>':"")
-+(m.revFee?'<div class="row"><span>加購修改 '+(ord.rev-2)+' 次</span><span>+'+NT(m.revFee)+'</span></div>':"")
-+'<div class="row"><span>原價</span><span>'+NT(m.subtotal)+'</span></div>'
-+(m.discount?'<div class="row gain"><span>95 折（平台出）</span><span>−'+NT(m.discount)+'</span></div>':"")
-+'<div class="row total"><span>買家實付</span><span>'+NT(m.buyerPay)+'</span></div>'
-+'<div class="row"><span>繪師實收</span><span>'+NT(m.artistNet)+'</span></div>';
-if(ord.stage>=0) renderEscrowStatus();
+var m=orderMath(), p=curPkg();
+$("finalAmount").textContent=NT(m.buyerPay);
+$("finalSummary").innerHTML=
+'<div class="row"><span>委託繪師</span><span>'+a.name+'</span></div>'
++'<div class="row"><span>委託項目</span><span>'+p.name+'</span></div>'
++'<div class="row"><span>用途授權</span><span>'+(ord.usage==="commercial"?"商用":"個人使用")+'</span></div>'
++'<div class="row"><span>修改次數</span><span>'+ord.rev+' 次'+(ord.rev>2?"（含加購 "+(ord.rev-2)+" 次）":"（已包含）")+'</span></div>';
+renderEscrowStatus();
 }
+
+/* ---------- 聊天室（示範：訊息只留在這個頁面） ---------- */
+function ensureGreeting(a){
+var st=chatState(a.id);
+if(st.msgs.length) return;
+st.msgs.push({from:"artist", text:"嗨，我是"+a.name+"！謝謝你來委託。"});
+st.msgs.push({from:"artist", text:"先跟我說說角色設定吧：髮型、服裝、表情、想用在哪裡（頭貼、貼圖或收藏）都可以，有參考圖也能附上來。聊好之後再付款下單就好。"});
+}
+function scrollChatBottom(){
+var el=$("chatMsgs");
+requestAnimationFrame(function(){ el.scrollTop=el.scrollHeight; });
+}
+function appendBubble(msg,a){
+var row=document.createElement("div");
+row.className="msg-row "+(msg.from==="buyer"?"me":"them");
+if(msg.from!=="buyer"){
+var av=document.createElement("div");
+av.className="avatar"; av.setAttribute("aria-hidden","true");
+av.innerHTML=portrait(a.art);
+row.appendChild(av);
+}
+var bubble=document.createElement("div");
+bubble.className="bubble";
+if(msg.img){
+var img=document.createElement("img");
+img.src=msg.img; img.alt="買家附上的參考圖";
+bubble.appendChild(img);
+}
+if(msg.text) bubble.appendChild(document.createTextNode(msg.text));
+row.appendChild(bubble);
+$("chatMsgs").appendChild(row);
+}
+function renderChat(){
+var a=curArtist();
+$("chatMsgs").innerHTML="";
+if(!a) return;
+chatState(a.id).msgs.forEach(function(msg){ appendBubble(msg,a); });
+scrollChatBottom();
+}
+function pushMsg(artistId,msg){
+chatState(artistId).msgs.push(msg);
+var a=curArtist();
+if(a && a.id===artistId){ appendBubble(msg,a); scrollChatBottom(); }
+}
+function showTyping(a){
+hideTyping();
+var row=document.createElement("div");
+row.className="msg-row them"; row.id="chatTyping"; row.dataset.artistId=a.id;
+var av=document.createElement("div");
+av.className="avatar"; av.setAttribute("aria-hidden","true");
+av.innerHTML=portrait(a.art);
+var bubble=document.createElement("div");
+bubble.className="bubble typing";
+bubble.setAttribute("aria-label",a.name+"輸入中");
+bubble.innerHTML="<i></i><i></i><i></i>";
+row.appendChild(av); row.appendChild(bubble);
+$("chatMsgs").appendChild(row);
+scrollChatBottom();
+}
+function hideTyping(){
+var t=$("chatTyping");
+if(t) t.remove();
+}
+function scheduleReply(a,buyerText,hadImg){
+var st=chatState(a.id);
+st.replyCount++;
+var reply;
+if(hadImg){
+reply="參考圖收到了，謝謝！我會照這個感覺來畫。再補充髮型、服裝或表情，我就更清楚囉。";
+}else if(/商用/.test(buyerText)){
+reply="商用授權的部分，我會在下單前先跟你確認費用，確認好再付款就好。其他設定也可以繼續傳給我。";
+}else if(st.replyCount===1){
+reply="收到，我先記下來了！還有什麼想補充的嗎？髮型、服裝、表情或用途，想到都可以再傳給我。";
+}else if(st.replyCount===2){
+reply="好，沒問題。都聊好之後，按下方「模擬：買家付全款」，款項會先交平台保管，我就開工囉。";
+}else{
+reply="收到，我都記好了。準備好就可以付款下單，我會照我們聊的內容來畫。";
+}
+setTimeout(function(){
+var cur=curArtist();
+if(cur && cur.id===a.id) showTyping(a);
+},450);
+setTimeout(function(){
+var t=$("chatTyping");
+if(t && t.dataset.artistId===a.id) t.remove();
+pushMsg(a.id,{from:"artist", text:reply});
+},1550);
+}
+function autoGrowChat(){
+var input=$("chatInput");
+if(!input.value){ input.style.height=""; return; }
+input.style.height="auto";
+input.style.height=Math.min(input.scrollHeight,120)+"px";
+}
+function clearPendingImg(){
+if(pendingImg) URL.revokeObjectURL(pendingImg);
+pendingImg=null;
+$("chatAttachPreview").hidden=true;
+$("chatAttachImg").removeAttribute("src");
+}
+function sendChat(){
+var a=curArtist(); if(!a) return;
+var input=$("chatInput");
+var text=input.value.trim();
+if(!text && !pendingImg){ input.focus(); return; }
+var img=pendingImg;
+pendingImg=null;
+$("chatAttachPreview").hidden=true;
+$("chatAttachImg").removeAttribute("src");
+input.value=""; autoGrowChat();
+chatState(a.id).buyerCount++;
+pushMsg(a.id,{from:"buyer", text:text, img:img});
+scheduleReply(a,text,!!img);
+}
+$("chatForm").addEventListener("submit",function(e){
+e.preventDefault();
+sendChat();
+});
+$("chatInput").addEventListener("keydown",function(e){
+if(e.key==="Enter" && !e.shiftKey && !e.isComposing){
+e.preventDefault();
+sendChat();
+}
+});
+$("chatInput").addEventListener("input",autoGrowChat);
+document.querySelectorAll("[data-chip]").forEach(function(btn){
+btn.addEventListener("click",function(){
+var input=$("chatInput");
+if(input.value && !/\n$/.test(input.value)) input.value+="\n";
+input.value+=btn.getAttribute("data-chip");
+autoGrowChat();
+input.focus();
+});
+});
+$("chatAttachBtn").addEventListener("click",function(){ $("chatFile").click(); });
+$("chatFile").addEventListener("change",function(){
+var file=this.files && this.files[0];
+this.value="";
+if(!file) return;
+if(!/^image\//.test(file.type)){ toast("只能附上圖片喔"); return; }
+if(pendingImg) URL.revokeObjectURL(pendingImg);
+pendingImg=URL.createObjectURL(file);
+$("chatAttachImg").src=pendingImg;
+$("chatAttachPreview").hidden=false;
+$("chatInput").focus();
+});
+$("chatAttachRemove").addEventListener("click",clearPendingImg);
 
 /* 託管模擬：付全款 → 交預覽 → 確認交件 → 平台匯款 */
 var STAGE_PREVIEW=["等待繪師交預覽","預覽圖（浮水印）","已確認交件，待匯款","完成圖 · 原檔已交付"];
 var STAGE_BTN=["模擬：買家付全款","模擬：繪師交預覽","模擬：買家確認交件","模擬：平台匯款給繪師"];
+var STAGE_CHAT=[
+"收到付款通知了，款項由平台保管中，我開工囉！草稿好了會先傳預覽給你確認。",
+"預覽圖好了，在下方「預覽圖」可以看，有浮水印保護。看看有沒有要調整的地方，沒問題就按確認交件。",
+"謝謝確認！平台撥款後，原檔就會開放下載。",
+"原檔已開放下載，謝謝你的委託！喜歡的話下次再來找我。"
+];
 function renderEscrowStatus(){
-var m=orderMath(), a=curArtist();
+var a=curArtist();
 document.querySelectorAll("#escrowSteps .step").forEach(function(el,i){
-var done = i<2 ? ord.stage>=0 : ord.stage>=3;
-var now = ord.stage<0 ? i===0 : (ord.stage<3 && i===2);
+var done = !!a && (i<2 ? ord.stage>=0 : ord.stage>=3);
+var now = !a ? i===0 : (ord.stage<0 ? i===0 : (ord.stage<3 && i===2));
 el.classList.toggle("done", done);
 el.classList.toggle("now", now);
 });
-$("previewStage").textContent = ord.stage<0? "尚未下單": STAGE_PREVIEW[ord.stage];
+$("previewStage").textContent = (!a || ord.stage<0)? "尚未下單": STAGE_PREVIEW[ord.stage];
 $("watermark").style.display = ord.stage===3? "none": "grid";
-$("downloadBtn").disabled = ord.stage!==3;
+$("downloadBtn").disabled = !a || ord.stage!==3;
+$("escrowReset").disabled = !a;
 var btn=$("escrowBtn");
-if(ord.stage>=3){ btn.disabled=true; btn.textContent="訂單完成 ✓";}
+if(!a){ btn.disabled=true; btn.textContent=STAGE_BTN[0]; }
+else if(ord.stage>=3){ btn.disabled=true; btn.textContent="訂單完成 ✓";}
 else{ btn.disabled=false; btn.textContent=STAGE_BTN[ord.stage+1];}
 var s=$("escrowStatus");
-if(ord.stage<0){
-s.textContent="尚未下單。選好繪師與項目後，按「模擬：買家付全款」開始。";
+if(!a){
+s.textContent="先選一位繪師，點「委託他」進來，就能聊天溝通並模擬付款。";
+}else if(ord.stage<0){
+s.innerHTML="跟"+a.name+"聊好需求後，按「模擬：買家付全款」開始。款項先交平台保管，確認交稿後才撥款。";
 }else if(ord.stage===0){
-s.innerHTML="買家已付全款 <b>"+NT(m.buyerPay)+"</b>，由平台保管，"+a.name+"可以開工。";
+s.innerHTML="買家已付全款 <b>"+NT(orderMath().buyerPay)+"</b>，由平台保管，"+a.name+"可以開工。";
 }else if(ord.stage===1){
 s.innerHTML=a.name+"已交預覽圖（浮水印保護），等買家確認。";
 }else if(ord.stage===2){
-s.innerHTML="買家已確認交件，平台準備匯款 <b>"+NT(m.artistNet)+"</b> 給"+a.name+"。";
+s.innerHTML="買家已確認交件，平台準備撥款給"+a.name+"。";
 }else{
-s.innerHTML="平台已匯款 <b>"+NT(m.artistNet)+"</b> 給"+a.name+"，原檔已開放下載。";
+s.innerHTML="平台已撥款給"+a.name+"，原檔已開放下載。";
 }
 }
 function resetEscrow(){ ord.stage=-1; renderEscrowStatus();}
 $("escrowBtn").addEventListener("click",function(){
-if(ord.stage<0 && !$("ordDesc").value.trim()){
-toast("先填角色設定，繪師才知道要畫什麼"); $("ordDesc").focus(); return;
+var a=curArtist(); if(!a) return;
+if(ord.stage<0 && chatState(a.id).buyerCount===0){
+toast("先在聊天室跟"+a.name+"說說角色設定，再付款下單");
+$("chatPanel").scrollIntoView({behavior:"smooth",block:"center"});
+setTimeout(function(){ $("chatInput").focus({preventScroll:true}); },450);
+return;
 }
 ord.stage=Math.min(3,ord.stage+1);
 renderEscrowStatus();
-if(ord.stage===3) toast("平台已匯款，交件完成！可下載示範圖");
+pushMsg(a.id,{from:"artist", text:STAGE_CHAT[ord.stage]});
+if(ord.stage===3) toast("平台已撥款，交件完成！可下載示範圖");
 });
 $("escrowReset").addEventListener("click",function(){ resetEscrow(); toast("已重置，可重新模擬一次");});
 $("downloadBtn").addEventListener("click",function(){
-var blob=new Blob([portrait(curArtist().art)],{type:"image/svg+xml"});
-var a=document.createElement("a");
-a.href=URL.createObjectURL(blob); a.download="commission-demo.svg"; a.click();
-setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+var a=curArtist(); if(!a) return;
+var blob=new Blob([portrait(a.art)],{type:"image/svg+xml"});
+var link=document.createElement("a");
+link.href=URL.createObjectURL(blob); link.download="commission-demo.svg"; link.click();
+setTimeout(function(){URL.revokeObjectURL(link.href);},2000);
 });
-$("previewArt").innerHTML=portrait(curArtist().art);
-syncDiscountSeg();
-updateOrder(); resetEscrow();
+updateOrder();
 
 /* ---------- 平台試算 ---------- */
 function signedNT(n){ return (n<0?"−":"")+NT(Math.abs(n));}
@@ -3441,6 +3721,7 @@ else b.removeAttribute("aria-current");
 if(id==="login"||id==="join") resetAuthView(id);
 if(id==="artist-apply") enterArtistApply();
 if(id==="admin") enterAdmin();
+if(id==="order") enterOrder();
 if(!authHashPending){
 try{ history.replaceState(null,"","#"+id);}catch(e){}
 }

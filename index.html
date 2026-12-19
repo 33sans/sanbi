@@ -1052,6 +1052,13 @@
     html{scroll-behavior:auto}
     *{transition:none !important;animation:none !important}
   }
+  /* 列印（例如印價格與規則）：隱藏導覽/浮動聊天/通知，強制淺色省墨也好讀 */
+  @media print{
+    :root{--bg:#FFFFFF;--paper:#FFFFFF;--ink:#20212E;--sub:#55576E;--line:#D9DBEA;--blue:#3B4BD8}
+    nav,.skip-link,.noscript-note,#dockPanel,#dockWindows,#dockSide,.toast{display:none !important}
+    body{background:#FFFFFF;padding-bottom:0}
+    footer{padding-bottom:26px}
+  }
 </style>
 </head>
 <body>

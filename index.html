@@ -1378,7 +1378,7 @@
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.85 1.85 0 0 1-2.6-2.6L14.5 9"/></svg>
 </button>
 <label class="visually-hidden" for="chatInput">傳訊息給繪師，描述角色設定與需求</label>
-<textarea id="chatInput" rows="1" maxlength="2000" enterkeyhint="send" placeholder="跟繪師說說角色設定…"></textarea>
+<textarea id="chatInput" name="message" autocomplete="off" rows="1" maxlength="2000" enterkeyhint="send" placeholder="跟繪師說說角色設定…"></textarea>
 <button type="submit" class="btn btn-blue chat-send" id="chatSend">送出</button>
 </form>
 <p class="chat-demo-note" id="chatNote">示範繪師無法真聊：訊息只留在這個頁面，不會真的送出或儲存。</p>
@@ -1471,7 +1471,7 @@
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 5a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.85 1.85 0 0 1-2.6-2.6L14.5 9"/></svg>
 </button>
 <label class="visually-hidden" for="mchatInput">傳訊息</label>
-<textarea id="mchatInput" rows="1" maxlength="2000" enterkeyhint="send" placeholder="輸入訊息…"></textarea>
+<textarea id="mchatInput" name="message" autocomplete="off" rows="1" maxlength="2000" enterkeyhint="send" placeholder="輸入訊息…"></textarea>
 <button type="submit" class="btn btn-blue chat-send" id="mchatSend">送出</button>
 </form>
 <p class="chat-demo-note">訊息會即時送給對方並保存在站內，需求與確認都留在這裡。</p>
@@ -3595,7 +3595,7 @@ var label=document.createElement("label");
 label.className="visually-hidden"; label.setAttribute("for",prefix+"Input");
 label.textContent="傳訊息給"+name;
 var input=document.createElement("textarea");
-input.id=prefix+"Input"; input.rows=1; input.maxLength=2000;
+input.id=prefix+"Input"; input.name="message"; input.autocomplete="off"; input.rows=1; input.maxLength=2000;
 input.setAttribute("enterkeyhint","send");
 input.placeholder="輸入訊息…";
 var send=document.createElement("button");

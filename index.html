@@ -2034,10 +2034,10 @@
 <input type="number" id="gsOrderPct" name="gsOrderPct" min="0" max="100" step="0.1" inputmode="decimal"></div>
 <div class="field"><label for="gsPayoutPct">道具設計者分成 %（台幣）</label>
 <input type="number" id="gsPayoutPct" name="gsPayoutPct" min="0" max="100" step="0.1" inputmode="decimal"></div>
-<div class="field"><label for="gsCoinTwd">分成換算：1 片楓葉 = 幾台幣</label>
-<input type="number" id="gsCoinTwd" name="gsCoinTwd" min="0" step="0.1" inputmode="decimal"></div>
+<div class="field"><label for="gsCoinTwd">分成換算基準（1 楓葉 = NT$0.01）</label>
+<input type="number" id="gsCoinTwd" name="gsCoinTwd" min="0" step="0.01" inputmode="decimal"></div>
 </div>
-<p class="note" style="margin-bottom:12px">總發行量變大時，把「每片所需分鐘」調高即可放慢發行；已累積的分鐘數不受影響。</p>
+<p class="note" style="margin-bottom:12px">總發行量變大時，把「每片所需分鐘」調高即可放慢發行；已累積的分鐘數不受影響。分成換算基準預設 1 楓葉 = NT$0.01，道具售價先換算台幣再乘分成 % 記帳。</p>
 <button type="submit" class="btn btn-blue btn-small" id="adminGameSettingsSave">儲存設定</button>
 </form>
 </div>
@@ -2061,7 +2061,7 @@
 <div class="field"><label for="gaReason">理由</label>
 <input type="text" id="gaReason" name="gaReason" maxlength="80" placeholder="例如：活動獎勵"></div>
 </div>
-<p class="field-error" id="adminGameAdjustError" hidden></p>
+<p class="field-error form-error" id="adminGameAdjustError" role="alert" hidden></p>
 <button type="submit" class="btn btn-blue btn-small" id="adminGameAdjustSave">執行調整</button>
 </form>
 </div>
@@ -2373,7 +2373,7 @@
 </div>
 </div>
 <img id="gameItemPreview" alt="道具圖片預覽" hidden style="max-width:220px;border-radius:10px;border:1.5px solid var(--line);margin-bottom:12px">
-<p class="field-error" id="gameItemError" hidden></p>
+<p class="field-error form-error" id="gameItemError" role="alert" hidden></p>
 <button type="submit" class="btn btn-blue" id="gameItemSubmit">送出審核</button>
 </form>
 <div id="gameMyItems" style="margin-top:14px"></div>
@@ -7168,7 +7168,7 @@ var GAME_SRC={focus:"專注",order_reward:"訂單回饋",item_purchase:"買道�
   item_payout:"道具分成",admin_adjust:"管理員調整"};
 var game={
   mode:"demo", loaded:false, loading:false,
-  settings:{minutes_per_coin:60,daily_coin_cap:8,order_reward_pct:1,item_payout_pct:1,coin_twd_value:1},
+  settings:{minutes_per_coin:60,daily_coin_cap:8,order_reward_pct:1,item_payout_pct:1,coin_twd_value:0.01},
   balance:0, bank:0, totalFocus:0, todayCoins:0,
   ledger:[], items:GAME_DEMO_ITEMS.slice(), owned:{}, equipped:{},
   myItems:[], payouts:[], adminItems:[], adminStats:null,

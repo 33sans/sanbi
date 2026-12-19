@@ -7294,12 +7294,16 @@ function loadAdmin(){
             .order("created_at",{ascending:false});
         return r;
       })
-  ]).then(function(results){
-    results.forEach(function(r){ if(r.error) throw r.error; });
-    adminMembers=results[1].data||[];
+  ].map(function(p){ return p.catch(function(e){ return {data:null,error:e}; }); })
+  ).then(function(results){
+    /* 兩邊查詢解耦：一邊失敗仍顯示另一邊，並明講哪邊失敗，不假裝沒資料 */
+    var fails=[];
+    if(results[1].error) fails.push("會員列表（"+zhError(results[1].error)+"）");
+    else adminMembers=results[1].data||[];
     var nickById={};
     adminMembers.forEach(function(m){ nickById[m.id]=m.nickname; });
-    adminArtists=(results[0].data||[]).map(function(a){
+    if(results[0].error) fails.push("繪師審核列表（"+zhError(results[0].error)+"）");
+    else adminArtists=(results[0].data||[]).map(function(a){
       a.nickname=nickById[a.user_id]||"（未命名繪師）";
       return a;
     });
@@ -7311,6 +7315,18 @@ function loadAdmin(){
     $("adminTabs").hidden=false;
     switchAdminTab(adminTab);
     renderAdminAll();
+    if(fails.length){
+      errBox.textContent="部分資料載入失敗："+fails.join("、")
+        +"。失敗的區塊顯示的是舊資料或空白，不代表沒有人申請，請按「重新整理」再試。";
+      errBox.hidden=false;
+    }else if(!isAdminProfile() && adminMembers.length<=1){
+      /* 能進後台 UI（本機身分組權限）但資料庫 role 不是 admin 時，
+         RLS 只回傳自己一列，看起來像其他會員沒顯示 */
+      errBox.textContent="提醒：你的帳號在資料庫還不是管理員（profiles.role 不是 admin），"
+        +"權限規則只讓你看到自己的會員資料，其他申請者不會顯示。"
+        +"請在 Supabase SQL Editor 執行設管理員的 SQL 後重新整理。";
+      errBox.hidden=false;
+    }
   }).catch(function(err){
     $("adminLoading").hidden=true;
     errBox.textContent="後台資料載入失敗："+zhError(err)+" 請按「重新整理」再試。";
@@ -7558,11 +7574,13 @@ function loadAdminDetail(a){
   });
 }
 function renderAdminMembers(){
-  $("adminMemberCount").textContent=adminMembers.length
-    ? "共 "+adminMembers.length+" 位，徽章旁可快速改派身分組" : "";
+  $("adminMemberCount").textContent="共 "+adminMembers.length+" 位"
+    +(adminMembers.length?"，徽章旁可快速改派身分組":"");
   var box=$("adminMemberList");
   if(!adminMembers.length){
-    box.innerHTML='<p class="adm-empty">目前還沒有會員。</p>';
+    box.innerHTML='<p class="adm-empty">查不到任何會員。若確定有人已申請，'
+      +'多半是你的帳號在資料庫還不是管理員（權限規則擋住），'
+      +'請執行設管理員 SQL 後按「重新整理」。</p>';
     return;
   }
   box.innerHTML=adminMembers.map(function(m){

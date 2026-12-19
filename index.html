@@ -1052,6 +1052,13 @@
     html{scroll-behavior:auto}
     *{transition:none !important;animation:none !important}
   }
+  /* Windows 高對比（forced-colors）：底色與陰影會被系統色取代，補邊框與選取外框才分得出按鈕與目前選項 */
+  @media (forced-colors:active){
+    button,input,select,textarea{border:1px solid ButtonText}
+    a{text-decoration:underline}
+    [aria-pressed="true"],[aria-selected="true"],[aria-current="page"]{outline:2px solid Highlight;outline-offset:-2px}
+    :focus-visible{outline-color:Highlight}
+  }
   /* 列印（例如印價格與規則）：隱藏導覽/浮動聊天/通知，強制淺色省墨也好讀 */
   @media print{
     :root{--bg:#FFFFFF;--paper:#FFFFFF;--ink:#20212E;--sub:#55576E;--line:#D9DBEA;--blue:#3B4BD8}

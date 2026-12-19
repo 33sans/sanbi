@@ -5791,9 +5791,9 @@ line.appendChild(document.createTextNode("・"+(ORDER_STATUS_LABEL[o.status]||o.
 main.appendChild(line);
 row.appendChild(main);
 if(ai>=0){
-var due=document.createElement("input"); due.type="date";
+var due=document.createElement("input"); due.type="date"; due.name="due-date"; due.autocomplete="off";
 due.value=o.due_date||""; due.setAttribute("aria-label","交稿日");
-var prog=document.createElement("select"); prog.setAttribute("aria-label","繪製進度");
+var prog=document.createElement("select"); prog.name="progress"; prog.autocomplete="off"; prog.setAttribute("aria-label","繪製進度");
 Object.keys(PROGRESS_LABEL).forEach(function(k){
 var op=document.createElement("option"); op.value=k; op.textContent=PROGRESS_LABEL[k];
 if((o.progress||"queued")===k) op.selected=true;

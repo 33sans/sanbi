@@ -51,7 +51,8 @@
   }
   *{box-sizing:border-box}
   /* scrollbar-gutter：捲軸出現/消失時頁面寬度不跳動（開聊天視窗、切分頁更穩） */
-  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%;scrollbar-gutter:stable}
+  /* scroll-padding-top：錨點／scrollIntoView／鍵盤焦點捲動時預留黏性導覽列高度，標題不被遮住（手機兩列導覽在下方 media query 加大） */
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%;scrollbar-gutter:stable;scroll-padding-top:76px}
   body{margin:0;background:var(--bg);color:var(--ink);
     font-family:"Noto Sans TC",system-ui,sans-serif;line-height:1.65;
     font-variant-numeric:tabular-nums;
@@ -862,6 +863,7 @@
   }
   @media (max-width:600px){
     section{padding-top:38px}
+    html{scroll-padding-top:124px}
     .nav-in{padding:8px 14px;gap:6px;flex-wrap:wrap}
     .nav-auth{margin-left:auto}
     .nav-auth button{padding:7px 13px;font-size:.88rem}

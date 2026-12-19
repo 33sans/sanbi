@@ -1685,7 +1685,7 @@
 <button type="button" class="btn btn-ink" id="escrowReset" disabled>重新模擬</button>
 <button type="button" class="btn btn-ink" id="downloadBtn" disabled>下載交稿示範圖（SVG）</button>
 </div>
-<div class="escrow-status" id="escrowStatus">先選一位繪師，點「委託他」進來，就能聊天溝通並模擬付款。</div>
+<div class="escrow-status" id="escrowStatus" role="status" aria-live="polite">先選一位繪師，點「委託他」進來，就能聊天溝通並模擬付款。</div>
 </div>
 </div>
 </section>
@@ -1710,7 +1710,7 @@
 </div>
 <div class="msg-layout" id="msgLayout">
 <div class="msg-list-pane panel">
-<div class="conv-status" id="convStatus">載入對話中…</div>
+<div class="conv-status" id="convStatus" role="status" aria-live="polite">載入對話中…</div>
 <div class="conv-list" id="convList"></div>
 </div>
 <div class="msg-chat-pane">
@@ -1756,7 +1756,7 @@
 <h2 id="dashTitle">繪師後台</h2>
 <p>你的接案狀態、訂單、日程、作品集與訊息都在這裡管理。</p>
 </div>
-<div class="conv-status" id="dashStatus">載入繪師後台中…</div>
+<div class="conv-status" id="dashStatus" role="status" aria-live="polite">載入繪師後台中…</div>
 <div id="dashMain" hidden>
 <div class="dash-tabs" role="tablist" aria-label="繪師後台分區">
 <button type="button" class="dash-tab" role="tab" data-dash="overview" aria-selected="true">概覽</button>
@@ -1781,7 +1781,7 @@
 </div>
 
 <div class="dash-panel" id="dashPanel-schedule" hidden>
-<div class="conv-status" id="schedStatus">載入日程中…</div>
+<div class="conv-status" id="schedStatus" role="status" aria-live="polite">載入日程中…</div>
 <div id="schedMain" hidden>
 <div class="panel">
 <div class="cal-head">

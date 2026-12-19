@@ -7436,7 +7436,7 @@ function adminDetailHtml(a){
     }
     html+="<h4>身分證（私人區，短效連結）</h4>"
       +'<p class="note">本次調閱已記錄。調閱理由：'
-      +'<select id="adminIdReason" aria-label="身分證調閱理由">'
+      +'<select id="adminIdReason" name="id-access-reason" autocomplete="off" aria-label="身分證調閱理由">'
       +'<option value="review">審核</option><option value="dispute">交易糾紛</option>'
       +'<option value="age">年齡驗證</option></select>'
       +'（改選理由會補記一筆）</p>' 
@@ -7604,7 +7604,7 @@ function renderAdminMembers(){
     return '<div class="adm-member"><p class="adm-name">'+escHtml(m.nickname||"（未命名）")
       +'</p><span class="adm-member-roles">'+chips
       +(options?'<select data-member-role-add="'+escHtml(m.id)
-        +'" aria-label="快速改派 '+escHtml(m.nickname||"")+' 的身分組">'
+        +'" name="member-role-add" autocomplete="off" aria-label="快速改派 '+escHtml(m.nickname||"")+' 的身分組">'
         +'<option value="">＋ 改派身分組</option>'+options+"</select>":"")
       +"</span>"
       +'<p class="adm-meta">'

@@ -1120,14 +1120,14 @@
 .faq-item p{margin:0;line-height:1.65}
 .rule-list{line-height:1.8;padding-left:1.3em}
 .rule-list li{margin:6px 0}
-  /* ---------- 專注遊戲＋山幣 ---------- */
+  /* ---------- 專注遊戲＋楓葉 ---------- */
   .game-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin:26px 0 18px}
   .game-head h2{font-size:clamp(1.7rem,4.5vw,2.4rem)}
   .game-head p{color:var(--sub);margin-top:6px;max-width:640px}
   .coin-pill{display:inline-flex;align-items:center;gap:8px;background:var(--yellow);color:#20212E;
     border:2px solid var(--ink);border-radius:999px;padding:8px 18px;font-weight:900;box-shadow:3px 3px 0 var(--ink)}
   .coin-pill .coin-ico{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;
-    background:#20212E;color:var(--yellow);font-size:.78rem}
+    background:#20212E}
   .game-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:start}
   .focus-scene{position:relative;border:2px solid var(--ink);border-radius:var(--radius);overflow:hidden;
     background:linear-gradient(180deg,#BFE0FF 0%,#EAF4FF 62%,#DFF3E4 100%);min-height:280px}
@@ -2019,25 +2019,25 @@
 <div class="adm-list" id="adminIdLogList"><p class="adm-empty">載入調閱紀錄中…</p></div>
 </div>
 <div class="adm-sec" id="adminGameSec">
-<div class="adm-sec-head"><h3>遊戲後台（專注＋山幣）</h3><span class="note" id="adminGameMode">載入中…</span>
+<div class="adm-sec-head"><h3>遊戲後台（專注＋楓葉）</h3><span class="note" id="adminGameMode">載入中…</span>
 <button type="button" class="btn btn-ink btn-small" id="adminGameRefreshBtn" style="margin-left:auto">重新整理遊戲數據</button></div>
 <div class="adm-stats" id="adminGameStats" aria-label="遊戲總覽"></div>
 <div class="adm-detail" style="margin-bottom:18px">
 <h4>匯率與規則設定</h4>
 <form id="adminGameSettingsForm" novalidate>
 <div class="adm-game-grid">
-<div class="field"><label for="gsMinutesPerCoin">每顆山幣所需專注分鐘</label>
+<div class="field"><label for="gsMinutesPerCoin">每片楓葉所需專注分鐘</label>
 <input type="number" id="gsMinutesPerCoin" name="gsMinutesPerCoin" min="1" max="10080" step="1" inputmode="numeric"></div>
-<div class="field"><label for="gsDailyCap">每日每人專注得幣上限</label>
+<div class="field"><label for="gsDailyCap">每日每人專注得楓葉上限</label>
 <input type="number" id="gsDailyCap" name="gsDailyCap" min="0" max="1000" step="1" inputmode="numeric"></div>
 <div class="field"><label for="gsOrderPct">訂單回饋 %（雙方各得）</label>
 <input type="number" id="gsOrderPct" name="gsOrderPct" min="0" max="100" step="0.1" inputmode="decimal"></div>
 <div class="field"><label for="gsPayoutPct">道具設計者分成 %（台幣）</label>
 <input type="number" id="gsPayoutPct" name="gsPayoutPct" min="0" max="100" step="0.1" inputmode="decimal"></div>
-<div class="field"><label for="gsCoinTwd">分成換算：1 山幣 = 幾台幣</label>
+<div class="field"><label for="gsCoinTwd">分成換算：1 片楓葉 = 幾台幣</label>
 <input type="number" id="gsCoinTwd" name="gsCoinTwd" min="0" step="0.1" inputmode="decimal"></div>
 </div>
-<p class="note" style="margin-bottom:12px">總發行量變大時，把「每顆所需分鐘」調高即可放慢發行；已累積的分鐘數不受影響。</p>
+<p class="note" style="margin-bottom:12px">總發行量變大時，把「每片所需分鐘」調高即可放慢發行；已累積的分鐘數不受影響。</p>
 <button type="submit" class="btn btn-blue btn-small" id="adminGameSettingsSave">儲存設定</button>
 </form>
 </div>
@@ -2051,12 +2051,12 @@
 <div class="adm-list" id="adminGamePayouts"><p class="adm-empty">載入分成帳本中…</p></div>
 </div>
 <div class="adm-detail">
-<h4>手動調整山幣</h4>
+<h4>手動調整楓葉</h4>
 <form id="adminGameAdjustForm" novalidate>
 <div class="adm-game-grid">
 <div class="field"><label for="gaNickname">使用者暱稱（完整）</label>
 <input type="text" id="gaNickname" name="gaNickname" maxlength="40" placeholder="要調整的使用者暱稱"></div>
-<div class="field"><label for="gaDelta">增減山幣（負數為扣除）</label>
+<div class="field"><label for="gaDelta">增減楓葉（負數為扣除）</label>
 <input type="number" id="gaDelta" name="gaDelta" step="1" value="1" inputmode="numeric"></div>
 <div class="field"><label for="gaReason">理由</label>
 <input type="text" id="gaReason" name="gaReason" maxlength="80" placeholder="例如：活動獎勵"></div>
@@ -2265,17 +2265,17 @@
 </div>
 </div>
 </section>
-<!-- ============ 專注遊戲＋山幣 ============ -->
+<!-- ============ 專注遊戲＋楓葉 ============ -->
 <section id="focus" class="tab-panel" role="tabpanel" aria-labelledby="tab-focus" hidden>
 <div class="wrap">
 <div class="game-head">
 <div>
 <h2 id="focusTitle">專注山房</h2>
-<p>開一間專注房，筆觸會隨時間把山畫出來。專注累積滿 <b id="gameRateText">60 分鐘</b>得 1 顆山幣；下單或接單完成，雙方也各得訂單金額 1% 的山幣。山幣只能在站內使用，不能換現金。</p>
+<p>開一間專注房，筆觸會隨時間把山畫出來。專注累積滿 <b id="gameRateText">60 分鐘</b>得 1 片楓葉；下單或接單完成，雙方也各得訂單金額 1% 的楓葉。楓葉只能在站內使用，不能換現金。</p>
 </div>
-<div class="coin-pill" aria-label="我的山幣餘額"><span class="coin-ico" aria-hidden="true">山</span><span id="gameBalance">0</span> 山幣<span id="gameBadge" class="coin-badge" hidden></span></div>
+<div class="coin-pill" aria-label="我的楓葉餘額"><span class="coin-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" focusable="false"><path fill="var(--coral)" d="M12 1.8 14.1 6.8 19.2 4.6 17.6 9.8 22.2 11.2 17.4 14.1 19.1 19.2 13.9 16.4 12.9 22.2 11.1 22.2 10.1 16.4 4.9 19.2 6.6 14.1 1.8 11.2 6.4 9.8 4.8 4.6 9.9 6.8Z"/></svg></span><span id="gameBalance">0</span> 楓葉<span id="gameBadge" class="coin-badge" hidden></span></div>
 </div>
-<p class="note" id="gameModeNote" style="margin-bottom:14px">載入山幣資料中…</p>
+<p class="note" id="gameModeNote" style="margin-bottom:14px">載入楓葉資料中…</p>
 <div class="game-grid">
 <div class="panel">
 <h3>專注房</h3>
@@ -2313,19 +2313,19 @@
 <button type="button" class="btn btn-ink" id="focusPauseBtn" hidden>暫停</button>
 <button type="button" class="btn btn-ink" id="focusGiveUpBtn" hidden>放棄並結算</button>
 </div>
-<p class="note" style="margin-top:12px">防掛機：計時中會隨機跳出確認，沒回應就暫停累積；切換分頁或最小化也會暫停。未滿一顆的分鐘數會保留累積，不會浪費。</p>
+<p class="note" style="margin-top:12px">防掛機：計時中會隨機跳出確認，沒回應就暫停累積；切換分頁或最小化也會暫停。未滿一片的分鐘數會保留累積，不會浪費。</p>
 <p class="note" id="focusResult" role="status" style="margin-top:8px;font-weight:800"></p>
 </div>
 <div>
 <div class="game-stats">
-<div class="stat"><div class="k">山幣餘額</div><div class="v" id="gameStatBalance">0</div><div class="d">只能站內使用</div></div>
+<div class="stat"><div class="k">楓葉餘額</div><div class="v" id="gameStatBalance">0</div><div class="d">只能站內使用</div></div>
 <div class="stat"><div class="k">累積專注</div><div class="v" id="gameStatFocus">0 分</div><div class="d" id="gameStatBank">累積中 0 分鐘</div></div>
-<div class="stat"><div class="k">今日專注得幣</div><div class="v" id="gameStatToday">0</div><div class="d" id="gameStatCap">每日上限 8 顆</div></div>
+<div class="stat"><div class="k">今日專注得楓葉</div><div class="v" id="gameStatToday">0</div><div class="d" id="gameStatCap">每日上限 8 片</div></div>
 </div>
 <div class="panel">
-<h3>山幣怎麼來、怎麼用</h3>
-<p class="note" style="margin-bottom:8px">1. 專注：累積滿 <span class="game-rate-inline">60</span> 分鐘得 1 顆（匯率會依總發行量調整）。</p>
-<p class="note" style="margin-bottom:8px">2. 交易：訂單完成時，買家與繪師各得訂單金額 1% 的山幣。</p>
+<h3>楓葉怎麼來、怎麼用</h3>
+<p class="note" style="margin-bottom:8px">1. 專注：累積滿 <span class="game-rate-inline">60</span> 分鐘得 1 片（匯率會依總發行量調整）。</p>
+<p class="note" style="margin-bottom:8px">2. 交易：訂單完成時，買家與繪師各得訂單金額 1% 的楓葉。</p>
 <p class="note">3. 花費：在下方道具商店買專注房背景、裝飾、頭像框與徽章；也可以設計道具上架，賣出可得 1% 台幣分成（先記帳，金流接通後結算）。</p>
 </div>
 </div>
@@ -2333,7 +2333,7 @@
 
 <div class="game-sec">
 <h3>道具商店</h3>
-<p class="note">用山幣購買，裝備後會顯示在專注房與暱稱旁。使用者設計的道具通過審核後也會出現在這裡。</p>
+<p class="note">用楓葉購買，裝備後會顯示在專注房與暱稱旁。使用者設計的道具通過審核後也會出現在這裡。</p>
 <div class="shop-grid" id="gameShop"></div>
 </div>
 
@@ -2356,7 +2356,7 @@
 </select>
 </div>
 <div class="field">
-<label for="gameItemPrice">定價（山幣）</label>
+<label for="gameItemPrice">定價（楓葉）</label>
 <input type="number" id="gameItemPrice" name="gameItemPrice" min="1" max="1000" step="1" value="3" inputmode="numeric" required>
 </div>
 <div class="field">
@@ -2380,7 +2380,7 @@
 </div>
 
 <div class="game-sec">
-<h3>我的山幣紀錄</h3>
+<h3>我的楓葉紀錄</h3>
 <p class="note">專注、訂單回饋、買道具與分成都在這裡。</p>
 <div class="ledger-list" id="gameLedger"><p class="adm-empty">還沒有紀錄，先開一間專注房吧。</p></div>
 </div>
@@ -7152,7 +7152,7 @@ try{
   });
 }catch(e){}
 
-/* ---------- 專注遊戲＋山幣 ----------
+/* ---------- 專注遊戲＋楓葉 ----------
    step8 SQL 未執行時降級為示範模式：本機累積（localStorage），註明開通後入帳。
    真模式：餘額只能透過 security definer RPC 變動，前端不能直接改。 */
 var GAME_DEMO_ITEMS=[
@@ -7228,9 +7228,9 @@ function gameRenderWallet(){
   $("gameBalance").textContent=game.balance;
   $("gameStatBalance").textContent=game.balance;
   $("gameStatFocus").textContent=game.totalFocus+" 分";
-  $("gameStatBank").textContent="累積中 "+game.bank+" 分鐘（滿 "+game.settings.minutes_per_coin+" 分換 1 顆）";
+  $("gameStatBank").textContent="累積中 "+game.bank+" 分鐘（滿 "+game.settings.minutes_per_coin+" 分換 1 片）";
   $("gameStatToday").textContent=game.todayCoins;
-  $("gameStatCap").textContent="每日上限 "+game.settings.daily_coin_cap+" 顆";
+  $("gameStatCap").textContent="每日上限 "+game.settings.daily_coin_cap+" 片";
   $("gameRateText").textContent=game.settings.minutes_per_coin+" 分鐘";
   document.querySelectorAll(".game-rate-inline").forEach(function(el){
     el.textContent=game.settings.minutes_per_coin; });
@@ -7240,8 +7240,8 @@ function gameRenderWallet(){
   var nb=$("navCoinBadge");
   if(nb){ nb.hidden=!badgeText; nb.textContent=badgeText; }
   $("gameModeNote").textContent = game.mode==="real"
-    ? "山幣已開通：專注與交易回饋會直接入帳到你的帳號。"
-    : "示範模式：山幣先累積在這台裝置，遊戲開通後入帳到你的帳號。登入後累積會跟著帳號走（開通後）。";
+    ? "楓葉已開通：專注與交易回饋會直接入帳到你的帳號。"
+    : "示範模式：楓葉先累積在這台裝置，遊戲開通後入帳到你的帳號。登入後累積會跟著帳號走（開通後）。";
   gameRenderScene();
 }
 function gameRenderScene(){
@@ -7291,7 +7291,7 @@ function gameRenderLedger(){
     var plus=l.delta>0;
     return '<div class="ledger-row"><span class="lg-src">'+escHtml(GAME_SRC[l.source]||l.source)+'</span>'
       +'<span class="lg-note">'+escHtml(l.note||"")+'</span>'
-      +'<span class="lg-delta '+(plus?"plus":"minus")+'">'+(plus?"+":"")+l.delta+' 山幣</span>'
+      +'<span class="lg-delta '+(plus?"plus":"minus")+'">'+(plus?"+":"")+l.delta+' 楓葉</span>'
       +'<span class="lg-time">'+escHtml(fmtDateTime(l.created_at))+'</span></div>';
   }).join("");
 }
@@ -7304,7 +7304,7 @@ function gameRenderShop(){
       ? '<button type="button" class="btn btn-ink btn-small" data-game-equip="'+escHtml(it.id)+'" data-on="0">卸下</button>'
       : owned
         ? '<button type="button" class="btn btn-blue btn-small" data-game-equip="'+escHtml(it.id)+'" data-on="1">裝備</button>'
-        : '<button type="button" class="btn btn-blue btn-small" data-game-buy="'+escHtml(it.id)+'">用 '+it.price_coins+' 山幣買</button>';
+        : '<button type="button" class="btn btn-blue btn-small" data-game-buy="'+escHtml(it.id)+'">用 '+it.price_coins+' 楓葉買</button>';
     var visual=it.image_url
       ? '<img class="shop-img" src="'+escHtml(it.image_url)+'" alt="'+escHtml(it.name)+'">'
       : '<div class="shop-ico" aria-hidden="true">'+escHtml(it.icon||"⛰️")+'</div>';
@@ -7312,7 +7312,7 @@ function gameRenderShop(){
       +'<h4>'+escHtml(it.name)+'</h4>'
       +'<span class="tag">'+escHtml(GAME_CAT[it.category]||it.category)+'</span>'
       +'<p>'+escHtml(it.description||"")+'</p>'
-      +'<div class="shop-price">'+it.price_coins+' 山幣'+(owned?" · 已擁有":"")+'</div>'
+      +'<div class="shop-price">'+it.price_coins+' 楓葉'+(owned?" · 已擁有":"")+'</div>'
       +btn+'</div>';
   }).join("") || '<p class="adm-empty">商店還沒有道具。</p>';
   box.querySelectorAll("[data-game-buy]").forEach(function(b){
@@ -7330,7 +7330,7 @@ function gameRenderMyItems(){
   box.innerHTML='<h4 style="font-weight:900;margin-bottom:8px">我設計的道具</h4><div class="ledger-list">'
     +game.myItems.map(function(it){
       return '<div class="ledger-row"><span class="lg-src">'+escHtml(it.icon||"⛰️")+" "+escHtml(it.name)+'</span>'
-        +'<span class="lg-note">'+escHtml(GAME_CAT[it.category]||"")+" · "+it.price_coins+' 山幣</span>'
+        +'<span class="lg-note">'+escHtml(GAME_CAT[it.category]||"")+" · "+it.price_coins+' 楓葉</span>'
         +'<span class="adm-tag '+(it.status==="approved"?"approved":it.status==="rejected"?"rejected":"pending")+'">'
         +escHtml(st[it.status]||it.status)+'</span></div>';
     }).join("")+'</div>';
@@ -7472,9 +7472,9 @@ function gameFinish(completed){
     game.totalFocus+=minutes;
     if(coins>0) game.todayCoins+=coins;
     $("focusResult").textContent=(completed?"專注完成！":"已結算。")
-      +"這次專注 "+minutes+" 分鐘，得到 "+coins+" 顆山幣"
+      +"這次專注 "+minutes+" 分鐘，得到 "+coins+" 片楓葉"
       +(bank>0?"，另有 "+bank+" 分鐘累積中。":"。");
-    toast(coins>0? "得到 "+coins+" 顆山幣":"分鐘已累積，滿 "+game.settings.minutes_per_coin+" 分換 1 顆");
+    toast(coins>0? "得到 "+coins+" 片楓葉":"分鐘已累積，滿 "+game.settings.minutes_per_coin+" 分換 1 片");
     gameSyncControls(); gameRenderWallet();
     if(game.mode==="real") enterFocus();
   };
@@ -7511,7 +7511,7 @@ function gameFinish(completed){
 function gameBuy(id,btn){
   var it=gameItemById(id); if(!it) return;
   if(game.balance<it.price_coins){
-    toast("山幣不夠，還差 "+(it.price_coins-game.balance)+" 顆，先去專注吧"); return;
+    toast("楓葉不夠，還差 "+(it.price_coins-game.balance)+" 片，先去專注吧"); return;
   }
   if(game.mode==="real" && sb && currentUser){
     btn.disabled=true;
@@ -7566,7 +7566,7 @@ function gameSubmitItem(e){
   var name=$("gameItemName").value.trim();
   var price=parseInt($("gameItemPrice").value,10);
   if(!name){ err.textContent="請填道具名稱"; err.hidden=false; return; }
-  if(!(price>=1&&price<=1000)){ err.textContent="定價請填 1～1000 山幣"; err.hidden=false; return; }
+  if(!(price>=1&&price<=1000)){ err.textContent="定價請填 1～1000 楓葉"; err.hidden=false; return; }
   var payload={name:name,category:$("gameItemCat").value,price_coins:price,
     icon:$("gameItemIcon").value.trim()||"⛰️",
     description:$("gameItemDesc").value.trim()};
@@ -7608,12 +7608,12 @@ function gameAwardDemoOrder(amountTwd){
   var coins=Math.floor(amountTwd*(game.settings.order_reward_pct||1)/100);
   if(coins<=0) return;
   if(game.mode==="real"){
-    toast("訂單完成，雙方各得 "+coins+" 顆山幣回饋（真訂單入帳）");
+    toast("訂單完成，雙方各得 "+coins+" 片楓葉回饋（真訂單入帳）");
     return;
   }
   gameDemoLedger(coins,"order_reward","訂單完成回饋（示範）");
   gameApplyDemo();
-  toast("訂單完成回饋 +"+coins+" 山幣（示範累積）");
+  toast("訂單完成回饋 +"+coins+" 楓葉（示範累積）");
   if(!$("focus").hidden) gameRenderAll();
 }
 /* ----- 遊戲後台 ----- */
@@ -7648,7 +7648,7 @@ function loadGameAdmin(){
         +escHtml(st[it.status]||it.status)+'</span>'
         +(it.is_official?' <span class="adm-tag special">官方</span>':"")+'</div>'
         +'<div class="adm-meta"><span>'+escHtml(GAME_CAT[it.category]||it.category)+'</span>'
-        +'<span>'+it.price_coins+' 山幣</span>'
+        +'<span>'+it.price_coins+' 楓葉</span>'
         +'<span>設計者：'+escHtml(it.designer_name||(it.is_official?"官方":"使用者"))+'</span></div>'
         +(it.description?'<p class="adm-intro">'+escHtml(it.description)+'</p>':"")
         +'</div><div class="adm-actions">'+acts+'</div></div></div>';
@@ -7702,9 +7702,9 @@ function loadGameAdmin(){
     }).reduce(function(s,l){return s+l.delta;},0);
     $("adminGameMode").textContent="真資料（step8 已開通）· 營運數字僅管理員可見";
     $("adminGameStats").innerHTML=
-      gameAdminStat("總發行量",issued,"歷來發出的山幣")
+      gameAdminStat("總發行量",issued,"歷來發出的楓葉")
       +gameAdminStat("流通量",circulation,"使用者錢包餘額總和")
-      +gameAdminStat("今日發行",todayIssued,"今天發出的山幣")
+      +gameAdminStat("今日發行",todayIssued,"今天發出的楓葉")
       +gameAdminStat("專注人次",sessions.length,"累計專注工作階段");
     renderSettings();
     renderItems(rs[4].data||[]);
@@ -7723,7 +7723,7 @@ function loadGameAdmin(){
     $("adminGameStats").innerHTML=
       gameAdminStat("總發行量",issued,"示範累積")
       +gameAdminStat("流通量",d.balance||0,"示範錢包餘額")
-      +gameAdminStat("今日發行",todayIssued,"今天發出的山幣")
+      +gameAdminStat("今日發行",todayIssued,"今天發出的楓葉")
       +gameAdminStat("專注人次",d.focusCount||0,"累計專注次數");
     renderSettings();
     renderItems(GAME_DEMO_ITEMS.concat(d.myItems));
@@ -7850,18 +7850,18 @@ try{
         }).then(function(res){
           if(!res) return;
           if(res.error){ err.textContent=zhError(res.error); err.hidden=false; return; }
-          toast("已調整 "+nick+" 的山幣，新餘額 "+res.data);
+          toast("已調整 "+nick+" 的楓葉，新餘額 "+res.data);
           loadGameAdmin();
         }).catch(function(ex){ err.textContent=zhError(ex); err.hidden=false; });
       return;
     }
     if(nick!==displayName()){
-      err.textContent="示範模式只能調整自己的山幣（填你的暱稱："+displayName()+"）";
+      err.textContent="示範模式只能調整自己的楓葉（填你的暱稱："+displayName()+"）";
       err.hidden=false; return;
     }
     if(game.balance+delta<0){ err.textContent="餘額不足，不能扣成負數"; err.hidden=false; return; }
     gameDemoLedger(delta,"admin_adjust",reason||"管理員手動調整（示範）");
-    gameApplyDemo(); toast("已調整山幣（示範）"); loadGameAdmin();
+    gameApplyDemo(); toast("已調整楓葉（示範）"); loadGameAdmin();
   });
   gameApplyDemo();
 }catch(e){}

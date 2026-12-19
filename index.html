@@ -2589,7 +2589,7 @@ return '<span class="from-price">頭貼 <b>'+NT(displayPrice(a,PACKAGES[0]))+'</
 }
 function avatarHtml(a){
 return (a && a.coverUrl)
-? '<img class="cover-img" src="'+escHtml(a.coverUrl)+'" alt="" loading="lazy">'
+? '<img class="cover-img" src="'+escHtml(a.coverUrl)+'" alt="" loading="lazy" decoding="async">'
 : portrait(a.art);
 }
 function ratingHtml(a){
@@ -5388,7 +5388,7 @@ function coverItem(al){
 return al.items.filter(function(it){return it.id===al.coverId;})[0] || al.items[0] || null;
 }
 function itemMediaHtml(it,alt){
-return '<img src="'+escHtml(it.url)+'" alt="'+escHtml(alt||it.name||"作品圖片")+'" loading="lazy">';
+return '<img src="'+escHtml(it.url)+'" alt="'+escHtml(alt||it.name||"作品圖片")+'" loading="lazy" decoding="async">';
 }
 function clearApplySectionError(id){
 var e=$(id); if(e){ e.textContent=""; e.hidden=true; }
@@ -6179,7 +6179,7 @@ function adminDetailHtml(a){
         var thumbs=al.items.length? '<div class="adm-thumbs">'
           +al.items.map(function(it){
             return '<figure><img src="'+escHtml(it.url)+'" alt="'
-              +escHtml(it.title||al.title)+' 作品縮圖" loading="lazy"></figure>';
+              +escHtml(it.title||al.title)+' 作品縮圖" loading="lazy" decoding="async"></figure>';
           }).join("")+"</div>"
           : '<p class="note">這個相簿還沒有作品。</p>';
         return '<div class="adm-album"><p class="adm-album-name">'

@@ -2512,7 +2512,7 @@
 </div>
 <div class="coin-pill" aria-label="我的楓葉餘額"><span class="coin-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" focusable="false"><path fill="var(--coral)" d="M12 1.8 14.1 6.8 19.2 4.6 17.6 9.8 22.2 11.2 17.4 14.1 19.1 19.2 13.9 16.4 12.9 22.2 11.1 22.2 10.1 16.4 4.9 19.2 6.6 14.1 1.8 11.2 6.4 9.8 4.8 4.6 9.9 6.8Z"/></svg></span><span id="gameBalance">0</span> 楓葉<span id="gameBadge" class="coin-badge" hidden></span></div>
 </div>
-<p class="note" id="gameModeNote" style="margin-bottom:14px">載入楓葉資料中…</p>
+<p class="note" id="gameModeNote" role="status" aria-live="polite" style="margin-bottom:14px">載入楓葉資料中…</p>
 <div class="game-grid">
 <div class="panel">
 <h3>專注公園</h3>
@@ -8463,9 +8463,10 @@ function gameRenderWallet(){
   var gb=$("gameBadge"); gb.hidden=!badgeText; gb.textContent=badgeText;
   var nb=$("navCoinBadge");
   if(nb){ nb.hidden=!badgeText; nb.textContent=badgeText; }
-  $("gameModeNote").textContent = game.mode==="real"
+  var gameModeText = game.mode==="real"
     ? "楓葉已開通：專注與交易回饋會直接入帳到你的帳號。"
     : "示範模式：楓葉先累積在這台裝置，遊戲開通後入帳到你的帳號。登入後累積會跟著帳號走（開通後）。";
+  if($("gameModeNote").textContent!==gameModeText) $("gameModeNote").textContent=gameModeText;
   gameRenderScene();
   try{ renderPlayerCards(); }catch(e){}
 }

@@ -14,9 +14,13 @@
 <meta property="og:title" content="三筆 SANBI｜台灣繪師委託" />
 <meta property="og:description" content="三筆 SANBI 是台灣繪師委託平台：選繪師、全款交平台保管、確認交稿後撥款，三步完成委託。查看繪師、起價與規則。" />
 <meta property="og:url" content="https://33sans.github.io/sanbi/" />
-<meta name="twitter:card" content="summary" />
+<meta property="og:image" content="https://33sans.github.io/sanbi/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="三筆 SANBI｜台灣繪師委託" />
 <meta name="twitter:description" content="三筆 SANBI 是台灣繪師委託平台：選繪師、全款交平台保管、確認交稿後撥款，三步完成委託。查看繪師、起價與規則。" />
+<meta name="twitter:image" content="https://33sans.github.io/sanbi/og-image.png" />
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"WebSite","name":"三筆 SANBI","alternateName":"三筆 SANBI｜台灣繪師委託","url":"https://33sans.github.io/sanbi/","inLanguage":"zh-Hant-TW","description":"三筆 SANBI 是台灣繪師委託平台：選繪師、全款交平台保管、確認交稿後撥款，三步完成委託。"}
 </script>
@@ -51,7 +55,9 @@
     font-variant-numeric:tabular-nums;
     padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
   h1,h2,h3{margin:0;font-weight:900;letter-spacing:-.02em;line-height:1.25}
-  p{margin:0}
+  /* 標題自動平衡換行、段落避免最後一行只剩一兩個字（手機版尤其明顯，不支援的瀏覽器自動忽略） */
+  h1,h2,h3{text-wrap:balance}
+  p{margin:0;text-wrap:pretty}
   button{font-family:inherit;cursor:pointer;min-height:40px}
   /* 手機點按不等待雙擊縮放判斷，按鈕/連結/欄位反應更即時（雙指縮放不受影響） */
   button,a,input,select,textarea,label{touch-action:manipulation}

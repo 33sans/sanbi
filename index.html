@@ -1628,12 +1628,12 @@
 <form id="recoveryForm" novalidate hidden>
 <div class="field">
 <label for="recoveryPassword">新密碼</label>
-<input type="password" id="recoveryPassword" autocomplete="new-password" placeholder="至少 8 碼" aria-describedby="recoveryPasswordError" minlength="8">
+<input type="password" id="recoveryPassword" name="password" autocomplete="new-password" placeholder="至少 8 碼" aria-describedby="recoveryPasswordError" minlength="8">
 <p class="field-error" id="recoveryPasswordError" hidden></p>
 </div>
 <div class="field">
 <label for="recoveryPassword2">確認新密碼</label>
-<input type="password" id="recoveryPassword2" autocomplete="new-password" placeholder="再輸入一次新密碼" aria-describedby="recoveryPassword2Error" minlength="8">
+<input type="password" id="recoveryPassword2" name="password2" autocomplete="new-password" placeholder="再輸入一次新密碼" aria-describedby="recoveryPassword2Error" minlength="8">
 <p class="field-error" id="recoveryPassword2Error" hidden></p>
 </div>
 <p class="field-error form-error" id="recoveryFormError" role="alert" hidden></p>

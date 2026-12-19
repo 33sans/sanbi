@@ -7897,6 +7897,7 @@ function gameTick(){
   }else if(!game.paused && game.activeSec>=game.checkAt && game.activeSec<total-20){
     game.checking=true; game.checkDeadline=now+30000;
     gameSyncControls();
+    toast("還在專注嗎？請在 30 秒內按「我在，繼續專注」");
     try{ if(navigator.vibrate) navigator.vibrate(120); }catch(e){}
   }
   if(game.activeSec>=total){

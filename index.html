@@ -1237,13 +1237,13 @@
 </div>
 <div class="filters">
 <label class="filter-search">搜尋
-<input type="search" id="filterSearch" placeholder="名字、風格或標籤" autocomplete="off" enterkeyhint="search" aria-label="依名字、風格或標籤搜尋繪師"></label>
+<input type="search" id="filterSearch" name="search" placeholder="名字、風格或標籤" autocomplete="off" enterkeyhint="search" aria-label="依名字、風格或標籤搜尋繪師"></label>
 <label>風格
-<select id="filterStyle" aria-label="依風格篩選">
+<select id="filterStyle" name="style" aria-label="依風格篩選">
 <option>全部</option>
 </select></label>
 <label>階段
-<select id="filterStage" aria-label="依階段篩選">
+<select id="filterStage" name="stage" aria-label="依階段篩選">
 <option>全部</option><option>頭貼階段</option><option>Q版已解鎖</option><option>半身已解鎖</option><option>全身已解鎖</option><option>特約繪師</option>
 </select></label>
 <button type="button" class="chip" id="boostToggle" aria-pressed="false">95折專區</button>
@@ -1533,7 +1533,7 @@
 <button type="button" data-sched-status="busy" aria-pressed="false">忙碌</button>
 <button type="button" data-sched-status="off" aria-pressed="false">休假</button>
 </div>
-<label>自定義標籤（顯示在日期格上）<input type="text" id="schedCustomLabel" maxlength="12" placeholder="例如：趕稿中、只接急件"></label>
+<label>自定義標籤（顯示在日期格上）<input type="text" id="schedCustomLabel" name="custom-label" maxlength="12" placeholder="例如：趕稿中、只接急件"></label>
 <div class="sched-swatches" role="group" aria-label="標籤顏色">
 <span class="note">標籤顏色</span>
 <button type="button" class="sched-swatch" data-sched-color="#37C8A3" style="background:#37C8A3" aria-pressed="true" aria-label="薄荷綠"></button>
@@ -1542,7 +1542,7 @@
 <button type="button" class="sched-swatch" data-sched-color="#8B97FF" style="background:#8B97FF" aria-pressed="false" aria-label="藍色"></button>
 <button type="button" class="sched-swatch" data-sched-color="#F27BA7" style="background:#F27BA7" aria-pressed="false" aria-label="粉色"></button>
 </div>
-<label>這一天的備註<input type="text" id="schedDayNote" maxlength="60" placeholder="例如：晚上才回訊息"></label>
+<label>這一天的備註<input type="text" id="schedDayNote" name="day-note" maxlength="60" placeholder="例如：晚上才回訊息"></label>
 <div class="sched-batch-row">
 <button type="button" class="btn btn-blue btn-small" id="schedDaySave">儲存這一天</button>
 <button type="button" class="btn btn-ink btn-small" id="schedDayClear">清除自定義</button>
@@ -1552,11 +1552,11 @@
 <div class="sched-tool">
 <h4>批次設定</h4>
 <div class="sched-batch-row">
-<label>從<input type="date" id="schedBatchFrom" aria-label="批次設定開始日期"></label>
-<label>到<input type="date" id="schedBatchTo" aria-label="批次設定結束日期"></label>
+<label>從<input type="date" id="schedBatchFrom" name="batch-from" aria-label="批次設定開始日期"></label>
+<label>到<input type="date" id="schedBatchTo" name="batch-to" aria-label="批次設定結束日期"></label>
 </div>
 <label>整段設為
-<select id="schedBatchStatus">
+<select id="schedBatchStatus" name="batch-status">
 <option value="off">休假</option>
 <option value="busy">忙碌</option>
 <option value="available">可接案</option>
@@ -1576,8 +1576,8 @@
 </div>
 </div>
 <div class="sched-settings">
-<label>平均交稿天數<input type="number" id="schedAvgDays" min="1" max="90" value="7" inputmode="numeric"></label>
-<label>同時排單上限<input type="number" id="schedMaxQueue" min="1" max="50" value="5" inputmode="numeric"></label>
+<label>平均交稿天數<input type="number" id="schedAvgDays" name="avg-days" min="1" max="90" value="7" inputmode="numeric"></label>
+<label>同時排單上限<input type="number" id="schedMaxQueue" name="max-queue" min="1" max="50" value="5" inputmode="numeric"></label>
 <button type="button" class="btn btn-blue" id="schedSaveSettings">儲存設定</button>
 </div>
 <p class="note" id="schedNote"></p>
@@ -1833,12 +1833,12 @@
 <div class="album-new">
 <div class="field">
 <label for="albumName">新相簿名稱</label>
-<input type="text" id="albumName" maxlength="60" enterkeyhint="done" placeholder="例如：半身立繪" aria-describedby="albumNameError">
+<input type="text" id="albumName" name="album-name" maxlength="60" enterkeyhint="done" placeholder="例如：半身立繪" aria-describedby="albumNameError">
 <p class="field-error" id="albumNameError" hidden></p>
 </div>
 <div class="field">
 <label for="albumCategory">分類</label>
-<select id="albumCategory">
+<select id="albumCategory" name="album-category">
 <option>頭貼</option><option>Q版頭貼</option><option>半身</option><option>全身</option>
 <option>原創</option><option>同人</option><option>其他</option>
 </select>

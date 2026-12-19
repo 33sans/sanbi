@@ -3121,6 +3121,8 @@ return s;
 }
 /* 頭像圖（卡片／列表／下單預覽共用） */
 function portrait(o){
+if(!o || typeof o!=="object") o=(typeof ARTISTS!=="undefined" && ARTISTS[0] && ARTISTS[0].art)
+|| {bg:"#dce8fd",skin:"#ffe0c2",hair:"#3e63c8",coat:"#3b4bd8",scarf:"#fff3d6",mitten:"#e85d8a",mouth:"smile"};
 return '<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="剪紙風示範頭像">'
 +'<rect width="400" height="300" fill="'+o.bg+'"/>'
 +'<circle cx="200" cy="138" r="108" fill="#ffffff" opacity=".5"/>'

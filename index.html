@@ -1536,7 +1536,7 @@
 <button type="button" data-sched-status="busy" aria-pressed="false">忙碌</button>
 <button type="button" data-sched-status="off" aria-pressed="false">休假</button>
 </div>
-<label>自定義標籤（顯示在日期格上）<input type="text" id="schedCustomLabel" name="custom-label" maxlength="12" placeholder="例如：趕稿中、只接急件"></label>
+<label>自定義標籤（顯示在日期格上）<input type="text" id="schedCustomLabel" name="custom-label" maxlength="12" autocomplete="off" placeholder="例如：趕稿中、只接急件"></label>
 <div class="sched-swatches" role="group" aria-label="標籤顏色">
 <span class="note">標籤顏色</span>
 <button type="button" class="sched-swatch" data-sched-color="#37C8A3" style="background:#37C8A3" aria-pressed="true" aria-label="薄荷綠"></button>
@@ -1545,7 +1545,7 @@
 <button type="button" class="sched-swatch" data-sched-color="#8B97FF" style="background:#8B97FF" aria-pressed="false" aria-label="藍色"></button>
 <button type="button" class="sched-swatch" data-sched-color="#F27BA7" style="background:#F27BA7" aria-pressed="false" aria-label="粉色"></button>
 </div>
-<label>這一天的備註<input type="text" id="schedDayNote" name="day-note" maxlength="60" placeholder="例如：晚上才回訊息"></label>
+<label>這一天的備註<input type="text" id="schedDayNote" name="day-note" maxlength="60" autocomplete="off" placeholder="例如：晚上才回訊息"></label>
 <div class="sched-batch-row">
 <button type="button" class="btn btn-blue btn-small" id="schedDaySave">儲存這一天</button>
 <button type="button" class="btn btn-ink btn-small" id="schedDayClear">清除自定義</button>
@@ -1836,7 +1836,7 @@
 <div class="album-new">
 <div class="field">
 <label for="albumName">新相簿名稱</label>
-<input type="text" id="albumName" name="album-name" maxlength="60" enterkeyhint="done" placeholder="例如：半身立繪" aria-describedby="albumNameError">
+<input type="text" id="albumName" name="album-name" maxlength="60" enterkeyhint="done" autocomplete="off" placeholder="例如：半身立繪" aria-describedby="albumNameError">
 <p class="field-error" id="albumNameError" hidden></p>
 </div>
 <div class="field">

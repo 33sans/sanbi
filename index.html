@@ -2291,11 +2291,11 @@
 <form id="adminGameAdjustForm" novalidate>
 <div class="adm-game-grid">
 <div class="field"><label for="gaNickname">使用者暱稱（完整）</label>
-<input type="text" id="gaNickname" name="gaNickname" maxlength="40" placeholder="要調整的使用者暱稱"></div>
+<input type="text" id="gaNickname" name="gaNickname" maxlength="40" autocomplete="off" placeholder="要調整的使用者暱稱"></div>
 <div class="field"><label for="gaDelta">增減楓葉（負數為扣除）</label>
 <input type="number" id="gaDelta" name="gaDelta" step="1" value="1" inputmode="numeric"></div>
 <div class="field"><label for="gaReason">理由</label>
-<input type="text" id="gaReason" name="gaReason" maxlength="80" placeholder="例如：活動獎勵"></div>
+<input type="text" id="gaReason" name="gaReason" maxlength="80" autocomplete="off" placeholder="例如：活動獎勵"></div>
 </div>
 <p class="field-error form-error" id="adminGameAdjustError" role="alert" hidden></p>
 <button type="submit" class="btn btn-blue btn-small" id="adminGameAdjustSave">執行調整</button>

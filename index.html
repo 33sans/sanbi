@@ -817,63 +817,6 @@
     .adm-member .adm-meta{margin-left:0}
   }
 
-
-  /* 身分組徽章與管理（Discord 式） */
-  .role-badge{display:inline-flex;align-items:center;gap:2px;padding:1px 10px;border-radius:999px;
-    font-size:.74rem;font-weight:900;border:1.5px solid var(--ink);white-space:nowrap;vertical-align:middle}
-  .roles-layout{display:grid;grid-template-columns:280px 1fr;gap:18px;align-items:start}
-  .roles-list{border:2px solid var(--ink);border-radius:12px;background:var(--paper);overflow:hidden}
-  .role-row{display:flex;align-items:center;border-bottom:1.5px solid var(--line)}
-  .role-row:last-child{border-bottom:none}
-  .role-row.active{background:color-mix(in srgb,var(--blue) 12%,var(--paper))}
-  .role-pick{flex:1;display:flex;align-items:center;gap:9px;padding:12px 12px;background:none;
-    border:none;font:inherit;color:var(--ink);cursor:pointer;text-align:left;min-width:0}
-  .role-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);flex:none}
-  .role-row-name{font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .role-builtin{font-size:.7rem;font-weight:900;color:var(--sub);border:1px solid var(--line);
-    border-radius:999px;padding:0 7px}
-  .role-count{margin-left:auto;color:var(--sub);font-size:.84rem;white-space:nowrap}
-  .role-move{display:flex;flex-direction:column}
-  .role-move button{background:none;border:none;font:inherit;cursor:pointer;color:var(--sub);
-    padding:2px 10px;line-height:1.2}
-  .role-move button:disabled{opacity:.3;cursor:default}
-  .roles-editor{border:2px solid var(--ink);border-radius:12px;background:var(--paper);padding:20px}
-  .role-editor-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-  .role-fields{display:grid;grid-template-columns:1fr 90px 150px;gap:14px}
-  .role-fields input[type="text"]{width:100%;box-sizing:border-box;padding:11px 12px;
-    border:2px solid var(--ink);border-radius:10px;font:inherit;background:var(--bg);color:var(--ink)}
-  .role-fields input[type="color"]{width:100%;height:46px;padding:3px;border:2px solid var(--ink);
-    border-radius:10px;background:var(--bg);cursor:pointer}
-  .roles-editor h4{margin:18px 0 10px;font-size:1.02rem;font-weight:900}
-  .role-perms{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .role-perm{display:flex;align-items:center;justify-content:space-between;gap:14px;
-    border:1.5px solid var(--line);border-radius:10px;padding:11px 14px;cursor:pointer}
-  .role-perm small{display:block;color:var(--sub);font-weight:400;margin-top:2px}
-  .role-perm input{width:22px;height:22px;flex:none;accent-color:var(--blue)}
-  .role-commission-field{margin-top:2px}
-  .role-commission-field .note{display:block;margin-top:6px}
-  .role-commission-field input{width:130px;box-sizing:border-box;padding:10px 12px;
-    border:2px solid var(--ink);border-radius:10px;font:inherit;background:var(--bg);color:var(--ink)}
-  .role-members{display:flex;gap:8px;flex-wrap:wrap}
-  .role-member-chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--ink);
-    border-radius:999px;padding:3px 6px 3px 13px;font-weight:700;background:var(--bg)}
-  .role-member-chip button{background:none;border:none;font:inherit;font-weight:900;cursor:pointer;
-    color:var(--coral);padding:0 6px}
-  .role-candidate{display:flex;align-items:center;justify-content:space-between;gap:12px;
-    padding:9px 2px;border-bottom:1.5px solid var(--line)}
-  .role-candidate small{display:block;color:var(--sub)}
-  .adm-member-roles{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-  .adm-member-roles select{font:inherit;font-size:.86rem;padding:6px 8px;border:1.5px solid var(--ink);
-    border-radius:8px;background:var(--paper);color:var(--ink);max-width:170px}
-  .role-chip-remove{background:none;border:none;font:inherit;font-weight:900;cursor:pointer;
-    color:inherit;padding:0 0 0 2px}
-  @media (max-width:760px){
-    .roles-layout{grid-template-columns:1fr}
-    .role-fields{grid-template-columns:1fr 80px}
-    .role-perms{grid-template-columns:1fr}
-    .roles-editor{padding:16px 14px}
-  }
-
   /* 繪師後台 */
   .dash-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 20px}
   .dash-tab{font:inherit;font-weight:900;padding:9px 18px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);color:var(--ink);cursor:pointer}
@@ -2199,15 +2142,6 @@
 </div>
 <div class="adm-list" id="adminArtistList"></div>
 </div>
-<div class="adm-sec" id="adminRolesSec">
-<div class="adm-sec-head"><h3>身分組</h3><span class="note" id="adminRolesMode">載入中…</span>
-<button type="button" class="btn btn-blue btn-small" id="roleAddBtn" style="margin-left:auto">＋ 新增身分組</button></div>
-<p class="note" style="margin-bottom:12px">像 Discord 一樣：左邊選身分組、拖曳或上下移排序（越上面徽章優先顯示），右邊改名稱、顏色、圖示與權限，並管理成員。權限細節只在後台，公開只顯示徽章。</p>
-<div class="roles-layout">
-<div class="roles-list" id="rolesList" aria-label="身分組列表"></div>
-<div class="roles-editor" id="rolesEditor"></div>
-</div>
-</div>
 <div class="adm-sec">
 <div class="adm-sec-head"><h3>會員列表</h3><span class="note" id="adminMemberCount"></span></div>
 <div class="adm-list" id="adminMemberList"></div>
@@ -2749,7 +2683,7 @@ function updateNavAuth(){
   $("navJoinBtn").hidden=logged;
   $("navMessagesBtn").hidden=!logged;
   $("navArtistDashBtn").hidden=!(logged && hasArtistProfile);
-  $("navAdminBtn").hidden=!(logged && (currentProfile && currentProfile.role==="admin" || (typeof canEnterAdmin==="function" && canEnterAdmin())));
+  $("navAdminBtn").hidden=!(logged && currentProfile && currentProfile.role==="admin");
   var wrap=$("navUserWrap");
   if(wrap) wrap.hidden=!logged;
   var u=$("navUser");
@@ -2770,7 +2704,6 @@ function fetchProfile(){
     if(currentUser && currentUser.id===uid){
       currentProfile=res.data||null;
       updateNavAuth();
-      try{ loadMyRoles(); loadPublicRoleBadges(); }catch(e){}
       sb.from("artist_profiles").select("user_id").eq("user_id",uid).maybeSingle()
       .then(function(r){
         if(currentUser && currentUser.id===uid){
@@ -3222,239 +3155,6 @@ var PACKAGES=[
 {id:"full", name:"全身", floor:1000, need:50, rate:0.05, stageName:"全身已解鎖"}
 ];
 
-
-/* ---------- 身分組（Discord 式；管理員後台編輯，徽章公開顯示） ----------
-   內建四組與既有欄位連動：管理員=profiles.role、特約繪師=artist_profiles.is_special、
-   繪師=有繪師資料、會員=所有會員。改派內建組會同步既有欄位，不做兩套。
-   step12 SQL 未跑前：身分組定義與自訂指派存 localStorage 示範，內建組改派
-   仍直接寫既有欄位（管理員 RLS 已允許），不壞頁。權限細節只在後台，
-   公開只顯示徽章名稱/顏色/圖示（能力旗標如全解鎖本來就會表現在畫面上）。 */
-var ROLE_PERM_DEFS=[
-{key:"admin_access",label:"進入管理員後台",desc:"可進管理員後台審核繪師、管理身分組與遊戲後台"},
-{key:"item_review",label:"道具審核",desc:"可進後台審核使用者設計的道具（核准／退回／下架）"},
-{key:"custom_price",label:"自訂價格",desc:"繪師後台出現「我的價格」，可自行設定各品項起價（地板價保留）"},
-{key:"unlock_all",label:"品項全解鎖",desc:"不用累積單量，Q版／半身／全身全部可接"},
-{key:"commission",label:"抽成優惠",desc:"抽成改以下方 % 計算（與階段抽成取較低者）"},
-{key:"priority",label:"優先曝光",desc:"找繪師與首頁排序排在前面"}
-];
-function roleDefaultDefs(){ return [
-{id:"builtin-admin",key:"admin",name:"管理員",color:"#E5484D",icon:"👑",position:0,builtin:true,
- permissions:{admin_access:true,item_review:true,custom_price:true,unlock_all:true,commission:false,commission_pct:5,priority:true}},
-{id:"builtin-special",key:"special",name:"特約繪師",color:"#F2762E",icon:"⭐",position:1,builtin:true,
- permissions:{admin_access:false,item_review:false,custom_price:true,unlock_all:true,commission:true,commission_pct:5,priority:true}},
-{id:"builtin-artist",key:"artist",name:"繪師",color:"#2F6FED",icon:"🎨",position:2,builtin:true,
- permissions:{admin_access:false,item_review:false,custom_price:false,unlock_all:false,commission:false,commission_pct:5,priority:false}},
-{id:"builtin-member",key:"member",name:"會員",color:"#8A8FA3",icon:"🌱",position:3,builtin:true,
- permissions:{admin_access:false,item_review:false,custom_price:false,unlock_all:false,commission:false,commission_pct:5,priority:false}}
-]; }
-var ROLES_LS_KEY="sanbi-roles-v1";
-var rolesState={defs:roleDefaultDefs(),assign:{},badges:{},myRoleIds:[],
- mode:"demo",selectedId:"builtin-admin",search:"",busy:false,publicTried:false};
-function rolesSanitizeDef(d,fallback){
- if(!d||typeof d!=="object") return fallback;
- var perms=(d.permissions&&typeof d.permissions==="object")? d.permissions : {};
- var out={id:String(d.id||(fallback&&fallback.id)||("role-"+Date.now())),
-  key:d.key||(fallback&&fallback.key)||null,
-  name:String(d.name||(fallback&&fallback.name)||"未命名身分組").slice(0,30),
-  color:/^#[0-9a-fA-F]{6}$/.test(d.color||"")? d.color : ((fallback&&fallback.color)||"#8A8FA3"),
-  icon:String(d.icon||"").slice(0,4),
-  position:isFinite(+d.position)? +d.position : ((fallback&&fallback.position)||99),
-  builtin:!!(d.builtin||(fallback&&fallback.builtin)),
-  permissions:{}};
- ROLE_PERM_DEFS.forEach(function(p){ out.permissions[p.key]=!!perms[p.key]; });
- var pct=Number(perms.commission_pct);
- out.permissions.commission_pct=(isFinite(pct)&&pct>=0&&pct<=100)? pct : 5;
- if(out.key==="admin") out.permissions.admin_access=true; /* 防鎖死 */
- return out;
-}
-function rolesLoadLocal(){
- try{
-  var raw=localStorage.getItem(ROLES_LS_KEY);
-  if(!raw) return;
-  var data=JSON.parse(raw);
-  if(!data||typeof data!=="object") return;
-  if(Array.isArray(data.defs)&&data.defs.length){
-   var defaults=roleDefaultDefs(), merged=[];
-   defaults.forEach(function(bd){
-    var found=data.defs.filter(function(d){return d&&(d.id===bd.id||d.key===bd.key);})[0];
-    merged.push(rolesSanitizeDef(found||bd,bd));
-   });
-   data.defs.forEach(function(d){
-    if(d&&!d.builtin&&!merged.some(function(m){return m.id===d.id;}))
-     merged.push(rolesSanitizeDef(d,null));
-   });
-   rolesState.defs=merged;
-  }
-  if(data.assign&&typeof data.assign==="object"&&!Array.isArray(data.assign)){
-   Object.keys(data.assign).forEach(function(uid){
-    if(Array.isArray(data.assign[uid]))
-     rolesState.assign[uid]=data.assign[uid].filter(function(x){return typeof x==="string";});
-   });
-  }
- }catch(e){ /* 本機資料損壞就用內建預設，不拖垮全站 */ }
-}
-function rolesSaveLocal(){
- try{ localStorage.setItem(ROLES_LS_KEY,
-  JSON.stringify({defs:rolesState.defs,assign:rolesState.assign})); }catch(e){}
-}
-try{ rolesLoadLocal(); }catch(e){}
-function sortedRoles(){
- return rolesState.defs.slice().sort(function(a,b){
-  return a.position-b.position || String(a.name).localeCompare(String(b.name),"zh-Hant"); });
-}
-function roleById(id){ return rolesState.defs.filter(function(d){return d.id===id;})[0]||null; }
-function roleByKey(key){ return rolesState.defs.filter(function(d){return d.key===key;})[0]||null; }
-function roleTextOn(hex){
- var m=/^#([0-9a-fA-F]{6})$/.exec(hex||""); if(!m) return "#fff";
- var n=parseInt(m[1],16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;
- return (0.299*r+0.587*g+0.114*b)>165? "#20212E" : "#ffffff";
-}
-function roleBadgeHtmlFromDef(d){
- if(!d) return "";
- return '<span class="role-badge" style="background:'+escHtml(d.color)
-  +';color:'+roleTextOn(d.color)+'">'
-  +(d.icon? escHtml(d.icon)+" " : "")+escHtml(d.name)+"</span>";
-}
-/* 某使用者擁有的身分組 id：指派紀錄＋既有欄位推導（內建連動） */
-function userRoleIds(uid,hints){
- hints=hints||{};
- var ids=(rolesState.assign[uid]||[]).slice();
- var add=function(key){ var d=roleByKey(key); if(d&&ids.indexOf(d.id)<0) ids.push(d.id); };
- if(hints.admin) add("admin");
- if(hints.special) add("special");
- if(hints.artist) add("artist");
- add("member");
- return ids.filter(function(id){ return !!roleById(id); });
-}
-function topRoleDef(uid,hints){
- var ids=userRoleIds(uid,hints);
- var defs=sortedRoles().filter(function(d){ return ids.indexOf(d.id)>=0; });
- return defs[0]||roleByKey("member");
-}
-function roleBadgeHtml(uid,hints){
- /* 公開徽章（step12 開通後）優先，取排序最高的一組，Discord 式 */
- var pub=rolesState.badges[uid];
- if(pub&&pub.length){
-  var b=pub[0];
-  return roleBadgeHtmlFromDef({name:b.name,color:b.color,icon:b.icon});
- }
- return roleBadgeHtmlFromDef(topRoleDef(uid,hints));
-}
-function artistHints(a){
- return {special:!!(a&&a.special),artist:true,
-  admin:!!(a&&currentUser&&a.userId===currentUser.id&&currentProfile&&currentProfile.role==="admin")};
-}
-function artistBadgeHtml(a){
- if(!a) return "";
- return roleBadgeHtml(a.userId||a.id,artistHints(a));
-}
-/* 某繪師的能力旗標：特約身分＋公開徽章旗標＋本機指派 */
-function artistPerms(a){
- var perms={};
- if(!a) return perms;
- if(a.perms&&typeof a.perms==="object"){
-  Object.keys(a.perms).forEach(function(k){ perms[k]=a.perms[k]; });
- }
- var uid=a.userId||a.id;
- (rolesState.badges[uid]||[]).forEach(function(b){
-  ["custom_price","unlock_all","priority"].forEach(function(k){
-   if(b[k]) perms[k]=true; });
-  if(b.commission&&isFinite(+b.commission_pct)){
-   perms.commission=true;
-   perms.commission_pct=(perms.commission_pct===undefined)
-    ? +b.commission_pct : Math.min(perms.commission_pct,+b.commission_pct);
-  }
- });
- userRoleIds(uid,artistHints(a)).forEach(function(id){
-  var d=roleById(id); if(!d) return;
-  ROLE_PERM_DEFS.forEach(function(p){
-   if(d.permissions[p.key]) perms[p.key]=true; });
-  if(d.permissions.commission){
-   var pct=d.permissions.commission_pct;
-   perms.commission_pct=(perms.commission_pct===undefined)
-    ? pct : Math.min(perms.commission_pct,pct);
-  }
- });
- if(a.special){ perms.custom_price=true; perms.unlock_all=true; perms.priority=true;
-  perms.commission=true;
-  perms.commission_pct=(perms.commission_pct===undefined)?5:Math.min(perms.commission_pct,5); }
- return perms;
-}
-function myHints(){
- return {admin:!!(currentProfile&&currentProfile.role==="admin"),
-  artist:!!hasArtistProfile,
-  special:!!(typeof dashProfile!=="undefined"&&dashProfile&&dashProfile.is_special)};
-}
-function myPerms(){
- var perms={};
- if(!currentUser) return perms;
- var ids=userRoleIds(currentUser.id,myHints());
- (rolesState.myRoleIds||[]).forEach(function(id){
-  if(ids.indexOf(id)<0) ids.push(id); });
- ids.forEach(function(id){
-  var d=roleById(id); if(!d) return;
-  ROLE_PERM_DEFS.forEach(function(p){
-   if(d.permissions[p.key]) perms[p.key]=true; });
-  if(d.permissions.commission){
-   var pct=d.permissions.commission_pct;
-   perms.commission_pct=(perms.commission_pct===undefined)
-    ? pct : Math.min(perms.commission_pct,pct);
-  }
- });
- if(currentProfile&&currentProfile.role==="admin"){
-  perms.admin_access=true; perms.item_review=true;
- }
- return perms;
-}
-function hasPerm(key){ return !!myPerms()[key]; }
-function canEnterAdmin(){
- return !!(currentUser&&(isAdminProfile()||hasPerm("admin_access")||hasPerm("item_review")));
-}
-function isAdminProfile(){
- return !!(currentUser&&currentProfile&&currentProfile.role==="admin");
-}
-/* 公開徽章載入（step12 未跑就維持推導顯示，不壞頁） */
-function loadPublicRoleBadges(){
- if(!sb||rolesState.publicTried) return;
- rolesState.publicTried=true;
- sb.from("user_role_badges").select("*").limit(3000).then(function(res){
-  if(res.error||!res.data) return;
-  var map={};
-  res.data.forEach(function(r){
-   if(!map[r.user_id]) map[r.user_id]=[];
-   map[r.user_id].push(r);
-  });
-  Object.keys(map).forEach(function(uid){
-   map[uid].sort(function(x,y){ return (x.position||0)-(y.position||0); });
-  });
-  rolesState.badges=map;
-  try{ renderArtists(); }catch(e){}
-  try{ renderHomeGroups(); }catch(e){}
- }).catch(function(){});
-}
-/* 登入後載入自己的身分組權限（step12 未跑就用推導＋本機指派） */
-function loadMyRoles(){
- if(!sb||!currentUser){ rolesState.myRoleIds=[]; return; }
- var uid=currentUser.id;
- sb.from("user_roles").select("role_id").eq("user_id",uid).then(function(res){
-  if(res.error||!currentUser||currentUser.id!==uid) return;
-  rolesState.myRoleIds=(res.data||[]).map(function(r){return r.role_id;});
-  if(!rolesState.myRoleIds.length) return;
-  return sb.from("roles").select("*").in("id",rolesState.myRoleIds).then(function(r2){
-   if(r2.error||!r2.data) return;
-   r2.data.forEach(function(row){
-    var def=rolesSanitizeDef({id:row.id,key:row.key,name:row.name,color:row.color,
-     icon:row.icon,position:row.position,builtin:row.is_builtin,
-     permissions:row.permissions},roleById(row.id));
-    var i=rolesState.defs.findIndex(function(d){return d.id===row.id;});
-    if(i>=0) rolesState.defs[i]=def; else rolesState.defs.push(def);
-   });
-   try{ updateNavAuth(); }catch(e){}
-  });
- }).catch(function(){});
-}
-
-
 function stageIndex(a){
 if(a.special) return 3;
 var idx=0;
@@ -3462,8 +3162,8 @@ PACKAGES.forEach(function(pk,i){ if(a.done>=pk.need) idx=i; });
 return idx;
 }
 function stageOf(a){ return PACKAGES[stageIndex(a)]; }
-function commissionRate(a){ var r=stageOf(a).rate; var perms=artistPerms(a); if(perms.commission&&isFinite(perms.commission_pct)) r=Math.min(r,perms.commission_pct/100); return r; }
-function isUnlocked(a,pk){ return !!a.special || !!artistPerms(a).unlock_all || a.done>=pk.need; }
+function commissionRate(a){ return stageOf(a).rate; }
+function isUnlocked(a,pk){ return !!a.special || a.done>=pk.need; }
 function stageLabel(a){ return a.special? "特約繪師" : stageOf(a).stageName; }
 /* 價格階梯（使用者定調）：所有繪師頭貼從 NT$200 開始，
    滿 15 單起價 NT$300、滿 30 單 NT$500、滿 50 單 NT$800，
@@ -3500,7 +3200,7 @@ localStorage.setItem(SPECIAL_PRICE_KEY,JSON.stringify(all));
 }catch(e){}
 }
 function customPriceOf(artist,pkg){
-if(!artist || !(artist.special||artistPerms(artist).custom_price) || !artist.customPrices) return null;
+if(!artist || !artist.special || !artist.customPrices) return null;
 var v=artist.customPrices[pkg.id];
 v=(typeof v==="number")? v : parseInt(v,10);
 return (isFinite(v) && v>=pkg.floor)? Math.round(v) : null;
@@ -3578,7 +3278,7 @@ var row=document.createElement("article"); row.className="rank-row";
 row.innerHTML=
 '<span class="rank-no" aria-label="第 '+rank+' 名">'+rank+'</span>'
 +'<div class="rank-thumb">'+portrait(a.art)+'</div>'
-+'<div><div class="rank-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
++'<div><div class="rank-name">'+escHtml(a.name)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
 +'<p class="rank-sub">'+escHtml(stageLabel(a))+' · '+a.tags.map(escHtml).join("、")
 +' · <span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span><br>'
 +fromPriceHtml(a)+'</p></div>'
@@ -3594,7 +3294,7 @@ card.innerHTML=
 (a.lowTraffic?'<span class="sticker-95">95折</span>':"")
 +'<div class="sticker-thumb">'+portrait(a.art)+'</div>'
 +'<div class="sticker-body">'
-+'<div class="sticker-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
++'<div class="sticker-name">'+escHtml(a.name)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
 +'<div class="sticker-meta"><span>評價 <b>★ '+a.rating.toFixed(1)+'</b></span><span>累計 <b>'+a.done+'</b> 單</span><span>'+stageLabel(a)+'</span></div>'
 +'<div class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</div>'
 +'<div class="sticker-foot">'+fromPriceHtml(a)
@@ -3605,9 +3305,9 @@ return card;
 function renderHomeGroups(){
 var pool=ARTISTS.filter(function(a){ return a.id!==COVER_ARTIST_ID; });
 var top=pool.filter(function(a){ return a.rating>=4.8 && a.done>=50; })
-.slice().sort(function(x,y){ return (artistPerms(y).priority?1:0)-(artistPerms(x).priority?1:0) || y.done-x.done || y.rating-x.rating; }).slice(0,3);
+.slice().sort(function(x,y){ return y.done-x.done || y.rating-x.rating; }).slice(0,3);
 var rising=pool.filter(function(a){ return a.rating>=4.8 && a.done<30; })
-.slice().sort(function(x,y){ return (artistPerms(y).priority?1:0)-(artistPerms(x).priority?1:0) || y.rating-x.rating || x.done-y.done; }).slice(0,3);
+.slice().sort(function(x,y){ return y.rating-x.rating || x.done-y.done; }).slice(0,3);
 $("homeTopGrid").innerHTML=""; $("homeRisingGrid").innerHTML="";
 top.forEach(function(a,i){ $("homeTopGrid").appendChild(buildRankRow(a,i+1)); });
 rising.forEach(function(a){ $("homeRisingGrid").appendChild(buildStickerCard(a)); });
@@ -3634,8 +3334,6 @@ var next=PACKAGES[stageIndex(a)+1];
 var progressHtml;
 if(a.special){
 progressHtml='<p class="unlock-line"><b>特約繪師</b> · 全部品項可接</p>';
-}else if(artistPerms(a).unlock_all){
-progressHtml='<p class="unlock-line"><b>全部品項可接</b></p>';
 }else if(next){
 var pct=Math.min(100,Math.round(a.done/next.need*100));
 progressHtml='<div class="progress" role="img" aria-label="解鎖進度 '+a.done+'/'+next.need+' 單"><i style="width:'+pct+'%"></i></div>'
@@ -3650,7 +3348,7 @@ card.innerHTML=
 +'<span class="tag level">'+stageLabel(a)+'</span>'
 +(a.lowTraffic?'<span class="tag boosted">95折</span>':"")
 +'</div><div class="artist-body">'
-+'<div class="artist-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)
++'<div class="artist-name">'+escHtml(a.name)
 +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
 +'<div class="artist-meta">'+ratingHtml(a)+'<span>累計 <b>'+a.done+'</b> 單</span></div>'
 +'<div class="tags">'+a.tags.map(function(t){return "<span>"+escHtml(t)+"</span>";}).join("")+'</div>'
@@ -3672,11 +3370,11 @@ var stageMatch = stage==="全部"
 var searchMatch = !q || [a.name||""].concat(a.styles||[],a.tags||[],[a.intro||""]).join(" ").toLowerCase().indexOf(q)>=0;
 return (style==="全部"||a.styles.indexOf(style)>=0) && stageMatch && searchMatch;
 });
+if(boostOn){
 list=list.slice().sort(function(x,y){
-var px=artistPerms(x).priority?0:1, py=artistPerms(y).priority?0:1;
-if(px!==py) return px-py;
-return boostOn? ((x.lowTraffic?0:1)-(y.lowTraffic?0:1) || x.done-y.done) : 0;
+return (x.lowTraffic?0:1)-(y.lowTraffic?0:1) || x.done-y.done;
 });
+}
 var countEl=$("filterResultCount");
 if(countEl) countEl.textContent=list.length? "目前顯示 "+list.length+" 位繪師" : "目前沒有符合的繪師";
 var grid=$("artistGrid"); grid.innerHTML="";
@@ -3790,7 +3488,7 @@ $("ordEmpty").hidden=!!a;
 $("ordMain").hidden=!a;
 if(!a){ renderEscrowStatus(); return; }
 $("ordAvatar").innerHTML=avatarHtml(a);
-$("ordArtistName").innerHTML=escHtml(a.name)+" "+artistBadgeHtml(a);
+$("ordArtistName").textContent=a.name;
 var ob=$("ordArtistBadge");
 ob.textContent=a.real? "真繪師" : "示範繪師";
 ob.className=a.real? "real-badge" : "demo";
@@ -3800,7 +3498,7 @@ $("ordArtistMeta").innerHTML=ratingHtml(a)
 +"<span>"+stageLabel(a)+"</span>"
 +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+"</span>";
 $("chatAvatar").innerHTML=avatarHtml(a);
-$("chatArtistName").innerHTML=escHtml(a.name)+" "+artistBadgeHtml(a);
+$("chatArtistName").textContent=a.name;
 var st=$("chatArtistStatus");
 st.textContent="● "+a.statusText;
 st.className="status "+a.status;
@@ -4178,9 +3876,6 @@ nameEl.appendChild(document.createTextNode(name));
 var role=document.createElement("span");
 role.className="real-badge"; role.textContent=iAmBuyer? "繪師" : "買家";
 nameEl.appendChild(role);
-var rb2=document.createElement("span");
-rb2.innerHTML=roleBadgeHtml(otherId,{artist:iAmBuyer});
-if(rb2.firstChild) nameEl.appendChild(rb2.firstChild);
 var prev=document.createElement("span");
 prev.className="conv-preview"; prev.textContent=preview;
 main.appendChild(nameEl); main.appendChild(prev);
@@ -4288,9 +3983,6 @@ var closeBtn=document.createElement("button");
 closeBtn.type="button"; closeBtn.className="dock-head-btn"; closeBtn.textContent="✕";
 closeBtn.setAttribute("aria-label","關閉與"+name+"的聊天視窗");
 head.appendChild(av); head.appendChild(nameEl); head.appendChild(role);
-var rb3=document.createElement("span");
-rb3.innerHTML=roleBadgeHtml(otherId,{artist:iAmBuyer});
-if(rb3.firstChild) head.appendChild(rb3.firstChild);
 head.appendChild(minBtn); head.appendChild(closeBtn);
 var msgs=document.createElement("div");
 msgs.className="chat-msgs"; msgs.id=prefix+"Msgs";
@@ -5037,9 +4729,6 @@ var role=document.createElement("span");
 role.className="real-badge";
 role.textContent=iAmBuyer? "繪師" : "買家";
 nameEl.appendChild(role);
-var rb=document.createElement("span");
-rb.innerHTML=roleBadgeHtml(otherId,{artist:iAmBuyer});
-if(rb.firstChild) nameEl.appendChild(rb.firstChild);
 var prev=document.createElement("span");
 prev.className="conv-preview"; prev.textContent=preview;
 main.appendChild(nameEl); main.appendChild(prev);
@@ -5079,7 +4768,7 @@ $("messages").classList.add("chat-open");
 document.querySelectorAll("#convList .conv-item").forEach(function(el){
 el.classList.toggle("active", el.getAttribute("data-conv-id")===conv.id);
 });
-$("mchatName").innerHTML=escHtml(name)+" "+roleBadgeHtml(otherId,{artist:iAmBuyer});
+$("mchatName").textContent=name;
 var st=$("mchatStatus");
 st.textContent=iAmBuyer? "● 繪師" : "● 買家";
 st.className="status open";
@@ -5259,7 +4948,6 @@ try{ if(curArtist() && curArtist().real) updateOrder(); }catch(e){}
 }).catch(function(){ /* 查不到就維持示範繪師，不弄壞找繪師頁 */ });
 }
 try{ loadRealArtists(); }catch(e){}
-try{ loadPublicRoleBadges(); }catch(e){}
 
 
 
@@ -5796,7 +5484,7 @@ var dashTab="overview", dashProfile=null;
 var ARTIST_STATUS_LABEL={pending:"待審核",approved:"已開通",rejected:"未通過",suspended:"停權"};
 var ID_STATUS_LABEL={not_submitted:"尚未上傳",pending:"待審核",approved:"已通過",rejected:"未通過，請重新上傳"};
 function switchDashTab(tab){
-if(tab==="prices" && !(dashProfile && (dashProfile.is_special || hasPerm("custom_price")))) tab="overview";
+if(tab==="prices" && !(dashProfile && dashProfile.is_special)) tab="overview";
 dashTab=tab;
 document.querySelectorAll(".dash-tab").forEach(function(b){
 b.setAttribute("aria-selected", b.getAttribute("data-dash")===tab? "true":"false");
@@ -5866,7 +5554,7 @@ hasArtistProfile=true; updateNavAuth();
 dashProfile=res.data;
 status.hidden=true; $("dashMain").hidden=false;
 var priceTab=$("dashTabPrices");
-if(priceTab) priceTab.hidden=!(dashProfile.is_special || hasPerm("custom_price"));
+if(priceTab) priceTab.hidden=!dashProfile.is_special;
 switchDashTab(dashTab||"overview");
 try{ loadDashOverview(); }catch(e){}
 try{ fillDashSettings(); }catch(e){}
@@ -5913,7 +5601,7 @@ if(["pending_payment","paid","in_progress","delivered"].indexOf(o.status)>=0) ac
 });
 if(stats && typeof stats.completed_orders==="number") completed=stats.completed_orders;
 var stage=stageOf({done:completed,special:!!p.is_special});
-var rate=Math.round(commissionRate({done:completed,special:!!p.is_special,perms:myPerms()})*100);
+var rate=Math.round(stage.rate*100);
 var next=null;
 PACKAGES.forEach(function(pk){ if(!next && completed<pk.need) next=pk; });
 var ratingHtml=(stats && stats.review_count>0)
@@ -5922,8 +5610,6 @@ var ratingHtml=(stats && stats.review_count>0)
 var unlockHtml;
 if(p.is_special){
 unlockHtml='<p class="sched-line"><b>特約繪師</b>・全部品項可接</p>';
-}else if(myPerms().unlock_all){
-unlockHtml='<p class="sched-line"><b>品項全解鎖</b>・全部品項可接</p>';
 }else if(next){
 var pct=Math.min(100,Math.round(completed/next.need*100));
 unlockHtml='<div class="dash-bar" role="progressbar" aria-valuenow="'+completed
@@ -5934,7 +5620,7 @@ unlockHtml='<div class="dash-bar" role="progressbar" aria-valuenow="'+completed
 unlockHtml='<p class="sched-line">累計完成 <b>'+completed+'</b> 單・<b>已解鎖全部品項</b></p>';
 }
 var tier=ladderTier({done:completed,special:!!p.is_special});
-var myCustomIcon=(p.is_special||hasPerm("custom_price"))? customPriceOf({special:!!p.is_special,perms:myPerms(),customPrices:dashCustomPrices()},PACKAGES[0]) : null;
+var myCustomIcon=p.is_special? customPriceOf({special:true,customPrices:dashCustomPrices()},PACKAGES[0]) : null;
 var ladderHtml=p.is_special
 ? '<p class="sched-line"><b>特約繪師</b>・頭貼起價 <b>'+NT(myCustomIcon!==null? myCustomIcon : tier.price)+'</b>'
 +(myCustomIcon!==null? '（自訂價格）':'')+'・可在「我的價格」自行調整</p>'
@@ -5999,8 +5685,8 @@ return cp;
 }
 function fillDashPrices(){
 var tab=$("dashTabPrices");
-if(tab) tab.hidden=!(dashProfile && (dashProfile.is_special || hasPerm("custom_price")));
-if(!dashProfile || !(dashProfile.is_special || hasPerm("custom_price"))) return;
+if(tab) tab.hidden=!(dashProfile && dashProfile.is_special);
+if(!dashProfile || !dashProfile.is_special) return;
 var cp=dashCustomPrices()||{};
 PRICE_FIELDS.forEach(function(f){
 var el=$(f.input); if(!el) return;
@@ -6028,7 +5714,7 @@ var dashSavePricesBtn=$("dashSavePrices");
 if(dashSavePricesBtn) dashSavePricesBtn.addEventListener("click",function(){
 try{
 if(!currentUser || !dashProfile){ toast("請先登入繪師帳號"); return; }
-if(!(dashProfile.is_special || hasPerm("custom_price"))){ toast("自訂價格需要特約繪師或自訂價格權限"); return; }
+if(!dashProfile.is_special){ toast("自訂價格是特約繪師專屬功能"); return; }
 var prices={}, patch={}, errMsg="";
 PRICE_FIELDS.forEach(function(f){
 if(errMsg) return;
@@ -7107,7 +6793,7 @@ var ADMIN_STATUS={pending:"待審核",approved:"已開通",rejected:"未通過",
 var ADMIN_ID_STATUS={not_submitted:"身分證未上傳",pending:"身分證待審核",
   approved:"身分證已通過",rejected:"身分證未通過"};
 var ADMIN_ROLE={buyer:"買家",artist:"繪師",admin:"管理員"};
-function isAdmin(){ return isAdminProfile() || hasPerm("admin_access"); }
+function isAdmin(){ return !!(currentUser && currentProfile && currentProfile.role==="admin"); }
 function denyAdmin(msg){
   var calcBox=$("adminCalc"); if(calcBox) calcBox.hidden=true;
   toast(msg||"你沒有後台權限，已回到首頁。");
@@ -7139,11 +6825,10 @@ function enterAdmin(){
     });
     return;
   }
-  if(!canEnterAdmin()){ denyAdmin("你沒有後台權限，已回到首頁。"); return; }
+  if(!isAdmin()){ denyAdmin("你沒有後台權限，已回到首頁。"); return; }
   $("adminCalc").hidden=false;
   calc();
   loadAdmin();
-  try{ loadAdminRoles(); }catch(e){}
   try{ loadGameAdmin(); }catch(e){}
 }
 function fmtDateTime(v){
@@ -7177,15 +6862,8 @@ function loadAdmin(){
             .order("created_at",{ascending:false});
         return r;
       }),
-    sb.from("profiles").select("id,nickname,role,created_at,email")
+    sb.from("profiles").select("id,nickname,role,created_at")
       .order("created_at",{ascending:false})
-      .then(function(r){
-        /* step12 SQL 未跑時 email 欄位不存在，退回舊查詢 */
-        if(r.error && /email/.test(r.error.message||""))
-          return sb.from("profiles").select("id,nickname,role,created_at")
-            .order("created_at",{ascending:false});
-        return r;
-      })
   ]).then(function(results){
     results.forEach(function(r){ if(r.error) throw r.error; });
     adminMembers=results[1].data||[];
@@ -7212,7 +6890,6 @@ function loadAdmin(){
 }
 function renderAdminAll(){
   renderAdminStats(); renderAdminFilters(); renderAdminList(); renderAdminMembers();
-  try{ renderRolesAdmin(); }catch(e){}
   loadAdminIdLogs();
 }
 function renderAdminStats(){
@@ -7448,39 +7125,17 @@ function loadAdminDetail(a){
 }
 function renderAdminMembers(){
   $("adminMemberCount").textContent=adminMembers.length
-    ? "共 "+adminMembers.length+" 位，徽章旁可快速改派身分組" : "";
+    ? "共 "+adminMembers.length+" 位（只看不改）" : "";
   var box=$("adminMemberList");
   if(!adminMembers.length){
     box.innerHTML='<p class="adm-empty">目前還沒有會員。</p>';
     return;
   }
   box.innerHTML=adminMembers.map(function(m){
-    var ids=userRoleIds(m.id,adminMemberHints(m));
-    var chips=sortedRoles().filter(function(d){return ids.indexOf(d.id)>=0;})
-      .map(function(d){
-        return '<span class="role-badge" style="background:'+escHtml(d.color)
-          +';color:'+roleTextOn(d.color)+'">'
-          +(d.icon?escHtml(d.icon)+" ":"")+escHtml(d.name)
-          +(d.key==="member"?""
-            :'<button type="button" class="role-chip-remove" data-member-role-remove="'
-             +escHtml(d.id)+'" data-member-id="'+escHtml(m.id)
-             +'" aria-label="把 '+escHtml(m.nickname||"")+' 移出 '+escHtml(d.name)+'">×</button>')
-          +"</span>";
-      }).join("");
-    var options=sortedRoles().filter(function(d){
-        return d.key!=="member"&&ids.indexOf(d.id)<0; })
-      .map(function(d){
-        return '<option value="'+escHtml(d.id)+'">加入 '+escHtml(d.name)+"</option>";
-      }).join("");
     return '<div class="adm-member"><p class="adm-name">'+escHtml(m.nickname||"（未命名）")
-      +'</p><span class="adm-member-roles">'+chips
-      +(options?'<select data-member-role-add="'+escHtml(m.id)
-        +'" aria-label="快速改派 '+escHtml(m.nickname||"")+' 的身分組">'
-        +'<option value="">＋ 改派身分組</option>'+options+"</select>":"")
-      +"</span>"
-      +'<p class="adm-meta">'
-      +(m.email?'<span>'+escHtml(m.email)+"</span>":"")
-      +'<span>註冊時間：'+fmtDateTime(m.created_at)+"</span></p></div>";
+      +' <span class="adm-tag'+(m.role==="admin"? " special":"")+'">'
+      +escHtml(ADMIN_ROLE[m.role]||m.role)+"</span></p>"
+      +'<p class="adm-meta"><span>註冊時間：'+fmtDateTime(m.created_at)+"</span></p></div>";
   }).join("");
 }
 var adminConfirmResolve=null;
@@ -7592,403 +7247,14 @@ $("admin").addEventListener("click",function(e){
   }
 });
 $("adminRefreshBtn").addEventListener("click",function(){
-  if(canEnterAdmin()){ loadAdmin(); try{ loadAdminRoles(); }catch(e){} }
-});
-$("admin").addEventListener("click",function(e){
-  var rm=e.target.closest("[data-member-role-remove]");
-  if(rm){ setUserRole(rm.getAttribute("data-member-id"),
-    rm.getAttribute("data-member-role-remove"),false); }
+  if(isAdmin()) loadAdmin();
 });
 $("admin").addEventListener("change",function(e){
-  var addSel=e.target.closest? e.target.closest("[data-member-role-add]") : null;
-  if(addSel && addSel.value){
-    setUserRole(addSel.getAttribute("data-member-role-add"),addSel.value,true);
-    return;
-  }
   if(e.target && e.target.id==="adminIdReason" && adminOpenId){
     var cur=adminArtists.filter(function(a){return a.user_id===adminOpenId;})[0];
     if(cur){ logIdAccess(cur,e.target.value); toast("已補記調閱理由"); }
   }
 });
-
-
-
-/* ---------- 身分組管理（管理員後台，Discord 風格） ---------- */
-function roleMemberCount(roleId){
- var n=0, seen={};
- (typeof adminMembers!=="undefined"?adminMembers:[]).forEach(function(m){
-  seen[m.id]=true;
-  if(userRoleIds(m.id,adminMemberHints(m)).indexOf(roleId)>=0) n++;
- });
- Object.keys(rolesState.assign).forEach(function(uid){
-  if(!seen[uid]&&(rolesState.assign[uid]||[]).indexOf(roleId)>=0) n++;
- });
- return n;
-}
-function adminMemberHints(m){
- var art=(typeof adminArtists!=="undefined"?adminArtists:[])
-  .filter(function(a){return a.user_id===m.id;})[0];
- return {admin:m.role==="admin",artist:!!art||m.role==="artist",
-  special:!!(art&&art.is_special)};
-}
-function adminCount(){
- var n=0;
- (typeof adminMembers!=="undefined"?adminMembers:[]).forEach(function(m){
-  if(m.role==="admin") n++;
-  else if(userRoleIds(m.id,adminMemberHints(m)).some(function(id){
-   var d=roleById(id); return d&&d.permissions.admin_access; })) n++;
- });
- return n;
-}
-function loadAdminRoles(){
- var note=$("adminRolesMode");
- if(!sb){ renderRolesAdmin(); return; }
- Promise.all([
-  sb.from("roles").select("*").order("position",{ascending:true}),
-  sb.from("user_roles").select("user_id,role_id").limit(5000)
- ]).then(function(results){
-  if(results[0].error||results[1].error) throw (results[0].error||results[1].error);
-  rolesState.mode="real";
-  var defaults=roleDefaultDefs();
-  rolesState.defs=(results[0].data||[]).map(function(row){
-   return rolesSanitizeDef({id:row.id,key:row.key,name:row.name,color:row.color,
-    icon:row.icon,position:row.position,builtin:row.is_builtin,
-    permissions:row.permissions},
-    defaults.filter(function(d){return d.key===row.key;})[0]||null);
-  });
-  defaults.forEach(function(bd){
-   if(!rolesState.defs.some(function(d){return d.key===bd.key;}))
-    rolesState.defs.push(bd);
-  });
-  rolesState.assign={};
-  (results[1].data||[]).forEach(function(r){
-   if(!rolesState.assign[r.user_id]) rolesState.assign[r.user_id]=[];
-   rolesState.assign[r.user_id].push(r.role_id);
-  });
-  if(!roleById(rolesState.selectedId))
-   rolesState.selectedId=sortedRoles()[0].id;
-  renderRolesAdmin(); renderAdminMembers();
- }).catch(function(){
-  rolesState.mode="demo";
-  renderRolesAdmin();
- });
-}
-function renderRolesAdmin(){
- var list=$("rolesList"), editor=$("rolesEditor"), note=$("adminRolesMode");
- if(!list||!editor) return;
- if(note) note.textContent=rolesState.mode==="real"
-  ? "身分組已開通：修改會存進帳號系統，徽章全站顯示。"
-  : "身分組開通中：先在本機示範編輯（內建組改派會直接同步既有身分欄位），跑完 step12 SQL 後存進帳號。";
- var defs=sortedRoles();
- list.innerHTML=defs.map(function(d,i){
-  return '<div class="role-row'+(d.id===rolesState.selectedId?" active":"")
-   +'" draggable="true" data-role-row="'+escHtml(d.id)+'">'
-   +'<button type="button" class="role-pick" data-role-pick="'+escHtml(d.id)+'">'
-   +'<span class="role-dot" style="background:'+escHtml(d.color)+'"></span>'
-   +'<span class="role-row-name">'+(d.icon?escHtml(d.icon)+" ":"")+escHtml(d.name)
-   +(d.builtin?' <span class="role-builtin">內建</span>':"")+"</span>"
-   +'<span class="role-count">'+roleMemberCount(d.id)+' 人</span></button>'
-   +'<span class="role-move">'
-   +'<button type="button" data-role-move="-1" data-role-id="'+escHtml(d.id)
-   +'" aria-label="上移 '+escHtml(d.name)+'"'+(i===0?" disabled":"")+'>↑</button>'
-   +'<button type="button" data-role-move="1" data-role-id="'+escHtml(d.id)
-   +'" aria-label="下移 '+escHtml(d.name)+'"'+(i===defs.length-1?" disabled":"")+'>↓</button>'
-   +"</span></div>";
- }).join("");
- renderRoleEditor();
-}
-function renderRoleEditor(){
- var editor=$("rolesEditor"); if(!editor) return;
- var d=roleById(rolesState.selectedId)||sortedRoles()[0];
- if(!d){ editor.innerHTML=""; return; }
- rolesState.selectedId=d.id;
- var members=(typeof adminMembers!=="undefined"?adminMembers:[]).filter(function(m){
-  return userRoleIds(m.id,adminMemberHints(m)).indexOf(d.id)>=0; });
- var q=(rolesState.search||"").trim().toLowerCase();
- var candidates=q? (typeof adminMembers!=="undefined"?adminMembers:[]).filter(function(m){
-   return ((m.nickname||"")+" "+(m.email||"")).toLowerCase().indexOf(q)>=0
-    && userRoleIds(m.id,adminMemberHints(m)).indexOf(d.id)<0;
-  }).slice(0,8) : [];
- editor.innerHTML=
-  '<div class="role-editor-head">'+roleBadgeHtmlFromDef(d)
-  +(d.builtin?'<span class="note">內建身分組不可刪除，改派會同步既有身分欄位。</span>':"")
-  +"</div>"
-  +'<div class="role-fields">'
-  +'<div class="field"><label for="roleName">名稱</label>'
-  +'<input type="text" id="roleName" maxlength="30" value="'+escHtml(d.name)+'"></div>'
-  +'<div class="field"><label for="roleColor">顏色</label>'
-  +'<input type="color" id="roleColor" value="'+escHtml(d.color)+'"></div>'
-  +'<div class="field"><label for="roleIcon">徽章圖示（選填）</label>'
-  +'<input type="text" id="roleIcon" maxlength="4" placeholder="⭐" value="'+escHtml(d.icon||"")+'"></div>'
-  +"</div>"
-  +'<h4>權限</h4><div class="role-perms">'
-  +ROLE_PERM_DEFS.map(function(p){
-    var locked=d.key==="admin"&&p.key==="admin_access";
-    return '<label class="role-perm"><span><b>'+p.label+'</b><small>'+p.desc
-     +(locked?"（管理員組固定開啟，避免把自己鎖在後台外）":"")+"</small></span>"
-     +'<input type="checkbox" data-role-perm="'+p.key+'"'
-     +(d.permissions[p.key]?" checked":"")+(locked?" disabled":"")+"></label>";
-   }).join("")
-  +'<div class="field role-commission-field"><label for="roleCommissionPct">抽成優惠 %</label>'
-  +'<input type="number" id="roleCommissionPct" min="0" max="100" step="0.5" inputmode="decimal" value="'
-  +escHtml(d.permissions.commission_pct)+'">'
-  +'<span class="note">勾選「抽成優惠」才生效，與階段抽成取較低者。</span></div>'
-  +"</div>"
-  +'<div class="adm-actions" style="margin:14px 0">'
-  +'<button type="button" class="btn btn-blue btn-small" id="roleSaveBtn">儲存身分組</button>'
-  +(d.builtin?"":'<button type="button" class="btn btn-danger btn-small" id="roleDeleteBtn">刪除這個身分組</button>')
-  +"</div>"
-  +'<h4>成員（'+members.length+' 人）</h4>'
-  +(d.key==="member"?'<p class="note">所有會員都自動屬於會員組。</p>':"")
-  +'<div class="role-members">'
-  +(members.length? members.map(function(m){
-     return '<span class="role-member-chip">'+escHtml(m.nickname||"（未命名）")
-      +(d.key==="member"?""
-        :'<button type="button" data-role-remove="'+escHtml(m.id)
-         +'" aria-label="把 '+escHtml(m.nickname||"")+' 移出 '+escHtml(d.name)+'">×</button>')
-      +"</span>";
-    }).join("") : '<p class="note">目前沒有成員。</p>')
-  +"</div>"
-  +(d.key==="member"?""
-   :'<div class="field" style="margin-top:14px"><label for="roleMemberSearch">加入成員（搜尋暱稱或 Email）</label>'
-    +'<input type="search" id="roleMemberSearch" placeholder="輸入暱稱或 Email" value="'
-    +escHtml(rolesState.search||"")+'" autocomplete="off"></div>'
-    +'<div class="role-candidates">'
-    +(q&&!candidates.length?'<p class="note">找不到符合的會員，或他已經在這個組裡。</p>':"")
-    +candidates.map(function(m){
-      return '<div class="role-candidate"><span>'+escHtml(m.nickname||"（未命名）")
-       +(m.email?'<small>'+escHtml(m.email)+"</small>":"")+"</span>"
-       +'<button type="button" class="btn btn-ink btn-small" data-role-add="'
-       +escHtml(m.id)+'">加入</button></div>';
-     }).join("")
-    +"</div>");
- var search=$("roleMemberSearch");
- if(search) search.addEventListener("input",function(){
-  rolesState.search=search.value;
-  var pos=search.selectionStart;
-  renderRoleEditor();
-  var again=$("roleMemberSearch");
-  if(again){ again.focus({preventScroll:true});
-   try{ again.setSelectionRange(pos,pos); }catch(e){} }
- });
- var save=$("roleSaveBtn");
- if(save) save.addEventListener("click",saveRoleDef);
- var del=$("roleDeleteBtn");
- if(del) del.addEventListener("click",deleteRoleDef);
-}
-function persistRoleDef(d){
- if(rolesState.mode!=="real"||!sb){ rolesSaveLocal(); return Promise.resolve(); }
- var row={name:d.name,color:d.color,icon:d.icon,position:d.position,
-  permissions:d.permissions};
- return sb.from("roles").update(row).eq("id",d.id).select("id")
-  .then(function(res){
-   if(res.error) throw res.error;
-   if(!res.data||!res.data.length) throw new Error("row-level security: no row updated");
-  });
-}
-function saveRoleDef(){
- var d=roleById(rolesState.selectedId); if(!d||rolesState.busy) return;
- var name=($("roleName").value||"").trim();
- if(!name){ toast("身分組名稱不能空白"); return; }
- d.name=name.slice(0,30);
- d.color=$("roleColor").value||d.color;
- d.icon=($("roleIcon").value||"").trim().slice(0,4);
- document.querySelectorAll("[data-role-perm]").forEach(function(cb){
-  d.permissions[cb.getAttribute("data-role-perm")]=cb.checked; });
- if(d.key==="admin") d.permissions.admin_access=true;
- var pct=Number($("roleCommissionPct").value);
- d.permissions.commission_pct=(isFinite(pct)&&pct>=0&&pct<=100)? pct : 5;
- rolesState.busy=true;
- persistRoleDef(d).then(function(){
-  toast("身分組「"+d.name+"」已儲存");
- }).catch(function(err){
-  toast("儲存失敗："+zhError(err));
- }).then(function(){
-  rolesState.busy=false;
-  renderRolesAdmin(); renderAdminMembers();
-  try{ renderArtists(); }catch(e){}
- });
-}
-function deleteRoleDef(){
- var d=roleById(rolesState.selectedId);
- if(!d||d.builtin||rolesState.busy) return;
- adminConfirm("刪除身分組？","刪除「"+d.name+"」後，成員會失去這個身分組與它的權限。確定刪除？",
-  "確認刪除",true).then(function(ok){
-  if(!ok) return;
-  rolesState.busy=true;
-  var done=function(){
-   rolesState.defs=rolesState.defs.filter(function(x){return x.id!==d.id;});
-   Object.keys(rolesState.assign).forEach(function(uid){
-    rolesState.assign[uid]=rolesState.assign[uid].filter(function(id){return id!==d.id;});
-   });
-   rolesState.selectedId=sortedRoles()[0].id;
-   rolesSaveLocal();
-   toast("已刪除身分組「"+d.name+"」");
-  };
-  var job=(rolesState.mode==="real"&&sb)
-   ? sb.from("roles").delete().eq("id",d.id).then(function(res){
-      if(res.error) throw res.error; done(); })
-   : Promise.resolve().then(done);
-  job.catch(function(err){ toast("刪除失敗："+zhError(err)); })
-   .then(function(){ rolesState.busy=false;
-    renderRolesAdmin(); renderAdminMembers(); });
- });
-}
-function addRoleDef(){
- if(rolesState.busy) return;
- var defs=sortedRoles();
- var d={id:"role-"+Date.now().toString(36),key:null,name:"新身分組",
-  color:"#7C5CD6",icon:"✨",position:defs.length,builtin:false,
-  permissions:{admin_access:false,item_review:false,custom_price:false,
-   unlock_all:false,commission:false,commission_pct:5,priority:false}};
- rolesState.busy=true;
- var finish=function(newId){
-  if(newId) d.id=newId;
-  rolesState.defs.push(d);
-  rolesState.selectedId=d.id;
-  rolesSaveLocal();
-  toast("已新增身分組，改好名稱與權限後按儲存");
- };
- var job=(rolesState.mode==="real"&&sb)
-  ? sb.from("roles").insert({name:d.name,color:d.color,icon:d.icon,
-     position:d.position,is_builtin:false,permissions:d.permissions})
-     .select("id").single().then(function(res){
-      if(res.error) throw res.error; finish(res.data.id); })
-  : Promise.resolve().then(function(){ finish(null); });
- job.catch(function(err){ toast("新增失敗："+zhError(err)); })
-  .then(function(){ rolesState.busy=false; renderRolesAdmin(); });
-}
-function moveRole(roleId,dir){
- var defs=sortedRoles();
- var i=defs.findIndex(function(d){return d.id===roleId;});
- var j=i+dir;
- if(i<0||j<0||j>=defs.length) return;
- var tmp=defs[i].position; defs[i].position=defs[j].position; defs[j].position=tmp;
- if(defs[i].position===defs[j].position){ defs[i].position=j; defs[j].position=i; }
- renderRolesAdmin(); renderAdminMembers();
- if(rolesState.mode==="real"&&sb){
-  Promise.all([persistRoleDef(defs[i]),persistRoleDef(defs[j])])
-   .catch(function(err){ toast("排序儲存失敗："+zhError(err)); });
- }else rolesSaveLocal();
-}
-/* 指派／移出：內建組同步既有欄位，自訂組存 user_roles（或本機示範） */
-function setUserRole(uid,roleId,on){
- var d=roleById(roleId); if(!d||rolesState.busy) return Promise.resolve();
- var member=(typeof adminMembers!=="undefined"?adminMembers:[])
-  .filter(function(m){return m.id===uid;})[0];
- var hints=member? adminMemberHints(member) : {};
- var has=userRoleIds(uid,hints).indexOf(roleId)>=0;
- if(on===has) return Promise.resolve();
- if(d.key==="member"){ toast("所有會員都自動屬於會員組"); return Promise.resolve(); }
- /* 防鎖死：不能把最後一位管理員降級，也不能移除自己的管理員組 */
- if(!on&&(d.key==="admin"||d.permissions.admin_access)){
-  if(currentUser&&uid===currentUser.id){
-   toast("不能移除自己的管理員身分組，避免把自己鎖在後台外"); return Promise.resolve();
-  }
-  if(adminCount()<=1){
-   toast("至少要保留一位管理員，不能再降級"); return Promise.resolve();
-  }
- }
- rolesState.busy=true;
- var applyLocal=function(){
-  if(!rolesState.assign[uid]) rolesState.assign[uid]=[];
-  if(on){ if(rolesState.assign[uid].indexOf(roleId)<0) rolesState.assign[uid].push(roleId); }
-  else rolesState.assign[uid]=rolesState.assign[uid].filter(function(id){return id!==roleId;});
-  if(member){
-   if(d.key==="admin") member.role=on?"admin":(hints.artist?"artist":"buyer");
-   if(d.key==="artist"&&member.role!=="admin") member.role=on?"artist":"buyer";
-  }
-  var art=(typeof adminArtists!=="undefined"?adminArtists:[])
-   .filter(function(a){return a.user_id===uid;})[0];
-  if(art&&d.key==="special") art.is_special=on;
-  rolesSaveLocal();
- };
- var jobs=[];
- if(rolesState.mode==="real"&&sb){
-  jobs.push(on
-   ? sb.from("user_roles").insert({user_id:uid,role_id:roleId})
-      .then(function(res){ if(res.error&&!/duplicate/i.test(res.error.message||"")) throw res.error; })
-   : sb.from("user_roles").delete().eq("user_id",uid).eq("role_id",roleId)
-      .then(function(res){ if(res.error) throw res.error; }));
- }else if(sb&&member){
-  /* step12 未跑：內建組直接同步既有欄位（管理員 RLS 已允許） */
-  if(d.key==="admin"||d.key==="artist"){
-   var newRole=d.key==="admin"?(on?"admin":(hints.artist?"artist":"buyer"))
-    :(member.role==="admin"?"admin":(on?"artist":"buyer"));
-   jobs.push(sb.from("profiles").update({role:newRole}).eq("id",uid)
-    .select("id").then(function(res){
-     if(res.error) throw res.error;
-     if(!res.data||!res.data.length) throw new Error("row-level security: no row updated");
-    }));
-  }
-  if(d.key==="special"&&hints.artist){
-   jobs.push(sb.from("artist_profiles").update({is_special:on}).eq("user_id",uid)
-    .select("user_id").then(function(res){
-     if(res.error) throw res.error;
-     if(!res.data||!res.data.length) throw new Error("row-level security: no row updated");
-    }));
-  }
- }
- return Promise.all(jobs).then(function(){
-  applyLocal();
-  toast(on? "已把「"+(member?member.nickname:"會員")+"」加入「"+d.name+"」"
-          : "已把「"+(member?member.nickname:"會員")+"」移出「"+d.name+"」");
-  if(d.key==="special"&&on&&!hints.artist)
-   toast("已加入特約繪師組；他完成繪師資料後自動生效");
- }).catch(function(err){
-  toast("改派失敗："+zhError(err));
- }).then(function(){
-  rolesState.busy=false;
-  renderRolesAdmin(); renderAdminMembers(); renderAdminList();
-  try{ renderArtists(); }catch(e){}
- });
-}
-try{
- var rolesSec=$("adminRolesSec");
- if(rolesSec){
-  rolesSec.addEventListener("click",function(e){
-   var pick=e.target.closest("[data-role-pick]");
-   if(pick){ rolesState.selectedId=pick.getAttribute("data-role-pick");
-    rolesState.search=""; renderRolesAdmin(); return; }
-   var move=e.target.closest("[data-role-move]");
-   if(move){ moveRole(move.getAttribute("data-role-id"),
-    Number(move.getAttribute("data-role-move"))); return; }
-   if(e.target.closest("#roleAddBtn")){ addRoleDef(); return; }
-   var add=e.target.closest("[data-role-add]");
-   if(add){ setUserRole(add.getAttribute("data-role-add"),rolesState.selectedId,true); return; }
-   var rem=e.target.closest("[data-role-remove]");
-   if(rem){ setUserRole(rem.getAttribute("data-role-remove"),rolesState.selectedId,false); return; }
-  });
-  /* 拖曳排序（桌面）；手機用上下移按鈕 */
-  var dragId=null;
-  rolesSec.addEventListener("dragstart",function(e){
-   var row=e.target.closest("[data-role-row]");
-   dragId=row? row.getAttribute("data-role-row") : null;
-  });
-  rolesSec.addEventListener("dragover",function(e){
-   if(dragId&&e.target.closest("[data-role-row]")) e.preventDefault();
-  });
-  rolesSec.addEventListener("drop",function(e){
-   var row=e.target.closest("[data-role-row]");
-   if(!dragId||!row) return;
-   e.preventDefault();
-   var targetId=row.getAttribute("data-role-row");
-   if(targetId===dragId){ dragId=null; return; }
-   var defs=sortedRoles();
-   var from=defs.findIndex(function(d){return d.id===dragId;});
-   var to=defs.findIndex(function(d){return d.id===targetId;});
-   var moved=defs.splice(from,1)[0];
-   defs.splice(to,0,moved);
-   defs.forEach(function(d,i){ d.position=i; });
-   dragId=null;
-   renderRolesAdmin(); renderAdminMembers();
-   if(rolesState.mode==="real"&&sb){
-    Promise.all(defs.map(function(d){ return persistRoleDef(d); }))
-     .catch(function(err){ toast("排序儲存失敗："+zhError(err)); });
-   }else rolesSaveLocal();
-  });
- }
-}catch(e){}
 
 
 /* ---------- 暱稱下拉選單（頁首最右邊） ---------- */
@@ -8072,9 +7338,7 @@ function enterProfile(){
     renderPlayerCards();
   }catch(e){}
   $("profileEmail").textContent=currentUser.email||"—";
-  $("profileRole").innerHTML=userRoleIds(currentUser.id,myHints())
-    .map(function(id){ return roleBadgeHtmlFromDef(roleById(id)); }).join(" ")
-    || escHtml(roleLabel());
+  $("profileRole").textContent=roleLabel();
   var created=(currentProfile && currentProfile.created_at) || currentUser.created_at;
   var d=created? new Date(created) : null;
   $("profileCreated").textContent=(d && !isNaN(d))?
@@ -9031,31 +8295,16 @@ function parkDrawFountain(g,time){
       4,4,"rgba(190,230,255,.9)");
   }
 }
-function parkDrawLabel(g,x,y,text,focus,badge){
+function parkDrawLabel(g,x,y,text,focus){
   g.font="700 15px 'Noto Sans TC',sans-serif";
-  var badgeText=badge? ((badge.icon?badge.icon+" ":"")+badge.name) : "";
-  var w=g.measureText(text).width+18+(badgeText? g.measureText(badgeText).width+22 : 0);
+  var w=g.measureText(text).width+18;
   g.fillStyle="rgba(255,255,255,.92)";
   g.strokeStyle="rgba(32,33,46,.75)"; g.lineWidth=2;
   g.beginPath();
   if(g.roundRect) g.roundRect(x-w/2,y-14,w,24,12); else g.rect(x-w/2,y-14,w,24);
   g.fill(); g.stroke();
-  var textX=x;
-  if(badgeText){
-    var bw=g.measureText(badgeText).width+14;
-    g.fillStyle=badge.color||"#8A8FA3";
-    g.beginPath();
-    if(g.roundRect) g.roundRect(x-w/2+3,y-11,bw,22,11); else g.rect(x-w/2+3,y-11,bw,22);
-    g.fill();
-    g.fillStyle=roleTextOn(badge.color);
-    g.textAlign="center"; g.textBaseline="middle";
-    g.font="700 12px 'Noto Sans TC',sans-serif";
-    g.fillText(badgeText,x-w/2+3+bw/2,y-1);
-    g.font="700 15px 'Noto Sans TC',sans-serif";
-    textX=x+bw/2+4;
-  }
   g.fillStyle="#20212E"; g.textAlign="center"; g.textBaseline="middle";
-  g.fillText(text,textX,y-1);
+  g.fillText(text,x,y-1);
   if(focus){
     g.font="16px sans-serif";
     g.fillText("🍁",x+w/2+12,y-2);
@@ -9074,7 +8323,7 @@ function parkDrawEntity(g,e,eq,name,opts){
   g.imageSmoothingEnabled=false;
   g.drawImage(spr,-34,-78,68,82);
   g.restore();
-  if(name) parkDrawLabel(g,e.x,e.y-98,name,opts.focus,opts.badge||null);
+  if(name) parkDrawLabel(g,e.x,e.y-98,name,opts.focus);
   if(opts.me){
     g.fillStyle="#F2B705";
     var bobY=Math.sin(park.t/240)*3;
@@ -9141,7 +8390,7 @@ function parkRender(){
     var r=park.remote[k];
     draw.push({y:r.y,fn:function(){
       parkDrawPet(g,r.petX,r.petY,r.eq.pet,r.dir,r.moving);
-      parkDrawEntity(g,r,r.eq,r.name,{focus:r.focusing,badge:r.badge});
+      parkDrawEntity(g,r,r.eq,r.name,{focus:r.focusing});
     }});
   });
   var p=park.player;
@@ -9149,9 +8398,7 @@ function parkRender(){
     parkDrawPet(g,p.petX,p.petY,parkMyEquip().pet,p.dir,p.moving);
     parkDrawEntity(g,p,parkMyEquip(),
       currentUser? displayName():"你（訪客）",
-      {me:true,focus:game.running&&!game.paused,
-       badge:currentUser? (function(){ var d=topRoleDef(currentUser.id,myHints());
-         return d? {name:d.name,color:d.color,icon:d.icon||""} : null; })() : null});
+      {me:true,focus:game.running&&!game.paused});
   }});
   draw.sort(function(a,b){ return a.y-b.y; });
   draw.forEach(function(d){ d.fn(); });
@@ -9360,8 +8607,6 @@ function parkPayload(){
     x:Math.round(p.x),y:Math.round(p.y),dir:p.dir,face:p.face,
     moving:!!p.moving,seat:p.sitting||null,
     focusing:!!(game.running&&!game.paused),
-    badge:(function(){ var d=topRoleDef(currentUser?currentUser.id:"guest",myHints());
-      return d? {name:d.name,color:d.color,icon:d.icon||""} : null; })(),
     eq:parkMyEquip(),ts:Date.now()};
 }
 function parkApplyRemote(d){
@@ -9375,7 +8620,6 @@ function parkApplyRemote(d){
   r.tx=d.x; r.ty=d.y; r.dir=d.dir||1; r.face=d.face||"down";
   r.seat=d.seat||null; r.sittingSeat=d.seat||null;
   r.focusing=!!d.focusing;
-  r.badge=(d.badge&&typeof d.badge==="object")? d.badge : null;
   r.eq=d.eq||{hair:"hair-bob",clothes:"clothes-hoodie",accessory:"acc-none",pet:"pet-cat"};
   r.seen=Date.now();
 }
@@ -9446,8 +8690,7 @@ function parkSend(force){
   var payload=parkPayload();
   var sig=[payload.x,payload.y,payload.dir,payload.face,payload.moving,
     payload.seat,payload.focusing,payload.name,
-    payload.eq.hair,payload.eq.clothes,payload.eq.accessory,payload.eq.pet,
-    payload.badge?payload.badge.name+payload.badge.color:""].join("|");
+    payload.eq.hair,payload.eq.clothes,payload.eq.accessory,payload.eq.pet].join("|");
   if(!force&&sig===park.lastPayload&&now-park.lastSent<2400) return;
   park.lastSent=now; park.lastPayload=sig;
   try{ park.channel.send({type:"broadcast",event:"move",payload:payload}); }catch(e){}

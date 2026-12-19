@@ -143,6 +143,42 @@
   .install-steps{margin:10px 0 0;padding-left:1.4em;color:var(--sub)}
   .install-steps li{margin:6px 0}
   .install-steps b{color:var(--ink)}
+  /* 暱稱下拉選單：登入後固定頁首最右邊（安裝 App 右邊） */
+  .nav-user-wrap{position:relative;flex:none}
+  .nav-user-btn{display:inline-flex;align-items:center;gap:6px;background:var(--paper);
+    border:2px solid var(--ink);color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+  .nav-user-btn:hover{border-color:var(--blue);color:var(--blue)}
+  .nav-user-name{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nav-user-caret{flex:none;font-size:.75em;line-height:1}
+  .nav-user-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:90;min-width:196px;
+    background:var(--paper);border:2px solid var(--ink);border-radius:14px;
+    box-shadow:var(--shadow);padding:6px;display:grid;gap:2px}
+  .nav-auth .nav-user-menu button{display:block;width:100%;text-align:left;background:none;
+    border:none;border-radius:9px;color:var(--ink);font-weight:700;font-size:.95rem;
+    padding:11px 14px;white-space:nowrap}
+  .nav-auth .nav-user-menu button:hover,.nav-auth .nav-user-menu button:focus-visible{
+    background:var(--bg);color:var(--blue)}
+  .nav-auth .nav-user-menu button[aria-current="page"]{outline:none;background:var(--bg);color:var(--blue)}
+  .nav-user-menu .menu-sep{border-top:1.5px dashed var(--line);margin:5px 8px}
+  #navAdminBtn{color:var(--coral)}
+  @media (max-width:600px){
+    .nav-user-name{max-width:5.2em}
+    .nav-user-menu{min-width:180px}
+  }
+  /* 個人檔案／網站用戶設定 */
+  .account-wrap{max-width:640px;margin:0 auto}
+  .account-card{margin-bottom:18px}
+  .account-card h3{font-size:1.15rem;margin-bottom:14px}
+  .account-rows{display:grid;gap:10px}
+  .account-row{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+  .account-row .k{flex:none;width:6.5em;font-weight:900;color:var(--sub);font-size:.92rem}
+  .account-row .v{font-weight:700;word-break:break-all}
+  .account-card .field input[type="text"],.account-card .field input[type="password"]{
+    width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:12px;
+    background:var(--bg);min-height:48px}
+  .account-card .field input:focus{border-color:var(--blue);outline:none}
+  .account-setting-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .account-setting-row .note{flex:1;min-width:180px}
   .apply-gate{background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
     box-shadow:var(--shadow);padding:36px 30px;text-align:center;margin-bottom:22px}
   .apply-gate h3{font-size:1.35rem;margin-bottom:8px}
@@ -1099,14 +1135,21 @@
 <button type="button" role="tab" id="tab-pricing" aria-controls="pricing" aria-selected="false" tabindex="-1" data-tab="pricing">價格與規則</button>
 </div>
 <div class="nav-auth">
-<span class="nav-user" id="navUser" hidden></span>
 <button type="button" class="nav-login" id="navLoginBtn" data-go="login">登入</button>
 <button type="button" class="nav-join" id="navJoinBtn" data-go="join">申請會員</button>
 <button type="button" class="nav-login" id="navMessagesBtn" aria-haspopup="dialog" aria-expanded="false" hidden>訊息<span class="nav-badge" id="navMsgBadge" hidden></span></button>
-<button type="button" class="nav-login" id="navArtistDashBtn" data-go="artist-dashboard" hidden>繪師後台</button>
-<button type="button" class="nav-login" id="navAdminBtn" data-go="admin" hidden>後台</button>
-<button type="button" class="nav-login" id="navLogoutBtn" hidden>登出</button>
 <button type="button" class="nav-install" id="navInstallBtn" aria-haspopup="dialog">安裝 App</button>
+<div class="nav-user-wrap" id="navUserWrap" hidden>
+<button type="button" class="nav-user-btn" id="navUserBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="navUserMenu"><span class="nav-user-name" id="navUser"></span><span class="nav-user-caret" aria-hidden="true">▾</span></button>
+<div class="nav-user-menu" id="navUserMenu" role="menu" aria-label="帳號選單" hidden>
+<button type="button" role="menuitem" data-go="profile">個人檔案</button>
+<button type="button" role="menuitem" id="navArtistDashBtn" data-go="artist-dashboard" hidden>繪師後台</button>
+<button type="button" role="menuitem" id="navAdminBtn" data-go="admin" hidden>管理員後台</button>
+<button type="button" role="menuitem" data-go="settings">網站用戶設定</button>
+<div class="menu-sep" aria-hidden="true"></div>
+<button type="button" role="menuitem" id="navLogoutBtn">登出</button>
+</div>
+</div>
 </div>
 </div>
 </nav>
@@ -1509,8 +1552,8 @@
 <div class="sched-tool">
 <h4>批次設定</h4>
 <div class="sched-batch-row">
-<label>從<input type="date" id="schedBatchFrom"></label>
-<label>到<input type="date" id="schedBatchTo"></label>
+<label>從<input type="date" id="schedBatchFrom" aria-label="批次設定開始日期"></label>
+<label>到<input type="date" id="schedBatchTo" aria-label="批次設定結束日期"></label>
 </div>
 <label>整段設為
 <select id="schedBatchStatus">
@@ -2013,6 +2056,94 @@
 <p class="note">對保管方式有疑問，或想申請刪除，寫信給我們：<a href="mailto:33bluemoday33@gmail.com">33bluemoday33@gmail.com</a></p>
 </div>
 </section>
+<!-- ============ 個人檔案 ============ -->
+<section id="profile" class="tab-panel" aria-labelledby="profileTitle" hidden>
+<div class="wrap account-wrap">
+<button type="button" class="auth-back" data-go="home">← 返回首頁</button>
+<div class="sec-head">
+<h2 id="profileTitle">個人檔案</h2>
+<p>你的帳號資料都在這裡，暱稱隨時可以改。</p>
+</div>
+<div class="panel account-card" id="profileGate" hidden>
+<p class="note" id="profileGateText">登入後就能看個人檔案。</p>
+<p style="margin-top:14px"><button type="button" class="btn btn-blue" data-go="login">登入</button></p>
+</div>
+<div id="profileMain" hidden>
+<div class="panel account-card">
+<h3>帳號</h3>
+<div class="account-rows">
+<div class="account-row"><span class="k">Email</span><span class="v" id="profileEmail">—</span></div>
+<div class="account-row"><span class="k">身分</span><span class="v" id="profileRole">—</span></div>
+<div class="account-row"><span class="k">註冊時間</span><span class="v" id="profileCreated">—</span></div>
+<div class="account-row" id="profileArtistStatusRow" hidden><span class="k">繪師審核</span><span class="v" id="profileArtistStatus">—</span></div>
+<div class="account-row" id="profileAdultRow" hidden><span class="k">成年驗證</span><span class="v" id="profileAdult">—</span></div>
+</div>
+</div>
+<form class="panel account-card" id="profileNickForm" novalidate>
+<h3>暱稱</h3>
+<div class="field">
+<label for="profileNickname">暱稱</label>
+<input type="text" id="profileNickname" name="nickname" maxlength="40" autocomplete="nickname" placeholder="想被怎麼稱呼" aria-describedby="profileNickError">
+<p class="field-error" id="profileNickError" hidden></p>
+</div>
+<button type="submit" class="btn btn-blue" id="profileNickSave">儲存暱稱</button>
+</form>
+</div>
+</div>
+</section>
+
+<!-- ============ 網站用戶設定 ============ -->
+<section id="settings" class="tab-panel" aria-labelledby="settingsTitle" hidden>
+<div class="wrap account-wrap">
+<button type="button" class="auth-back" data-go="home">← 返回首頁</button>
+<div class="sec-head">
+<h2 id="settingsTitle">網站用戶設定</h2>
+<p>訊息怎麼開、通知要不要跳、密碼怎麼換，都在這裡調。</p>
+</div>
+<div class="panel account-card" id="settingsGate" hidden>
+<p class="note">登入後就能調整設定。</p>
+<p style="margin-top:14px"><button type="button" class="btn btn-blue" data-go="login">登入</button></p>
+</div>
+<div id="settingsMain" hidden>
+<div class="panel account-card">
+<h3>訊息開啟方式</h3>
+<div class="account-setting-row">
+<span class="note">點新訊息通知時開啟：</span>
+<span class="msg-pref-seg" role="group" aria-label="訊息開啟方式偏好">
+<button type="button" id="setMsgPrefPage" aria-pressed="true">獨立頁面</button>
+<button type="button" id="setMsgPrefDock" aria-pressed="false">浮動視窗</button>
+</span>
+</div>
+</div>
+<div class="panel account-card">
+<h3>瀏覽器通知</h3>
+<div class="account-setting-row">
+<span class="note" id="setNotifyNote">開啟後，有新訊息時即使不在這個分頁也會提醒你。</span>
+<button type="button" class="btn btn-ink btn-small" id="setNotifyBtn">開啟瀏覽器通知</button>
+</div>
+</div>
+<div class="panel account-card">
+<h3>顯示</h3>
+<div class="account-setting-row">
+<span class="note">深色／淺色跟隨你的裝置設定，裝置切換深色模式時網站會自動跟著換。</span>
+</div>
+</div>
+<form class="panel account-card" id="settingsPwForm" novalidate>
+<h3>變更密碼</h3>
+<div class="field">
+<label for="settingsPassword">新密碼</label>
+<input type="password" id="settingsPassword" name="password" minlength="8" autocomplete="new-password" placeholder="至少 8 碼" aria-describedby="settingsPwError">
+</div>
+<div class="field">
+<label for="settingsPassword2">再輸入一次新密碼</label>
+<input type="password" id="settingsPassword2" name="password2" minlength="8" autocomplete="new-password" placeholder="再輸入一次" aria-describedby="settingsPwError">
+<p class="field-error" id="settingsPwError" hidden></p>
+</div>
+<button type="submit" class="btn btn-blue" id="settingsPwSave">更新密碼</button>
+</form>
+</div>
+</div>
+</section>
 </main>
 
 <footer>
@@ -2164,19 +2295,24 @@ function updateNavAuth(){
   var logged=!!currentUser;
   $("navLoginBtn").hidden=logged;
   $("navJoinBtn").hidden=logged;
-  $("navLogoutBtn").hidden=!logged;
   $("navMessagesBtn").hidden=!logged;
   $("navArtistDashBtn").hidden=!(logged && hasArtistProfile);
   $("navAdminBtn").hidden=!(logged && currentProfile && currentProfile.role==="admin");
+  var wrap=$("navUserWrap");
+  if(wrap) wrap.hidden=!logged;
   var u=$("navUser");
-  u.hidden=!logged;
   u.textContent=logged? displayName() : "";
-  u.title=logged? (currentUser.email||"") : "";
+  var btn=$("navUserBtn");
+  if(btn){
+    btn.title=logged? (currentUser.email||"") : "";
+    btn.setAttribute("aria-label", logged? (displayName()+"，帳號選單") : "帳號選單");
+  }
+  if(!logged && typeof closeUserMenu==="function") closeUserMenu();
 }
 function fetchProfile(){
   if(!sb || !currentUser) return Promise.resolve(null);
   var uid=currentUser.id;
-  return sb.from("profiles").select("id,nickname,role").eq("id",uid).maybeSingle()
+  return sb.from("profiles").select("id,nickname,role,created_at").eq("id",uid).maybeSingle()
   .then(function(res){
     if(res.error) throw res.error;
     if(currentUser && currentUser.id===uid){
@@ -2224,6 +2360,8 @@ function handleSession(session,event){
     if(!$("artist-apply").hidden) enterArtistApply();
     if(!$("admin").hidden) enterAdmin();
     if(!$("artist-dashboard").hidden) enterArtistDashboard();
+    if(!$("profile").hidden) enterProfile();
+    if(!$("settings").hidden) enterSettings();
     return;
   }
   updateNavAuth();
@@ -2232,6 +2370,7 @@ function handleSession(session,event){
     fetchProfile().then(function(){
       if(!$("admin").hidden) enterAdmin();
       if(!$("artist-dashboard").hidden) enterArtistDashboard();
+      if(!$("profile").hidden) enterProfile();
     }).catch(function(err){ toast(zhError(err)); });
     if(authHashPending){
       authHashPending=false;
@@ -3205,6 +3344,7 @@ if(bd) bd.setAttribute("aria-pressed", pref==="dock"? "true":"false");
 function setMsgPref(pref){
 try{ localStorage.setItem(MSG_PREF_KEY,pref); }catch(e){}
 renderMsgPref();
+if(typeof renderSettingsMsgPref==="function") renderSettingsMsgPref();
 toast(pref==="dock"? "之後點通知會開浮動視窗" : "之後點通知會開獨立訊息頁");
 }
 function openConversationPreferred(conv,otherId,name,iAmBuyer){
@@ -6560,10 +6700,217 @@ $("admin").addEventListener("change",function(e){
   }
 });
 
+
+/* ---------- 暱稱下拉選單（頁首最右邊） ---------- */
+function userMenuItems(){
+  var menu=$("navUserMenu"); if(!menu) return [];
+  return Array.prototype.filter.call(
+    menu.querySelectorAll("button[role='menuitem']"),
+    function(b){ return !b.hidden; });
+}
+function closeUserMenu(){
+  var menu=$("navUserMenu"), btn=$("navUserBtn");
+  if(menu) menu.hidden=true;
+  if(btn) btn.setAttribute("aria-expanded","false");
+}
+function openUserMenu(focusFirst){
+  var menu=$("navUserMenu"), btn=$("navUserBtn");
+  if(!menu || !btn || !currentUser) return;
+  menu.hidden=false;
+  btn.setAttribute("aria-expanded","true");
+  if(focusFirst){
+    var items=userMenuItems();
+    if(items.length) items[0].focus({preventScroll:true});
+  }
+}
+try{
+  var userBtn=$("navUserBtn"), userMenu=$("navUserMenu");
+  userBtn.addEventListener("click",function(){
+    if(userMenu.hidden) openUserMenu(false); else closeUserMenu();
+  });
+  userBtn.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown" || e.key==="ArrowUp"){
+      e.preventDefault(); openUserMenu(true);
+    }
+  });
+  userMenu.addEventListener("click",function(){ closeUserMenu(); });
+  userMenu.addEventListener("keydown",function(e){
+    var items=userMenuItems();
+    var i=items.indexOf(document.activeElement);
+    if(e.key==="Escape"){
+      e.preventDefault(); closeUserMenu(); userBtn.focus({preventScroll:true});
+    }else if(e.key==="ArrowDown"){
+      e.preventDefault(); items[(i+1)%items.length].focus({preventScroll:true});
+    }else if(e.key==="ArrowUp"){
+      e.preventDefault(); items[(i-1+items.length)%items.length].focus({preventScroll:true});
+    }else if(e.key==="Home"){
+      e.preventDefault(); items[0].focus({preventScroll:true});
+    }else if(e.key==="End"){
+      e.preventDefault(); items[items.length-1].focus({preventScroll:true});
+    }else if(e.key==="Tab"){
+      closeUserMenu();
+    }
+  });
+  document.addEventListener("click",function(e){
+    var wrap=$("navUserWrap");
+    if(wrap && !wrap.contains(e.target)) closeUserMenu();
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape" && !$("navUserMenu").hidden){
+      closeUserMenu(); $("navUserBtn").focus({preventScroll:true});
+    }
+  });
+}catch(e){}
+
+/* ---------- 個人檔案 ---------- */
+function roleLabel(){
+  if(currentProfile && currentProfile.role==="admin") return "管理員";
+  if(hasArtistProfile) return "繪師";
+  return "買家";
+}
+function artistStatusLabel(st){
+  return {approved:"已開通接案",pending:"審核中",rejected:"未通過",
+    suspended:"停權中"}[st] || (st? st : "—");
+}
+function enterProfile(){
+  var gate=$("profileGate"), main=$("profileMain");
+  if(!gate || !main) return;
+  if(!currentUser){ gate.hidden=false; main.hidden=true; return; }
+  gate.hidden=true; main.hidden=false;
+  $("profileEmail").textContent=currentUser.email||"—";
+  $("profileRole").textContent=roleLabel();
+  var created=(currentProfile && currentProfile.created_at) || currentUser.created_at;
+  var d=created? new Date(created) : null;
+  $("profileCreated").textContent=(d && !isNaN(d))?
+    d.toLocaleDateString("zh-Hant-TW",{year:"numeric",month:"long",day:"numeric"}) : "—";
+  var nick=$("profileNickname");
+  if(document.activeElement!==nick) nick.value=displayName();
+  var sRow=$("profileArtistStatusRow"), aRow=$("profileAdultRow");
+  if(!hasArtistProfile || !sb){ sRow.hidden=true; aRow.hidden=true; return; }
+  sRow.hidden=false; aRow.hidden=false;
+  $("profileArtistStatus").textContent="載入中…";
+  $("profileAdult").textContent="載入中…";
+  var me=currentUser.id;
+  sb.from("artist_profiles").select("status,is_adult_verified").eq("user_id",me).maybeSingle()
+  .then(function(res){
+    /* step7 SQL 未跑時 is_adult_verified 不存在，退回不含該欄位 */
+    if(res.error && /is_adult_verified/.test(res.error.message||""))
+      return sb.from("artist_profiles").select("status").eq("user_id",me).maybeSingle();
+    return res;
+  })
+  .then(function(res){
+    if(!currentUser || currentUser.id!==me) return;
+    if(res.error || !res.data){
+      $("profileArtistStatus").textContent="目前讀不到";
+      $("profileAdult").textContent="目前讀不到";
+      return;
+    }
+    $("profileArtistStatus").textContent=artistStatusLabel(res.data.status);
+    $("profileAdult").textContent=res.data.is_adult_verified===true? "已驗證成年"
+      : res.data.is_adult_verified===false? "尚未驗證" : "驗證功能開通中";
+  }).catch(function(){});
+}
+try{
+  $("profileNickForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    if(!currentUser || !requireSb()) return;
+    var nick=$("profileNickname").value.trim();
+    if(!nick || nick.length>40){
+      showFormError("profileNickError","暱稱請填 1–40 個字"); return;
+    }
+    showFormError("profileNickError","");
+    var btn=$("profileNickSave");
+    setBusy(btn,true,"儲存中…");
+    sb.from("profiles").update({nickname:nick}).eq("id",currentUser.id)
+    .then(function(res){
+      setBusy(btn,false);
+      if(res.error){ showFormError("profileNickError",zhError(res.error)); return; }
+      if(currentProfile) currentProfile.nickname=nick;
+      updateNavAuth();
+      toast("暱稱已更新");
+    }).catch(function(err){
+      setBusy(btn,false);
+      showFormError("profileNickError",zhError(err));
+    });
+  });
+}catch(e){}
+
+/* ---------- 網站用戶設定 ---------- */
+function renderSettingsMsgPref(){
+  try{
+    var pref=msgPref();
+    var bp=$("setMsgPrefPage"), bd=$("setMsgPrefDock");
+    if(bp) bp.setAttribute("aria-pressed", pref==="page"? "true":"false");
+    if(bd) bd.setAttribute("aria-pressed", pref==="dock"? "true":"false");
+  }catch(e){}
+}
+function renderSettingsNotify(){
+  var btn=$("setNotifyBtn"), note=$("setNotifyNote");
+  if(!btn || !note) return;
+  if(!("Notification" in window)){
+    btn.hidden=true;
+    note.textContent="這個瀏覽器不支援通知功能。";
+  }else if(Notification.permission==="granted"){
+    btn.hidden=true;
+    note.textContent="瀏覽器通知已開啟，新訊息會即時提醒你。";
+  }else if(Notification.permission==="denied"){
+    btn.hidden=true;
+    note.textContent="瀏覽器通知已被封鎖，想開啟要到瀏覽器網站設定裡改。";
+  }else{
+    btn.hidden=false;
+    note.textContent="開啟後，有新訊息時即使不在這個分頁也會提醒你。";
+  }
+}
+function enterSettings(){
+  var gate=$("settingsGate"), main=$("settingsMain");
+  if(!gate || !main) return;
+  if(!currentUser){ gate.hidden=false; main.hidden=true; return; }
+  gate.hidden=true; main.hidden=false;
+  renderSettingsMsgPref();
+  renderSettingsNotify();
+}
+try{
+  $("setMsgPrefPage").addEventListener("click",function(){
+    setMsgPref("page"); renderSettingsMsgPref();
+  });
+  $("setMsgPrefDock").addEventListener("click",function(){
+    setMsgPref("dock"); renderSettingsMsgPref();
+  });
+  $("setNotifyBtn").addEventListener("click",function(){
+    try{
+      if(!("Notification" in window)) return;
+      Notification.requestPermission().then(function(p){
+        renderSettingsNotify();
+        try{ updateNotifyPermUI(); updateDockNotifyFoot(); }catch(e){}
+        if(p==="granted") toast("瀏覽器通知已開啟");
+      }).catch(function(){ renderSettingsNotify(); });
+    }catch(e){}
+  });
+  $("settingsPwForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    if(!currentUser || !requireSb()) return;
+    var pw=$("settingsPassword").value, pw2=$("settingsPassword2").value;
+    if(pw.length<8){ showFormError("settingsPwError","新密碼至少要 8 碼"); return; }
+    if(pw!==pw2){ showFormError("settingsPwError","兩次輸入的新密碼不一樣"); return; }
+    showFormError("settingsPwError","");
+    var btn=$("settingsPwSave");
+    setBusy(btn,true,"更新中…");
+    sb.auth.updateUser({password:pw}).then(function(res){
+      setBusy(btn,false);
+      if(res.error){ showFormError("settingsPwError",zhError(res.error)); return; }
+      $("settingsPassword").value=""; $("settingsPassword2").value="";
+      toast("密碼已更新");
+    }).catch(function(err){
+      setBusy(btn,false);
+      showFormError("settingsPwError",zhError(err));
+    });
+  });
+}catch(e){}
+
 /* ---------- 分頁切換（只切換顯示，狀態保留） ---------- */
 /* 下單頁不是分頁：只能按某繪師「委託他」進入（見 showView 路由守衛） */
 var TABS=["home","artists","pricing"];
-var VIEWS=TABS.concat(["order","login","join","artist-apply","admin","messages","artist-dashboard","special-artist","id-policy"]);
+var VIEWS=TABS.concat(["order","login","join","artist-apply","admin","messages","artist-dashboard","special-artist","id-policy","profile","settings"]);
 function panelFor(id){ return id==="home"? $("panel-home") : $(id); }
 function showTab(id, opts){ showView(id, opts); }
 function showView(id, opts){
@@ -6588,7 +6935,7 @@ else b.removeAttribute("aria-current");
 });
 /* 分頁標題跟著畫面走（書籤/歷史/分頁列分得出在哪頁）；未讀 (N) 前綴由 renderUnreadBadge 重套 */
 try{
-var VIEW_TITLES={home:"三筆 SANBI｜台灣繪師委託",artists:"找繪師｜三筆 SANBI",pricing:"價格與規則｜三筆 SANBI",order:"下單流程｜三筆 SANBI",login:"登入｜三筆 SANBI",join:"申請會員｜三筆 SANBI","artist-apply":"繪師資料申請｜三筆 SANBI",admin:"管理員後台｜三筆 SANBI",messages:"訊息｜三筆 SANBI","artist-dashboard":"繪師後台｜三筆 SANBI","special-artist":"特約繪師招募｜三筆 SANBI","id-policy":"身分證與個資保管規則｜三筆 SANBI"};
+var VIEW_TITLES={home:"三筆 SANBI｜台灣繪師委託",artists:"找繪師｜三筆 SANBI",pricing:"價格與規則｜三筆 SANBI",order:"下單流程｜三筆 SANBI",login:"登入｜三筆 SANBI",join:"申請會員｜三筆 SANBI","artist-apply":"繪師資料申請｜三筆 SANBI",admin:"管理員後台｜三筆 SANBI",messages:"訊息｜三筆 SANBI","artist-dashboard":"繪師後台｜三筆 SANBI","special-artist":"特約繪師招募｜三筆 SANBI","id-policy":"身分證與個資保管規則｜三筆 SANBI",profile:"個人檔案｜三筆 SANBI",settings:"網站用戶設定｜三筆 SANBI"};
 var viewTitle=VIEW_TITLES[id]||VIEW_TITLES.home;
 if(typeof notify!=="undefined" && notify && typeof renderUnreadBadge==="function"){
 notify.baseTitle=viewTitle; renderUnreadBadge();
@@ -6602,6 +6949,8 @@ if(id==="admin") enterAdmin();
 if(id==="order") enterOrder();
 if(id==="messages") enterMessages();
 if(id==="artist-dashboard") enterArtistDashboard();
+if(id==="profile") enterProfile();
+if(id==="settings") enterSettings();
 if(id==="artists" && typeof loadRealArtists==="function") loadRealArtists();
 if(!authHashPending && location.hash!=="#"+id){
 try{

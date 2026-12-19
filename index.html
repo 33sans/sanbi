@@ -2598,7 +2598,7 @@ return '<span class="from-price">頭貼 <b>'+NT(displayPrice(a,PACKAGES[0]))+'</
 }
 function avatarHtml(a){
 return (a && a.coverUrl)
-? '<img class="cover-img" src="'+escHtml(a.coverUrl)+'" alt="" loading="lazy" decoding="async">'
+? '<img class="cover-img" src="'+escHtml(a.coverUrl)+'" alt="'+escHtml(a.name||"繪師")+'的作品封面" loading="lazy" decoding="async">'
 : portrait(a.art);
 }
 function ratingHtml(a){

@@ -1646,12 +1646,12 @@
 <form id="loginForm" novalidate>
 <div class="field">
 <label for="loginEmail">Email</label>
-<input type="email" id="loginEmail" name="email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="you@example.com" aria-describedby="loginEmailError">
+<input type="email" id="loginEmail" required name="email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="you@example.com" aria-describedby="loginEmailError">
 <p class="field-error" id="loginEmailError" hidden></p>
 </div>
 <div class="field">
 <label for="loginPassword">密碼</label>
-<input type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="至少 8 碼" aria-describedby="loginPasswordError">
+<input type="password" id="loginPassword" required name="password" autocomplete="current-password" placeholder="至少 8 碼" aria-describedby="loginPasswordError">
 <p class="field-error" id="loginPasswordError" hidden></p>
 </div>
 <p class="field-error form-error" id="loginFormError" role="alert" hidden></p>
@@ -1671,12 +1671,12 @@
 <form id="recoveryForm" novalidate hidden>
 <div class="field">
 <label for="recoveryPassword">新密碼</label>
-<input type="password" id="recoveryPassword" name="password" autocomplete="new-password" placeholder="至少 8 碼" aria-describedby="recoveryPasswordError" minlength="8">
+<input type="password" id="recoveryPassword" required name="password" autocomplete="new-password" placeholder="至少 8 碼" aria-describedby="recoveryPasswordError" minlength="8">
 <p class="field-error" id="recoveryPasswordError" hidden></p>
 </div>
 <div class="field">
 <label for="recoveryPassword2">確認新密碼</label>
-<input type="password" id="recoveryPassword2" name="password2" autocomplete="new-password" placeholder="再輸入一次新密碼" aria-describedby="recoveryPassword2Error" minlength="8">
+<input type="password" id="recoveryPassword2" required name="password2" autocomplete="new-password" placeholder="再輸入一次新密碼" aria-describedby="recoveryPassword2Error" minlength="8">
 <p class="field-error" id="recoveryPassword2Error" hidden></p>
 </div>
 <p class="field-error form-error" id="recoveryFormError" role="alert" hidden></p>
@@ -1712,22 +1712,22 @@
 </div>
 <div class="field">
 <label for="joinName">暱稱</label>
-<input type="text" id="joinName" name="nickname" maxlength="40" autocomplete="nickname" placeholder="想被怎麼稱呼" aria-describedby="joinNameError">
+<input type="text" id="joinName" required name="nickname" maxlength="40" autocomplete="nickname" placeholder="想被怎麼稱呼" aria-describedby="joinNameError">
 <p class="field-error" id="joinNameError" hidden></p>
 </div>
 <div class="field">
 <label for="joinEmail">Email</label>
-<input type="email" id="joinEmail" name="email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="you@example.com" aria-describedby="joinEmailError">
+<input type="email" id="joinEmail" required name="email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="you@example.com" aria-describedby="joinEmailError">
 <p class="field-error" id="joinEmailError" hidden></p>
 </div>
 <div class="field">
 <label for="joinPassword">密碼</label>
-<input type="password" id="joinPassword" name="password" autocomplete="new-password" placeholder="至少 8 碼" aria-describedby="joinPasswordError" minlength="8">
+<input type="password" id="joinPassword" required name="password" autocomplete="new-password" placeholder="至少 8 碼" aria-describedby="joinPasswordError" minlength="8">
 <p class="field-error" id="joinPasswordError" hidden></p>
 </div>
 <div class="field">
 <label for="joinPassword2">確認密碼</label>
-<input type="password" id="joinPassword2" name="password2" autocomplete="new-password" placeholder="再輸入一次密碼" aria-describedby="joinPassword2Error" minlength="8">
+<input type="password" id="joinPassword2" required name="password2" autocomplete="new-password" placeholder="再輸入一次密碼" aria-describedby="joinPassword2Error" minlength="8">
 <p class="field-error" id="joinPassword2Error" hidden></p>
 </div>
 <div class="artist-fields" id="artistFields" hidden>
@@ -1748,7 +1748,7 @@
 </div>
 </div>
 <div class="terms">
-<input type="checkbox" id="joinTerms" aria-label="同意平台規則與保障" aria-describedby="joinTermsError">
+<input type="checkbox" id="joinTerms" required aria-label="同意平台規則與保障" aria-describedby="joinTermsError">
 <label for="joinTerms">我同意<a href="#pricing" data-go="pricing">平台規則與保障</a>，包含託管撥款、修改與退款方式。</label>
 </div>
 <p class="field-error" id="joinTermsError" hidden></p>
@@ -1803,7 +1803,7 @@
 </div>
 <div class="field">
 <label for="applyNickname">繪師暱稱</label>
-<input type="text" id="applyNickname" name="nickname" maxlength="40" autocomplete="nickname" placeholder="想用什麼名字接案" aria-describedby="applyNicknameError">
+<input type="text" id="applyNickname" required name="nickname" maxlength="40" autocomplete="nickname" placeholder="想用什麼名字接案" aria-describedby="applyNicknameError">
 <p class="field-error" id="applyNicknameError" hidden></p>
 </div>
 <div class="field">
@@ -2083,7 +2083,7 @@
 <h3>暱稱</h3>
 <div class="field">
 <label for="profileNickname">暱稱</label>
-<input type="text" id="profileNickname" name="nickname" maxlength="40" autocomplete="nickname" placeholder="想被怎麼稱呼" aria-describedby="profileNickError">
+<input type="text" id="profileNickname" required name="nickname" maxlength="40" autocomplete="nickname" placeholder="想被怎麼稱呼" aria-describedby="profileNickError">
 <p class="field-error" id="profileNickError" hidden></p>
 </div>
 <button type="submit" class="btn btn-blue" id="profileNickSave">儲存暱稱</button>
@@ -2132,11 +2132,11 @@
 <h3>變更密碼</h3>
 <div class="field">
 <label for="settingsPassword">新密碼</label>
-<input type="password" id="settingsPassword" name="password" minlength="8" autocomplete="new-password" placeholder="至少 8 碼" aria-describedby="settingsPwError">
+<input type="password" id="settingsPassword" required name="password" minlength="8" autocomplete="new-password" placeholder="至少 8 碼" aria-describedby="settingsPwError">
 </div>
 <div class="field">
 <label for="settingsPassword2">再輸入一次新密碼</label>
-<input type="password" id="settingsPassword2" name="password2" minlength="8" autocomplete="new-password" placeholder="再輸入一次" aria-describedby="settingsPwError">
+<input type="password" id="settingsPassword2" required name="password2" minlength="8" autocomplete="new-password" placeholder="再輸入一次" aria-describedby="settingsPwError">
 <p class="field-error" id="settingsPwError" hidden></p>
 </div>
 <button type="submit" class="btn btn-blue" id="settingsPwSave">更新密碼</button>

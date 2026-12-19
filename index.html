@@ -758,16 +758,41 @@
   /* 管理員後台 */
   #navAdminBtn{border-color:var(--coral);color:var(--coral)}
   #navAdminBtn:hover{background:var(--coral);color:#fff}
-  .adm-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:22px}
+  .adm-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;margin-bottom:8px}
+  /* 管理員後台標籤分頁：固定在導覽列下方，手機橫向捲動 */
+  .adm-tabs{position:sticky;top:76px;z-index:40;display:flex;gap:8px;overflow-x:auto;
+    padding:10px 2px;margin:0 0 18px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px)}
+  .adm-tabs::-webkit-scrollbar{display:none}
+  .adm-tab{font:inherit;font-weight:900;padding:9px 18px;border:2px solid var(--ink);border-radius:999px;
+    background:var(--paper);color:var(--ink);cursor:pointer;flex:none;
+    display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+  .adm-tab[aria-selected="true"]{background:var(--blue);color:#fff}
+  @media (prefers-color-scheme:dark){.adm-tab[aria-selected="true"]{color:#14152A}}
+  .adm-tab-badge{background:var(--coral);color:#fff;border-radius:999px;min-width:22px;
+    padding:0 6px;font-size:.78rem;font-weight:900;text-align:center;line-height:1.55}
+  .adm-tab[aria-selected="true"] .adm-tab-badge{background:var(--yellow);color:#20212E}
+  .adm-todo{display:grid;gap:10px;margin-bottom:8px}
+  .adm-todo h3{font-size:1.15rem}
+  .adm-todo-item{font:inherit;text-align:left;display:flex;align-items:center;gap:12px;width:100%;
+    padding:14px 18px;border:2px solid var(--ink);border-radius:12px;background:var(--paper);
+    color:var(--ink);cursor:pointer}
+  .adm-todo-item .t{font-weight:900}
+  .adm-todo-item .d{color:var(--sub);font-size:.9rem}
+  .adm-todo-item .n{margin-left:auto;font-size:1.5rem;font-weight:900;color:var(--coral);flex:none}
+  .adm-todo-item .go{color:var(--blue);font-weight:900;flex:none}
+  #adminCalc .calc-box{margin-top:0}
+  .adm-todo-none{color:var(--sub);padding:14px 18px;border:1.5px dashed var(--line);
+    border-radius:12px;background:var(--paper)}
   .adm-head h2{font-size:clamp(1.7rem,4.5vw,2.4rem)}
   .adm-head p{color:var(--sub);margin-top:6px}
-  .adm-stats{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--ink);border-radius:10px;background:var(--paper);overflow:hidden;margin-bottom:26px}
+  .adm-stats{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--ink);border-radius:10px;background:var(--paper);overflow:hidden;margin-bottom:18px}
   .adm-stat{padding:18px 20px}
   .adm-stat+.adm-stat{border-left:2px dashed var(--line)}
   .adm-stat .k{font-size:.85rem;font-weight:700;color:var(--sub)}
   .adm-stat .v{font-size:2.1rem;font-weight:900;line-height:1.2}
   .adm-stat.hot .v{color:var(--coral)}
-  .adm-sec{margin-bottom:34px}
+  .adm-sec{margin-bottom:22px}
   .adm-sec-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
   .adm-sec-head h3{font-size:1.3rem}
   .adm-filters{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
@@ -1138,6 +1163,8 @@
     .dock-win{height:min(92dvh,720px);max-height:92dvh}
     #dockPanel{max-height:calc(100dvh - 96px)}
     .dash-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+    .adm-tabs{top:124px}
+    .adm-tab{min-height:46px;padding:9px 16px}
     .dash-tab{flex:none;min-height:46px}
     .dash-stat{padding:13px 14px}
     .queue-row{padding:12px}
@@ -2190,16 +2217,27 @@
 <button type="button" class="btn btn-ink btn-small" id="adminRefreshBtn">重新整理</button>
 </div>
 <div class="adm-error" id="adminError" role="alert" hidden></div>
+<div class="adm-tabs" id="adminTabs" role="tablist" aria-label="管理員後台分區" hidden>
+<button type="button" class="adm-tab" role="tab" id="admTab-overview" data-adm-tab="overview" aria-selected="true" aria-controls="admPanel-overview">總覽</button>
+<button type="button" class="adm-tab" role="tab" id="admTab-artists" data-adm-tab="artists" aria-selected="false" aria-controls="admPanel-artists" tabindex="-1">繪師審核<span class="adm-tab-badge" id="admBadgeArtists" hidden></span></button>
+<button type="button" class="adm-tab" role="tab" id="admTab-members" data-adm-tab="members" aria-selected="false" aria-controls="admPanel-members" tabindex="-1">會員</button>
+<button type="button" class="adm-tab" role="tab" id="admTab-roles" data-adm-tab="roles" aria-selected="false" aria-controls="adminRolesSec" tabindex="-1">身分組</button>
+<button type="button" class="adm-tab" role="tab" id="admTab-game" data-adm-tab="game" aria-selected="false" aria-controls="adminGameSec" tabindex="-1">遊戲<span class="adm-tab-badge" id="admBadgeGame" hidden></span></button>
+<button type="button" class="adm-tab" role="tab" id="admTab-calc" data-adm-tab="calc" aria-selected="false" aria-controls="adminCalc" tabindex="-1">平台試算</button>
+</div>
 <div id="adminBody" hidden>
+<div role="tabpanel" id="admPanel-overview" aria-labelledby="admTab-overview" data-adm-panel="overview">
 <div class="adm-stats" id="adminStats" aria-label="概覽數字"></div>
-<div class="adm-sec">
+<div class="adm-todo" id="adminTodo" aria-label="待處理提醒"></div>
+</div>
+<div class="adm-sec" role="tabpanel" id="admPanel-artists" aria-labelledby="admTab-artists" data-adm-panel="artists" hidden>
 <div class="adm-sec-head">
 <h3>繪師審核</h3>
 <div class="adm-filters" id="adminFilters" role="group" aria-label="依審核狀態篩選"></div>
 </div>
 <div class="adm-list" id="adminArtistList"></div>
 </div>
-<div class="adm-sec" id="adminRolesSec">
+<div class="adm-sec" id="adminRolesSec" role="tabpanel" aria-labelledby="admTab-roles" data-adm-panel="roles" hidden>
 <div class="adm-sec-head"><h3>身分組</h3><span class="note" id="adminRolesMode">載入中…</span>
 <button type="button" class="btn btn-blue btn-small" id="roleAddBtn" style="margin-left:auto">＋ 新增身分組</button></div>
 <p class="note" style="margin-bottom:12px">像 Discord 一樣：左邊選身分組、拖曳或上下移排序（越上面徽章優先顯示），右邊改名稱、顏色、圖示與權限，並管理成員。權限細節只在後台，公開只顯示徽章。</p>
@@ -2208,15 +2246,15 @@
 <div class="roles-editor" id="rolesEditor"></div>
 </div>
 </div>
-<div class="adm-sec">
+<div class="adm-sec" role="tabpanel" id="admPanel-members" aria-labelledby="admTab-members" data-adm-panel="members" hidden>
 <div class="adm-sec-head"><h3>會員列表</h3><span class="note" id="adminMemberCount"></span></div>
 <div class="adm-list" id="adminMemberList"></div>
 </div>
-<div class="adm-sec">
+<div class="adm-sec" data-adm-panel="artists" hidden>
 <div class="adm-sec-head"><h3>身分證調閱紀錄</h3><span class="note">開啟繪師詳情查看身分證時自動記錄</span></div>
 <div class="adm-list" id="adminIdLogList"><p class="adm-empty">載入調閱紀錄中…</p></div>
 </div>
-<div class="adm-sec" id="adminGameSec">
+<div class="adm-sec" id="adminGameSec" role="tabpanel" aria-labelledby="admTab-game" data-adm-panel="game" hidden>
 <div class="adm-sec-head"><h3>遊戲後台（專注＋楓葉）</h3><span class="note" id="adminGameMode">載入中…</span>
 <button type="button" class="btn btn-ink btn-small" id="adminGameRefreshBtn" style="margin-left:auto">重新整理遊戲數據</button></div>
 <div class="adm-stats" id="adminGameStats" aria-label="遊戲總覽"></div>
@@ -2266,8 +2304,8 @@
 </div>
 </div>
 <p class="adm-empty" id="adminLoading">確認權限中…</p>
-<div id="adminCalc" hidden>
-<details class="calc-box" id="calcBox">
+<div id="adminCalc" role="tabpanel" aria-labelledby="admTab-calc" data-adm-panel="calc" hidden>
+<details class="calc-box" id="calcBox" open>
 <summary>平台試算 <span class="note">僅管理員可見 · 預算與封面費為試算值</span></summary>
 <div class="calc-inner">
 <p class="note">以各階段新解鎖品項的起價為代表單價；實際評估價更高時，金額等比放大。</p>
@@ -7107,9 +7145,70 @@ var ADMIN_STATUS={pending:"待審核",approved:"已開通",rejected:"未通過",
 var ADMIN_ID_STATUS={not_submitted:"身分證未上傳",pending:"身分證待審核",
   approved:"身分證已通過",rejected:"身分證未通過"};
 var ADMIN_ROLE={buyer:"買家",artist:"繪師",admin:"管理員"};
+/* 管理員後台標籤分頁：一次只顯示一區，記住上次分頁 */
+var ADMIN_TABS=["overview","artists","members","roles","game","calc"];
+var adminTab="overview";
+try{
+  var savedAdminTab=localStorage.getItem("sanbi-admin-tab");
+  if(ADMIN_TABS.indexOf(savedAdminTab)>=0) adminTab=savedAdminTab;
+}catch(e){}
+function switchAdminTab(tab,focusTab){
+  if(ADMIN_TABS.indexOf(tab)<0) tab="overview";
+  adminTab=tab;
+  try{ localStorage.setItem("sanbi-admin-tab",tab); }catch(e){}
+  document.querySelectorAll("[data-adm-tab]").forEach(function(b){
+    var on=b.getAttribute("data-adm-tab")===tab;
+    b.setAttribute("aria-selected",on?"true":"false");
+    b.tabIndex=on?0:-1;
+    if(on && focusTab) b.focus();
+  });
+  document.querySelectorAll("[data-adm-panel]").forEach(function(el){
+    el.hidden=el.getAttribute("data-adm-panel")!==tab;
+  });
+}
+function updateAdminBadges(){
+  var pendingArtists=adminArtists.filter(function(a){return a.status==="pending";}).length;
+  var idPending=adminArtists.filter(function(a){
+    return a.id_verification_status==="pending";}).length;
+  var g=(typeof game!=="undefined" && game)? game : {};
+  var pendingItems=(g.adminItems||[]).filter(function(it){return it.status==="pending";}).length;
+  var pendingPayouts=(g.payouts||[]).filter(function(x){return x.status==="pending";}).length;
+  var ba=$("admBadgeArtists"), bg=$("admBadgeGame");
+  if(ba){ ba.textContent=pendingArtists; ba.hidden=pendingArtists===0; }
+  if(bg){ bg.textContent=pendingItems; bg.hidden=pendingItems===0; }
+  var box=$("adminTodo"); if(!box) return;
+  var todos=[];
+  if(pendingArtists>0) todos.push({n:pendingArtists,t:"待審核繪師",d:"審核申請與身分證，核准或退回",go:"artists"});
+  if(idPending>0) todos.push({n:idPending,t:"身分證待審核",d:"在繪師詳情裡確認身分證",go:"artists"});
+  if(pendingItems>0) todos.push({n:pendingItems,t:"待審道具",d:"使用者設計的道具等你核准上架",go:"game"});
+  if(pendingPayouts>0) todos.push({n:pendingPayouts,t:"分成待結算",d:"道具設計者分成帳本",go:"game"});
+  box.innerHTML="<h3>待處理</h3>"+(todos.length? todos.map(function(x){
+    return '<button type="button" class="adm-todo-item" data-adm-goto="'+x.go+'">'
+      +'<span><span class="t">'+x.t+'</span><br><span class="d">'+x.d+"</span></span>"
+      +'<span class="n">'+x.n+'</span><span class="go">前往 →</span></button>';
+  }).join("") : '<p class="adm-todo-none">目前沒有待處理事項。</p>');
+}
+document.querySelectorAll("[data-adm-tab]").forEach(function(b){
+  b.addEventListener("click",function(){ switchAdminTab(b.getAttribute("data-adm-tab")); });
+});
+var adminTabsEl=$("adminTabs");
+if(adminTabsEl) adminTabsEl.addEventListener("keydown",function(e){
+  var i=ADMIN_TABS.indexOf(adminTab), next=null;
+  if(e.key==="ArrowRight") next=ADMIN_TABS[(i+1)%ADMIN_TABS.length];
+  else if(e.key==="ArrowLeft") next=ADMIN_TABS[(i-1+ADMIN_TABS.length)%ADMIN_TABS.length];
+  else if(e.key==="Home") next=ADMIN_TABS[0];
+  else if(e.key==="End") next=ADMIN_TABS[ADMIN_TABS.length-1];
+  if(next){ e.preventDefault(); switchAdminTab(next,true); }
+});
+var adminTodoEl=$("adminTodo");
+if(adminTodoEl) adminTodoEl.addEventListener("click",function(e){
+  var b=e.target.closest? e.target.closest("[data-adm-goto]") : null;
+  if(b) switchAdminTab(b.getAttribute("data-adm-goto"),true);
+});
 function isAdmin(){ return isAdminProfile() || hasPerm("admin_access"); }
 function denyAdmin(msg){
   var calcBox=$("adminCalc"); if(calcBox) calcBox.hidden=true;
+  var tabsBox=$("adminTabs"); if(tabsBox) tabsBox.hidden=true;
   toast(msg||"你沒有後台權限，已回到首頁。");
   showView("home");
 }
@@ -7140,7 +7239,8 @@ function enterAdmin(){
     return;
   }
   if(!canEnterAdmin()){ denyAdmin("你沒有後台權限，已回到首頁。"); return; }
-  $("adminCalc").hidden=false;
+  $("adminTabs").hidden=false;
+  switchAdminTab(adminTab);
   calc();
   loadAdmin();
   try{ loadAdminRoles(); }catch(e){}
@@ -7200,6 +7300,8 @@ function loadAdmin(){
       adminOpenId=null;
     $("adminLoading").hidden=true;
     $("adminBody").hidden=false;
+    $("adminTabs").hidden=false;
+    switchAdminTab(adminTab);
     renderAdminAll();
   }).catch(function(err){
     $("adminLoading").hidden=true;
@@ -7230,6 +7332,7 @@ function renderAdminStats(){
     return '<div class="adm-stat'+(s.hot?" hot":"")+'"><div class="k">'+s.k
       +'</div><div class="v">'+s.v+'</div></div>';
   }).join("");
+  try{ updateAdminBadges(); }catch(e){}
 }
 function renderAdminFilters(){
   var defs=[["pending","待審核"],["all","全部"],["approved","已開通"],
@@ -9924,6 +10027,7 @@ function loadGameAdmin(){
       b.addEventListener("click",function(){ gameAdminItemStatus(b.getAttribute("data-gi-no"),"rejected"); }); });
     $("adminGameItems").querySelectorAll("[data-gi-off]").forEach(function(b){
       b.addEventListener("click",function(){ gameAdminItemStatus(b.getAttribute("data-gi-off"),"off"); }); });
+    try{ updateAdminBadges(); }catch(e){}
   };
   var renderPayouts=function(list){
     game.payouts=list;
@@ -9942,6 +10046,7 @@ function loadGameAdmin(){
     }).join("") : '<p class="adm-empty">還沒有分成紀錄，道具賣出後會自動記帳。</p>';
     $("adminGamePayouts").querySelectorAll("[data-gp-settle]").forEach(function(b){
       b.addEventListener("click",function(){ gameAdminSettle(b.getAttribute("data-gp-settle")); }); });
+    try{ updateAdminBadges(); }catch(e){}
   };
   if(!currentUser || !isAdmin()) return;
   var gameAdminTimeout=new Promise(function(_,reject){

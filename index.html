@@ -52,6 +52,8 @@
   h1,h2,h3{margin:0;font-weight:900;letter-spacing:-.02em;line-height:1.25}
   p{margin:0}
   button{font-family:inherit;cursor:pointer;min-height:40px}
+  /* 手機點按不等待雙擊縮放判斷，按鈕/連結/欄位反應更即時（雙指縮放不受影響） */
+  button,a,input,select,textarea,label{touch-action:manipulation}
   input,select,textarea{font-family:inherit;font-size:1rem;color:var(--ink)}
   :focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
   /* 跳至主要內容：平常視覺隱藏但可被鍵盤 focus，focus 時顯示於左上角（z-index 高於 nav 的 50） */

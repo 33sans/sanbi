@@ -7622,7 +7622,8 @@ function adminConfirm(title,text,okLabel,danger){
     ok.textContent=okLabel||"確認";
     ok.className="btn btn-small "+(danger? "btn-danger":"btn-blue");
     $("adminConfirmModal").hidden=false;
-    ok.focus({preventScroll:true});
+    /* 危險操作（停權/退回/刪除等）預設聚焦「取消」，避免誤按 Enter 直接執行 */
+    (danger? $("adminConfirmCancel") : ok).focus({preventScroll:true});
   });
 }
 function closeAdminConfirm(result){
@@ -7633,6 +7634,9 @@ $("adminConfirmCancel").addEventListener("click",function(){ closeAdminConfirm(f
 $("adminConfirmOk").addEventListener("click",function(){ closeAdminConfirm(true); });
 $("adminConfirmModal").addEventListener("click",function(e){
   if(e.target===this) closeAdminConfirm(false);
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape" && !$("adminConfirmModal").hidden) closeAdminConfirm(false);
 });
 var ADMIN_ACTIONS={
   "approve":{patch:{status:"approved"},title:"核准開通？",

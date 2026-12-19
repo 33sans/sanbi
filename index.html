@@ -6430,6 +6430,7 @@ b.addEventListener("click",function(){ setJoinRole(b.getAttribute("data-role"));
 });
 $("joinTerms").addEventListener("change",function(){
 var err=$("joinTermsError"); err.textContent=""; err.hidden=true;
+this.setAttribute("aria-invalid","false");
 });
 $("joinForm").addEventListener("submit",function(e){
 e.preventDefault();
@@ -6455,6 +6456,7 @@ if(!setFieldError(pf, pfOk? "" : "請填作品集連結（http 或 https 開頭�
 }
 var terms=$("joinTerms"), tErr=$("joinTermsError");
 tErr.textContent=terms.checked? "" : "請先勾選同意平台規則與保障"; tErr.hidden=terms.checked;
+terms.setAttribute("aria-invalid", terms.checked? "false":"true");
 if(!terms.checked) firstBad=firstBad||terms;
 if(firstBad){ firstBad.focus(); return; }
 if(!requireSb()) return;

@@ -2518,7 +2518,7 @@
 <h3>專注公園</h3>
 <div class="park-wrap" id="parkWrap">
 <canvas id="parkCanvas" width="960" height="600" role="img" aria-label="2.5D 專注公園：用 WASD、方向鍵、點地面或虛擬搖桿移動人物，走近椅子坐下辦公"></canvas>
-<span class="park-state" id="focusState">還沒開始</span>
+<span class="park-state" id="focusState" role="status" aria-live="polite">還沒開始</span>
 <span class="park-hint">WASD／方向鍵移動 · 走近椅子按 E 坐下</span>
 <div class="park-joy" id="parkJoy" aria-label="虛擬搖桿" role="application"><div class="park-joy-knob" id="parkJoyKnob"></div></div>
 <button type="button" class="btn btn-blue park-sit" id="parkSitBtn" hidden>坐下辦公</button>
@@ -8474,9 +8474,10 @@ function gameRenderProgress(){
   var total=game.plannedMin*60;
   var p=total>0? Math.min(1,game.activeSec/total):0;
   $("focusClock").textContent=gameFmtClock(total-game.activeSec);
-  $("focusState").textContent = game.checking? "確認中…"
+  var st=game.checking? "確認中…"
     : game.running? (game.paused? "已暫停":"專注中…")
     : (game.activeSec>0? "已結算":"還沒開始");
+  if($("focusState").textContent!==st) $("focusState").textContent=st;
 }
 function gameRenderLedger(){
   var box=$("gameLedger");

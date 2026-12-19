@@ -62,6 +62,8 @@
   /* 手機點按不等待雙擊縮放判斷，按鈕/連結/欄位反應更即時（雙指縮放不受影響） */
   button,a,input,select,textarea,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   input,select,textarea{font-family:inherit;font-size:1rem;color:var(--ink)}
+  /* 選取文字用站內黃底深字：複製價格/規則時看得清楚，深色模式也不刺眼 */
+  ::selection{background:var(--yellow);color:#20212E}
   :focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
   /* 跳至主要內容：平常視覺隱藏但可被鍵盤 focus，focus 時顯示於左上角（z-index 高於 nav 的 50） */
   .skip-link{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;

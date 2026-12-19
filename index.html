@@ -4757,6 +4757,10 @@ bubble.appendChild(img);
 if(sb) sb.storage.from("chat-images").createSignedUrl(msg.image_path,3600)
 .then(function(res){
 if(res.error || !res.data){ img.alt="圖片載入失敗"; return; }
+img.addEventListener("error",function(){
+img.removeAttribute("src"); img.alt="圖片載入失敗";
+img.classList.add("chat-img-loading");
+},{once:true});
 img.src=res.data.signedUrl; img.alt="聊天附圖";
 img.classList.remove("chat-img-loading");
 img.addEventListener("load",function(){ scrollMsgs(prefix); });

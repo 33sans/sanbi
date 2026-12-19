@@ -1565,7 +1565,7 @@
 <h3>資料設定</h3>
 <div class="field">
 <label for="dashNickname">繪師暱稱</label>
-<input type="text" id="dashNickname" maxlength="40" placeholder="想用什麼名字接案">
+<input type="text" id="dashNickname" name="nickname" maxlength="40" autocomplete="nickname" placeholder="想用什麼名字接案">
 </div>
 <div class="field">
 <span class="flabel">擅長風格（可多選，最多 8 個）<span class="style-count" id="dashStylesCount" aria-live="polite"></span></span>
@@ -1573,7 +1573,7 @@
 </div>
 <div class="field">
 <label for="dashIntro">自我介紹（選填）</label>
-<textarea id="dashIntro" maxlength="1000" placeholder="擅長的題材、交稿習慣，一兩句就好"></textarea>
+<textarea id="dashIntro" name="intro" maxlength="1000" placeholder="擅長的題材、交稿習慣，一兩句就好"></textarea>
 </div>
 <div class="dash-row">
 <button type="button" class="btn btn-blue" id="dashSaveSettings">儲存資料</button>

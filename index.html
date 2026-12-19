@@ -2524,7 +2524,7 @@
 <button type="button" class="btn btn-blue park-sit" id="parkSitBtn" hidden>坐下辦公</button>
 <div class="park-clock" id="focusClock" aria-live="off">25:00</div>
 </div>
-<p class="note" id="parkOnlineNote" style="margin-top:10px">載入公園中…</p>
+<p class="note" id="parkOnlineNote" role="status" aria-live="polite" style="margin-top:10px">載入公園中…</p>
 <div class="focus-check" id="focusCheck" hidden>
 <span>還在專注嗎？<span id="focusCheckCount"></span></span>
 <button type="button" class="btn btn-blue btn-small" id="focusCheckBtn">我在，繼續專注</button>
@@ -9494,14 +9494,16 @@ function parkApplyRemote(d){
 }
 function parkOnlineNote(){
   var el=$("parkOnlineNote"); if(!el) return;
+  var txt;
   if(park.online){
     var n=Object.keys(park.remote).length;
-    el.textContent="線上公園已連線：目前同場還有 "+n+" 位玩家，走近同一張桌子就能一起辦公。";
+    txt="線上公園已連線：目前同場還有 "+n+" 位玩家，走近同一張桌子就能一起辦公。";
   }else if(currentUser){
-    el.textContent="線上連線中…連不上時先跟示範玩家一起在公園辦公（標示「示範」的是 NPC，不是真人）。";
+    txt="線上連線中…連不上時先跟示範玩家一起在公園辦公（標示「示範」的是 NPC，不是真人）。";
   }else{
-    el.textContent="訪客模式：先跟示範玩家（NPC）在公園走走，登入後就能和真人玩家同桌辦公。";
+    txt="訪客模式：先跟示範玩家（NPC）在公園走走，登入後就能和真人玩家同桌辦公。";
   }
+  if(el.textContent!==txt) el.textContent=txt;
 }
 function parkConnect(){
   parkDisconnect();

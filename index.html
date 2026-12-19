@@ -1180,6 +1180,88 @@
     background:var(--bg);min-height:44px}
   .adm-game-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 18px}
   .coin-badge{font-size:.82em;margin-left:2px}
+
+  /* ---------- 人物角色＋場景走動＋衣櫃＋卡片背景板 ---------- */
+  .focus-scene{min-height:340px;cursor:pointer;touch-action:manipulation}
+  .focus-clock{inset:auto auto 8px 16px;text-align:left;font-size:clamp(1.5rem,5vw,2.2rem);z-index:1}
+  .focus-scene .scene-ground{position:absolute;left:0;right:0;bottom:0;height:64px;
+    background:linear-gradient(180deg,rgba(84,160,90,.0),rgba(84,160,90,.45));
+    border-top:3px dashed rgba(32,33,46,.35)}
+  .focus-scene.scene-room{background:linear-gradient(180deg,#F6E3C8 0%,#FBEEDC 62%,#EAD3B4 100%)}
+  .focus-scene.scene-room .scene-ground{background:repeating-linear-gradient(90deg,#C98F5A 0 46px,#BC814F 46px 92px);border-top:3px solid #8A5A33}
+  .focus-scene.scene-sunset{background:linear-gradient(180deg,#FF9E7D 0%,#FFC98F 58%,#FFE3B8 100%)}
+  .focus-scene.scene-star{background:linear-gradient(180deg,#171A3A 0%,#2C3166 62%,#454B82 100%)}
+  .focus-scene.scene-sakura{background:linear-gradient(180deg,#FFE3EE 0%,#FFF0F5 60%,#DFF3E4 100%)}
+  .focus-scene.scene-snow{background:linear-gradient(180deg,#CFE6F7 0%,#EDF6FD 60%,#FFFFFF 100%)}
+  .focus-scene.scene-star .focus-clock{color:#F7F8FC;text-shadow:2px 2px 0 rgba(0,0,0,.45)}
+  .scene-decor2{position:absolute;right:14px;bottom:66px;font-size:1.7rem;line-height:1;pointer-events:none}
+  .scene-hint{position:absolute;top:14px;right:16px;background:rgba(255,255,255,.82);color:#20212E;
+    border:1.5px solid #20212E;border-radius:999px;padding:3px 12px;font-weight:800;font-size:.8rem;pointer-events:none}
+  .avatar-char{position:absolute;bottom:34px;width:104px;height:130px;margin-left:-52px;z-index:3;pointer-events:none}
+  .avatar-pet{position:absolute;bottom:30px;width:52px;height:52px;margin-left:-26px;z-index:2;pointer-events:none}
+  .avatar-char svg,.avatar-pet svg{width:100%;height:100%;overflow:visible}
+  .avatar-flip{width:100%;height:100%}
+  .avatar-char.walking .avatar-bob{animation:avBob .36s ease-in-out infinite alternate}
+  .avatar-char.walking .leg-l{animation:avSwing .36s ease-in-out infinite alternate;transform-origin:52px 104px}
+  .avatar-char.walking .leg-r{animation:avSwing .36s ease-in-out infinite alternate-reverse;transform-origin:68px 104px}
+  .avatar-char.walking .arm-l{animation:avSwing .36s ease-in-out infinite alternate-reverse;transform-origin:38px 74px}
+  .avatar-char.walking .arm-r{animation:avSwing .36s ease-in-out infinite alternate;transform-origin:82px 74px}
+  .avatar-pet.hopping .pet-bob{animation:avHop .3s ease-in-out infinite alternate}
+  .avatar-char.sitting .leg-l,.avatar-char.sitting .leg-r{display:none}
+  .avatar-char.sitting .arm-r{animation:avDraw .5s ease-in-out infinite alternate;transform-origin:82px 74px}
+  .avatar-desk{position:absolute;bottom:30px;width:118px;height:52px;margin-left:6px;z-index:4;pointer-events:none}
+  .avatar-desk .desk-top{position:absolute;left:0;right:0;top:0;height:12px;background:#B97F4E;border:2.5px solid #20212E;border-radius:6px}
+  .avatar-desk .desk-leg{position:absolute;top:12px;width:9px;height:40px;background:#8A5A33;border:2px solid #20212E}
+  .avatar-desk .desk-paper{position:absolute;left:34px;top:-14px;width:46px;height:30px;background:#fff;
+    border:2px solid #20212E;border-radius:4px;transform:rotate(-4deg)}
+  .avatar-desk .desk-paper::after{content:"";position:absolute;inset:5px 6px;
+    background:repeating-linear-gradient(180deg,#3B4BD8 0 2px,transparent 2px 7px);opacity:.55}
+  @keyframes avBob{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+  @keyframes avSwing{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+  @keyframes avHop{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+  @keyframes avDraw{from{transform:rotate(-6deg)}to{transform:rotate(10deg)}}
+  @media (prefers-reduced-motion:reduce){
+    .avatar-char.walking .avatar-bob,.avatar-char.walking .leg-l,.avatar-char.walking .leg-r,
+    .avatar-char.walking .arm-l,.avatar-char.walking .arm-r,.avatar-pet.hopping .pet-bob,
+    .avatar-char.sitting .arm-r{animation:none}
+  }
+  .wardrobe-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .wardrobe-tabs button{border:2px solid var(--line);background:var(--bg);border-radius:999px;
+    padding:8px 16px;font-weight:800;color:var(--ink);min-height:44px}
+  .wardrobe-tabs button[aria-pressed="true"]{border-color:var(--blue);color:var(--blue);
+    background:color-mix(in srgb,var(--blue) 10%,var(--paper))}
+  .wardrobe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+  .wardrobe-card{background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
+    padding:12px;display:flex;flex-direction:column;gap:6px;text-align:left;color:var(--ink)}
+  .wardrobe-card.previewing{outline:3px solid var(--yellow);outline-offset:2px}
+  .wardrobe-card .w-visual{height:104px;display:grid;place-items:center;border-radius:10px;
+    border:1.5px solid var(--line);overflow:hidden;background:linear-gradient(180deg,#EAF4FF,#DFF3E4)}
+  .wardrobe-card .w-visual svg{height:100px;width:auto}
+  .wardrobe-card .w-visual img{width:100%;height:100%;object-fit:cover}
+  .wardrobe-card h4{margin:0;font-size:.98rem;font-weight:900}
+  .wardrobe-card .w-price{font-weight:900;color:var(--blue);font-size:.9rem}
+  .player-card{position:relative;border:2px solid var(--ink);border-radius:var(--radius);
+    padding:14px 16px;display:flex;gap:14px;align-items:center;overflow:hidden;background:var(--paper)}
+  .player-card .pc-avatar{width:74px;height:92px;flex:none}
+  .player-card .pc-avatar svg{width:100%;height:100%}
+  .player-card .pc-name{font-weight:900;font-size:1.15rem}
+  .player-card .pc-meta{color:var(--sub);font-weight:700;font-size:.9rem;margin-top:2px}
+  .cardbg-plain{background:var(--paper)}
+  .cardbg-mountain{background:linear-gradient(180deg,#BFE0FF 0 55%,#BFE6C8 100%)}
+  .cardbg-sunset{background:linear-gradient(180deg,#FFB37D,#FFE3B8)}
+  .cardbg-star{background:linear-gradient(180deg,#23275C,#454B82);color:#F7F8FC}
+  .cardbg-star .pc-meta{color:#C9CDF2}
+  .cardbg-sakura{background:radial-gradient(circle at 85% 15%,#FFC7DA 0 26px,transparent 27px),linear-gradient(180deg,#FFE3EE,#FFF6F9)}
+  .cardbg-snow{background:radial-gradient(circle at 12% 20%,#fff 0 7px,transparent 8px),radial-gradient(circle at 88% 30%,#fff 0 9px,transparent 10px),linear-gradient(180deg,#CFE6F7,#FFFFFF)}
+  .cardbg-mint{background:repeating-linear-gradient(45deg,#DFF3E4 0 18px,#CDEBD8 18px 36px)}
+  .artist .artist-avatar-chip{position:absolute;right:10px;bottom:10px;width:44px;height:55px;z-index:2;pointer-events:none}
+  .artist .artist-avatar-chip svg{width:100%;height:100%}
+  .artist .thumb{position:relative}
+  @media (max-width:600px){
+    .focus-scene{min-height:300px}
+    .avatar-char{width:88px;height:110px;margin-left:-44px}
+    .wardrobe-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+  }
   @media (max-width:820px){
     .game-grid{grid-template-columns:1fr}
     .game-form-grid{grid-template-columns:1fr}
@@ -2190,6 +2272,7 @@
 <p style="margin-top:14px"><button type="button" class="btn btn-blue" data-go="login">登入</button></p>
 </div>
 <div id="profileMain" hidden>
+<div id="profilePlayerCard" style="margin-bottom:16px"></div>
 <div class="panel account-card">
 <h3>帳號</h3>
 <div class="account-rows">
@@ -2289,6 +2372,12 @@
 <circle id="focusSun" cx="556" cy="52" r="17" fill="#FF6B5E" stroke="#20212E" stroke-width="3" opacity="0"/>
 <path id="focusBase" d="M18 278 Q320 296 622 278" fill="none" stroke="#20212E" stroke-width="6" stroke-linecap="round"/>
 </svg>
+<div class="scene-ground" aria-hidden="true"></div>
+<span class="scene-decor2" id="sceneDecor2" aria-hidden="true"></span>
+<div class="avatar-pet" id="avatarPet" aria-hidden="true"></div>
+<div class="avatar-char" id="avatarChar" role="img" aria-label="你的專注人物"></div>
+<div class="avatar-desk" id="avatarDesk" hidden aria-hidden="true"><div class="desk-paper"></div><div class="desk-top"></div><div class="desk-leg" style="left:8px"></div><div class="desk-leg" style="right:8px"></div></div>
+<span class="scene-hint">點地面，人物會走過去</span>
 <span class="focus-decor" id="focusDecor" hidden></span>
 <span class="focus-sun-decor" id="focusSunDecor" hidden></span>
 <div class="focus-clock" id="focusClock" aria-live="off">25:00</div>
@@ -2326,14 +2415,23 @@
 <h3>楓葉怎麼來、怎麼用</h3>
 <p class="note" style="margin-bottom:8px">1. 專注：累積滿 <span class="game-rate-inline">60</span> 分鐘得 1 片（匯率會依總發行量調整）。</p>
 <p class="note" style="margin-bottom:8px">2. 交易：訂單完成時，買家與繪師各得訂單金額 1% 的楓葉。</p>
-<p class="note">3. 花費：在下方道具商店買專注房背景、裝飾、頭像框與徽章；也可以設計道具上架，賣出可得 1% 台幣分成（先記帳，金流接通後結算）。</p>
+<p class="note">3. 花費：在下方衣櫃和道具商店換髮型、衣服、配飾、寵物、場景與卡片背景板；也可以設計道具上架，賣出可得 1% 台幣分成（先記帳，金流接通後結算）。</p>
 </div>
 </div>
 </div>
 
 <div class="game-sec">
+<h3>我的人物</h3>
+<p class="note">人物會在專注房場景裡走動，點地面叫他走過去；開始專注後他會坐下畫圖。換髮型、衣服、配飾、寵物、場景和卡片背景板都在下面的衣櫃，點道具即時預覽。</p>
+<div id="focusPlayerCard" style="max-width:520px"></div>
+<div class="wardrobe-tabs" role="group" aria-label="衣櫃分類" id="wardrobeTabs"></div>
+<div class="wardrobe-grid" id="wardrobeGrid"></div>
+<p class="note" id="wardrobeNote" style="margin-top:10px">免費款直接裝備；楓葉款先預覽，喜歡再買。裝備會保存，個人檔案和找繪師卡片也會顯示你的卡片背景板。</p>
+</div>
+
+<div class="game-sec">
 <h3>道具商店</h3>
-<p class="note">用楓葉購買，裝備後會顯示在專注房與暱稱旁。使用者設計的道具通過審核後也會出現在這裡。</p>
+<p class="note">專注房背景、裝飾、頭像框與徽章在這裡；人物換裝在上方衣櫃。使用者設計的道具通過審核後也會出現在這裡或衣櫃。</p>
 <div class="shop-grid" id="gameShop"></div>
 </div>
 
@@ -2353,6 +2451,12 @@
 <option value="decor" selected>山景裝飾</option>
 <option value="frame">頭像框</option>
 <option value="badge">暱稱徽章</option>
+<option value="hair">髮型</option>
+<option value="clothes">衣服</option>
+<option value="accessory">配飾</option>
+<option value="pet">寵物</option>
+<option value="scene">場景背景</option>
+<option value="cardbg">卡片背景板</option>
 </select>
 </div>
 <div class="field">
@@ -3166,8 +3270,10 @@ progressHtml='<div class="progress" role="img" aria-label="解鎖進度 '+a.done
 }else{
 progressHtml='<p class="unlock-line"><b>已解鎖全部品項</b></p>';
 }
+if(a.cardBg) card.classList.add(a.cardBg);
 card.innerHTML=
 '<div class="thumb">'+avatarHtml(a)
++(a.avatarEquip? '<span class="artist-avatar-chip" aria-hidden="true">'+avatarSvg(a.avatarEquip)+'</span>' : "")
 +'<span class="tag level">'+stageLabel(a)+'</span>'
 +(a.lowTraffic?'<span class="tag boosted">95折</span>':"")
 +'</div><div class="artist-body">'
@@ -4696,9 +4802,11 @@ safe(sb.from("artist_queue")
 .select("artist_id,active_orders,earliest_due_date").in("artist_id",ids)),
 safe(sb.from("artist_schedule")
 .select("artist_id,day,status").in("artist_id",ids)
-.gte("day",isoDay(new Date())).lte("day",isoDay(addDays(new Date(),62))))
+.gte("day",isoDay(new Date())).lte("day",isoDay(addDays(new Date(),62)))),
+safe(sb.from("user_avatar_public").select("*").in("user_id",ids))
 ]).then(function(results){
-var nick={}, cover={}, stats={}, queues={}, scheds={};
+var nick={}, cover={}, stats={}, queues={}, scheds={}, avatars={};
+(results[5]||[]).forEach(function(u){ avatars[u.user_id]=u; });
 (results[3]||[]).forEach(function(q){ queues[q.artist_id]=q; });
 (results[4]||[]).forEach(function(r){
 if(!scheds[r.artist_id]) scheds[r.artist_id]={};
@@ -4737,6 +4845,10 @@ avgDays:r.avg_days||7, maxQueue:r.max_queue||5,
 queueCount:queues[r.user_id]? queues[r.user_id].active_orders : null,
 earliestDue:queues[r.user_id]? queues[r.user_id].earliest_due_date : null,
 schedule:scheds[r.user_id]||null,
+cardBg:(avatars[r.user_id]&&avatars[r.user_id].cardbg_variant)||null,
+avatarEquip:avatars[r.user_id]? {
+  hair:avatars[r.user_id].hair_variant, clothes:avatars[r.user_id].clothes_variant,
+  accessory:avatars[r.user_id].accessory_variant } : null,
 coverUrl:cover[r.user_id]
 ? sb.storage.from("portfolio").getPublicUrl(cover[r.user_id]).data.publicUrl
 : null,
@@ -7022,6 +7134,10 @@ function enterProfile(){
   if(!gate || !main) return;
   if(!currentUser){ gate.hidden=false; main.hidden=true; return; }
   gate.hidden=true; main.hidden=false;
+  try{
+    if(game.mode==="demo" && !game.loaded) gameApplyDemo();
+    renderPlayerCards();
+  }catch(e){}
   $("profileEmail").textContent=currentUser.email||"—";
   $("profileRole").textContent=roleLabel();
   var created=(currentProfile && currentProfile.created_at) || currentUser.created_at;
@@ -7163,7 +7279,52 @@ var GAME_DEMO_ITEMS=[
  {id:"demo-frame-gold",name:"金邊頭像框",description:"暱稱旁閃亮亮",category:"frame",icon:"🖼️",price_coins:4,is_official:true,sceneClass:"frame-gold"},
  {id:"demo-badge-master",name:"專注達人徽章",description:"掛在暱稱旁邊的徽章",category:"badge",icon:"🏅",price_coins:3,is_official:true}
 ];
-var GAME_CAT={bg:"專注房背景",decor:"山景裝飾",frame:"頭像框",badge:"暱稱徽章"};
+var GAME_CAT={bg:"專注房背景",decor:"山景裝飾",frame:"頭像框",badge:"暱稱徽章",
+  hair:"髮型",clothes:"衣服",accessory:"配飾",pet:"寵物",scene:"場景背景",cardbg:"卡片背景板"};
+var AVATAR_CATS=["hair","clothes","accessory","pet","scene","cardbg"];
+/* 人物衣櫃官方目錄：variant 決定 SVG 長相；price 0 為免費預設款。
+   step9 SQL 會把同一批道具種進 game_items（variant 欄位對應），真模式以資料庫版為準。 */
+var AVATAR_ITEMS=[
+ {id:"av-hair-bob",name:"栗子鮑伯頭",description:"清爽的預設髮型",category:"hair",variant:"hair-bob",icon:"💇",price_coins:0,is_official:true},
+ {id:"av-hair-twin",name:"粉紅雙馬尾",description:"走起路來會晃",category:"hair",variant:"hair-twin",icon:"🎀",price_coins:4,is_official:true},
+ {id:"av-hair-spiky",name:"藍色刺蝟頭",description:"很有精神",category:"hair",variant:"hair-spiky",icon:"⚡",price_coins:3,is_official:true},
+ {id:"av-hair-long",name:"紫色長髮",description:"垂到腰的長髮",category:"hair",variant:"hair-long",icon:"💜",price_coins:5,is_official:true},
+ {id:"av-hair-bun",name:"橘子丸子頭",description:"頭頂一顆丸子",category:"hair",variant:"hair-bun",icon:"🍊",price_coins:3,is_official:true},
+ {id:"av-hair-short",name:"抹茶短髮",description:"俐落短髮",category:"hair",variant:"hair-short",icon:"🍵",price_coins:2,is_official:true},
+ {id:"av-clothes-hoodie",name:"委託藍帽T",description:"三筆藍的預設衣服",category:"clothes",variant:"clothes-hoodie",icon:"👕",price_coins:0,is_official:true},
+ {id:"av-clothes-dress",name:"珊瑚紅洋裝",description:"裙襬有白點點",category:"clothes",variant:"clothes-dress",icon:"👗",price_coins:5,is_official:true},
+ {id:"av-clothes-sweater",name:"薄荷毛衣",description:"軟軟的毛衣",category:"clothes",variant:"clothes-sweater",icon:"🧶",price_coins:3,is_official:true},
+ {id:"av-clothes-jacket",name:"墨黑外套",description:"帥氣拉鍊外套",category:"clothes",variant:"clothes-jacket",icon:"🧥",price_coins:4,is_official:true},
+ {id:"av-clothes-sailor",name:"水手領上衣",description:"校園風領巾",category:"clothes",variant:"clothes-sailor",icon:"⚓",price_coins:4,is_official:true},
+ {id:"av-clothes-star",name:"星星睡衣",description:"專注到想睡覺",category:"clothes",variant:"clothes-star",icon:"⭐",price_coins:3,is_official:true},
+ {id:"av-acc-none",name:"不戴配飾",description:"乾乾淨淨",category:"accessory",variant:"acc-none",icon:"✨",price_coins:0,is_official:true},
+ {id:"av-acc-cap",name:"珊瑚紅棒球帽",description:"帽簷朝前",category:"accessory",variant:"acc-cap",icon:"🧢",price_coins:3,is_official:true},
+ {id:"av-acc-glasses",name:"圓框眼鏡",description:"看起來很會畫圖",category:"accessory",variant:"acc-glasses",icon:"👓",price_coins:3,is_official:true},
+ {id:"av-acc-catear",name:"貓耳髮箍",description:"耳朵會動（假裝）",category:"accessory",variant:"acc-catear",icon:"🐱",price_coins:4,is_official:true},
+ {id:"av-acc-scarf",name:"螢光黃圍巾",description:"暖暖的圍巾",category:"accessory",variant:"acc-scarf",icon:"🧣",price_coins:3,is_official:true},
+ {id:"av-acc-flower",name:"小花髮夾",description:"別在耳邊的小花",category:"accessory",variant:"acc-flower",icon:"🌸",price_coins:2,is_official:true},
+ {id:"av-pet-cat",name:"橘貓阿橘",description:"跟著你走的小貓",category:"pet",variant:"pet-cat",icon:"🐈",price_coins:0,is_official:true},
+ {id:"av-pet-none",name:"不帶寵物",description:"一個人專注",category:"pet",variant:"pet-none",icon:"🚶",price_coins:0,is_official:true},
+ {id:"av-pet-dog",name:"柴犬小柴",description:"小跳步跟隨",category:"pet",variant:"pet-dog",icon:"🐕",price_coins:5,is_official:true},
+ {id:"av-pet-rabbit",name:"白兔跳跳",description:"耳朵長長的",category:"pet",variant:"pet-rabbit",icon:"🐇",price_coins:4,is_official:true},
+ {id:"av-pet-bird",name:"藍鳥啾啾",description:"在腳邊蹦蹦跳",category:"pet",variant:"pet-bird",icon:"🐦",price_coins:3,is_official:true},
+ {id:"av-pet-fox",name:"小狐狸楓楓",description:"尾巴像楓葉",category:"pet",variant:"pet-fox",icon:"🦊",price_coins:6,is_official:true},
+ {id:"av-scene-meadow",name:"山腳草地",description:"預設的專注場景",category:"scene",variant:"scene-meadow",icon:"⛰️",price_coins:0,is_official:true},
+ {id:"av-scene-room",name:"木地板畫室",description:"室內畫室場景",category:"scene",variant:"scene-room",icon:"🪟",price_coins:4,is_official:true},
+ {id:"av-scene-sunset",name:"夕陽山坡",description:"黃昏色的山坡",category:"scene",variant:"scene-sunset",icon:"🌇",price_coins:3,is_official:true},
+ {id:"av-scene-star",name:"星空夜山",description:"夜晚星空下專注",category:"scene",variant:"scene-star",icon:"🌌",price_coins:5,is_official:true},
+ {id:"av-scene-sakura",name:"櫻花小徑",description:"粉粉的櫻花場景",category:"scene",variant:"scene-sakura",icon:"🌸",price_coins:4,is_official:true},
+ {id:"av-scene-snow",name:"雪地小鎮",description:"白白的雪地",category:"scene",variant:"scene-snow",icon:"❄️",price_coins:4,is_official:true},
+ {id:"av-cardbg-plain",name:"素面白卡",description:"乾淨的預設卡片",category:"cardbg",variant:"cardbg-plain",icon:"⬜",price_coins:0,is_official:true},
+ {id:"av-cardbg-mountain",name:"山景卡",description:"藍天青山背景板",category:"cardbg",variant:"cardbg-mountain",icon:"⛰️",price_coins:2,is_official:true},
+ {id:"av-cardbg-sunset",name:"夕陽卡",description:"暖橘夕陽背景板",category:"cardbg",variant:"cardbg-sunset",icon:"🌇",price_coins:3,is_official:true},
+ {id:"av-cardbg-star",name:"星空卡",description:"深藍星空背景板",category:"cardbg",variant:"cardbg-star",icon:"🌌",price_coins:4,is_official:true},
+ {id:"av-cardbg-sakura",name:"櫻花卡",description:"粉櫻背景板",category:"cardbg",variant:"cardbg-sakura",icon:"🌸",price_coins:3,is_official:true},
+ {id:"av-cardbg-snow",name:"雪景卡",description:"雪花背景板",category:"cardbg",variant:"cardbg-snow",icon:"❄️",price_coins:3,is_official:true},
+ {id:"av-cardbg-mint",name:"薄荷斜紋卡",description:"清爽斜紋背景板",category:"cardbg",variant:"cardbg-mint",icon:"🌿",price_coins:2,is_official:true}
+];
+var AVATAR_DEFAULTS={hair:"hair-bob",clothes:"clothes-hoodie",accessory:"acc-none",
+  pet:"pet-cat",scene:"scene-meadow",cardbg:"cardbg-plain"};
 var GAME_SRC={focus:"專注",order_reward:"訂單回饋",item_purchase:"買道具",
   item_payout:"道具分成",admin_adjust:"管理員調整"};
 var game={
@@ -7174,8 +7335,8 @@ var game={
   myItems:[], payouts:[], adminItems:[], adminStats:null,
   plannedMin:25, running:false, paused:false, activeSec:0, lastTick:0,
   timer:null, sessionId:null, checkAt:0, checkDeadline:0, checking:false,
-  itemImgData:"", itemImgFile:null
-};
+  itemImgData:"", itemImgFile:null, wardrobeCat:"hair", preview:{} };
+
 function gameDemoKey(){ return "sanbi-game-demo-v1"; }
 function gameDemoLoad(){
   try{
@@ -7199,7 +7360,9 @@ function gameApplyDemo(){
   game.ledger=d.ledger; game.owned=d.owned; game.equipped=d.equipped;
   game.myItems=d.myItems; game.payouts=d.payouts;
   if(d.settings) game.settings=d.settings;
-  game.items=GAME_DEMO_ITEMS.concat(d.myItems.filter(function(i){return i.status==="approved";}));
+  game.items=GAME_DEMO_ITEMS.concat(AVATAR_ITEMS)
+    .concat(d.myItems.filter(function(i){return i.status==="approved";}));
+  avatarEnsureDefaults();
   var today=new Date().toDateString();
   game.todayCoins=d.ledger.filter(function(l){
     return l.source==="focus" && l.delta>0 && new Date(l.created_at).toDateString()===today;
@@ -7243,10 +7406,18 @@ function gameRenderWallet(){
     ? "楓葉已開通：專注與交易回饋會直接入帳到你的帳號。"
     : "示範模式：楓葉先累積在這台裝置，遊戲開通後入帳到你的帳號。登入後累積會跟著帳號走（開通後）。";
   gameRenderScene();
+  try{ renderPlayerCards(); }catch(e){}
 }
 function gameRenderScene(){
   var scene=$("focusScene"); if(!scene) return;
-  scene.classList.remove("bg-sunset","bg-star","frame-gold");
+  scene.classList.remove("bg-sunset","bg-star","frame-gold",
+    "scene-room","scene-sunset","scene-star","scene-sakura","scene-snow");
+  var sceneVar=avatarVariant("scene");
+  if(sceneVar && sceneVar!=="scene-meadow") scene.classList.add(sceneVar);
+  var decor2=$("sceneDecor2");
+  if(decor2) decor2.textContent={ "scene-room":"🪴","scene-sunset":"🌲","scene-star":"⭐",
+    "scene-sakura":"🌸","scene-snow":"⛄","scene-meadow":"🌲" }[sceneVar]||"🌲";
+  try{ avatarRender(); }catch(e){}
   ["bg","frame"].forEach(function(cat){
     var it=game.equipped[cat]? gameItemById(game.equipped[cat]):null;
     if(it && it.sceneClass) scene.classList.add(it.sceneClass);
@@ -7297,7 +7468,7 @@ function gameRenderLedger(){
 }
 function gameRenderShop(){
   var box=$("gameShop");
-  box.innerHTML=game.items.map(function(it){
+  box.innerHTML=game.items.filter(function(it){return AVATAR_CATS.indexOf(it.category)<0;}).map(function(it){
     var owned=!!game.owned[it.id];
     var equipped=game.equipped[it.category]===it.id;
     var btn = equipped
@@ -7337,6 +7508,7 @@ function gameRenderMyItems(){
 }
 function gameRenderAll(){
   gameRenderWallet(); gameRenderShop(); gameRenderLedger(); gameRenderMyItems();
+  try{ gameRenderWardrobe(); }catch(e){}
   gameSyncControls();
 }
 function gameSyncControls(){
@@ -7351,6 +7523,261 @@ function gameSyncControls(){
   $("focusCheck").hidden=!game.checking;
   gameRenderProgress();
 }
+/* ---------- 人物角色：SVG 分層（髮型/衣服/配飾/寵物）＋場景走動＋衣櫃 ---------- */
+function avatarEnsureDefaults(){
+  AVATAR_CATS.forEach(function(cat){
+    if(game.equipped[cat] && gameItemById(game.equipped[cat])) return;
+    var def=AVATAR_ITEMS.filter(function(i){return i.variant===AVATAR_DEFAULTS[cat];})[0];
+    var inItems=game.items.filter(function(i){return i.variant===AVATAR_DEFAULTS[cat];})[0];
+    var it=inItems||def;
+    if(it){ game.equipped[cat]=it.id; game.owned[it.id]=true; }
+  });
+}
+function avatarVariant(cat){
+  if(game.preview[cat]) return game.preview[cat];
+  var it=game.equipped[cat]? gameItemById(game.equipped[cat]) : null;
+  if(it && it.variant) return it.variant;
+  return AVATAR_DEFAULTS[cat];
+}
+function avatarEquipMap(){
+  return {hair:avatarVariant("hair"),clothes:avatarVariant("clothes"),
+    accessory:avatarVariant("accessory")};
+}
+var AV_HAIR={
+  "hair-bob":{c:"#8A5A3B",back:'<path d="M32 58 Q28 22 60 20 Q92 22 88 58 L84 74 L36 74 Z" fill="COLOR"/>'},
+  "hair-twin":{c:"#F27BA7",back:'<circle cx="26" cy="66" r="13" fill="COLOR"/><circle cx="94" cy="66" r="13" fill="COLOR"/><path d="M34 52 Q34 20 60 20 Q86 20 86 52 L82 60 L38 60 Z" fill="COLOR"/><circle cx="32" cy="42" r="5" fill="#FF6B5E"/><circle cx="88" cy="42" r="5" fill="#FF6B5E"/>'},
+  "hair-spiky":{c:"#3E63C8",back:'<path d="M36 50 L34 28 L46 38 L50 18 L60 34 L70 16 L76 36 L88 26 L86 50 Q60 38 36 50 Z" fill="COLOR"/>'},
+  "hair-long":{c:"#7C4D9E",back:'<path d="M30 96 Q24 24 60 20 Q96 24 90 96 L78 96 L80 58 L40 58 L42 96 Z" fill="COLOR"/>'},
+  "hair-bun":{c:"#E8862E",back:'<circle cx="60" cy="16" r="12" fill="COLOR"/><path d="M36 52 Q36 24 60 24 Q84 24 84 52 L80 58 L40 58 Z" fill="COLOR"/>'},
+  "hair-short":{c:"#4E7A5A",back:'<path d="M36 50 Q38 22 60 22 Q82 22 84 50 L78 54 Q60 44 42 54 Z" fill="COLOR"/>'}
+};
+var AV_CLOTHES={
+  "clothes-hoodie":{c:"#3B4BD8",extra:'<rect x="48" y="94" width="24" height="14" rx="4" fill="#2C39A8"/><path d="M52 74 L56 86 M68 74 L64 86" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'},
+  "clothes-dress":{c:"#FF6B5E",dress:true,extra:'<circle cx="48" cy="96" r="3.4" fill="#fff"/><circle cx="66" cy="104" r="3.4" fill="#fff"/><circle cx="76" cy="90" r="3.4" fill="#fff"/><path d="M44 72 Q60 82 76 72 L76 80 Q60 90 44 80 Z" fill="#fff"/>'},
+  "clothes-sweater":{c:"#7FD1B9",extra:'<path d="M40 84 H80 M40 94 H80 M40 104 H80" stroke="#4FA98C" stroke-width="3"/>'},
+  "clothes-jacket":{c:"#2E2A26",extra:'<path d="M60 72 V112" stroke="#F2B705" stroke-width="3.4"/><path d="M46 72 L60 84 L74 72 L74 80 L60 92 L46 80 Z" fill="#45403A"/>'},
+  "clothes-sailor":{c:"#F7F8FC",extra:'<path d="M42 70 L60 88 L78 70 L78 82 L60 98 L42 82 Z" fill="#3B4BD8"/><path d="M56 88 L60 100 L64 88 L60 84 Z" fill="#FF6B5E"/>'},
+  "clothes-star":{c:"#454B82",extra:'<path d="M60 84 l3.4 7 7.6 1 -5.5 5.3 1.3 7.6 L60 101.4 53.2 104.9 54.5 97.3 49 92 l7.6-1 Z" fill="#F2B705"/><circle cx="46" cy="106" r="2.4" fill="#fff"/><circle cx="76" cy="100" r="2.4" fill="#fff"/>'}
+};
+function avatarSvg(eq){
+  eq=eq||avatarEquipMap();
+  var hair=AV_HAIR[eq.hair]||AV_HAIR["hair-bob"];
+  var clo=AV_CLOTHES[eq.clothes]||AV_CLOTHES["clothes-hoodie"];
+  var acc="";
+  if(eq.accessory==="acc-cap") acc='<path d="M36 40 Q38 20 60 20 Q82 20 84 40 Z" fill="#FF6B5E"/><path d="M60 40 L96 40 Q98 48 88 48 L60 46 Z" fill="#D94F43"/>';
+  else if(eq.accessory==="acc-glasses") acc='<circle cx="49" cy="52" r="9" fill="none" stroke="#20212E" stroke-width="3"/><circle cx="71" cy="52" r="9" fill="none" stroke="#20212E" stroke-width="3"/><path d="M58 52 H62" stroke="#20212E" stroke-width="3"/>';
+  else if(eq.accessory==="acc-catear") acc='<path d="M38 34 L34 14 L52 26 Z" fill="#20212E"/><path d="M82 34 L86 14 L68 26 Z" fill="#20212E"/><path d="M40 29 L38 19 L48 25 Z" fill="#F7A8C4"/><path d="M80 29 L82 19 L72 25 Z" fill="#F7A8C4"/>';
+  else if(eq.accessory==="acc-flower") acc='<g transform="translate(84,38)"><circle cx="0" cy="-6" r="5" fill="#F27BA7"/><circle cx="6" cy="0" r="5" fill="#F27BA7"/><circle cx="0" cy="6" r="5" fill="#F27BA7"/><circle cx="-6" cy="0" r="5" fill="#F27BA7"/><circle r="3.4" fill="#F2B705"/></g>';
+  var scarf = eq.accessory==="acc-scarf"
+    ? '<rect x="42" y="66" width="36" height="11" rx="5.5" fill="#F2B705"/><rect x="66" y="74" width="10" height="20" rx="4" fill="#E0A400"/>' : "";
+  var body = clo.dress
+    ? '<path d="M46 70 L74 70 L86 114 L34 114 Z" fill="'+clo.c+'"/>'
+    : '<path d="M42 70 Q60 64 78 70 L80 112 L40 112 Z" fill="'+clo.c+'"/>';
+  return '<svg viewBox="0 0 120 150" aria-hidden="true" focusable="false"><g class="avatar-bob">'
+    + hair.back.split("COLOR").join(hair.c)
+    + '<g class="leg-l"><rect x="46" y="104" width="11" height="32" rx="5" fill="#3E4478"/><ellipse cx="50" cy="140" rx="9" ry="5" fill="#7A3B2E"/></g>'
+    + '<g class="leg-r"><rect x="63" y="104" width="11" height="32" rx="5" fill="#333A6B"/><ellipse cx="70" cy="140" rx="9" ry="5" fill="#7A3B2E"/></g>'
+    + body + clo.extra
+    + '<g class="arm-l"><path d="M44 74 Q32 88 34 102" fill="none" stroke="'+clo.c+'" stroke-width="11" stroke-linecap="round"/><circle cx="34" cy="104" r="6" fill="#FFDFC4"/></g>'
+    + '<g class="arm-r"><path d="M76 74 Q88 88 86 102" fill="none" stroke="'+clo.c+'" stroke-width="11" stroke-linecap="round"/><circle cx="86" cy="104" r="6" fill="#FFDFC4"/></g>'
+    + '<circle cx="60" cy="48" r="24" fill="#FFDFC4"/>'
+    + '<path d="M37 44 Q40 26 60 26 Q80 26 83 44 Q72 34 60 38 Q48 34 37 44 Z" fill="'+hair.c+'"/>'
+    + '<circle cx="50" cy="52" r="3" fill="#20212E"/><circle cx="70" cy="52" r="3" fill="#20212E"/>'
+    + '<ellipse cx="43" cy="60" rx="5" ry="3" fill="#F7A8C4" opacity=".8"/><ellipse cx="77" cy="60" rx="5" ry="3" fill="#F7A8C4" opacity=".8"/>'
+    + '<path d="M55 61 Q60 65 65 61" fill="none" stroke="#20212E" stroke-width="2.6" stroke-linecap="round"/>'
+    + scarf + acc
+    + '</g></svg>';
+}
+function petSvg(variant){
+  if(!variant || variant==="pet-none") return "";
+  var inner="";
+  if(variant==="pet-cat") inner='<path d="M14 26 L10 10 L26 18 Z M46 26 L50 10 L34 18 Z" fill="#E8862E"/><ellipse cx="30" cy="38" rx="19" ry="15" fill="#F2A24B"/><circle cx="23" cy="36" r="2.6" fill="#20212E"/><circle cx="37" cy="36" r="2.6" fill="#20212E"/><path d="M27 43 Q30 46 33 43" fill="none" stroke="#20212E" stroke-width="2.2" stroke-linecap="round"/><path d="M48 44 Q58 40 56 30" fill="none" stroke="#E8862E" stroke-width="6" stroke-linecap="round"/>';
+  else if(variant==="pet-dog") inner='<ellipse cx="13" cy="30" rx="7" ry="13" fill="#8A5A3B"/><ellipse cx="47" cy="30" rx="7" ry="13" fill="#8A5A3B"/><ellipse cx="30" cy="38" rx="19" ry="16" fill="#E8B06B"/><ellipse cx="30" cy="45" rx="9" ry="6.5" fill="#FFF3D6"/><circle cx="23" cy="35" r="2.6" fill="#20212E"/><circle cx="37" cy="35" r="2.6" fill="#20212E"/><circle cx="30" cy="42" r="3" fill="#20212E"/>';
+  else if(variant==="pet-rabbit") inner='<ellipse cx="22" cy="14" rx="6" ry="14" fill="#fff" stroke="#D8DCE8" stroke-width="2"/><ellipse cx="38" cy="14" rx="6" ry="14" fill="#fff" stroke="#D8DCE8" stroke-width="2"/><ellipse cx="22" cy="15" rx="2.6" ry="9" fill="#F7A8C4"/><ellipse cx="38" cy="15" rx="2.6" ry="9" fill="#F7A8C4"/><ellipse cx="30" cy="40" rx="18" ry="15" fill="#fff" stroke="#D8DCE8" stroke-width="2"/><circle cx="24" cy="38" r="2.6" fill="#20212E"/><circle cx="36" cy="38" r="2.6" fill="#20212E"/><path d="M28 44 h4" stroke="#F27BA7" stroke-width="2.6" stroke-linecap="round"/>';
+  else if(variant==="pet-bird") inner='<ellipse cx="30" cy="38" rx="17" ry="15" fill="#5B8DEF"/><ellipse cx="30" cy="44" rx="10" ry="8" fill="#DCE8FD"/><path d="M44 34 L56 38 L44 43 Z" fill="#F2B705"/><circle cx="36" cy="33" r="2.8" fill="#20212E"/><path d="M24 24 Q28 14 36 16" fill="none" stroke="#3E63C8" stroke-width="4" stroke-linecap="round"/>';
+  else if(variant==="pet-fox") inner='<path d="M13 28 L9 8 L27 18 Z M47 28 L51 8 L33 18 Z" fill="#D94F43"/><ellipse cx="30" cy="38" rx="19" ry="15" fill="#F2762E"/><path d="M16 42 Q30 56 44 42 Q38 54 30 54 Q22 54 16 42Z" fill="#FFF3D6"/><circle cx="23" cy="36" r="2.6" fill="#20212E"/><circle cx="37" cy="36" r="2.6" fill="#20212E"/><circle cx="30" cy="44" r="2.8" fill="#20212E"/><path d="M48 46 Q60 42 57 28 Q52 40 46 40Z" fill="#F2762E"/>';
+  else inner='<ellipse cx="30" cy="38" rx="18" ry="15" fill="#BFE6C8"/><circle cx="24" cy="36" r="2.6" fill="#20212E"/><circle cx="36" cy="36" r="2.6" fill="#20212E"/>';
+  return '<svg viewBox="0 0 60 60" aria-hidden="true" focusable="false"><g class="pet-bob">'+inner+'</g></svg>';
+}
+/* 使用者設計道具（無 variant）裝備時，以圖示/圖片浮在人物旁顯示 */
+function avatarCustomIcon(cat){
+  var it=game.equipped[cat]? gameItemById(game.equipped[cat]) : null;
+  if(!it || it.variant) return "";
+  if(it.image_url) return '<img alt="" src="'+escHtml(it.image_url)+'" style="width:40px;height:40px;object-fit:contain">';
+  return '<span style="font-size:1.8rem">'+escHtml(it.icon||"✨")+'</span>';
+}
+function avatarRender(){
+  var charEl=$("avatarChar"), petEl=$("avatarPet");
+  if(!charEl) return;
+  charEl.innerHTML='<div class="avatar-flip" id="avatarFlip">'+avatarSvg()+'</div>'
+    +'<span style="position:absolute;right:-6px;top:2px">'+avatarCustomIcon("accessory")+'</span>';
+  if(petEl){
+    var pv=avatarVariant("pet");
+    petEl.innerHTML=petSvg(pv)||avatarCustomIcon("pet");
+    petEl.hidden=!(pv && pv!=="pet-none") && !avatarCustomIcon("pet");
+  }
+  avatarPlace();
+}
+/* ----- 走動引擎 ----- */
+var avatarMove={x:36,target:36,dir:1,petX:24,mode:"idle",nextWander:0,timer:null,last:0};
+function avatarPlace(){
+  var charEl=$("avatarChar"), petEl=$("avatarPet"), desk=$("avatarDesk");
+  if(!charEl) return;
+  charEl.style.left=avatarMove.x+"%";
+  charEl.classList.toggle("walking",avatarMove.mode==="walk");
+  charEl.classList.toggle("sitting",avatarMove.mode==="sit");
+  var flip=$("avatarFlip");
+  if(flip) flip.style.transform="scaleX("+avatarMove.dir+")";
+  if(petEl){
+    petEl.style.left=avatarMove.petX+"%";
+    petEl.classList.toggle("hopping",avatarMove.mode==="walk");
+  }
+  if(desk){
+    desk.hidden=avatarMove.mode!=="sit";
+    desk.style.left=avatarMove.x+"%";
+  }
+}
+function avatarTick(){
+  var panel=$("focus");
+  if(!panel || panel.hidden) return;
+  var now=Date.now();
+  var dt=Math.min(0.1,(now-(avatarMove.last||now))/1000);
+  avatarMove.last=now;
+  var focusing=game.running && !game.paused && !game.checking;
+  if(focusing){
+    avatarMove.target=44;
+    if(Math.abs(avatarMove.x-avatarMove.target)<0.6){
+      avatarMove.mode="sit"; avatarMove.dir=1;
+    }
+  }else if(avatarMove.mode==="sit"){
+    avatarMove.mode="idle"; avatarMove.nextWander=now+1200;
+  }
+  if(avatarMove.mode!=="sit"){
+    var dx=avatarMove.target-avatarMove.x;
+    if(Math.abs(dx)>0.5){
+      avatarMove.mode="walk";
+      avatarMove.dir=dx>0?1:-1;
+      avatarMove.x+=Math.sign(dx)*Math.min(Math.abs(dx),9*dt);
+    }else{
+      avatarMove.mode="idle";
+      if(now>avatarMove.nextWander){
+        avatarMove.target=10+Math.random()*72;
+        avatarMove.nextWander=now+2600+Math.random()*3200;
+      }
+    }
+  }
+  var petTarget=Math.max(5,Math.min(90,avatarMove.x-avatarMove.dir*11));
+  avatarMove.petX+=(petTarget-avatarMove.petX)*Math.min(1,dt*3.2);
+  avatarPlace();
+}
+function avatarInit(){
+  if(avatarMove.timer) return;
+  avatarMove.last=Date.now();
+  avatarMove.nextWander=Date.now()+1600;
+  avatarMove.timer=setInterval(avatarTick,50);
+  var scene=$("focusScene");
+  if(scene) scene.addEventListener("click",function(e){
+    if(game.running){ toast("專注中，人物坐著畫圖；暫停或結算後就能走動"); return; }
+    var r=scene.getBoundingClientRect();
+    var pct=(e.clientX-r.left)/r.width*100;
+    avatarMove.target=Math.max(8,Math.min(86,pct));
+    avatarMove.nextWander=Date.now()+6000;
+  });
+}
+/* ----- 人物卡片（卡片背景板） ----- */
+function playerCardHtml(){
+  var bg=avatarVariant("cardbg")||"cardbg-plain";
+  var name=(typeof displayName==="function" && currentUser)? displayName() : "專注旅人";
+  return '<div class="player-card '+escHtml(bg)+'">'
+    +'<div class="pc-avatar">'+avatarSvg()+'</div>'
+    +'<div><div class="pc-name">'+escHtml(name)+'</div>'
+    +'<div class="pc-meta">楓葉 '+game.balance+' 片 · 累積專注 '+game.totalFocus+' 分鐘</div>'
+    +'<div class="pc-meta">寵物：'+escHtml((gameItemById(game.equipped.pet)||{}).name||"阿橘")+'</div></div></div>';
+}
+function renderPlayerCards(){
+  var a=$("focusPlayerCard"); if(a) a.innerHTML=playerCardHtml();
+  var b=$("profilePlayerCard"); if(b) b.innerHTML=playerCardHtml();
+}
+/* ----- 衣櫃 ----- */
+function wardrobeVisual(it){
+  if(it.image_url) return '<img src="'+escHtml(it.image_url)+'" alt="'+escHtml(it.name)+'">';
+  if(it.category==="pet") return petSvg(it.variant)||'<span style="font-size:2.4rem">'+escHtml(it.icon||"🐾")+'</span>';
+  if(it.category==="scene"){
+    var g={"scene-meadow":"linear-gradient(180deg,#BFE0FF,#BFE6C8)","scene-room":"linear-gradient(180deg,#F6E3C8,#C98F5A)",
+      "scene-sunset":"linear-gradient(180deg,#FF9E7D,#FFE3B8)","scene-star":"linear-gradient(180deg,#171A3A,#454B82)",
+      "scene-sakura":"linear-gradient(180deg,#FFE3EE,#FFF0F5)","scene-snow":"linear-gradient(180deg,#CFE6F7,#fff)"}[it.variant]||"#EAF4FF";
+    return '<div style="width:100%;height:100%;background:'+g+';display:grid;place-items:center;font-size:2rem">'+escHtml(it.icon||"⛰️")+'</div>';
+  }
+  if(it.category==="cardbg")
+    return '<div class="player-card '+escHtml(it.variant||"cardbg-plain")+'" style="width:92%;padding:8px 10px"><div class="pc-avatar" style="width:40px;height:50px">'+avatarSvg()+'</div><div class="pc-name" style="font-size:.9rem">人物卡</div></div>';
+  var eq=avatarEquipMap();
+  if(it.variant) eq[it.category]=it.variant;
+  return avatarSvg(eq);
+}
+function gameRenderWardrobe(){
+  var tabs=$("wardrobeTabs"), grid=$("wardrobeGrid");
+  if(!tabs||!grid) return;
+  tabs.innerHTML=AVATAR_CATS.map(function(cat){
+    return '<button type="button" data-wardrobe-cat="'+cat+'" aria-pressed="'
+      +(game.wardrobeCat===cat)+'">'+GAME_CAT[cat]+'</button>';
+  }).join("");
+  tabs.querySelectorAll("[data-wardrobe-cat]").forEach(function(b){
+    b.addEventListener("click",function(){
+      game.wardrobeCat=b.getAttribute("data-wardrobe-cat");
+      game.preview={}; gameRenderAll();
+    });
+  });
+  var cat=game.wardrobeCat;
+  var items=game.items.filter(function(it){return it.category===cat;});
+  grid.innerHTML=items.map(function(it){
+    var owned=!!game.owned[it.id]||!it.price_coins;
+    var equipped=game.equipped[cat]===it.id;
+    var previewing=it.variant && game.preview[cat]===it.variant;
+    var btn=equipped
+      ? '<button type="button" class="btn btn-ink btn-small" disabled>裝備中</button>'
+      : owned
+        ? '<button type="button" class="btn btn-blue btn-small" data-wardrobe-equip="'+escHtml(it.id)+'">裝備</button>'
+        : '<button type="button" class="btn btn-blue btn-small" data-wardrobe-buy="'+escHtml(it.id)+'">用 '+it.price_coins+' 楓葉買</button>';
+    return '<div class="wardrobe-card'+(previewing?" previewing":"")+'" data-wardrobe-preview="'+escHtml(it.id)+'" role="button" tabindex="0" aria-label="預覽 '+escHtml(it.name)+'">'
+      +'<div class="w-visual">'+wardrobeVisual(it)+'</div>'
+      +'<h4>'+escHtml(it.name)+'</h4>'
+      +'<div class="w-price">'+(it.price_coins? it.price_coins+" 楓葉" : "免費")+(owned&&it.price_coins?" · 已擁有":"")+'</div>'
+      +btn+'</div>';
+  }).join("")||'<p class="adm-empty">這個分類還沒有道具。</p>';
+  grid.querySelectorAll("[data-wardrobe-preview]").forEach(function(card){
+    var preview=function(){
+      var it=gameItemById(card.getAttribute("data-wardrobe-preview"));
+      if(!it) return;
+      if(it.variant){ game.preview[it.category]=it.variant; gameRenderAll(); }
+    };
+    card.addEventListener("click",function(e){
+      if(e.target.closest("button")) return;
+      preview();
+    });
+    card.addEventListener("keydown",function(e){
+      if(e.key==="Enter"||e.key===" "){ e.preventDefault(); preview(); }
+    });
+  });
+  grid.querySelectorAll("[data-wardrobe-equip]").forEach(function(b){
+    b.addEventListener("click",function(){ gameEquip(b.getAttribute("data-wardrobe-equip"),true,b); });
+  });
+  grid.querySelectorAll("[data-wardrobe-buy]").forEach(function(b){
+    b.addEventListener("click",function(){ gameBuy(b.getAttribute("data-wardrobe-buy"),b); });
+  });
+}
+/* 裝備存後端（step9 user_avatar）；未開通時靜默，localStorage 示範已保存 */
+function avatarSave(){
+  if(game.mode!=="real"||!sb||!currentUser) return;
+  var row={user_id:currentUser.id,updated_at:new Date().toISOString()};
+  AVATAR_CATS.forEach(function(cat){
+    var it=game.equipped[cat]? gameItemById(game.equipped[cat]) : null;
+    row[cat+"_variant"]=(it&&it.variant)||AVATAR_DEFAULTS[cat];
+    row[cat+"_item_id"]=(it&&String(it.id).indexOf("av-")!==0&&String(it.id).indexOf("demo-")!==0)? it.id : null;
+  });
+  try{ sb.from("user_avatar").upsert(row).then(function(){},function(){}); }catch(e){}
+}
+try{ avatarInit(); }catch(e){}
+
 /* ----- 載入真資料（step8 未跑就降級示範） ----- */
 function enterFocus(){
   gameRenderAll();
@@ -7367,10 +7794,12 @@ function enterFocus(){
       .order("created_at",{ascending:true}),
     sb.from("user_items").select("*").eq("user_id",uid),
     sb.from("game_items").select("*").eq("designer_id",uid)
-      .order("created_at",{ascending:false})
+      .order("created_at",{ascending:false}),
+    sb.from("user_avatar").select("*").eq("user_id",uid).maybeSingle()
+      .then(function(r){return r;},function(){return {data:null,error:null};})
   ]).then(function(rs){
     game.loading=false;
-    if(rs.some(function(r){return r.error;})){ gameApplyDemo(); gameRenderAll(); return; }
+    if(rs.slice(0,6).some(function(r){return r.error;})){ gameApplyDemo(); gameRenderAll(); return; }
     game.mode="real"; game.loaded=true;
     if(rs[0].data) game.settings=rs[0].data;
     var w=rs[1].data||{balance:0,focus_minutes_bank:0,total_focus_minutes:0};
@@ -7387,6 +7816,10 @@ function enterFocus(){
       }
       return it;
     });
+    /* 衣櫃官方目錄併入：資料庫已有同 variant 時以資料庫版為準（可購買） */
+    var dbVariants={};
+    game.items.forEach(function(it){ if(it.variant) dbVariants[it.variant]=true; });
+    game.items=game.items.concat(AVATAR_ITEMS.filter(function(it){return !dbVariants[it.variant];}));
     game.owned={}; game.equipped={};
     (rs[4].data||[]).forEach(function(ui){
       game.owned[ui.item_id]=true;
@@ -7396,6 +7829,17 @@ function enterFocus(){
       }
     });
     game.myItems=rs[5].data||[];
+    /* user_avatar（step9）裝備優先；未跑 step9 時用 user_items 的 equipped */
+    var ua=rs[6] && rs[6].data;
+    if(ua){
+      AVATAR_CATS.forEach(function(cat){
+        var v=ua[cat+"_variant"];
+        if(!v) return;
+        var it=game.items.filter(function(x){return x.category===cat&&x.variant===v;})[0];
+        if(it){ game.equipped[cat]=it.id; game.owned[it.id]=true; }
+      });
+    }
+    avatarEnsureDefaults();
     gameRenderAll();
   }).catch(function(){
     game.loading=false; gameApplyDemo(); gameRenderAll();
@@ -7510,6 +7954,10 @@ function gameFinish(completed){
 /* ----- 商店 ----- */
 function gameBuy(id,btn){
   var it=gameItemById(id); if(!it) return;
+  if(!it.price_coins){ gameEquip(id,true,btn); return; }
+  if(game.mode==="real" && String(it.id).indexOf("av-")===0){
+    toast("這件道具開通中，開通後就能用楓葉買"); return;
+  }
   if(game.balance<it.price_coins){
     toast("楓葉不夠，還差 "+(it.price_coins-game.balance)+" 片，先去專注吧"); return;
   }
@@ -7525,6 +7973,7 @@ function gameBuy(id,btn){
   }
   var d=gameDemoLoad();
   d.owned[id]=true; d.sales=(d.sales||0)+1;
+  if(AVATAR_CATS.indexOf(it.category)>=0) d.equipped[it.category]=id;
   if(it.designer_id==="me"){
     var payout=Math.round(it.price_coins*game.settings.coin_twd_value
       *game.settings.item_payout_pct)/100;
@@ -7540,11 +7989,14 @@ function gameBuy(id,btn){
 function gameEquip(id,on,btn){
   var it=gameItemById(id); if(!it) return;
   var apply=function(){
-    if(on) game.equipped[it.category]=id;
+    if(on){ game.equipped[it.category]=id; game.owned[id]=true; }
     else if(game.equipped[it.category]===id) delete game.equipped[it.category];
+    delete game.preview[it.category];
     gameRenderAll();
+    avatarSave();
   };
-  if(game.mode==="real" && sb && currentUser){
+  if(game.mode==="real" && sb && currentUser && game.owned[id]
+     && String(id).indexOf("av-")!==0 && String(id).indexOf("demo-")!==0){
     btn.disabled=true;
     sb.rpc("equip_game_item",{p_item:id,p_equip:on}).then(function(res){
       btn.disabled=false;
@@ -7554,10 +8006,11 @@ function gameEquip(id,on,btn){
     return;
   }
   var d=gameDemoLoad();
-  if(on) d.equipped[it.category]=id;
+  if(on){ d.equipped[it.category]=id; d.owned[id]=true; }
   else if(d.equipped[it.category]===id) delete d.equipped[it.category];
   gameDemoSave(d);
-  gameApplyDemo(); apply();
+  if(game.mode==="demo") gameApplyDemo();
+  apply();
 }
 /* ----- 道具上架申請 ----- */
 function gameSubmitItem(e){

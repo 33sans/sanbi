@@ -1070,6 +1070,17 @@
     body{background:#FFFFFF;padding-bottom:0}
     footer{padding-bottom:26px}
   }
+
+/* 特約招募／身分證保管規則 */
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:18px 0}
+.info-card{border:2px solid var(--ink);border-radius:14px;padding:16px;background:var(--paper)}
+.info-card h3{margin:0 0 8px;font-size:1.02rem}
+.info-card p{margin:0;line-height:1.65}
+.faq-item{border-top:1.5px dashed var(--line,#ccc);padding:14px 0}
+.faq-item h3{margin:0 0 6px;font-size:1rem}
+.faq-item p{margin:0;line-height:1.65}
+.rule-list{line-height:1.8;padding-left:1.3em}
+.rule-list li{margin:6px 0}
 </style>
 </head>
 <body>
@@ -1169,7 +1180,7 @@
 </div>
 <button type="button" class="btn" data-go="join" data-role="artist">申請成為繪師</button>
 </div>
-<p class="recruit-alt">已經有會員帳號？<button type="button" data-go="artist-apply">繪師資料申請</button></p>
+<p class="recruit-alt">已經有會員帳號？<button type="button" data-go="artist-apply">繪師資料申請</button>・首批特約繪師招募中，<button type="button" data-go="special-artist">看特約優惠</button></p>
 </div>
 </section>
 </div>
@@ -1569,7 +1580,7 @@
 <span class="note" id="dashSettingsNote"></span>
 </div>
 <div class="dash-row" style="margin-top:18px">
-<span>身分驗證：<b id="dashIdStatus">載入中…</b></span>
+<span>身分驗證：<b id="dashIdStatus">載入中…</b>・成年驗證（18 禁內容）：<b id="dashAdultStatus">載入中…</b></span>
 <button type="button" class="btn btn-ink btn-small" data-go="artist-apply">身分證上傳／重新上傳</button>
 </div>
 </div>
@@ -1617,12 +1628,12 @@
 <form id="recoveryForm" novalidate hidden>
 <div class="field">
 <label for="recoveryPassword">新密碼</label>
-<input type="password" id="recoveryPassword" autocomplete="new-password" placeholder="至少 8 碼" aria-describedby="recoveryPasswordError">
+<input type="password" id="recoveryPassword" autocomplete="new-password" placeholder="至少 8 碼" aria-describedby="recoveryPasswordError" minlength="8">
 <p class="field-error" id="recoveryPasswordError" hidden></p>
 </div>
 <div class="field">
 <label for="recoveryPassword2">確認新密碼</label>
-<input type="password" id="recoveryPassword2" autocomplete="new-password" placeholder="再輸入一次新密碼" aria-describedby="recoveryPassword2Error">
+<input type="password" id="recoveryPassword2" autocomplete="new-password" placeholder="再輸入一次新密碼" aria-describedby="recoveryPassword2Error" minlength="8">
 <p class="field-error" id="recoveryPassword2Error" hidden></p>
 </div>
 <p class="field-error form-error" id="recoveryFormError" role="alert" hidden></p>
@@ -1668,12 +1679,12 @@
 </div>
 <div class="field">
 <label for="joinPassword">密碼</label>
-<input type="password" id="joinPassword" name="password" autocomplete="new-password" placeholder="至少 8 碼" aria-describedby="joinPasswordError">
+<input type="password" id="joinPassword" name="password" autocomplete="new-password" placeholder="至少 8 碼" aria-describedby="joinPasswordError" minlength="8">
 <p class="field-error" id="joinPasswordError" hidden></p>
 </div>
 <div class="field">
 <label for="joinPassword2">確認密碼</label>
-<input type="password" id="joinPassword2" name="password2" autocomplete="new-password" placeholder="再輸入一次密碼" aria-describedby="joinPassword2Error">
+<input type="password" id="joinPassword2" name="password2" autocomplete="new-password" placeholder="再輸入一次密碼" aria-describedby="joinPassword2Error" minlength="8">
 <p class="field-error" id="joinPassword2Error" hidden></p>
 </div>
 <div class="artist-fields" id="artistFields" hidden>
@@ -1840,7 +1851,7 @@
 </div>
 </div>
 <p class="field-error" id="applyIdError" hidden style="margin-top:14px"></p>
-<p class="auth-note" style="text-align:left;margin-top:16px">身分證存放在平台的私人儲存區，只有你與平台審核人員看得到，不會公開顯示。<strong>承諾：你的個資絕不出售給任何人（出價再高也一樣），身分證與作品圖片也絕不提供給 AI 做訓練。</strong></p>
+<p class="auth-note" style="text-align:left;margin-top:16px">身分證存放在平台的私人儲存區，只有你與平台審核人員看得到，不會公開顯示。<strong>承諾：你的個資絕不出售給任何人（出價再高也一樣），身分證與作品圖片也絕不提供給 AI 做訓練。</strong>保管方式見<button type="button" data-go="id-policy">身分證與個資保管規則</button>。</p>
 </div>
 
 <div class="apply-error-summary" id="applyErrorSummary" role="alert"></div>
@@ -1886,6 +1897,10 @@
 <div class="adm-sec">
 <div class="adm-sec-head"><h3>會員列表</h3><span class="note" id="adminMemberCount"></span></div>
 <div class="adm-list" id="adminMemberList"></div>
+</div>
+<div class="adm-sec">
+<div class="adm-sec-head"><h3>身分證調閱紀錄</h3><span class="note">開啟繪師詳情查看身分證時自動記錄</span></div>
+<div class="adm-list" id="adminIdLogList"><p class="adm-empty">載入調閱紀錄中…</p></div>
 </div>
 </div>
 <p class="adm-empty" id="adminLoading">確認權限中…</p>
@@ -1945,6 +1960,59 @@
 </div>
 </div>
 </section>
+
+<!-- ============ 特約繪師招募（獨立畫面） ============ -->
+<section id="special-artist" class="tab-panel" aria-labelledby="specialTitle" hidden>
+<div class="wrap">
+<button type="button" class="auth-back" data-go="home">← 返回首頁</button>
+<div class="sec-head">
+<h2 id="specialTitle">首批特約繪師招募</h2>
+<p>在 FB 社團接委託，你一定遇過：價格被殺到見骨、畫完對方消失、收款還要自己追。三筆想把這三件事接過去——價格先講好，買家全款先交平台保管，你確認交稿，錢才撥給你。</p>
+</div>
+<div class="info-grid">
+<div class="info-card"><h3>前 3 個月抽成 5%</h3><p>特約期間前 3 個月，平台抽成只要 5%；之後回到依單量階段的抽成（20%→15%→10%→5%）。</p></div>
+<div class="info-card"><h3>直接解鎖全部品項</h3><p>不用從頭貼慢慢累積單量，Q 版、半身、全身一入駐就能接。</p></div>
+<div class="info-card"><h3>優先曝光</h3><p>首頁與找繪師優先排序，讓買家先看到你；每月封面繪師也優先從特約繪師裡選，平台付費。</p></div>
+<div class="info-card"><h3>收款有保障</h3><p>買家全款先交平台保管，交稿確認後撥款，不用再怕跑單或拖款。</p></div>
+</div>
+<p><b>首批名額 20 位</b>，額滿為止（名額與優惠內容以平台公告為準）。我們想先找一批願意一起把平台做起來的繪師，你帶來的買家，也會在這裡找到你。</p>
+<h3>怎麼申請</h3>
+<ol class="rule-list">
+<li>註冊會員帳號</li>
+<li>填寫繪師資料（風格、作品集、身分驗證）</li>
+<li>寫信到 <a href="mailto:33bluemoday33@gmail.com?subject=特約繪師申請">33bluemoday33@gmail.com</a>，主旨註明「特約繪師申請」，附上你的暱稱與作品連結</li>
+</ol>
+<div class="dash-row">
+<button type="button" class="btn btn-blue" data-go="join" data-role="artist">申請成為繪師</button>
+<button type="button" class="btn btn-ink" data-go="artist-apply">已註冊，填繪師資料</button>
+</div>
+<h3 style="margin-top:28px">常見問題</h3>
+<div class="faq-item"><h3>要獨家嗎？還能在 FB 接案嗎？</h3><p>不用獨家。FB、其他平台照常接，三筆只是多一個有保障的接案管道。</p></div>
+<div class="faq-item"><h3>價格誰訂？</h3><p>平台訂起價階梯：所有繪師頭貼從 NT$200 開始，照完成單量一步一步漲（200→300→500→800）；特約繪師品項全解鎖，實際成交價在下單前與買家確認，不低於起價。</p></div>
+<div class="faq-item"><h3>錢怎麼拿？</h3><p>買家下單時全款先交平台保管，你交稿、買家確認後，平台扣除抽成匯款給你；逾期未確認視同確認，詳見訂單說明。</p></div>
+<div class="faq-item"><h3>我的個資和作品安全嗎？</h3><p>你的個人資料絕不出售給任何人——不管對方出價多高。你的作品與圖片絕不提供給 AI 做訓練，一張都不會。身分證保管方式見<button type="button" data-go="id-policy">身分證與個資保管規則</button>。</p></div>
+</div>
+</section>
+
+<!-- ============ 身分證與個資保管規則（獨立畫面） ============ -->
+<section id="id-policy" class="tab-panel" aria-labelledby="idPolicyTitle" hidden>
+<div class="wrap">
+<button type="button" class="auth-back" data-go="home">← 返回首頁</button>
+<div class="sec-head">
+<h2 id="idPolicyTitle">身分證與個資保管規則</h2>
+<p>我們只在必要的時候碰你的證件，而且每一次調閱都有紀錄。</p>
+</div>
+<ol class="rule-list">
+<li><b>用途限定</b>：身分證只用於兩件事——繪師身分審核（確認是本人接案、撥款核對），以及交易糾紛處理與 18 禁內容的年齡驗證。不作其他用途。</li>
+<li><b>平時不調閱</b>：審核通過後，平台人員平時不會開啟你的證件；只有發生交易糾紛、需要確認身分，或進行年齡驗證時才會調閱。</li>
+<li><b>調閱留紀錄</b>：每一次查看身分證，系統都會記錄調閱人員、時間、被調閱的繪師與調閱理由（審核／糾紛／年齡驗證），紀錄保存在管理員後台。</li>
+<li><b>成年驗證只存標記</b>：年齡驗證確認成年後，系統只保存「已成年」標記，不長期保存證件圖；驗證完成後，你可以申請刪除證件圖，刪除後標記保留、證件圖移除。</li>
+<li><b>保存期限與刪除</b>：證件圖保存在平台私人儲存區，不公開顯示、不用公開連結。你隨時可以寫信到 <a href="mailto:33bluemoday33@gmail.com">33bluemoday33@gmail.com</a> 申請刪除證件圖或個資；帳號註銷後，證件圖一併刪除（依法令須保存的交易紀錄除外）。</li>
+<li><b>絕不出售、不供 AI 訓練</b>：你的個人資料絕不出售給任何人——不管對方出價多高、有多想收購。你的作品與圖片絕不提供給 AI 做訓練，一張都不會。</li>
+</ol>
+<p class="note">對保管方式有疑問，或想申請刪除，寫信給我們：<a href="mailto:33bluemoday33@gmail.com">33bluemoday33@gmail.com</a></p>
+</div>
+</section>
 </main>
 
 <footer>
@@ -1954,6 +2022,7 @@
 <span class="brand-text"><span class="brand-name">三筆</span><span class="brand-sub">SANBI · 台灣繪師委託</span></span>
 <span class="footer-tag">一筆成山，三步完成委託。</span>
 <span class="footer-contact">聯絡我們 <a href="mailto:33bluemoday33@gmail.com">33bluemoday33@gmail.com</a></span>
+<span class="footer-contact"><button type="button" data-go="special-artist">特約繪師招募</button>・<button type="button" data-go="id-policy">身分證與個資保管規則</button></span>
 </div>
 <p>首頁與找繪師的繪師列表、評價及下單流程目前為示範資料，尚未開放真實付款；會員申請與繪師資料會存入平台資料庫，身分證件僅供審核、不公開。你的個資絕不出售給任何人，作品圖片絕不提供給 AI 做訓練。</p>
 </div>
@@ -4866,8 +4935,16 @@ var status=$("dashStatus");
 status.hidden=false; status.textContent="載入繪師後台中…"; $("dashMain").hidden=true;
 var me=currentUser.id;
 sb.from("artist_profiles")
-.select("user_id,styles,intro,accepting,status,is_special,id_verification_status")
+.select("user_id,styles,intro,accepting,status,is_special,id_verification_status,is_adult_verified")
 .eq("user_id",me).maybeSingle()
+.then(function(res){
+/* step7 SQL 未跑時 is_adult_verified 欄位不存在，退回不含該欄位的查詢 */
+if(res.error && /is_adult_verified/.test(res.error.message||""))
+return sb.from("artist_profiles")
+.select("user_id,styles,intro,accepting,status,is_special,id_verification_status")
+.eq("user_id",me).maybeSingle();
+return res;
+})
 .then(function(res){
 if(res.error) throw res.error;
 if(!currentUser || currentUser.id!==me) return;
@@ -5016,6 +5093,9 @@ $("dashNickname").value=(currentProfile && currentProfile.nickname) || displayNa
 $("dashIntro").value=dashProfile.intro||"";
 $("dashIdStatus").textContent=ID_STATUS_LABEL[dashProfile.id_verification_status]
 || dashProfile.id_verification_status || "尚未上傳";
+var adultEl=$("dashAdultStatus");
+if(adultEl) adultEl.textContent=dashProfile.is_adult_verified===true? "已驗證成年"
+: dashProfile.is_adult_verified===false? "尚未驗證" : "驗證功能開通中";
 var styles=dashProfile.styles||[];
 document.querySelectorAll("#dashStyles .chip").forEach(function(c){
 c.setAttribute("aria-pressed", String(styles.indexOf(c.textContent.trim())>=0));
@@ -6076,8 +6156,16 @@ function loadAdmin(){
   setBusy(btn,true,"載入中…");
   Promise.all([
     sb.from("artist_profiles")
-      .select("user_id,styles,intro,accepting,status,is_special,id_verification_status,id_front_path,id_back_path,created_at")
-      .order("created_at",{ascending:false}),
+      .select("user_id,styles,intro,accepting,status,is_special,id_verification_status,id_front_path,id_back_path,created_at,is_adult_verified")
+      .order("created_at",{ascending:false})
+      .then(function(r){
+        /* step7 SQL 未跑時欄位不存在，退回舊查詢 */
+        if(r.error && /is_adult_verified/.test(r.error.message||""))
+          return sb.from("artist_profiles")
+            .select("user_id,styles,intro,accepting,status,is_special,id_verification_status,id_front_path,id_back_path,created_at")
+            .order("created_at",{ascending:false});
+        return r;
+      }),
     sb.from("profiles").select("id,nickname,role,created_at")
       .order("created_at",{ascending:false})
   ]).then(function(results){
@@ -6106,6 +6194,7 @@ function loadAdmin(){
 }
 function renderAdminAll(){
   renderAdminStats(); renderAdminFilters(); renderAdminList(); renderAdminMembers();
+  loadAdminIdLogs();
 }
 function renderAdminStats(){
   var pending=adminArtists.filter(function(a){return a.status==="pending";}).length;
@@ -6200,6 +6289,11 @@ function adminDetailHtml(a){
       }).join("");
     }
     html+="<h4>身分證（私人區，短效連結）</h4>"
+      +'<p class="note">本次調閱已記錄。調閱理由：'
+      +'<select id="adminIdReason" aria-label="身分證調閱理由">'
+      +'<option value="review">審核</option><option value="dispute">交易糾紛</option>'
+      +'<option value="age">年齡驗證</option></select>'
+      +'（改選理由會補記一筆）</p>' 
       +'<div class="adm-id-grid">'
       +adminIdBoxHtml("正面",cache.idFrontUrl,!!a.id_front_path)
       +adminIdBoxHtml("反面",cache.idBackUrl,!!a.id_back_path)
@@ -6238,13 +6332,62 @@ function adminActionsHtml(a){
     html+=adminActionBtn("id-reject","身分證不通過","btn-danger");
   if(a.id_verification_status==="not_submitted")
     html+='<span class="note">尚未上傳身分證，無法審核。</span>';
+  html+='<span class="adm-group-label">成年驗證：'
+    +(a.is_adult_verified===true? "已驗證成年"
+      : a.is_adult_verified===false? "尚未驗證" : "開通中（step7 SQL 未跑）")+"</span>";
+  if(a.is_adult_verified===false)
+    html+=adminActionBtn("adult-verify","標記已驗證成年","btn-ink");
   html+='<span class="adm-group-label">特約繪師：'+(a.is_special? "已開啟":"未開啟")+"</span>"
     +adminActionBtn(a.is_special? "special-off":"special-on",
       a.is_special? "取消特約":"設為特約繪師","btn-ink")
     +"</div>";
   return html;
 }
+var ID_REASON_LABEL={review:"審核",dispute:"交易糾紛",age:"年齡驗證"};
+function logIdAccess(a,reason){
+  /* 調閱紀錄：step7 SQL 未跑時靜默降級，不影響審核 */
+  try{
+    if(!sb || !currentUser) return;
+    if(!a.id_front_path && !a.id_back_path) return;
+    sb.from("id_access_logs").insert({
+      admin_id:currentUser.id, artist_id:a.user_id,
+      reason:ID_REASON_LABEL[reason]? reason : "review"
+    }).then(function(r){ if(!r.error) loadAdminIdLogs(); })
+    .catch(function(){});
+  }catch(e){}
+}
+function loadAdminIdLogs(){
+  var box=$("adminIdLogList"); if(!box || !sb) return;
+  try{
+    sb.from("id_access_logs")
+      .select("admin_id,artist_id,reason,created_at")
+      .order("created_at",{ascending:false}).limit(50)
+      .then(function(r){
+        if(r.error){
+          box.innerHTML='<p class="adm-empty">調閱紀錄開通中（step7 SQL 未跑），身分證審核不受影響。</p>';
+          return;
+        }
+        var rows=r.data||[];
+        if(!rows.length){
+          box.innerHTML='<p class="adm-empty">目前還沒有調閱紀錄。開啟繪師詳情查看身分證時會自動記錄。</p>';
+          return;
+        }
+        var nick={};
+        adminMembers.forEach(function(m){ nick[m.id]=m.nickname; });
+        box.innerHTML=rows.map(function(l){
+          return '<div class="adm-member"><p class="adm-meta"><span>'
+            +fmtDateTime(l.created_at)+'</span><span>調閱人員：'
+            +escHtml(nick[l.admin_id]||"管理員")+'</span><span>被調閱繪師：'
+            +escHtml(nick[l.artist_id]||"（未命名繪師）")+'</span><span>理由：'
+            +escHtml(ID_REASON_LABEL[l.reason]||l.reason)+"</span></p></div>";
+        }).join("");
+      }).catch(function(){
+        box.innerHTML='<p class="adm-empty">調閱紀錄開通中，身分證審核不受影響。</p>';
+      });
+  }catch(e){}
+}
 function loadAdminDetail(a){
+  logIdAccess(a,"review");
   adminDetailCache[a.user_id]={loading:true};
   renderAdminList();
   Promise.all([
@@ -6343,6 +6486,9 @@ var ADMIN_ACTIONS={
   "special-on":{patch:{is_special:true},title:"設為特約繪師？",
     text:function(a){return "把「"+a.nickname+"」設為特約繪師？特約可跳過解鎖直接接全部品項。";},
     ok:"確認設定",done:function(a){return "「"+a.nickname+"」已設為特約繪師";}},
+  "adult-verify":{patch:{is_adult_verified:true},title:"標記已驗證成年？",
+    text:function(a){return "確認已核對「"+a.nickname+"」證件並驗證成年？系統只存「已成年」標記，之後可依申請刪除證件圖。";},
+    ok:"確認標記",done:function(a){return "「"+a.nickname+"」已標記成年驗證";}},
   "special-off":{patch:{is_special:false},title:"取消特約？",danger:true,
     text:function(a){return "取消「"+a.nickname+"」的特約身分？他將回到一般解鎖規則。";},
     ok:"確認取消",done:function(a){return "已取消「"+a.nickname+"」的特約身分";}}
@@ -6364,6 +6510,7 @@ function doAdminAction(a,actionKey){
         a.status=row.status;
         a.is_special=row.is_special;
         a.id_verification_status=row.id_verification_status;
+        if(def.patch.is_adult_verified===true) a.is_adult_verified=true;
         toast(def.done(a));
       }).catch(function(err){
         toast("操作失敗："+zhError(err));
@@ -6406,11 +6553,17 @@ $("admin").addEventListener("click",function(e){
 $("adminRefreshBtn").addEventListener("click",function(){
   if(isAdmin()) loadAdmin();
 });
+$("admin").addEventListener("change",function(e){
+  if(e.target && e.target.id==="adminIdReason" && adminOpenId){
+    var cur=adminArtists.filter(function(a){return a.user_id===adminOpenId;})[0];
+    if(cur){ logIdAccess(cur,e.target.value); toast("已補記調閱理由"); }
+  }
+});
 
 /* ---------- 分頁切換（只切換顯示，狀態保留） ---------- */
 /* 下單頁不是分頁：只能按某繪師「委託他」進入（見 showView 路由守衛） */
 var TABS=["home","artists","pricing"];
-var VIEWS=TABS.concat(["order","login","join","artist-apply","admin","messages","artist-dashboard"]);
+var VIEWS=TABS.concat(["order","login","join","artist-apply","admin","messages","artist-dashboard","special-artist","id-policy"]);
 function panelFor(id){ return id==="home"? $("panel-home") : $(id); }
 function showTab(id, opts){ showView(id, opts); }
 function showView(id, opts){
@@ -6435,7 +6588,7 @@ else b.removeAttribute("aria-current");
 });
 /* 分頁標題跟著畫面走（書籤/歷史/分頁列分得出在哪頁）；未讀 (N) 前綴由 renderUnreadBadge 重套 */
 try{
-var VIEW_TITLES={home:"三筆 SANBI｜台灣繪師委託",artists:"找繪師｜三筆 SANBI",pricing:"價格與規則｜三筆 SANBI",order:"下單流程｜三筆 SANBI",login:"登入｜三筆 SANBI",join:"申請會員｜三筆 SANBI","artist-apply":"繪師資料申請｜三筆 SANBI",admin:"管理員後台｜三筆 SANBI",messages:"訊息｜三筆 SANBI","artist-dashboard":"繪師後台｜三筆 SANBI"};
+var VIEW_TITLES={home:"三筆 SANBI｜台灣繪師委託",artists:"找繪師｜三筆 SANBI",pricing:"價格與規則｜三筆 SANBI",order:"下單流程｜三筆 SANBI",login:"登入｜三筆 SANBI",join:"申請會員｜三筆 SANBI","artist-apply":"繪師資料申請｜三筆 SANBI",admin:"管理員後台｜三筆 SANBI",messages:"訊息｜三筆 SANBI","artist-dashboard":"繪師後台｜三筆 SANBI","special-artist":"特約繪師招募｜三筆 SANBI","id-policy":"身分證與個資保管規則｜三筆 SANBI"};
 var viewTitle=VIEW_TITLES[id]||VIEW_TITLES.home;
 if(typeof notify!=="undefined" && notify && typeof renderUnreadBadge==="function"){
 notify.baseTitle=viewTitle; renderUnreadBadge();

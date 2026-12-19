@@ -842,7 +842,7 @@
   .footer-brand .brand-name{font-size:1.5rem}
   .footer-tag{font-family:"LXGW WenKai TC","Noto Sans TC",sans-serif;font-size:1.02rem;color:var(--sub);margin-left:6px}
   .footer-contact{margin-left:auto;font-size:.95rem;color:var(--sub)}
-  .footer-contact a{color:var(--blue);font-weight:700;word-break:break-all}
+  .footer-contact a{color:var(--blue);font-weight:700;word-break:break-all;display:inline-block;padding:6px 2px}
   .toast{position:fixed;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     transform:translate(-50%,80px);background:var(--ink);color:var(--bg);border-radius:999px;
     padding:12px 24px;font-weight:700;font-size:.93rem;z-index:80;transition:transform .3s ease;
@@ -3195,7 +3195,7 @@ toast("已帶入繪師 "+a.name+"，在聊天室跟他說說需求吧");
 }
 }
 function commissionBtn(a){
-return '<button type="button" class="btn '+(a.status==="closed"?"btn-ink":"btn-blue")+'" data-commission="'+a.id+'"'
+return '<button type="button" class="btn '+(a.status==="closed"?"btn-ink":"btn-blue")+'" data-commission="'+escHtml(a.id)+'"'
 +(a.status==="closed"?" disabled":"")+'>'+(a.status==="closed"?"暫停接單":"委託他")+'</button>';
 }
 
@@ -3209,7 +3209,7 @@ $("coverCredit").textContent="本月封面（示範）· "+a.name;
 $("coverMeta").innerHTML="<span>評價 <b>★ "+a.rating.toFixed(1)+"</b></span>"
 +"<span>累計完成 <b>"+a.done+"</b> 單</span>"
 +fromPriceHtml(a)
-+'<span class="status '+a.status+'">● '+a.statusText+"</span>"
++'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+"</span>"
 +(a.lowTraffic?'<span class="tag tag-mint">95折</span>':"");
 $("coverCommission").addEventListener("click",function(){
 selectArtist(a.id);
@@ -3224,9 +3224,9 @@ var row=document.createElement("article"); row.className="rank-row";
 row.innerHTML=
 '<span class="rank-no" aria-label="第 '+rank+' 名">'+rank+'</span>'
 +'<div class="rank-thumb">'+portrait(a.art)+'</div>'
-+'<div><div class="rank-name">'+a.name+'<span class="demo">示範繪師</span></div>'
-+'<p class="rank-sub">'+stageLabel(a)+' · '+a.tags.join("、")
-+' · <span class="status '+a.status+'">● '+a.statusText+'</span><br>'
++'<div><div class="rank-name">'+escHtml(a.name)+'<span class="demo">示範繪師</span></div>'
++'<p class="rank-sub">'+escHtml(stageLabel(a))+' · '+a.tags.map(escHtml).join("、")
++' · <span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span><br>'
 +fromPriceHtml(a)+'</p></div>'
 +'<div class="rank-stats"><p class="rank-done">'+a.done+' <small>單</small></p>'
 +'<p class="rank-rating">累計完成 · 評價 <b>★ '+a.rating.toFixed(1)+'</b></p></div>'
@@ -3240,9 +3240,9 @@ card.innerHTML=
 (a.lowTraffic?'<span class="sticker-95">95折</span>':"")
 +'<div class="sticker-thumb">'+portrait(a.art)+'</div>'
 +'<div class="sticker-body">'
-+'<div class="sticker-name">'+a.name+'<span class="demo">示範繪師</span></div>'
++'<div class="sticker-name">'+escHtml(a.name)+'<span class="demo">示範繪師</span></div>'
 +'<div class="sticker-meta"><span>評價 <b>★ '+a.rating.toFixed(1)+'</b></span><span>累計 <b>'+a.done+'</b> 單</span><span>'+stageLabel(a)+'</span></div>'
-+'<div class="status '+a.status+'">● '+a.statusText+'</div>'
++'<div class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</div>'
 +'<div class="sticker-foot">'+fromPriceHtml(a)
 +commissionBtn(a)+'</div></div>';
 bindCommission(card,a);
@@ -3298,7 +3298,7 @@ card.innerHTML=
 +'<div class="tags">'+a.tags.map(function(t){return "<span>"+escHtml(t)+"</span>";}).join("")+'</div>'
 +(a.intro?'<p class="artist-intro">'+escHtml(a.intro)+'</p>':"")
 +progressHtml
-+'<div class="status '+a.status+'">● '+a.statusText+'</div>'
++'<div class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</div>'
 +scheduleLineHtml(a)
 +'<div class="artist-foot">'+fromPriceHtml(a)
 +commissionBtn(a)+'</div></div>';
@@ -3440,7 +3440,7 @@ $("ord95Tag").hidden=!a.lowTraffic;
 $("ordArtistMeta").innerHTML=ratingHtml(a)
 +"<span>累計完成 <b>"+a.done+"</b> 單</span>"
 +"<span>"+stageLabel(a)+"</span>"
-+'<span class="status '+a.status+'">● '+a.statusText+"</span>";
++'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+"</span>";
 $("chatAvatar").innerHTML=avatarHtml(a);
 $("chatArtistName").textContent=a.name;
 var st=$("chatArtistStatus");
@@ -4969,7 +4969,11 @@ function schedLocalKey(){ return "sanbi-sched-custom-"+(currentUser? currentUser
 function schedLocalLoad(){
 try{
 var raw=localStorage.getItem(schedLocalKey());
-return raw? JSON.parse(raw) : {days:{},weeklyOff:null};
+var d=raw? JSON.parse(raw) : null;
+if(!d || typeof d!=="object" || Array.isArray(d)) return {days:{},weeklyOff:null};
+if(!d.days || typeof d.days!=="object" || Array.isArray(d.days)) d.days={};
+if(d.weeklyOff!==null && !Array.isArray(d.weeklyOff)) d.weeklyOff=null;
+return d;
 }catch(e){ return {days:{},weeklyOff:null}; }
 }
 function schedLocalSave(data){
@@ -7359,8 +7363,23 @@ function gameDemoLoad(){
     if(!raw) return {balance:0,bank:0,totalFocus:0,ledger:[],owned:{},equipped:{},
       myItems:[],payouts:[],settings:null,sales:0,focusCount:0};
     var d=JSON.parse(raw);
-    d.ledger=d.ledger||[]; d.owned=d.owned||{}; d.equipped=d.equipped||{};
-    d.myItems=d.myItems||[]; d.payouts=d.payouts||[];
+    if(!d || typeof d!=="object" || Array.isArray(d)) throw new Error("bad demo data");
+    /* 本機資料損壞/被改壞時逐欄修復型別，不要讓整個專注頁 crash */
+    var num=function(v){ v=Number(v); return isFinite(v)&&v>0? Math.floor(v):0; };
+    var arr=function(v){ return Array.isArray(v)? v.filter(function(x){return x&&typeof x==="object";}) : []; };
+    var obj=function(v){ return (v&&typeof v==="object"&&!Array.isArray(v))? v : {}; };
+    d.balance=num(d.balance); d.bank=num(d.bank); d.totalFocus=num(d.totalFocus);
+    d.sales=num(d.sales); d.focusCount=num(d.focusCount);
+    d.ledger=arr(d.ledger); d.myItems=arr(d.myItems); d.payouts=arr(d.payouts);
+    d.owned=obj(d.owned); d.equipped=obj(d.equipped);
+    if(d.settings){
+      var st=obj(d.settings), def={minutes_per_coin:60,daily_coin_cap:8,
+        order_reward_pct:1,item_payout_pct:1,coin_twd_value:0.01};
+      Object.keys(def).forEach(function(k){
+        var v=Number(st[k]); st[k]=(isFinite(v)&&v>=0)? v : def[k]; });
+      if(!(st.minutes_per_coin>=1)) st.minutes_per_coin=def.minutes_per_coin;
+      d.settings=st;
+    }else d.settings=null;
     return d;
   }catch(e){ return {balance:0,bank:0,totalFocus:0,ledger:[],owned:{},equipped:{},
     myItems:[],payouts:[],settings:null,sales:0,focusCount:0}; }
@@ -8809,6 +8828,7 @@ function gameFinish(completed){
 /* ----- 商店 ----- */
 function gameBuy(id,btn){
   var it=gameItemById(id); if(!it) return;
+  if(game.owned[id]){ toast("你已經擁有「"+it.name+"」了"); return; }
   if(!it.price_coins){ gameEquip(id,true,btn); return; }
   if(game.mode==="real" && String(it.id).indexOf("av-")===0){
     toast("這件道具開通中，開通後就能用楓葉買"); return;
@@ -9221,6 +9241,7 @@ if(id==="settings") enterSettings();
 if(id==="focus" && typeof enterFocus==="function") enterFocus();
 else if(typeof parkLeave==="function") parkLeave();
 if(id==="artists" && typeof loadRealArtists==="function") loadRealArtists();
+if(panelFor(id).hidden) return; /* 已被守衛轉去別的畫面，hash 以轉去的那頁為準 */
 if(!authHashPending && location.hash!=="#"+id){
 try{
 if(opts && opts.replace) history.replaceState(null,"","#"+id);

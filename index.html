@@ -7464,7 +7464,7 @@ function gameRenderShop(){
         ? '<button type="button" class="btn btn-blue btn-small" data-game-equip="'+escHtml(it.id)+'" data-on="1">裝備</button>'
         : '<button type="button" class="btn btn-blue btn-small" data-game-buy="'+escHtml(it.id)+'">用 '+it.price_coins+' 楓葉買</button>';
     var visual=it.image_url
-      ? '<img class="shop-img" src="'+escHtml(it.image_url)+'" alt="'+escHtml(it.name)+'">'
+      ? '<img class="shop-img" src="'+escHtml(it.image_url)+'" alt="'+escHtml(it.name)+'" loading="lazy" decoding="async">'
       : '<div class="shop-ico" aria-hidden="true">'+escHtml(it.icon||"⛰️")+'</div>';
     return '<div class="shop-card">'+visual
       +'<h4>'+escHtml(it.name)+'</h4>'
@@ -7613,7 +7613,7 @@ function renderPlayerCards(){
 }
 /* ----- 衣櫃 ----- */
 function wardrobeVisual(it){
-  if(it.image_url) return '<img src="'+escHtml(it.image_url)+'" alt="'+escHtml(it.name)+'">';
+  if(it.image_url) return '<img src="'+escHtml(it.image_url)+'" alt="'+escHtml(it.name)+'" loading="lazy" decoding="async">';
   if(it.category==="pet") return (it.variant&&it.variant!=="pet-none"? pixelPetImg(it.variant):petSvg(it.variant))||'<span style="font-size:2.4rem">'+escHtml(it.icon||"🐾")+'</span>';
   if(it.category==="scene"){
     var g={"scene-meadow":"linear-gradient(180deg,#BFE0FF,#BFE6C8)","scene-room":"linear-gradient(180deg,#F6E3C8,#C98F5A)",

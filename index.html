@@ -831,6 +831,11 @@
   .dash-bar{height:12px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--bg);margin:8px 0 4px}
   .dash-bar i{display:block;height:100%;background:var(--mint)}
   .dash-row{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin:10px 0}
+  .price-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+  .price-grid label{display:flex;flex-direction:column;gap:6px;font-weight:700}
+  .price-grid input{width:100%;box-sizing:border-box;padding:11px 12px;border:2px solid var(--ink);border-radius:10px;font:inherit;background:var(--paper);color:var(--ink)}
+  .price-grid .note{font-weight:400}
+  @media (max-width:560px){.price-grid{grid-template-columns:1fr}}
   .dash-link-btn{font:inherit;font-weight:900;color:var(--blue);background:none;border:none;cursor:pointer;padding:0;text-decoration:underline}
   @media (max-width:700px){.dash-stats{grid-template-columns:1fr 1fr}
     .dash-stat:nth-child(3){border-left:none}
@@ -1458,7 +1463,7 @@
 <span class="rung">NT$800<small>滿 50 單</small></span>
 </div>
 <p class="note" style="margin-top:10px">價格階梯：每位繪師頭貼都從 NT$200 開始，累計完成滿 15 單起價可至 NT$300、滿 30 單 NT$500、滿 50 單 NT$800，一步一步以品質與單量提升；同一門檻也解鎖新品項（Q版／半身／全身）。</p>
-<p class="note" style="margin-top:12px">抽成按繪師目前階段計算，適用他的所有訂單；特約繪師另有約定，可跳過解鎖直接接全部品項。</p>
+<p class="note" style="margin-top:12px">抽成按繪師目前階段計算，適用他的所有訂單；特約繪師另有約定，可跳過解鎖直接接全部品項，並可自行設定各品項價格。</p>
 
 <div class="rule-list">
 <div class="rule-row"><h3>95 折</h3>
@@ -1675,6 +1680,7 @@
 <button type="button" class="dash-tab" role="tab" data-dash="schedule" aria-selected="false">日程</button>
 <button type="button" class="dash-tab" role="tab" data-dash="portfolio" aria-selected="false">作品集</button>
 <button type="button" class="dash-tab" role="tab" data-dash="messages" aria-selected="false">訊息</button>
+<button type="button" class="dash-tab" role="tab" data-dash="prices" id="dashTabPrices" aria-selected="false" hidden>我的價格</button>
 <button type="button" class="dash-tab" role="tab" data-dash="settings" aria-selected="false">資料設定</button>
 </div>
 
@@ -1781,6 +1787,24 @@
 <p class="sched-line" id="dashConvCount">載入對話中…</p>
 <p class="note">買家的需求溝通都在訊息裡，交稿與確認也留在站內。</p>
 <div class="dash-row"><button type="button" class="btn btn-blue" id="dashOpenMessages">打開訊息列表</button></div>
+</div>
+</div>
+
+<div class="dash-panel" id="dashPanel-prices" hidden>
+<div class="panel">
+<h3>我的價格（特約繪師）</h3>
+<p class="note">你是特約繪師，可以自行設定各品項起價，儲存後找繪師、首頁與下單頁都會顯示新價格。留空的品項用平台預設價。價格不得低於平台地板價（頭貼／Q版 NT$200、半身 NT$800、全身 NT$1,000），上限不設。</p>
+<div class="price-grid">
+<label for="priceIcon">頭貼起價（NT$）<input type="number" id="priceIcon" name="price-icon" min="200" step="1" inputmode="numeric" placeholder="預設 NT$800"><span class="note">地板價 NT$200</span></label>
+<label for="priceChibi">Q版頭貼起價（NT$）<input type="number" id="priceChibi" name="price-chibi" min="200" step="1" inputmode="numeric" placeholder="預設 NT$200"><span class="note">地板價 NT$200</span></label>
+<label for="priceHalf">半身起價（NT$）<input type="number" id="priceHalf" name="price-half" min="800" step="1" inputmode="numeric" placeholder="預設 NT$800"><span class="note">地板價 NT$800</span></label>
+<label for="priceFull">全身起價（NT$）<input type="number" id="priceFull" name="price-full" min="1000" step="1" inputmode="numeric" placeholder="預設 NT$1,000"><span class="note">地板價 NT$1,000</span></label>
+</div>
+<p class="form-error" id="dashPricesError" role="alert" hidden></p>
+<div class="dash-row">
+<button type="button" class="btn btn-blue" id="dashSavePrices">儲存價格</button>
+<span class="note" id="dashPricesNote"></span>
+</div>
 </div>
 </div>
 
@@ -2260,7 +2284,7 @@
 </div>
 <h3 style="margin-top:28px">常見問題</h3>
 <div class="faq-item"><h3>要獨家嗎？還能在 FB 接案嗎？</h3><p>不用獨家。FB、其他平台照常接，三筆只是多一個有保障的接案管道。</p></div>
-<div class="faq-item"><h3>價格誰訂？</h3><p>平台訂起價階梯：所有繪師頭貼從 NT$200 開始，照完成單量一步一步漲（200→300→500→800）；特約繪師品項全解鎖，實際成交價在下單前與買家確認，不低於起價。</p></div>
+<div class="faq-item"><h3>價格誰訂？</h3><p>一般繪師照平台起價階梯：頭貼從 NT$200 開始，照完成單量一步一步漲（200→300→500→800）。特約繪師不一樣——品項全解鎖，而且可以在繪師後台自行設定各品項價格，買家看到的就是你訂的價。</p></div>
 <div class="faq-item"><h3>錢怎麼拿？</h3><p>買家下單時全款先交平台保管，你交稿、買家確認後，平台扣除抽成匯款給你；逾期未確認視同確認，詳見訂單說明。</p></div>
 <div class="faq-item"><h3>我的個資和作品安全嗎？</h3><p>你的個人資料絕不出售給任何人——不管對方出價多高。你的作品與圖片絕不提供給 AI 做訓練，一張都不會。身分證保管方式見<button type="button" data-go="id-policy">身分證與個資保管規則</button>。</p></div>
 </div>
@@ -3153,11 +3177,41 @@ if(a && a.special) idx=PRICE_LADDER.length-1;
 return {index:idx,price:PRICE_LADDER[idx].price,need:PRICE_LADDER[idx].need,
 next:PRICE_LADDER[idx+1]||null,done:done};
 }
+/* 特約繪師自訂價格（使用者定案）：特約可在繪師後台自己改各品項起價，
+   不低於平台地板價（頭貼/Q版 200、半身 800、全身 1000），上限不設。
+   非特約或未設定時維持階梯價/地板價。SQL step11 未跑前存 localStorage 示範。 */
+var SPECIAL_PRICE_KEY="sanbi-special-prices-v1";
+function specialPriceLocalAll(){
+try{
+var raw=localStorage.getItem(SPECIAL_PRICE_KEY);
+var data=raw? JSON.parse(raw) : {};
+return (data && typeof data==="object" && !Array.isArray(data))? data : {};
+}catch(e){ return {}; }
+}
+function specialPriceLocal(userId){
+var v=specialPriceLocalAll()[userId];
+return (v && typeof v==="object")? v : null;
+}
+function specialPriceLocalSave(userId,prices){
+try{
+var all=specialPriceLocalAll();
+if(prices) all[userId]=prices; else delete all[userId];
+localStorage.setItem(SPECIAL_PRICE_KEY,JSON.stringify(all));
+}catch(e){}
+}
+function customPriceOf(artist,pkg){
+if(!artist || !artist.special || !artist.customPrices) return null;
+var v=artist.customPrices[pkg.id];
+v=(typeof v==="number")? v : parseInt(v,10);
+return (isFinite(v) && v>=pkg.floor)? Math.round(v) : null;
+}
 function assessedPrice(artist,pkg){
+var custom=customPriceOf(artist,pkg);
+if(custom!==null) return custom;
 /* 頭貼以目前階梯價為起價呈現，不再乘示範評估倍率，
    避免還沒滿下一階就跳到下一階的價格 */
 if(pkg.id==="icon") return ladderTier(artist).price;
-return Math.max(pkg.floor, Math.round(pkg.floor*artist.factor/50)*50);
+return Math.max(pkg.floor, Math.round(pkg.floor*(artist.factor||1)/50)*50);
 }
 /* 95折在進下單頁前就套好：卡片與項目價格直接顯示折後價 */
 function displayPrice(artist,pkg){
@@ -3224,7 +3278,7 @@ var row=document.createElement("article"); row.className="rank-row";
 row.innerHTML=
 '<span class="rank-no" aria-label="第 '+rank+' 名">'+rank+'</span>'
 +'<div class="rank-thumb">'+portrait(a.art)+'</div>'
-+'<div><div class="rank-name">'+escHtml(a.name)+'<span class="demo">示範繪師</span></div>'
++'<div><div class="rank-name">'+escHtml(a.name)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
 +'<p class="rank-sub">'+escHtml(stageLabel(a))+' · '+a.tags.map(escHtml).join("、")
 +' · <span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span><br>'
 +fromPriceHtml(a)+'</p></div>'
@@ -3240,7 +3294,7 @@ card.innerHTML=
 (a.lowTraffic?'<span class="sticker-95">95折</span>':"")
 +'<div class="sticker-thumb">'+portrait(a.art)+'</div>'
 +'<div class="sticker-body">'
-+'<div class="sticker-name">'+escHtml(a.name)+'<span class="demo">示範繪師</span></div>'
++'<div class="sticker-name">'+escHtml(a.name)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
 +'<div class="sticker-meta"><span>評價 <b>★ '+a.rating.toFixed(1)+'</b></span><span>累計 <b>'+a.done+'</b> 單</span><span>'+stageLabel(a)+'</span></div>'
 +'<div class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</div>'
 +'<div class="sticker-foot">'+fromPriceHtml(a)
@@ -3248,15 +3302,17 @@ card.innerHTML=
 bindCommission(card,a);
 return card;
 }
-(function renderHomeGroups(){
+function renderHomeGroups(){
 var pool=ARTISTS.filter(function(a){ return a.id!==COVER_ARTIST_ID; });
 var top=pool.filter(function(a){ return a.rating>=4.8 && a.done>=50; })
 .slice().sort(function(x,y){ return y.done-x.done || y.rating-x.rating; }).slice(0,3);
 var rising=pool.filter(function(a){ return a.rating>=4.8 && a.done<30; })
 .slice().sort(function(x,y){ return y.rating-x.rating || x.done-y.done; }).slice(0,3);
+$("homeTopGrid").innerHTML=""; $("homeRisingGrid").innerHTML="";
 top.forEach(function(a,i){ $("homeTopGrid").appendChild(buildRankRow(a,i+1)); });
 rising.forEach(function(a){ $("homeRisingGrid").appendChild(buildStickerCard(a)); });
-})();
+}
+try{ renderHomeGroups(); }catch(e){}
 
 /* 示範日程資料須在首次渲染前定義（原定義在日程區段，太晚會讓 renderArtists throw 癱瘓全站） */
 var DEMO_SCHED={
@@ -4776,10 +4832,15 @@ if(!sb) return;
 if(Date.now()-realArtistsLoadedAt<60000) return;
 realArtistsLoadedAt=Date.now();
 sb.from("artist_profiles")
-.select("user_id,styles,intro,accepting,is_special,avg_days,max_queue,weekly_off")
+.select("user_id,styles,intro,accepting,is_special,avg_days,max_queue,weekly_off,price_avatar,price_q,price_half,price_full")
 .eq("status","approved")
 .then(function(res){
 if(res.error){
+/* 自訂價格欄位還沒開通（step11 SQL 未跑）先退回 step6 欄位 */
+return sb.from("artist_profiles")
+.select("user_id,styles,intro,accepting,is_special,avg_days,max_queue,weekly_off")
+.eq("status","approved").then(function(r1){
+if(r1.error){
 /* weekly_off 還沒開通（step6 SQL 未跑）先退回 step4 欄位 */
 return sb.from("artist_profiles")
 .select("user_id,styles,intro,accepting,is_special,avg_days,max_queue")
@@ -4791,6 +4852,9 @@ return sb.from("artist_profiles")
 .eq("status","approved");
 }
 return r2;
+});
+}
+return r1;
 });
 }
 return res;
@@ -4856,6 +4920,12 @@ rating:st.avg_rating? Number(st.avg_rating) : 0,
 status:r.accepting? "open" : "closed",
 statusText:r.accepting? "接單中" : "暫停接單",
 factor:1, lowTraffic:false, special:!!r.is_special,
+customPrices:(function(){
+var cp={icon:r.price_avatar,chibi:r.price_q,half:r.price_half,full:r.price_full};
+var has=Object.keys(cp).some(function(k){return cp[k]!==null&&cp[k]!==undefined;});
+if(!has && currentUser && currentUser.id===r.user_id) cp=specialPriceLocal(r.user_id)||cp;
+return cp;
+})(),
 avgDays:r.avg_days||7, maxQueue:r.max_queue||5,
 queueCount:queues[r.user_id]? queues[r.user_id].active_orders : null,
 earliestDue:queues[r.user_id]? queues[r.user_id].earliest_due_date : null,
@@ -4872,6 +4942,8 @@ art:ARTISTS[0].art
 });
 ARTISTS=ARTISTS.filter(function(x){return !x.real;}).concat(realOnes);
 renderArtists();
+try{ renderHomeGroups(); }catch(e){}
+try{ if(curArtist() && curArtist().real) updateOrder(); }catch(e){}
 });
 }).catch(function(){ /* 查不到就維持示範繪師，不弄壞找繪師頁 */ });
 }
@@ -5412,11 +5484,12 @@ var dashTab="overview", dashProfile=null;
 var ARTIST_STATUS_LABEL={pending:"待審核",approved:"已開通",rejected:"未通過",suspended:"停權"};
 var ID_STATUS_LABEL={not_submitted:"尚未上傳",pending:"待審核",approved:"已通過",rejected:"未通過，請重新上傳"};
 function switchDashTab(tab){
+if(tab==="prices" && !(dashProfile && dashProfile.is_special)) tab="overview";
 dashTab=tab;
 document.querySelectorAll(".dash-tab").forEach(function(b){
 b.setAttribute("aria-selected", b.getAttribute("data-dash")===tab? "true":"false");
 });
-["overview","orders","schedule","portfolio","messages","settings"].forEach(function(t){
+["overview","orders","schedule","portfolio","messages","prices","settings"].forEach(function(t){
 var el=$("dashPanel-"+t); if(el) el.hidden = t!==tab;
 });
 try{
@@ -5450,8 +5523,16 @@ var status=$("dashStatus");
 status.hidden=false; status.textContent="載入繪師後台中…"; $("dashMain").hidden=true;
 var me=currentUser.id;
 sb.from("artist_profiles")
-.select("user_id,styles,intro,accepting,status,is_special,id_verification_status,is_adult_verified")
+.select("user_id,styles,intro,accepting,status,is_special,id_verification_status,is_adult_verified,price_avatar,price_q,price_half,price_full")
 .eq("user_id",me).maybeSingle()
+.then(function(res){
+/* step11 SQL 未跑時自訂價格欄位不存在，退回不含價格欄位的查詢 */
+if(res.error && /price_/.test(res.error.message||""))
+return sb.from("artist_profiles")
+.select("user_id,styles,intro,accepting,status,is_special,id_verification_status,is_adult_verified")
+.eq("user_id",me).maybeSingle();
+return res;
+})
 .then(function(res){
 /* step7 SQL 未跑時 is_adult_verified 欄位不存在，退回不含該欄位的查詢 */
 if(res.error && /is_adult_verified/.test(res.error.message||""))
@@ -5472,9 +5553,12 @@ return;
 hasArtistProfile=true; updateNavAuth();
 dashProfile=res.data;
 status.hidden=true; $("dashMain").hidden=false;
+var priceTab=$("dashTabPrices");
+if(priceTab) priceTab.hidden=!dashProfile.is_special;
 switchDashTab(dashTab||"overview");
 try{ loadDashOverview(); }catch(e){}
 try{ fillDashSettings(); }catch(e){}
+try{ fillDashPrices(); }catch(e){}
 try{ loadDashCounts(); }catch(e){}
 }).catch(function(){
 dashGate("繪師後台開通中，或目前讀不到繪師資料。其他功能不受影響。");
@@ -5536,8 +5620,10 @@ unlockHtml='<div class="dash-bar" role="progressbar" aria-valuenow="'+completed
 unlockHtml='<p class="sched-line">累計完成 <b>'+completed+'</b> 單・<b>已解鎖全部品項</b></p>';
 }
 var tier=ladderTier({done:completed,special:!!p.is_special});
+var myCustomIcon=p.is_special? customPriceOf({special:true,customPrices:dashCustomPrices()},PACKAGES[0]) : null;
 var ladderHtml=p.is_special
-? '<p class="sched-line"><b>特約繪師</b>・頭貼起價 <b>'+NT(tier.price)+'</b></p>'
+? '<p class="sched-line"><b>特約繪師</b>・頭貼起價 <b>'+NT(myCustomIcon!==null? myCustomIcon : tier.price)+'</b>'
++(myCustomIcon!==null? '（自訂價格）':'')+'・可在「我的價格」自行調整</p>'
 : '<p class="sched-line">目前頭貼起價 <b>'+NT(tier.price)+'</b>（價格階梯 200→300→500→800）'
 +(tier.next? '・距下一階 '+NT(tier.next.price)+' 還差 <b>'+(tier.next.need-completed)+'</b> 單（滿 '+tier.next.need+' 單）'
 : '・<b>已達最高階</b>')+'</p>';
@@ -5582,6 +5668,100 @@ toast(open? "已開放委託" : "已暫停接案");
 });
 });
 }
+/* ---------- 特約繪師自訂價格（我的價格） ---------- */
+var PRICE_FIELDS=[
+{pkgId:"icon",input:"priceIcon",col:"price_avatar"},
+{pkgId:"chibi",input:"priceChibi",col:"price_q"},
+{pkgId:"half",input:"priceHalf",col:"price_half"},
+{pkgId:"full",input:"priceFull",col:"price_full"}
+];
+function dashCustomPrices(){
+if(!dashProfile) return null;
+var cp={icon:dashProfile.price_avatar,chibi:dashProfile.price_q,
+half:dashProfile.price_half,full:dashProfile.price_full};
+var has=Object.keys(cp).some(function(k){return cp[k]!==null&&cp[k]!==undefined;});
+if(!has && currentUser) cp=specialPriceLocal(currentUser.id)||cp;
+return cp;
+}
+function fillDashPrices(){
+var tab=$("dashTabPrices");
+if(tab) tab.hidden=!(dashProfile && dashProfile.is_special);
+if(!dashProfile || !dashProfile.is_special) return;
+var cp=dashCustomPrices()||{};
+PRICE_FIELDS.forEach(function(f){
+var el=$(f.input); if(!el) return;
+var v=cp[f.pkgId];
+el.value=(v===null||v===undefined||v==="")? "" : v;
+});
+var err=$("dashPricesError"); if(err){ err.textContent=""; err.hidden=true; }
+}
+function applyMyPricesEverywhere(prices){
+if(dashProfile){
+dashProfile.price_avatar=prices.icon; dashProfile.price_q=prices.chibi;
+dashProfile.price_half=prices.half; dashProfile.price_full=prices.full;
+}
+if(currentUser){
+ARTISTS.forEach(function(a){
+if(a.real && a.userId===currentUser.id) a.customPrices=prices;
+});
+}
+try{ renderArtists(); }catch(e){}
+try{ renderHomeGroups(); }catch(e){}
+try{ if(curArtist()) updateOrder(); }catch(e){}
+try{ loadDashOverview(); }catch(e){}
+}
+var dashSavePricesBtn=$("dashSavePrices");
+if(dashSavePricesBtn) dashSavePricesBtn.addEventListener("click",function(){
+try{
+if(!currentUser || !dashProfile){ toast("請先登入繪師帳號"); return; }
+if(!dashProfile.is_special){ toast("自訂價格是特約繪師專屬功能"); return; }
+var prices={}, patch={}, errMsg="";
+PRICE_FIELDS.forEach(function(f){
+if(errMsg) return;
+var pk=PACKAGES.filter(function(x){return x.id===f.pkgId;})[0];
+var raw=($(f.input).value||"").trim();
+if(raw===""){ prices[f.pkgId]=null; patch[f.col]=null; return; }
+var v=Number(raw);
+if(!isFinite(v) || Math.round(v)!==v || v<pk.floor){
+errMsg=pk.name+"起價不得低於地板價 "+NT(pk.floor)+"，請改成 "+NT(pk.floor)+" 以上（留空用預設價）";
+return;
+}
+prices[f.pkgId]=v; patch[f.col]=v;
+});
+var err=$("dashPricesError");
+if(errMsg){
+if(err){ err.textContent=errMsg; err.hidden=false; }
+toast(errMsg);
+return;
+}
+if(err){ err.textContent=""; err.hidden=true; }
+var btn=this; setBusy(btn,true,"儲存中…");
+var me=currentUser.id;
+var finish=function(demo){
+setBusy(btn,false);
+if(demo) specialPriceLocalSave(me,prices);
+applyMyPricesEverywhere(prices);
+$("dashPricesNote").textContent=demo
+? "已儲存在這台裝置（價格功能開通後會存進帳號）。"
+: "已儲存，買家看到的就是新價格。";
+toast("價格已儲存");
+};
+if(!sb){ finish(true); return; }
+sb.from("artist_profiles").update(patch).eq("user_id",me)
+.then(function(res){
+if(res.error){
+/* step11 SQL 未跑：欄位不存在，先存本機示範，不壞頁 */
+if(/price_|column|schema cache/i.test(res.error.message||"")){ finish(true); return; }
+setBusy(btn,false); toast(zhError(res.error)); return;
+}
+specialPriceLocalSave(me,null);
+finish(false);
+}).catch(function(e){
+if(/price_|column|schema cache/i.test((e&&e.message)||"")){ finish(true); return; }
+setBusy(btn,false); toast(zhError(e));
+});
+}catch(e){ toast("儲存失敗，請稍後再試"); }
+});
 function loadDashCounts(){
 if(!sb || !currentUser) return;
 var me=currentUser.id;

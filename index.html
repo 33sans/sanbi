@@ -185,6 +185,7 @@
   .create-order-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px}
   .create-order-row .btn{min-height:48px}
   .my-order-req{color:var(--sub);font-size:.9rem;margin-top:2px}
+  .my-order-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .apply-gate{background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
     box-shadow:var(--shadow);padding:36px 30px;text-align:center;margin-bottom:22px}
   .apply-gate h3{font-size:1.35rem;margin-bottom:8px}
@@ -4446,22 +4447,88 @@ req.textContent=o.requirement; main.appendChild(req);
 }
 if(o.status==="pending_payment"){
 var pend=document.createElement("div"); pend.className="my-order-req";
-pend.textContent="待付款：依平台指示完成付款，款項交平台保管後繪師才開工。";
+pend.textContent="待付款：依平台指示完成付款，款項交平台保管後繪師才開工。還沒付款前，你可以取消這筆委託。";
 main.appendChild(pend);
 }
 row.appendChild(main);
+var actions=document.createElement("div"); actions.className="my-order-actions";
 var chatBtn=document.createElement("button"); chatBtn.type="button";
 chatBtn.className="btn btn-ink btn-small"; chatBtn.textContent="跟繪師聊聊";
 chatBtn.setAttribute("aria-label","跟"+(nick[o.artist_id]||"繪師")+"聊聊");
 chatBtn.addEventListener("click",function(){
 jumpToArtistChat(o.artist_id,nick[o.artist_id]||"繪師");
 });
-row.appendChild(chatBtn);
+actions.appendChild(chatBtn);
+if(o.status==="pending_payment"){
+var cancelBtn=document.createElement("button"); cancelBtn.type="button";
+cancelBtn.className="btn btn-danger btn-small"; cancelBtn.textContent="取消這筆委託";
+cancelBtn.setAttribute("aria-label","取消跟"+(nick[o.artist_id]||"繪師")+"的待付款委託");
+cancelBtn.addEventListener("click",function(){
+askCancelMyOrder(o,nick[o.artist_id]||"繪師",actions,cancelBtn);
+});
+actions.appendChild(cancelBtn);
+}
+row.appendChild(actions);
 list.appendChild(row);
 });
 }).catch(function(){
 status.textContent="委託單開通中，或目前讀不到委託單。其他功能不受影響，稍後再回來看看。";
 });
+}
+/* 取消待付款委託：只准 pending_payment → cancelled（還沒付款、繪師還沒開工）。
+   更新帶 buyer_id＋status 條件，狀態已被平台改掉時更新不到任何列，誠實告知
+   並重載，不假裝取消成功。取消後同繪師同品項可重新建單。 */
+function askCancelMyOrder(o,artistName,actions,cancelBtn){
+if(actions.querySelector(".cancel-confirm")) return;
+var box=document.createElement("span"); box.className="cancel-confirm my-order-actions";
+var q=document.createElement("span"); q.className="note";
+q.textContent="確定取消？取消後要委託需重新建立。";
+var yes=document.createElement("button"); yes.type="button";
+yes.className="btn btn-danger btn-small"; yes.textContent="確定取消";
+var no=document.createElement("button"); no.type="button";
+no.className="btn btn-ink btn-small"; no.textContent="先不要";
+no.addEventListener("click",function(){ box.remove(); cancelBtn.hidden=false; cancelBtn.focus({preventScroll:true}); });
+yes.addEventListener("click",function(){ doCancelMyOrder(o,artistName,yes,no); });
+box.appendChild(q); box.appendChild(yes); box.appendChild(no);
+cancelBtn.hidden=true; actions.appendChild(box);
+no.focus({preventScroll:true});
+}
+function doCancelMyOrder(o,artistName,yes,no){
+if(!sb || !currentUser){ toast("登入後才能取消委託"); return; }
+yes.disabled=true; no.disabled=true; yes.textContent="取消中…";
+sb.from("orders").update({status:"cancelled",updated_at:new Date().toISOString()})
+.eq("id",o.id).eq("buyer_id",currentUser.id).eq("status","pending_payment")
+.select("id,status")
+.then(function(res){
+if(res.error) throw res.error;
+if(!(res.data||[]).length){
+toast("這筆委託狀態已經變了，無法直接取消，請跟繪師或平台確認");
+loadMyOrders(); return;
+}
+if(createOrderState.createdId===o.id){
+createOrderState.createdKey=null; createOrderState.createdId=null;
+}
+toast("已取消這筆委託");
+notifyArtistOrderCancelled(o,artistName);
+loadMyOrders();
+}).catch(function(err){
+yes.disabled=false; no.disabled=false; yes.textContent="確定取消";
+toast("取消失敗："+zhError(err));
+});
+}
+function notifyArtistOrderCancelled(o,artistName){
+/* 聊天室留一句通知讓繪師收到未讀（失敗不影響取消結果） */
+try{
+sb.from("conversations").select("id")
+.eq("buyer_id",currentUser.id).eq("artist_id",o.artist_id).maybeSingle()
+.then(function(res){
+if(res.error || !res.data) return null;
+return sb.from("messages").insert({
+conversation_id:res.data.id, sender_id:currentUser.id,
+body:"我取消了剛才建立的"+(PKG_BY_TYPE[o.commission_type]||"")+"委託單（待付款），不好意思，謝謝你！"
+}).select("id");
+}).catch(function(){});
+}catch(e){}
 }
 function jumpToArtistChat(artistId,name){
 try{

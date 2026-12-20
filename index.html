@@ -2229,6 +2229,7 @@
 <div class="adm-error" id="adminError" role="alert" hidden></div>
 <div class="adm-tabs" id="adminTabs" role="tablist" aria-label="管理員後台分區" hidden>
 <button type="button" class="adm-tab" role="tab" id="admTab-overview" data-adm-tab="overview" aria-selected="true" aria-controls="admPanel-overview">總覽</button>
+<button type="button" class="adm-tab" role="tab" id="admTab-orders" data-adm-tab="orders" aria-selected="false" aria-controls="admPanel-orders" tabindex="-1">訂單<span class="adm-tab-badge" id="admBadgeOrders" hidden></span></button>
 <button type="button" class="adm-tab" role="tab" id="admTab-artists" data-adm-tab="artists" aria-selected="false" aria-controls="admPanel-artists" tabindex="-1">繪師審核<span class="adm-tab-badge" id="admBadgeArtists" hidden></span></button>
 <button type="button" class="adm-tab" role="tab" id="admTab-members" data-adm-tab="members" aria-selected="false" aria-controls="admPanel-members" tabindex="-1">會員</button>
 <button type="button" class="adm-tab" role="tab" id="admTab-roles" data-adm-tab="roles" aria-selected="false" aria-controls="adminRolesSec" tabindex="-1">身分組</button>
@@ -2239,6 +2240,15 @@
 <div role="tabpanel" id="admPanel-overview" aria-labelledby="admTab-overview" data-adm-panel="overview">
 <div class="adm-stats" id="adminStats" aria-label="概覽數字"></div>
 <div class="adm-todo" id="adminTodo" aria-label="待處理提醒"></div>
+</div>
+<div class="adm-sec" role="tabpanel" id="admPanel-orders" aria-labelledby="admTab-orders" data-adm-panel="orders" hidden>
+<div class="adm-sec-head"><h3>委託訂單</h3><span class="note" id="adminOrderCount"></span></div>
+<p class="note" style="margin-bottom:12px">全站委託單都在這裡，方便盯每一筆的進度。金流尚未接通，這裡先唯讀：買家建立委託單後是「待付款」，付款方式確定後再開狀態流轉，不要在這裡改狀態。</p>
+<div class="adm-stats" id="adminOrderStats" aria-label="訂單概覽"></div>
+<div class="adm-filters" id="adminOrderFilters" role="group" aria-label="依訂單狀態篩選" style="margin-bottom:10px"></div>
+<div class="field" style="margin-bottom:6px"><label for="adminOrderSearch">搜尋訂單</label>
+<input type="search" id="adminOrderSearch" name="admin-order-search" autocomplete="off" enterkeyhint="search" placeholder="買家／繪師暱稱、需求摘要或訂單編號前幾碼"></div>
+<div class="adm-list" id="adminOrderList"><p class="adm-empty">載入訂單中…</p></div>
 </div>
 <div class="adm-sec" role="tabpanel" id="admPanel-artists" aria-labelledby="admTab-artists" data-adm-panel="artists" hidden>
 <div class="adm-sec-head">
@@ -7396,13 +7406,14 @@ updateStyleCount("applyStyles");
 
 /* ---------- 管理員後台（role='admin'；真正保護靠 RLS 管理員政策） ---------- */
 var adminArtists=[], adminMembers=[], adminFilter="pending", adminOpenId=null;
+var adminOrders=[], adminOrderFilter="all", adminOrderQuery="", adminOrdersLoaded=false;
 var adminDetailCache={}, adminBusy=false, adminLoading=false, adminProfileFor=null;
 var ADMIN_STATUS={pending:"待審核",approved:"已開通",rejected:"未通過",suspended:"停權中"};
 var ADMIN_ID_STATUS={not_submitted:"身分證未上傳",pending:"身分證待審核",
   approved:"身分證已通過",rejected:"身分證未通過"};
 var ADMIN_ROLE={buyer:"買家",artist:"繪師",admin:"管理員"};
 /* 管理員後台標籤分頁：一次只顯示一區，記住上次分頁 */
-var ADMIN_TABS=["overview","artists","members","roles","game","calc"];
+var ADMIN_TABS=["overview","orders","artists","members","roles","game","calc"];
 var adminTab="overview";
 try{
   var savedAdminTab=localStorage.getItem("sanbi-admin-tab");
@@ -7429,11 +7440,16 @@ function updateAdminBadges(){
   var g=(typeof game!=="undefined" && game)? game : {};
   var pendingItems=(g.adminItems||[]).filter(function(it){return it.status==="pending";}).length;
   var pendingPayouts=(g.payouts||[]).filter(function(x){return x.status==="pending";}).length;
-  var ba=$("admBadgeArtists"), bg=$("admBadgeGame");
+  var ba=$("admBadgeArtists"), bg=$("admBadgeGame"), bo=$("admBadgeOrders");
   if(ba){ ba.textContent=pendingArtists; ba.hidden=pendingArtists===0; }
   if(bg){ bg.textContent=pendingItems; bg.hidden=pendingItems===0; }
+  var pendingOrders=adminOrders.filter(function(o){return o.status==="pending_payment";}).length;
+  var disputedOrders=adminOrders.filter(function(o){return o.status==="disputed";}).length;
+  if(bo){ bo.textContent=pendingOrders+disputedOrders; bo.hidden=(pendingOrders+disputedOrders)===0; }
   var box=$("adminTodo"); if(!box) return;
   var todos=[];
+  if(pendingOrders>0) todos.push({n:pendingOrders,t:"待付款委託單",d:"買家已建立委託單，等平台指示付款",go:"orders"});
+  if(disputedOrders>0) todos.push({n:disputedOrders,t:"爭議中委託單",d:"有委託單進入爭議，先看訂單內容",go:"orders"});
   if(pendingArtists>0) todos.push({n:pendingArtists,t:"待審核繪師",d:"審核申請與身分證，核准或退回",go:"artists"});
   if(idPending>0) todos.push({n:idPending,t:"身分證待審核",d:"在繪師詳情裡確認身分證",go:"artists"});
   if(pendingItems>0) todos.push({n:pendingItems,t:"待審道具",d:"使用者設計的道具等你核准上架",go:"game"});
@@ -7541,7 +7557,11 @@ function loadAdmin(){
           return sb.from("profiles").select("id,nickname,role,created_at")
             .order("created_at",{ascending:false});
         return r;
-      })
+      }),
+    /* query builder 只有 then 沒有 catch，包成真 Promise 才能跟其他兩邊一樣解耦 */
+    Promise.resolve(sb.from("orders")
+      .select("id,buyer_id,artist_id,commission_type,status,price_twd,is_subsidized,commission_rate,buyer_paid_twd,artist_payout_twd,requirement,created_at")
+      .order("created_at",{ascending:false}).limit(200))
   ].map(function(p){ return p.catch(function(e){ return {data:null,error:e}; }); })
   ).then(function(results){
     /* 兩邊查詢解耦：一邊失敗仍顯示另一邊，並明講哪邊失敗，不假裝沒資料 */
@@ -7550,6 +7570,8 @@ function loadAdmin(){
     else adminMembers=results[1].data||[];
     var nickById={};
     adminMembers.forEach(function(m){ nickById[m.id]=m.nickname; });
+    if(results[2] && results[2].error) fails.push("訂單列表（"+zhError(results[2].error)+"）");
+    else if(results[2]){ adminOrders=results[2].data||[]; adminOrdersLoaded=true; }
     if(results[0].error) fails.push("繪師審核列表（"+zhError(results[0].error)+"）");
     else adminArtists=(results[0].data||[]).map(function(a){
       a.nickname=nickById[a.user_id]||"（未命名繪師）";
@@ -7586,9 +7608,102 @@ function loadAdmin(){
 }
 function renderAdminAll(){
   renderAdminStats(); renderAdminFilters(); renderAdminList(); renderAdminMembers();
+  try{ renderAdminOrders(); }catch(e){}
   try{ renderRolesAdmin(); }catch(e){}
   loadAdminIdLogs();
 }
+/* 管理員訂單分頁：唯讀看全站委託單（RLS 管理員可看全部）。
+   金流未接，不在這裡改狀態；付款方式確定後再開流轉。 */
+var ADMIN_ORDER_FILTERS=[["all","全部"],["pending_payment","待付款"],
+  ["active","進行中"],["completed","已完成"],["cancelled","已取消"],["disputed","爭議中"]];
+function adminOrderInFilter(o,f){
+  if(f==="all") return true;
+  if(f==="active") return ["paid","in_progress","delivered"].indexOf(o.status)>=0;
+  return o.status===f;
+}
+function renderAdminOrders(){
+  var statsBox=$("adminOrderStats"), filtersBox=$("adminOrderFilters"),
+      listBox=$("adminOrderList"), countEl=$("adminOrderCount");
+  if(!statsBox||!filtersBox||!listBox) return;
+  var nickById={};
+  adminMembers.forEach(function(m){ nickById[m.id]=m.nickname; });
+  adminArtists.forEach(function(a){ if(!nickById[a.user_id]) nickById[a.user_id]=a.nickname; });
+  var n=function(f){ return adminOrders.filter(function(o){
+    return adminOrderInFilter(o,f); }).length; };
+  var stats=[
+    {k:"待付款",v:n("pending_payment"),hot:n("pending_payment")>0},
+    {k:"進行中",v:n("active")},
+    {k:"已完成",v:n("completed")},
+    {k:"爭議中",v:n("disputed"),hot:n("disputed")>0}
+  ];
+  statsBox.innerHTML=stats.map(function(x){
+    return '<div class="adm-stat'+(x.hot?" hot":"")+'"><div class="k">'+x.k
+      +'</div><div class="v">'+x.v+'</div></div>';
+  }).join("");
+  filtersBox.innerHTML=ADMIN_ORDER_FILTERS.map(function(d){
+    return '<button type="button" class="chip" data-adm-order-filter="'+d[0]
+      +'" aria-pressed="'+(adminOrderFilter===d[0])+'">'+d[1]
+      +"（"+n(d[0])+"）</button>";
+  }).join("");
+  try{ updateAdminBadges(); }catch(e){}
+  if(countEl) countEl.textContent=adminOrdersLoaded
+    ? "共 "+adminOrders.length+" 筆（最新 200 筆，最新在上面）" : "";
+  if(!adminOrdersLoaded){
+    listBox.innerHTML='<p class="adm-empty">載入訂單中…</p>'; return;
+  }
+  if(!adminOrders.length){
+    listBox.innerHTML='<p class="adm-empty">目前還沒有委託單。買家在下單頁建立委託單後，會出現在這裡。</p>';
+    return;
+  }
+  var q=adminOrderQuery.trim().toLowerCase();
+  var list=adminOrders.filter(function(o){
+    if(!adminOrderInFilter(o,adminOrderFilter)) return false;
+    if(!q) return true;
+    var hay=[nickById[o.buyer_id]||"",nickById[o.artist_id]||"",
+      o.requirement||"",String(o.id||"")].join(" ").toLowerCase();
+    return hay.indexOf(q)>=0;
+  });
+  if(!list.length){
+    listBox.innerHTML='<p class="adm-empty">這個分類／搜尋目前沒有訂單，換個篩選看看。</p>';
+    return;
+  }
+  listBox.innerHTML=list.map(function(o){
+    var buyer=nickById[o.buyer_id]||"（未命名買家）";
+    var artist=nickById[o.artist_id]||"（未命名繪師）";
+    var paid=(o.buyer_paid_twd!==null && o.buyer_paid_twd!==undefined)
+      ? o.buyer_paid_twd : o.price_twd;
+    var rate=(o.commission_rate!==null && o.commission_rate!==undefined)
+      ? Math.round(Number(o.commission_rate)*100)+"%" : "—";
+    return '<div class="adm-row"><div class="adm-row-main"><div class="adm-row-info">'
+      +'<p class="adm-name">'+escHtml(PKG_BY_TYPE[o.commission_type]||o.commission_type)
+      +"・"+escHtml(buyer)+" → "+escHtml(artist)
+      +' <span class="adm-tag'+(o.status==="pending_payment"?" pending":
+        o.status==="completed"?" approved":
+        (o.status==="disputed"||o.status==="cancelled")?" rejected":"")+'">'
+      +escHtml(ORDER_STATUS_LABEL[o.status]||o.status)+"</span>"
+      +(o.is_subsidized? ' <span class="adm-tag special">95折</span>' : "")
+      +"</p>"
+      +(o.requirement? '<p class="adm-intro">'+escHtml(o.requirement)+"</p>" : "")
+      +'<p class="adm-meta"><span>買家實付：'+NT(paid||0)+"</span>"
+      +"<span>繪師實收："+NT(o.artist_payout_twd||0)+"</span>"
+      +"<span>抽成："+rate+"</span>"
+      +"<span>建立："+fmtDateTime(o.created_at)+"</span>"
+      +"<span>編號："+escHtml(String(o.id||"").slice(0,8))+"</span></p>"
+      +"</div></div></div>";
+  }).join("");
+  try{ updateAdminBadges(); }catch(e){}
+}
+var adminOrderFiltersEl=$("adminOrderFilters");
+if(adminOrderFiltersEl) adminOrderFiltersEl.addEventListener("click",function(e){
+  var b=e.target.closest? e.target.closest("[data-adm-order-filter]") : null;
+  if(!b) return;
+  adminOrderFilter=b.getAttribute("data-adm-order-filter");
+  renderAdminOrders();
+});
+var adminOrderSearchEl=$("adminOrderSearch");
+if(adminOrderSearchEl) adminOrderSearchEl.addEventListener("input",function(){
+  adminOrderQuery=adminOrderSearchEl.value; renderAdminOrders();
+});
 function renderAdminStats(){
   var pending=adminArtists.filter(function(a){return a.status==="pending";}).length;
   var approved=adminArtists.filter(function(a){return a.status==="approved";}).length;

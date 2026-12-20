@@ -1389,6 +1389,70 @@
   @media (max-width:700px){ .park-joy{display:block} .park-hint{display:none} }
   @media (max-width:600px){ .park-joy{width:92px;height:92px;bottom:58px}
     .park-clock{font-size:1.25rem} }
+
+  /* ---------- RO 式全螢幕遊戲介面（原創像素美術，僅借介面語言） ---------- */
+  #focus.ro-on .wrap{display:none}
+  #focus.ro-on .park-wrap{height:calc(100dvh - 57px);min-height:480px;border:none;border-radius:0;aspect-ratio:auto}
+  .ro-hud{position:absolute;z-index:6;font-family:"Noto Sans TC",sans-serif;color:#2B2118}
+  .ro-panel{background:linear-gradient(180deg,#FFFDF4,#FFF3D6);border:2px solid #6B4A2F;border-radius:10px;
+    box-shadow:0 3px 0 rgba(43,33,24,.45),inset 0 0 0 2px #FFE9B8}
+  .ro-status{top:10px;left:10px;display:flex;gap:10px;padding:8px 12px 8px 8px;min-width:248px;max-width:min(340px,72vw)}
+  .ro-status .ro-face{width:54px;height:54px;flex:none;border:2px solid #6B4A2F;border-radius:8px;background:#BFE0FF;overflow:hidden}
+  .ro-status .ro-face canvas{width:100%;height:100%;image-rendering:pixelated}
+  .ro-status .ro-name{font-weight:900;font-size:1rem;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+  .ro-status .ro-sub{font-size:.78rem;font-weight:700;color:#6B4A2F}
+  .ro-exp{height:10px;border:1.5px solid #6B4A2F;border-radius:6px;background:#E8DCC2;overflow:hidden;margin:4px 0 3px}
+  .ro-exp i{display:block;height:100%;background:linear-gradient(90deg,#57B894,#8FE3B0);width:0%}
+  .ro-map{top:10px;right:10px;padding:6px;text-align:center}
+  .ro-map canvas{display:block;width:168px;height:105px;image-rendering:pixelated;border:1.5px solid #6B4A2F;border-radius:6px;background:#79B96A}
+  .ro-map .ro-map-name{font-weight:900;font-size:.8rem;margin-top:3px}
+  .ro-online{font-size:.72rem;font-weight:700;color:#6B4A2F}
+  .ro-chat{left:10px;bottom:74px;width:min(380px,46vw);padding:6px 8px}
+  .ro-chat-log{height:104px;overflow-y:auto;font-size:.83rem;line-height:1.45;padding-right:2px}
+  .ro-chat-log .sys{color:#3B4BD8;font-weight:700}
+  .ro-chat-log .npc{color:#8A5A00}
+  .ro-chat-row{display:flex;gap:6px;margin-top:6px}
+  .ro-chat-row input{flex:1;min-width:0;font-size:16px;padding:7px 10px;border:1.5px solid #6B4A2F;border-radius:8px;background:#FFFDF4;min-height:40px}
+  .ro-chat-row button{flex:none;border:2px solid #6B4A2F;background:#FFD94D;border-radius:8px;font-weight:900;padding:0 14px;min-height:40px}
+  .ro-hotbar{left:50%;transform:translateX(-50%);bottom:10px;display:flex;gap:6px;padding:6px;max-width:96vw;overflow-x:auto}
+  .ro-slot{flex:none;width:58px;min-height:54px;border:2px solid #6B4A2F;border-radius:9px;background:linear-gradient(180deg,#FFFDF4,#FFE9B8);
+    font-weight:900;font-size:.78rem;color:#2B2118;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer}
+  .ro-slot .ic{font-size:1.15rem;line-height:1}
+  .ro-slot:hover{background:#FFD94D}
+  .ro-slot[aria-pressed="true"]{background:#FFD94D;box-shadow:inset 0 0 0 2px #B97F4E}
+  .ro-win{position:absolute;z-index:8;width:min(460px,94vw);max-height:min(76dvh,640px);display:flex;flex-direction:column;overflow:hidden}
+  .ro-win[hidden]{display:none}
+  .ro-win.wide{width:min(640px,96vw)}
+  .ro-win-title{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:grab;touch-action:none;
+    background:linear-gradient(180deg,#5B7FE8,#3B4BD8);color:#fff;font-weight:900;border-bottom:2px solid #6B4A2F}
+  .ro-win-title:active{cursor:grabbing}
+  .ro-win-title .x{margin-left:auto;flex:none;width:34px;height:34px;border:2px solid #fff;border-radius:8px;background:#FF6B5E;color:#fff;font-weight:900;cursor:pointer}
+  .ro-win-body{overflow-y:auto;padding:14px}
+  .ro-win-body .game-stats{grid-template-columns:1fr 1fr 1fr}
+  .ro-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .ro-tabs button{border:2px solid #6B4A2F;background:#FFFDF4;border-radius:999px;padding:7px 14px;font-weight:900;min-height:40px;cursor:pointer}
+  .ro-tabs button[aria-pressed="true"]{background:#FFD94D}
+  .ro-set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1.5px dashed #CDB37E;font-weight:700}
+  .ro-set-row button{border:2px solid #6B4A2F;background:#FFFDF4;border-radius:999px;padding:7px 16px;font-weight:900;min-height:40px;cursor:pointer}
+  #focus.ro-on .park-sit{bottom:84px;right:14px;z-index:7}
+  #focus.ro-on .park-clock{left:auto;right:14px;bottom:150px;z-index:5}
+  #focus.ro-on .park-state{display:none}
+  #focus.ro-on .park-hint{top:auto;bottom:74px;right:10px;z-index:5}
+  @media (max-width:700px){
+    #focus.ro-on .park-wrap{height:calc(100dvh - 105px);min-height:420px}
+    .ro-status{min-width:0;padding:6px 9px 6px 6px}
+    .ro-status .ro-face{width:42px;height:42px}
+    .ro-status .ro-name{max-width:118px;font-size:.9rem}
+    .ro-map canvas{width:104px;height:65px}
+    .ro-chat{width:min(250px,64vw);bottom:150px}
+    .ro-chat-log{height:72px;font-size:.78rem}
+    .ro-hotbar{left:6px;right:6px;transform:none;justify-content:flex-start}
+    .ro-slot{width:52px;min-height:50px}
+    #focus.ro-on .park-joy{bottom:250px;left:12px}
+    #focus.ro-on .park-clock{bottom:158px;font-size:1.15rem}
+    .ro-win{left:0 !important;right:0;top:auto !important;bottom:0;width:100%;max-height:74dvh;border-radius:16px 16px 0 0}
+    .ro-win-title{cursor:default}
+  }
   .pc-avatar img,.wardrobe-card .w-visual img,.artist .artist-avatar-chip img{image-rendering:pixelated}
 </style>
 </head>
@@ -8856,6 +8920,7 @@ function gameRenderWallet(){
     ? "楓葉已開通：專注與交易回饋會直接入帳到你的帳號。"
     : "示範模式：楓葉先累積在這台裝置，遊戲開通後入帳到你的帳號。登入後累積會跟著帳號走（開通後）。";
   if($("gameModeNote").textContent!==gameModeText) $("gameModeNote").textContent=gameModeText;
+  try{ roSyncHud(); }catch(e){}
   gameRenderScene();
   try{ renderPlayerCards(); }catch(e){}
 }
@@ -8945,6 +9010,7 @@ function gameSyncControls(){
   $("focusPauseBtn").textContent=game.paused? "繼續專注":"暫停";
   $("focusGiveUpBtn").hidden=!game.running;
   $("focusCheck").hidden=!game.checking;
+  if(game.checking){ try{ roOpenWin("focus"); }catch(e){} }
   gameRenderProgress();
 }
 /* ---------- 人物角色：SVG 分層（髮型/衣服/配飾/寵物）＋場景走動＋衣櫃 ---------- */
@@ -9132,28 +9198,43 @@ try{ parkInit(); }catch(e){}
    美術：程式繪製的像素精靈與點陣紋理（非向量圖）；人物/樹/桌椅依 Y 座標排序遮擋。
    多人：登入後用 Supabase Realtime Presence＋Broadcast 同步位置/動作/外觀；
    未登入或連不上時降級為本機＋示範 NPC（明確標示示範，不是真人）。 */
-var PARK_W=960, PARK_H=600;
+var PARK_W=1920, PARK_H=1200;
 var PARK_TABLES=[
-  {id:"t1",x:250,y:205,umb:"#FF6B5E"},
-  {id:"t2",x:690,y:190,umb:"#3B4BD8"},
-  {id:"t3",x:300,y:435,umb:"#F2B705"},
-  {id:"t4",x:705,y:430,umb:"#7FD1B9"}
+  {id:"t1",x:500,y:410,umb:"#FF6B5E"},
+  {id:"t2",x:1380,y:380,umb:"#3B4BD8"},
+  {id:"t3",x:600,y:870,umb:"#F2B705"},
+  {id:"t4",x:1410,y:860,umb:"#7FD1B9"},
+  {id:"t5",x:960,y:560,umb:"#F27BA7"},
+  {id:"t6",x:330,y:640,umb:"#57B894"}
+];
+var PARK_BUILDINGS=[
+  {id:"shop",name:"道具商店",x:250,y:210,w:300,h:170,roof:"#C94F42",wall:"#FFF0D6"},
+  {id:"wardrobe",name:"衣櫃小屋",x:1670,y:215,w:300,h:170,roof:"#3B4BD8",wall:"#EAF0FF"},
+  {id:"card",name:"人物卡片館",x:1670,y:1010,w:300,h:170,roof:"#7C4D9E",wall:"#F3E9FF"},
+  {id:"guide",name:"專注導覽站",x:260,y:1015,w:290,h:165,roof:"#2E7D5B",wall:"#E6F5EC"}
+];
+var PARK_SERVICE_NPCS=[
+  {id:"npc-shop",name:"商店老闆・阿楓",win:"shop",x:250,y:340,eq:{hair:"hair-bun",clothes:"clothes-sweater",accessory:"acc-cap",pet:"pet-none"},line:"歡迎光臨！楓葉換道具，設計道具賣出還有分成喔。"},
+  {id:"npc-wardrobe",name:"衣櫃師・小緞",win:"wardrobe",x:1670,y:345,eq:{hair:"hair-twin",clothes:"clothes-dress",accessory:"acc-flower",pet:"pet-none"},line:"換髮型、衣服、寵物都在這裡，點了就能預覽。"},
+  {id:"npc-card",name:"卡片師・阿卡",win:"card",x:1670,y:1140,eq:{hair:"hair-long",clothes:"clothes-sailor",accessory:"acc-glasses",pet:"pet-none"},line:"你的人物卡片和楓葉紀錄都在這裡。"},
+  {id:"npc-guide",name:"導覽員・山山",win:"focus",x:260,y:1145,eq:{hair:"hair-spiky",clothes:"clothes-hoodie",accessory:"acc-scarf",pet:"pet-cat"},line:"找張桌子坐下就能專注，滿 60 分鐘得 1 片楓葉。"}
 ];
 var PARK_TREES=[
-  {x:70,y:120,s:1.15,c:0},{x:170,y:78,s:.9,c:1},{x:455,y:92,s:1.05,c:0},
-  {x:565,y:70,s:.85,c:2},{x:880,y:105,s:1.15,c:1},{x:905,y:300,s:.95,c:0},
-  {x:62,y:330,s:1,c:2},{x:480,y:520,s:1.1,c:1},{x:875,y:535,s:1,c:0},
-  {x:120,y:545,s:.9,c:1},{x:500,y:300,s:.8,c:2}
+  {x:560,y:150,s:1.15,c:0},{x:760,y:110,s:.9,c:1},{x:1130,y:130,s:1.05,c:0},
+  {x:1330,y:100,s:.85,c:2},{x:1040,y:300,s:.9,c:1},{x:760,y:430,s:.95,c:0},
+  {x:90,y:560,s:1,c:2},{x:1150,y:700,s:1,c:1},{x:1830,y:560,s:1.05,c:0},
+  {x:620,y:1090,s:.95,c:1},{x:1250,y:1060,s:1.1,c:2},{x:180,y:800,s:.9,c:1},
+  {x:1740,y:760,s:.9,c:2},{x:900,y:90,s:.8,c:0}
 ];
-var PARK_BENCHES=[{x:470,y:170},{x:120,y:455},{x:845,y:330}];
-var PARK_POND={x:492,y:392,rx:118,ry:52};
+var PARK_BENCHES=[{x:880,y:430},{x:1040,y:430},{x:120,y:700},{x:1800,y:650},{x:960,y:1010}];
+var PARK_POND={x:984,y:790,rx:230,ry:100};
 var park={
   inited:false, raf:0, last:0, keys:{}, joy:{x:0,y:0,active:false},
-  player:{x:480,y:545,dir:1,face:"up",moving:false,frame:0,sitting:null,
-    target:null,pendingSeat:null,petX:448,petY:552,petFrame:0},
+  player:{x:960,y:1090,dir:1,face:"up",moving:false,frame:0,sitting:null,
+    target:null,pendingSeat:null,petX:922,petY:1098,petFrame:0},
   npcs:[], remote:{}, channel:null, online:false, authId:undefined,
   lastSent:0, lastPayload:"", ground:null, groundKey:"", spriteCache:{},
-  pendingFocus:false, nearSeat:null, t:0
+  pendingFocus:false, nearSeat:null, t:0, cam:{x:480,y:600}, viewW:960, viewH:600, bubble:null, lastMap:0, npcChatAt:0
 };
 function parkSeats(){
   var out=[];
@@ -9189,7 +9270,11 @@ function parkCollides(x,y){
     if(Math.abs(x-t.x)<46 && Math.abs(y-t.y)<18) return true; }
   var dx=(x-PARK_POND.x)/PARK_POND.rx, dy=(y-PARK_POND.y)/PARK_POND.ry;
   if(dx*dx+dy*dy<1.12) return true;
-  if(Math.hypot(x-492,(y-150)*1.5)<42) return true; /* 噴水池 */
+  if(Math.hypot(x-960,(y-300)*1.5)<64) return true; /* 噴水池 */
+  for(i=0;i<PARK_BUILDINGS.length;i++){ t=PARK_BUILDINGS[i];
+    if(Math.abs(x-t.x)<t.w/2 && y>t.y-t.h/2+34 && y<t.y+t.h/2) return true; }
+  for(i=0;i<PARK_SERVICE_NPCS.length;i++){ t=PARK_SERVICE_NPCS[i];
+    if(Math.hypot(x-t.x,(y-t.y)*1.5)<26) return true; }
   return false;
 }
 function parkTryMove(e,dx,dy){
@@ -9225,11 +9310,11 @@ function parkGroundCanvas(){
   var g=c.getContext("2d"), rnd=parkSeedRand(20261219);
   g.fillStyle=pal.grass[0]; g.fillRect(0,0,PARK_W,PARK_H);
   var i,x,y;
-  for(i=0;i<5200;i++){ /* 草地點陣噪點 */
+  for(i=0;i<15000;i++){ /* 草地點陣噪點 */
     g.fillStyle=pal.grass[Math.floor(rnd()*pal.grass.length)];
     g.fillRect(Math.floor(rnd()*PARK_W/3)*3,Math.floor(rnd()*PARK_H/3)*3,3,3);
   }
-  for(i=0;i<260;i++){ /* 草叢 */
+  for(i=0;i<700;i++){ /* 草叢 */
     x=rnd()*PARK_W; y=40+rnd()*(PARK_H-50);
     g.fillStyle=pal.grass[3];
     g.fillRect(x,y,3,7); g.fillRect(x+5,y+2,3,5); g.fillRect(x-5,y+3,3,4);
@@ -9246,12 +9331,24 @@ function parkGroundCanvas(){
       g.fillRect(p[0]+(rnd()-.5)*w,p[1]+(rnd()-.5)*w*.7,4,3);
     }
   }
-  path([[480,600],[480,470],[492,392],[492,300],[492,205],[492,60]],64);
-  path([[40,300],[250,292],[492,300],[705,292],[920,300]],52);
-  path([[250,292],[250,240]],44); path([[690,292],[690,228]],44);
-  path([[300,300],[300,400]],44); path([[705,300],[705,395]],44);
+  path([[960,1200],[960,1010],[984,900],[960,700],[960,430],[960,300],[960,60]],76);
+  path([[60,600],[500,585],[960,600],[1410,585],[1860,600]],62);
+  path([[250,600],[250,360]],56); path([[1670,600],[1670,365]],56);
+  path([[500,585],[500,470]],50); path([[1380,585],[1380,445]],50);
+  path([[600,600],[600,800]],50); path([[1410,600],[1410,790]],50);
+  path([[260,600],[260,920]],56); path([[1670,600],[1670,915]],56);
+  /* 中央廣場石板 */
+  g.fillStyle=pal.path; g.beginPath(); g.ellipse(960,300,250,105,0,0,7); g.fill();
+  g.strokeStyle=pal.pathD; g.lineWidth=5; g.beginPath(); g.ellipse(960,300,225,90,0,0,7); g.stroke();
+  g.beginPath(); g.ellipse(960,300,160,62,0,0,7); g.stroke();
+  /* 路燈與圍欄點綴 */
+  [[700,560],[1220,560],[700,660],[1220,660],[430,330],[1490,330],[430,950],[1490,950]].forEach(function(L){
+    g.fillStyle="#4A4F5E"; g.fillRect(L[0]-3,L[1]-44,6,46);
+    g.fillStyle="#FFD94D"; g.fillRect(L[0]-8,L[1]-58,16,16);
+    g.fillStyle="rgba(255,217,77,.25)"; g.beginPath(); g.arc(L[0],L[1]-50,24,0,7); g.fill();
+  });
   /* 花圃 */
-  [[150,150],[800,140],[160,390],[815,480],[390,110]].forEach(function(f){
+  [[640,250],[1280,240],[140,470],[1780,470],[760,980],[1180,980]].forEach(function(f){
     g.fillStyle="#6B4A2F"; g.beginPath(); g.ellipse(f[0],f[1],58,24,0,0,7); g.fill();
     var cols=["#FF6B5E","#F2B705","#F27BA7","#FFFFFF","#B18CFF"];
     for(var j=0;j<46;j++){
@@ -9273,7 +9370,7 @@ function parkGroundCanvas(){
       PARK_POND.y+Math.sin(a2)*PARK_POND.ry*r2,7,3);
   }
   /* 睡蓮 */
-  [[440,378],[545,405],[500,420]].forEach(function(l){
+  [[880,760],[1090,820],[980,845]].forEach(function(l){
     g.fillStyle="#3E8C4F"; g.beginPath(); g.ellipse(l[0],l[1],17,8,0,0,7); g.fill();
     g.fillStyle="#F27BA7"; g.fillRect(l[0]-3,l[1]-8,7,7);
   });
@@ -9520,7 +9617,7 @@ function parkDrawBench(g,b){
   parkPx(g,b.x-40,b.y+13,7,14,"#4A4F5E"); parkPx(g,b.x+33,b.y+13,7,14,"#4A4F5E");
 }
 function parkDrawFountain(g,time){
-  var x=492,y=150;
+  var x=960,y=300;
   g.fillStyle="rgba(30,60,35,.28)";
   g.beginPath(); g.ellipse(x,y+30,66,16,0,0,7); g.fill();
   g.fillStyle="#9AA3B8"; g.beginPath(); g.ellipse(x,y+16,64,26,0,0,7); g.fill();
@@ -9601,22 +9698,81 @@ function parkMyEquip(){
     accessory:avatarVariant("accessory"),pet:avatarVariant("pet"),
     scene:avatarVariant("scene"),cardbg:avatarVariant("cardbg")};
 }
+function parkCamUpdate(){
+  var p=park.player;
+  var tx=Math.max(park.viewW/2,Math.min(PARK_W-park.viewW/2,p.x));
+  var ty=Math.max(park.viewH/2,Math.min(PARK_H-park.viewH/2,p.y-30));
+  if(park.viewW>=PARK_W) tx=PARK_W/2;
+  if(park.viewH>=PARK_H) ty=PARK_H/2;
+  park.cam.x+=(tx-park.cam.x)*.12;
+  park.cam.y+=(ty-park.cam.y)*.12;
+}
+function parkDrawBuilding(g,b){
+  var x=b.x-b.w/2,y=b.y-b.h/2;
+  g.fillStyle="rgba(30,60,35,.3)"; g.beginPath();
+  g.ellipse(b.x,b.y+b.h/2+8,b.w/2,18,0,0,7); g.fill();
+  parkPx(g,x,y+46,b.w,b.h-46,b.wall);
+  parkPx(g,x,y+46,b.w,10,parkShade(b.wall==="#FFF0D6"?"#E8CFA0":"#C9D4EC",1));
+  for(var i=0;i<b.w;i+=26) parkPx(g,x+i,y+56,3,b.h-56,"rgba(107,74,47,.16)");
+  /* 屋頂（像素階梯） */
+  for(var r=0;r<5;r++) parkPx(g,x-14+r*16,y+46-(r+1)*11,b.w+28-r*32,12,b.roof);
+  parkPx(g,b.x-58,y-16,116,24,"#FFF8E7");
+  g.strokeStyle="#6B4A2F"; g.lineWidth=3; g.strokeRect(b.x-58,y-16,116,24);
+  g.fillStyle="#2B2118"; g.font="900 16px 'Noto Sans TC',sans-serif";
+  g.textAlign="center"; g.textBaseline="middle"; g.fillText(b.name,b.x,y-3);
+  /* 門與窗 */
+  parkPx(g,b.x-26,b.y+b.h/2-78,52,78,"#6B4A2F");
+  parkPx(g,b.x-20,b.y+b.h/2-72,40,72,"#8A5A33");
+  parkPx(g,b.x+13,b.y+b.h/2-42,6,6,"#FFD94D");
+  [-b.w/2+34,b.w/2-74].forEach(function(off){
+    parkPx(g,b.x+off,y+78,40,40,"#6B4A2F");
+    parkPx(g,b.x+off+4,y+82,32,32,"#BFE0FF");
+    parkPx(g,b.x+off+18,y+82,4,32,"#6B4A2F");
+    parkPx(g,b.x+off+4,y+96,32,4,"#6B4A2F");
+  });
+  parkPx(g,x-8,b.y+b.h/2-4,b.w+16,8,"#B97F4E");
+}
+function parkDrawBubble(g,x,y,text){
+  if(!text) return;
+  g.font="700 14px 'Noto Sans TC',sans-serif";
+  var t=String(text).slice(0,26), w=g.measureText(t).width+20;
+  g.fillStyle="rgba(255,255,255,.96)"; g.strokeStyle="#6B4A2F"; g.lineWidth=2;
+  g.beginPath();
+  if(g.roundRect) g.roundRect(x-w/2,y-16,w,28,9); else g.rect(x-w/2,y-16,w,28);
+  g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(x-6,y+12); g.lineTo(x+6,y+12); g.lineTo(x,y+21);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle="#2B2118"; g.textAlign="center"; g.textBaseline="middle";
+  g.fillText(t,x,y-1);
+}
 function parkRender(){
   var cv=$("parkCanvas"); if(!cv) return;
   var g=cv.getContext("2d");
-  var scale=cv.width/PARK_W;
-  g.setTransform(scale,0,0,scale,0,0);
+  parkCamUpdate();
+  var scale=cv.width/park.viewW;
+  g.setTransform(scale,0,0,scale,-(park.cam.x-park.viewW/2)*scale,-(park.cam.y-park.viewH/2)*scale);
   g.imageSmoothingEnabled=false;
+  g.fillStyle="#79B96A";
+  g.fillRect(park.cam.x-park.viewW/2-4,park.cam.y-park.viewH/2-4,park.viewW+8,park.viewH+8);
   g.drawImage(parkGroundCanvas(),0,0);
   /* 池塘水光 */
   for(var i=0;i<14;i++){
-    var sx=PARK_POND.x-90+((i*67+park.t/28)%180);
-    parkPx(g,sx,PARK_POND.y-30+(i*23)%60,10,3,"rgba(255,255,255,.55)");
+    var sx=PARK_POND.x-180+((i*67+park.t/28)%360);
+    parkPx(g,sx,PARK_POND.y-60+(i*23)%120,12,3,"rgba(255,255,255,.55)");
   }
   var draw=[];
+  PARK_BUILDINGS.forEach(function(b){ draw.push({y:b.y+b.h/2,fn:function(){ parkDrawBuilding(g,b); }}); });
+  PARK_SERVICE_NPCS.forEach(function(n){
+    draw.push({y:n.y,fn:function(){
+      parkDrawEntity(g,{x:n.x,y:n.y,dir:1,face:"down",moving:false,sitting:null},
+        n.eq,n.name,{});
+      var near=Math.hypot(park.player.x-n.x,park.player.y-n.y)<120;
+      parkDrawBubble(g,n.x,n.y-138,near? n.line : "！");
+    }});
+  });
   PARK_TREES.forEach(function(t){ draw.push({y:t.y,fn:function(){ parkDrawTree(g,t,park.t); }}); });
   PARK_BENCHES.forEach(function(b){ draw.push({y:b.y+8,fn:function(){ parkDrawBench(g,b); }}); });
-  draw.push({y:182,fn:function(){ parkDrawFountain(g,park.t); }});
+  draw.push({y:330,fn:function(){ parkDrawFountain(g,park.t); }});
   PARK_SEATS.forEach(function(s){
     draw.push({y:s.y-6,fn:function(){
       parkDrawChair(g,s,park.nearSeat===s.id&&!park.player.sitting,park.t); }});
@@ -9626,9 +9782,9 @@ function parkRender(){
   });
   var decor=game.equipped.decor? gameItemById(game.equipped.decor):null;
   if(decor){
-    draw.push({y:560,fn:function(){
-      g.font="34px sans-serif"; g.textAlign="center";
-      g.fillText(decor.icon||"🌲",64,566);
+    draw.push({y:1130,fn:function(){
+      g.font="40px sans-serif"; g.textAlign="center";
+      g.fillText(decor.icon||"🌲",110,1130);
     }});
   }
   /* NPC（示範） */
@@ -9636,6 +9792,7 @@ function parkRender(){
     draw.push({y:n.y,fn:function(){
       parkDrawPet(g,n.petX,n.petY,n.eq.pet,n.dir,n.moving);
       parkDrawEntity(g,n,n.eq,"示範・"+n.name,{focus:n.focusing});
+      if(n.bubble&&park.t<n.bubble.until) parkDrawBubble(g,n.x,n.y-138,n.bubble.text);
     }});
   });
   /* 線上玩家 */
@@ -9644,6 +9801,7 @@ function parkRender(){
     draw.push({y:r.y,fn:function(){
       parkDrawPet(g,r.petX,r.petY,r.eq.pet,r.dir,r.moving);
       parkDrawEntity(g,r,r.eq,r.name,{focus:r.focusing,badge:r.badge});
+      if(r.bubble&&park.t<r.bubble.until) parkDrawBubble(g,r.x,r.y-138,r.bubble.text);
     }});
   });
   var p=park.player;
@@ -9654,21 +9812,28 @@ function parkRender(){
       {me:true,focus:game.running&&!game.paused,
        badge:currentUser? (function(){ var d=topRoleDef(currentUser.id,myHints());
          return d? {name:d.name,color:d.color,icon:d.icon||""} : null; })() : null});
+    if(park.bubble&&park.t<park.bubble.until) parkDrawBubble(g,p.x,p.y-142,park.bubble.text);
+    if(p.target&&!p.sitting){
+      g.strokeStyle="rgba(255,217,77,.95)"; g.lineWidth=3;
+      g.beginPath(); g.ellipse(p.target.x,p.target.y,16+Math.sin(park.t/160)*4,7,0,0,7); g.stroke();
+    }
   }});
   draw.sort(function(a,b){ return a.y-b.y; });
   draw.forEach(function(d){ d.fn(); });
   if(parkTheme()==="star"){
-    g.fillStyle="rgba(20,24,64,.18)"; g.fillRect(0,0,PARK_W,PARK_H);
+    g.fillStyle="rgba(20,24,64,.18)";
+    g.fillRect(park.cam.x-park.viewW/2,park.cam.y-park.viewH/2,park.viewW,park.viewH);
   }
+  try{ roDrawMinimap(); }catch(e){}
 }
 /* ----- NPC 示範玩家 ----- */
 function parkMakeNpcs(){
   var defs=[
-    {name:"小葵",eq:{hair:"hair-twin",clothes:"clothes-dress",accessory:"acc-flower",pet:"pet-rabbit"},x:180,y:330},
-    {name:"阿樹",eq:{hair:"hair-spiky",clothes:"clothes-jacket",accessory:"acc-glasses",pet:"pet-dog"},x:760,y:330},
-    {name:"露娜",eq:{hair:"hair-long",clothes:"clothes-sailor",accessory:"acc-catear",pet:"pet-cat"},x:420,y:500},
-    {name:"米洛",eq:{hair:"hair-bun",clothes:"clothes-sweater",accessory:"acc-scarf",pet:"pet-bird"},x:600,y:120},
-    {name:"柚子",eq:{hair:"hair-short",clothes:"clothes-star",accessory:"acc-cap",pet:"pet-fox"},x:330,y:140}
+    {name:"小葵",eq:{hair:"hair-twin",clothes:"clothes-dress",accessory:"acc-flower",pet:"pet-rabbit"},x:360,y:660},
+    {name:"阿樹",eq:{hair:"hair-spiky",clothes:"clothes-jacket",accessory:"acc-glasses",pet:"pet-dog"},x:1520,y:660},
+    {name:"露娜",eq:{hair:"hair-long",clothes:"clothes-sailor",accessory:"acc-catear",pet:"pet-cat"},x:840,y:1000},
+    {name:"米洛",eq:{hair:"hair-bun",clothes:"clothes-sweater",accessory:"acc-scarf",pet:"pet-bird"},x:1200,y:240},
+    {name:"柚子",eq:{hair:"hair-short",clothes:"clothes-star",accessory:"acc-cap",pet:"pet-fox"},x:660,y:280}
   ];
   park.npcs=defs.map(function(d,i){
     return {id:"npc"+i,name:d.name,eq:d.eq,x:d.x,y:d.y,dir:1,face:"down",
@@ -9679,6 +9844,7 @@ function parkMakeNpcs(){
   parkNpcSit(park.npcs[0],"t1-s",90);
   parkNpcSit(park.npcs[1],"t1-e",70);
   parkNpcSit(park.npcs[2],"t4-w",55);
+  parkNpcSit(park.npcs[3],"t5-e",80);
 }
 function parkNpcSit(n,seatId,secs){
   var s=parkSeatById(seatId); if(!s||parkSeatTaken(seatId,n.id)) return;
@@ -9708,7 +9874,7 @@ function parkNpcTick(n,dt){
     }
     if(!n.target){
       for(var i=0;i<12;i++){
-        var tx=60+Math.random()*840, ty=90+Math.random()*470;
+        var tx=80+Math.random()*1760, ty=110+Math.random()*1000;
         if(!parkCollides(tx,ty)){ n.target={x:tx,y:ty}; break; }
       }
     }
@@ -9731,7 +9897,7 @@ function parkNpcTick(n,dt){
 }
 /* ----- 玩家操作 ----- */
 function parkNearestSeat(){
-  var p=park.player,best=null,bd=64;
+  var p=park.player,best=null,bd=84;
   PARK_SEATS.forEach(function(s){
     if(parkSeatTaken(s.id,"me")) return;
     var d=Math.min(Math.hypot(p.x-s.x,p.y-s.y),Math.hypot(p.x-s.standX,p.y-s.standY));
@@ -9767,6 +9933,13 @@ function parkStand(){
 }
 function parkInteract(){
   if(park.player.sitting){ parkStand(); return; }
+  for(var i=0;i<PARK_SERVICE_NPCS.length;i++){
+    var n=PARK_SERVICE_NPCS[i];
+    if(Math.hypot(park.player.x-n.x,park.player.y-n.y)<130){
+      try{ roOpenWin(n.win); roChatAdd(n.name+"："+n.line,"npc"); }catch(e){}
+      return;
+    }
+  }
   var s=parkNearestSeat();
   if(s) parkSit(s);
   else toast("走近一張椅子，再按 E 或「坐下」");
@@ -9900,7 +10073,7 @@ function parkConnect(){
   park.online=false; park.remote={};
   if(!sb||!currentUser){ parkOnlineNote(); return; }
   try{
-    var ch=sb.channel("sanbi-focus-park-v1",{config:{
+    var ch=sb.channel("sanbi-focus-park-v2",{config:{
       presence:{key:currentUser.id},broadcast:{self:false}}});
     park.channel=ch;
     ch.on("presence",{event:"sync"},function(){
@@ -9918,6 +10091,15 @@ function parkConnect(){
     });
     ch.on("broadcast",{event:"move"},function(msg){
       parkApplyRemote(msg&&msg.payload);
+    });
+    ch.on("broadcast",{event:"chat"},function(msg){
+      try{
+        var d=msg&&msg.payload; if(!d||!d.text) return;
+        var name=String(d.name||"玩家").slice(0,24);
+        roChatAdd(name+"："+String(d.text).slice(0,120));
+        var r=park.remote[d.id];
+        if(r) r.bubble={text:String(d.text).slice(0,60),until:park.t+5200};
+      }catch(e){}
     });
     ch.subscribe(function(status){
       if(status==="SUBSCRIBED"){
@@ -9969,6 +10151,7 @@ function parkLoop(ts){
   parkPlayerTick(dt);
   park.npcs.forEach(function(n){ parkNpcTick(n,dt); });
   parkRemoteTick(dt);
+  try{ roNpcChatTick(); }catch(e){}
   parkRender();
   parkSend(false);
   park.raf=requestAnimationFrame(parkLoop);
@@ -9994,20 +10177,323 @@ function parkLeave(){
 function parkResize(){
   var cv=$("parkCanvas"), wrap=$("parkWrap");
   if(!cv||!wrap) return;
-  var w=wrap.clientWidth||960;
-  var dpr=Math.min(2,window.devicePixelRatio||1);
-  var targetW=Math.round(Math.min(1280,Math.max(480,w*dpr)));
-  if(cv.width!==targetW){ cv.width=targetW; cv.height=Math.round(targetW*PARK_H/PARK_W); }
+  var w=wrap.clientWidth||960, h=wrap.clientHeight||600;
+  var dpr=Math.min(1.75,window.devicePixelRatio||1);
+  var targetW=Math.round(Math.min(1600,Math.max(480,w*dpr)));
+  var targetH=Math.round(targetW*h/Math.max(1,w));
+  if(cv.width!==targetW||cv.height!==targetH){ cv.width=targetW; cv.height=targetH; }
+  park.viewW=w<700? 620 : Math.min(1180,Math.max(820,w*1.02));
+  park.viewH=park.viewW*h/Math.max(1,w);
 }
 function parkRefreshLook(){
   park.spriteCache={};
   park.ground=null;
   parkSend(true);
 }
+/* ----- RO 式遊戲介面（狀態窗/小地圖/聊天框/快捷列/視窗/NPC） ----- */
+var ro={inited:false,wins:{},z:20,settings:{names:true,map:true,chat:true}};
+function roLoadSettings(){
+  try{
+    var d=JSON.parse(localStorage.getItem("sanbi-ro-settings")||"{}");
+    ["names","map","chat"].forEach(function(k){ if(typeof d[k]==="boolean") ro.settings[k]=d[k]; });
+  }catch(e){}
+}
+function roSaveSettings(){ try{ localStorage.setItem("sanbi-ro-settings",JSON.stringify(ro.settings)); }catch(e){} }
+function roLevel(){
+  var total=Math.max(0,game.totalFocus||0);
+  var lv=Math.floor(Math.sqrt(total/30))+1;
+  var cur=30*(lv-1)*(lv-1), next=30*lv*lv;
+  return {lv:lv,pct:Math.min(100,Math.round((total-cur)/Math.max(1,next-cur)*100)),
+    cur:total-cur,need:next-cur};
+}
+function roEl(html){
+  var d=document.createElement("div"); d.innerHTML=html; return d.firstElementChild;
+}
+function roMakeWin(id,title,wide){
+  var w=roEl('<div class="ro-win ro-panel'+(wide?" wide":"")+'" id="roWin-'+id+'" hidden role="dialog" aria-label="'+title+'">'
+    +'<div class="ro-win-title"><span>'+title+'</span>'
+    +'<button type="button" class="x" aria-label="關閉'+title+'">✕</button></div>'
+    +'<div class="ro-win-body"></div></div>');
+  w.querySelector(".x").addEventListener("click",function(){ roCloseWin(id); });
+  /* 拖曳（桌面） */
+  var bar=w.querySelector(".ro-win-title"), drag=null;
+  bar.addEventListener("pointerdown",function(e){
+    if(e.target.closest(".x")||window.innerWidth<=700) return;
+    var r=w.getBoundingClientRect(), wr=$("parkWrap").getBoundingClientRect();
+    drag={dx:e.clientX-r.left,dy:e.clientY-r.top,wr:wr};
+    try{ bar.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  bar.addEventListener("pointermove",function(e){
+    if(!drag) return;
+    var wr=$("parkWrap").getBoundingClientRect();
+    w.style.left=Math.max(0,Math.min(wr.width-120,e.clientX-wr.left-drag.dx))+"px";
+    w.style.top=Math.max(0,Math.min(wr.height-60,e.clientY-wr.top-drag.dy))+"px";
+    w.style.right="auto";
+  });
+  bar.addEventListener("pointerup",function(){ drag=null; });
+  w.addEventListener("pointerdown",function(){ w.style.zIndex=++ro.z; });
+  ro.wins[id]=w;
+  return w;
+}
+function roOpenWin(id){
+  var w=ro.wins[id]; if(!w) return;
+  var wrap=$("parkWrap");
+  if(w.hidden){
+    w.hidden=false;
+    if(window.innerWidth>700 && !w.style.left){
+      var n=Object.keys(ro.wins).filter(function(k){return !ro.wins[k].hidden;}).length;
+      w.style.left=Math.max(12,(wrap.clientWidth-w.offsetWidth)/2+(n-1)*36)+"px";
+      w.style.top=Math.max(70,90+(n-1)*28)+"px";
+    }
+  }
+  w.style.zIndex=++ro.z;
+  document.querySelectorAll("[data-ro-win]").forEach(function(b){
+    b.setAttribute("aria-pressed",b.getAttribute("data-ro-win")===id&&!w.hidden?"true":"false");
+  });
+}
+function roToggleWin(id){
+  var w=ro.wins[id]; if(!w) return;
+  if(w.hidden) roOpenWin(id); else roCloseWin(id);
+}
+function roCloseWin(id){
+  var w=ro.wins[id]; if(w) w.hidden=true;
+  document.querySelectorAll("[data-ro-win]").forEach(function(b){
+    if(b.getAttribute("data-ro-win")===id) b.setAttribute("aria-pressed","false");
+  });
+}
+function roChatAdd(text,cls){
+  var log=$("roChatLog"); if(!log) return;
+  var line=document.createElement("div");
+  if(cls) line.className=cls;
+  line.textContent=text;
+  log.appendChild(line);
+  while(log.children.length>60) log.removeChild(log.firstChild);
+  log.scrollTop=log.scrollHeight;
+}
+function roChatSend(){
+  var input=$("roChatInput"); if(!input) return;
+  var text=input.value.trim().slice(0,120);
+  if(!text) return;
+  input.value="";
+  var name=currentUser? displayName():"你（訪客）";
+  roChatAdd(name+"："+text);
+  park.bubble={text:text,until:park.t+5200};
+  if(park.channel&&park.online&&currentUser){
+    try{ park.channel.send({type:"broadcast",event:"chat",
+      payload:{id:currentUser.id,name:name,text:text}}); }catch(e){}
+  }else if(!currentUser){
+    roChatAdd("系統：訪客訊息只顯示在本機，登入後就能和線上玩家聊天。","sys");
+  }
+}
+var RO_NPC_LINES=["今天也要專注滿一小時喔。","同桌辦公比較有動力。","楓葉存起來換新衣服。","坐久了記得起來走走。","這張桌子採光真好。","委託聊完記得建立委託單。"];
+function roNpcChatTick(){
+  if(park.online||!park.npcs.length) return;
+  if(park.t<park.npcChatAt) return;
+  park.npcChatAt=park.t+14000+Math.random()*16000;
+  var n=park.npcs[Math.floor(Math.random()*park.npcs.length)];
+  var line=RO_NPC_LINES[Math.floor(Math.random()*RO_NPC_LINES.length)];
+  n.bubble={text:line,until:park.t+5200};
+  roChatAdd("示範・"+n.name+"："+line,"npc");
+}
+function roDrawMinimap(){
+  var cv=$("roMinimap"); if(!cv||!ro.settings.map) return;
+  if(park.t-park.lastMap<180) return;
+  park.lastMap=park.t;
+  var g=cv.getContext("2d"), sx=cv.width/PARK_W, sy=cv.height/PARK_H;
+  g.fillStyle="#79B96A"; g.fillRect(0,0,cv.width,cv.height);
+  g.strokeStyle="#E4CF9E"; g.lineWidth=5;
+  g.beginPath(); g.moveTo(960*sx,0); g.lineTo(960*sx,cv.height); g.stroke();
+  g.beginPath(); g.moveTo(0,600*sy); g.lineTo(cv.width,600*sy); g.stroke();
+  g.fillStyle="#7FC8E8"; g.beginPath();
+  g.ellipse(PARK_POND.x*sx,PARK_POND.y*sy,PARK_POND.rx*sx,PARK_POND.ry*sy,0,0,7); g.fill();
+  PARK_BUILDINGS.forEach(function(b){
+    g.fillStyle=b.roof; g.fillRect((b.x-b.w/2)*sx,(b.y-b.h/2)*sy,b.w*sx,b.h*sy);
+  });
+  PARK_TABLES.forEach(function(t){ g.fillStyle="#FFF3D6"; g.fillRect(t.x*sx-3,t.y*sy-3,6,6); });
+  PARK_SERVICE_NPCS.forEach(function(n){ g.fillStyle="#F2B705"; g.fillRect(n.x*sx-2,n.y*sy-2,5,5); });
+  park.npcs.forEach(function(n){ g.fillStyle="#8A8FA3"; g.fillRect(n.x*sx-2,n.y*sy-2,4,4); });
+  Object.keys(park.remote).forEach(function(k){
+    var r=park.remote[k]; g.fillStyle="#3B4BD8"; g.fillRect(r.x*sx-3,r.y*sy-3,6,6);
+  });
+  g.strokeStyle="rgba(43,33,24,.55)"; g.lineWidth=1.5;
+  g.strokeRect((park.cam.x-park.viewW/2)*sx,(park.cam.y-park.viewH/2)*sy,park.viewW*sx,park.viewH*sy);
+  g.fillStyle="#FF3B30"; g.beginPath();
+  g.arc(park.player.x*sx,park.player.y*sy,4.5,0,7); g.fill();
+  g.strokeStyle="#fff"; g.lineWidth=1.5; g.stroke();
+}
+function roSyncHud(){
+  if(!ro.inited) return;
+  var L=roLevel();
+  var nameEl=$("roName"); if(nameEl) nameEl.textContent=currentUser? displayName():"訪客";
+  var sub=$("roSub");
+  if(sub) sub.textContent="Lv."+L.lv+" 專注者 · 🍁 "+game.balance+" 楓葉";
+  var exp=$("roExpFill"); if(exp) exp.style.width=L.pct+"%";
+  var expT=$("roExpText");
+  if(expT) expT.textContent="專注經驗 "+L.cur+" / "+L.need+" 分鐘 · 累積 "+game.totalFocus+" 分";
+  var on=$("roOnline");
+  if(on) on.textContent=park.online
+    ? "線上 · 同場 "+(Object.keys(park.remote).length+1)+" 人"
+    : (currentUser? "連線中／示範場" : "訪客 · 示範場");
+  var face=$("roFace");
+  if(face){
+    var key=JSON.stringify(parkMyEquip());
+    if(face.getAttribute("data-key")!==key){
+      face.setAttribute("data-key",key);
+      face.innerHTML="";
+      try{
+        var spr=parkCharSprite(parkMyEquip(),"idle",0,"down");
+        var c=document.createElement("canvas"); c.width=54; c.height=54;
+        var g=c.getContext("2d"); g.imageSmoothingEnabled=false;
+        g.drawImage(spr,-6,-16,66,80);
+        face.appendChild(c);
+      }catch(e){}
+    }
+  }
+}
+function roApplySettings(){
+  var map=$("roMapBox"); if(map) map.style.display=ro.settings.map?"":"none";
+  var chat=$("roChatBox"); if(chat) chat.style.display=ro.settings.chat?"":"none";
+  document.querySelectorAll("[data-ro-set]").forEach(function(b){
+    var k=b.getAttribute("data-ro-set");
+    b.textContent=ro.settings[k]?"開":"關";
+    b.setAttribute("aria-pressed",ro.settings[k]?"true":"false");
+  });
+  roSaveSettings();
+}
+function roInit(){
+  if(ro.inited) return;
+  var sec=$("focus"), wrap=$("parkWrap");
+  if(!sec||!wrap) return;
+  roLoadSettings();
+  /* 公園移到分頁最外層，全螢幕 */
+  sec.insertBefore(wrap,sec.firstChild);
+  /* 狀態窗 */
+  var status=roEl('<div class="ro-hud ro-panel ro-status" aria-label="角色狀態">'
+    +'<div class="ro-face" id="roFace"></div><div style="min-width:0;flex:1">'
+    +'<div class="ro-name" id="roName">訪客</div>'
+    +'<div class="ro-sub" id="roSub">Lv.1 專注者 · 🍁 0 楓葉</div>'
+    +'<div class="ro-exp"><i id="roExpFill"></i></div>'
+    +'<div class="ro-sub" id="roExpText">專注經驗 0 / 30 分鐘</div>'
+    +'</div></div>');
+  wrap.appendChild(status);
+  /* 小地圖 */
+  var map=roEl('<div class="ro-hud ro-panel ro-map" id="roMapBox">'
+    +'<canvas id="roMinimap" width="192" height="120" role="img" aria-label="小地圖：紅點是你，藍點是線上玩家，黃點是 NPC"></canvas>'
+    +'<div class="ro-map-name">三筆專注公園</div><div class="ro-online" id="roOnline">訪客 · 示範場</div></div>');
+  wrap.appendChild(map);
+  /* 聊天框 */
+  var chat=roEl('<div class="ro-hud ro-panel ro-chat" id="roChatBox" aria-label="公園聊天">'
+    +'<div class="ro-chat-log" id="roChatLog" role="log" aria-live="polite"></div>'
+    +'<div class="ro-chat-row"><input id="roChatInput" type="text" maxlength="120" '
+    +'placeholder="輸入訊息，Enter 送出" aria-label="公園聊天輸入" autocomplete="off">'
+    +'<button type="button" id="roChatSend">送出</button></div></div>');
+  wrap.appendChild(chat);
+  $("roChatSend").addEventListener("click",roChatSend);
+  $("roChatInput").addEventListener("keydown",function(e){
+    if(e.key==="Enter"){ e.preventDefault(); roChatSend(); }
+    e.stopPropagation();
+  });
+  /* 快捷列 */
+  var hot=roEl('<div class="ro-hud ro-panel ro-hotbar" role="toolbar" aria-label="遊戲快捷列"></div>');
+  [["focus","⏱","專注"],["wardrobe","👕","衣櫃"],["shop","🛒","商店"],
+   ["card","🪪","人物"],["chat","💬","聊天"],["settings","⚙","設定"]].forEach(function(d){
+    var b=document.createElement("button");
+    b.type="button"; b.className="ro-slot";
+    b.innerHTML='<span class="ic" aria-hidden="true">'+d[1]+'</span>'+d[2];
+    if(d[0]==="chat"){
+      b.setAttribute("aria-pressed","true");
+      b.addEventListener("click",function(){
+        ro.settings.chat=!ro.settings.chat; roApplySettings();
+        b.setAttribute("aria-pressed",ro.settings.chat?"true":"false");
+        if(ro.settings.chat) $("roChatInput").focus({preventScroll:true});
+      });
+    }else{
+      b.setAttribute("data-ro-win",d[0]); b.setAttribute("aria-pressed","false");
+      b.addEventListener("click",function(){ roToggleWin(d[0]); });
+    }
+    hot.appendChild(b);
+  });
+  wrap.appendChild(hot);
+  /* 視窗們：把既有功能節點搬進來，機制與 ID 全保留 */
+  function move(winId,nodes){
+    var body=ro.wins[winId].querySelector(".ro-win-body");
+    nodes.forEach(function(n){ if(n) body.appendChild(n); });
+    return body;
+  }
+  var focusWin=roMakeWin("focus","⏱ 專注計時"); wrap.appendChild(focusWin);
+  move("focus",[$("focusCheck"),$("focusDurs"),$("focusCustomWrap"),
+    document.querySelector(".game-actions"),$("focusResult")]);
+  var focusBody=focusWin.querySelector(".ro-win-body");
+  var help=document.createElement("p"); help.className="note"; help.style.marginTop="12px";
+  help.textContent="操作：WASD／方向鍵或點地面移動，手機用虛擬搖桿；走近椅子按 E 或「坐下辦公」，坐著才能開始專注，站起來自動結算。專注累積滿 60 分鐘得 1 片楓葉，未滿的分鐘保留。防掛機：隨機確認沒回應就暫停，切換分頁也會暫停。";
+  focusBody.appendChild(help);
+  var wardWin=roMakeWin("wardrobe","👕 衣櫃",true); wrap.appendChild(wardWin);
+  move("wardrobe",[$("wardrobeTabs"),$("wardrobeGrid"),$("wardrobeNote")]);
+  var shopWin=roMakeWin("shop","🛒 道具商店",true); wrap.appendChild(shopWin);
+  var shopBody=shopWin.querySelector(".ro-win-body");
+  var tabs=roEl('<div class="ro-tabs" role="group" aria-label="商店分頁">'
+    +'<button type="button" data-shop-tab="buy" aria-pressed="true">買道具</button>'
+    +'<button type="button" data-shop-tab="design" aria-pressed="false">設計我的道具</button></div>');
+  shopBody.appendChild(tabs);
+  var buyPane=document.createElement("div"); buyPane.id="roShopBuy";
+  var designPane=document.createElement("div"); designPane.id="roShopDesign"; designPane.hidden=true;
+  shopBody.appendChild(buyPane); shopBody.appendChild(designPane);
+  if($("gameShop")) buyPane.appendChild($("gameShop"));
+  if($("gameItemForm")) designPane.appendChild($("gameItemForm"));
+  if($("gameMyItems")) designPane.appendChild($("gameMyItems"));
+  tabs.querySelectorAll("[data-shop-tab]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var t=b.getAttribute("data-shop-tab");
+      tabs.querySelectorAll("[data-shop-tab]").forEach(function(x){
+        x.setAttribute("aria-pressed",x===b?"true":"false"); });
+      buyPane.hidden=t!=="buy"; designPane.hidden=t!=="design";
+    });
+  });
+  var cardWin=roMakeWin("card","🪪 人物卡片",true); wrap.appendChild(cardWin);
+  var stats=document.querySelector(".game-stats");
+  var how=stats? stats.parentElement.querySelector(".panel") : null;
+  move("card",[$("focusPlayerCard"),stats,how,$("gameModeNote"),$("parkOnlineNote")]);
+  var cardBody=cardWin.querySelector(".ro-win-body");
+  var lh=document.createElement("h3"); lh.textContent="我的楓葉紀錄"; lh.style.margin="16px 0 8px";
+  cardBody.appendChild(lh);
+  if($("gameLedger")) cardBody.appendChild($("gameLedger"));
+  var setWin=roMakeWin("settings","⚙ 設定"); wrap.appendChild(setWin);
+  var setBody=setWin.querySelector(".ro-win-body");
+  [["map","顯示小地圖"],["chat","顯示聊天框"]].forEach(function(d){
+    var row=roEl('<div class="ro-set-row"><span>'+d[1]+'</span>'
+      +'<button type="button" data-ro-set="'+d[0]+'" aria-pressed="true">開</button></div>');
+    row.querySelector("button").addEventListener("click",function(){
+      ro.settings[d[0]]=!ro.settings[d[0]]; roApplySettings();
+    });
+    setBody.appendChild(row);
+  });
+  var reset=roEl('<div class="ro-set-row"><span>回到公園入口</span>'
+    +'<button type="button">傳送</button></div>');
+  reset.querySelector("button").addEventListener("click",function(){
+    if(game.running){ toast("專注中，先結算再傳送"); return; }
+    park.player.sitting=null; park.player.target=null;
+    park.player.x=960; park.player.y=1090;
+    park.cam.x=960; park.cam.y=1060; parkSyncSitBtn(); parkSend(true);
+    toast("已回到公園入口");
+  });
+  setBody.appendChild(reset);
+  var note=document.createElement("p"); note.className="note"; note.style.marginTop="12px";
+  note.textContent="三筆專注公園：找桌子坐下專注賺楓葉，點 NPC 或用下方快捷列開商店、衣櫃與人物卡片。楓葉只能站內使用，不能換現金。";
+  setBody.appendChild(note);
+  sec.classList.add("ro-on");
+  ro.inited=true;
+  roApplySettings();
+  roChatAdd("系統：歡迎來到三筆專注公園。WASD／點地面移動，走近椅子坐下專注。","sys");
+  roChatAdd("系統：點商店老闆、衣櫃師等 NPC，或用下方快捷列開啟功能。","sys");
+  roSyncHud();
+  parkResize();
+}
+
 function parkInit(){
   if(park.inited) return;
   var cv=$("parkCanvas"); if(!cv) return;
   park.inited=true;
+  try{ roInit(); }catch(e){}
   parkMakeNpcs();
   parkResize();
   window.addEventListener("resize",parkResize);
@@ -10035,8 +10521,20 @@ function parkInit(){
   });
   cv.addEventListener("pointerdown",function(e){
     var r=cv.getBoundingClientRect();
-    var x=(e.clientX-r.left)/r.width*PARK_W;
-    var y=(e.clientY-r.top)/r.height*PARK_H;
+    var x=park.cam.x-park.viewW/2+(e.clientX-r.left)/r.width*park.viewW;
+    var y=park.cam.y-park.viewH/2+(e.clientY-r.top)/r.height*park.viewH;
+    for(var ni=0;ni<PARK_SERVICE_NPCS.length;ni++){
+      var sn=PARK_SERVICE_NPCS[ni];
+      if(Math.hypot(x-sn.x,y-(sn.y-40))<72){
+        if(Math.hypot(park.player.x-sn.x,park.player.y-sn.y)<170){
+          try{ roOpenWin(sn.win); roChatAdd(sn.name+"："+sn.line,"npc"); }catch(err){}
+        }else{
+          park.player.target={x:sn.x,y:sn.y+64}; park.player.pendingSeat=null;
+          toast("走過去找"+sn.name+"，靠近再點他一次");
+        }
+        return;
+      }
+    }
     var seat=null,bd=46;
     PARK_SEATS.forEach(function(s){
       var d=Math.hypot(x-s.x,y-s.y);
@@ -10054,8 +10552,8 @@ function parkInit(){
         parkSit(seat);
     }else{
       park.player.pendingSeat=null;
-      park.player.target={x:Math.max(30,Math.min(PARK_W-30,x)),
-        y:Math.max(64,Math.min(PARK_H-26,y))};
+      park.player.target={x:Math.max(34,Math.min(PARK_W-34,x)),
+        y:Math.max(80,Math.min(PARK_H-30,y))};
     }
   });
   var sitBtn=$("parkSitBtn");

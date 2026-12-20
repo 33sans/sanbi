@@ -3016,8 +3016,12 @@ function clearArtistState(){
   $("artistApplySuccess").hidden=true;
 }
 function handleSession(session,event){
+  var prevUid=currentUser? currentUser.id : null;
   currentUser=session? session.user : null;
   authChecked=true;
+  /* 登出或換帳號立刻清掉身分組權限，不等查詢回來 */
+  if((currentUser?currentUser.id:null)!==prevUid
+     && typeof rolesState!=="undefined") rolesState.myRoleIds=[];
   if(event==="PASSWORD_RECOVERY"){
     recovering=true;
     showView("login");
@@ -3654,7 +3658,11 @@ function loadPublicRoleBadges(){
 }
 /* 登入後載入自己的身分組權限（step12 未跑就用推導＋本機指派） */
 function loadMyRoles(){
- if(!sb||!currentUser){ rolesState.myRoleIds=[]; return; }
+ /* 先清掉上一位使用者的身分組：換帳號後查詢還沒回來（或 step12 未跑
+    查詢失敗）時，不能讓前一位的權限（例如管理員）殘留給新帳號 */
+ rolesState.myRoleIds=[];
+ try{ updateNavAuth(); }catch(e){}
+ if(!sb||!currentUser) return;
  var uid=currentUser.id;
  sb.from("user_roles").select("role_id").eq("user_id",uid).then(function(res){
   if(res.error||!currentUser||currentUser.id!==uid) return;
@@ -10420,17 +10428,32 @@ function parkPayload(){
 }
 function parkApplyRemote(d){
   if(!d||!d.id||(currentUser&&d.id===currentUser.id)) return;
+  /* 遠端資料來自其他玩家的瀏覽器，不能照單全收：
+     座標要是有限數字並夾在地圖內、座位要真的存在、
+     徽章顏色/名稱/裝備逐欄消毒，壞資料不進場也不卡住玩家 */
+  var x=Number(d.x), y=Number(d.y);
+  if(!isFinite(x)||!isFinite(y)) return;
+  x=Math.max(0,Math.min(PARK_W,x)); y=Math.max(0,Math.min(PARK_H,y));
+  var seat=(d.seat&&parkSeatById(d.seat))? d.seat : null;
   var r=park.remote[d.id];
   if(!r){
-    r={x:d.x,y:d.y,tx:d.x,ty:d.y,petX:d.x-38,petY:d.y+8};
+    r={x:x,y:y,tx:x,ty:y,petX:x-38,petY:y+8};
     park.remote[d.id]=r;
   }
   r.name=String(d.name||"玩家").slice(0,24);
-  r.tx=d.x; r.ty=d.y; r.dir=d.dir||1; r.face=d.face||"down";
-  r.seat=d.seat||null; r.sittingSeat=d.seat||null;
+  r.tx=x; r.ty=y; r.dir=(Number(d.dir)<0?-1:1);
+  r.face=(["down","up","left","right"].indexOf(d.face)>=0)? d.face : "down";
+  r.seat=seat; r.sittingSeat=seat;
   r.focusing=!!d.focusing;
-  r.badge=(d.badge&&typeof d.badge==="object")? d.badge : null;
-  r.eq=d.eq||{hair:"hair-bob",clothes:"clothes-hoodie",accessory:"acc-none",pet:"pet-cat"};
+  r.badge=(d.badge&&typeof d.badge==="object")? {
+    name:String(d.badge.name||"").slice(0,30),
+    icon:String(d.badge.icon||"").slice(0,4),
+    color:/^#[0-9a-fA-F]{6}$/.test(d.badge.color||"")? d.badge.color : "#8A8FA3"
+  } : null;
+  var eq=(d.eq&&typeof d.eq==="object")? d.eq : {};
+  var variant=function(v,def){ return /^[a-z]+-[a-z]+$/.test(v||"")? v : def; };
+  r.eq={hair:variant(eq.hair,"hair-bob"),clothes:variant(eq.clothes,"clothes-hoodie"),
+    accessory:variant(eq.accessory,"acc-none"),pet:variant(eq.pet,"pet-cat")};
   r.seen=Date.now();
 }
 function parkOnlineNote(){
@@ -10457,9 +10480,17 @@ function parkConnect(){
     park.channel=ch;
     ch.on("presence",{event:"sync"},function(){
       try{
-        var state=ch.presenceState();
+        var state=ch.presenceState(), present={};
         Object.keys(state).forEach(function(k){
-          (state[k]||[]).forEach(function(m){ parkApplyRemote(m); });
+          (state[k]||[]).forEach(function(m){
+            if(m&&m.id) present[m.id]=true;
+            parkApplyRemote(m);
+          });
+        });
+        /* sync 是目前在場名單：不在名單裡的遠端玩家就是離開了，
+           立刻移除，不要等逾時才消失變幽靈（人數也會算錯） */
+        Object.keys(park.remote).forEach(function(id){
+          if(!present[id]) delete park.remote[id];
         });
         parkOnlineNote();
       }catch(e){}
@@ -11891,6 +11922,7 @@ function gameScheduleCheck(){
 }
 function gameStartTimer(){
   if(game.running) return;
+  if(game.finishing){ toast("結算中，等一下再開始"); return; }
   var custom=document.querySelector('#focusDurs button[data-min="custom"][aria-pressed="true"]');
   if(custom){
     var v=parseInt($("focusCustomMin").value,10);
@@ -11946,7 +11978,10 @@ function gameTick(){
   gameRenderProgress();
 }
 function gameFinish(completed){
-  if(!game.running) return;
+  if(!game.running || game.finishing) return;
+  /* 結算失敗重試時沿用原本的完成/放棄狀態，不因按「放棄並結算」改掉 */
+  if(game.settleRetry) completed=game.finishCompleted;
+  game.settleRetry=false; game.finishCompleted=!!completed;
   game.running=false; game.checking=false; game.paused=false;
   try{
     if(completed) lofiOnFocusComplete();
@@ -11958,7 +11993,9 @@ function gameFinish(completed){
     game.bank=bank; game.balance=balance;
     /* 示範模式 gameApplyDemo 已從本機資料帶入含本次的 totalFocus，不能再加一次 */
     if(game.mode==="real") game.totalFocus+=minutes;
-    if(coins>0) game.todayCoins+=coins;
+    /* 示範模式 gameApplyDemo 已從本機紀錄重算今日得楓葉，不能再加一次；
+       真模式先加上，enterFocus 重載後以資料庫紀錄為準 */
+    if(coins>0 && game.mode==="real") game.todayCoins+=coins;
     $("focusResult").textContent=(completed?"專注完成！":"已結算。")
       +"這次專注 "+minutes+" 分鐘，得到 "+coins+" 片楓葉"
       +(bank>0?"，另有 "+bank+" 分鐘累積中。":"。");
@@ -11968,13 +12005,29 @@ function gameFinish(completed){
     if(game.mode==="real") enterFocus();
   };
   if(game.mode==="real" && sb && currentUser && game.sessionId){
+    game.finishing=true; gameSyncControls();
+    var settleFail=function(err){
+      game.finishing=false;
+      /* 結算失敗不能把這次專注丟掉：資料庫工作階段還在 running，
+         直接開新的一次會被擋、分鐘也沒了。恢復成暫停中，
+         按「放棄並結算」重試，或按繼續專注接著累積。 */
+      game.running=true; game.paused=true; game.settleRetry=true;
+      game.lastTick=Date.now();
+      if(game.timer) clearInterval(game.timer);
+      game.timer=setInterval(gameTick,250);
+      $("focusResult").textContent="結算還沒成功，這次的 "+minutes
+        +" 分鐘還保留著。網路恢復後按「放棄並結算」重試結算。";
+      toast("結算失敗："+zhError(err)+"（分鐘保留，可重試）");
+      gameSyncControls();
+    };
     sb.rpc("finish_focus_session",{p_session:game.sessionId,
       p_active_seconds:Math.floor(game.activeSec),p_completed:!!completed})
       .then(function(res){
-        if(res.error){ toast("結算失敗："+zhError(res.error)); gameSyncControls(); return; }
+        if(res.error){ settleFail(res.error); return; }
+        game.finishing=false;
         var d=res.data||{};
         done(d.coins||0,d.bank_minutes||0,d.balance||0);
-      }).catch(function(err){ toast("結算失敗："+zhError(err)); gameSyncControls(); });
+      }).catch(settleFail);
     return;
   }
   /* 示範模式結算 */

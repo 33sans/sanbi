@@ -181,6 +181,10 @@
   .account-card .field input:focus{border-color:var(--blue);outline:none}
   .account-setting-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
   .account-setting-row .note{flex:1;min-width:180px}
+  /* 建立委託單＋我的委託 */
+  .create-order-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px}
+  .create-order-row .btn{min-height:48px}
+  .my-order-req{color:var(--sub);font-size:.9rem;margin-top:2px}
   .apply-gate{background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
     box-shadow:var(--shadow);padding:36px 30px;text-align:center;margin-bottom:22px}
   .apply-gate h3{font-size:1.35rem;margin-bottom:8px}
@@ -1413,6 +1417,7 @@
 <button type="button" class="nav-user-btn" id="navUserBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="navUserMenu"><span class="nav-user-name" id="navUser"></span><span class="coin-badge" id="navCoinBadge" hidden></span><span class="nav-user-caret" aria-hidden="true">▾</span></button>
 <div class="nav-user-menu" id="navUserMenu" role="menu" aria-label="帳號選單" hidden>
 <button type="button" role="menuitem" data-go="profile">個人檔案</button>
+<button type="button" role="menuitem" data-go="my-orders">我的委託</button>
 <button type="button" role="menuitem" id="navArtistDashBtn" data-go="artist-dashboard" hidden>繪師後台</button>
 <button type="button" role="menuitem" id="navAdminBtn" data-go="admin" hidden>管理員後台</button>
 <button type="button" role="menuitem" data-go="settings">網站用戶設定</button>
@@ -1656,6 +1661,11 @@
 <p class="final-amount" id="finalAmount" role="status" aria-live="polite" aria-label="最終金額"></p>
 <div class="final-summary" id="finalSummary"></div>
 <p class="note">全款交平台保管，確認交稿後才撥款給繪師。</p>
+<div class="create-order-row">
+<button type="button" class="btn btn-blue" id="createOrderBtn" hidden>建立委託單</button>
+<button type="button" class="btn btn-ink" id="gotoMyOrdersBtn" hidden>看我的委託</button>
+</div>
+<p class="note" id="createOrderNote" role="status" aria-live="polite" hidden></p>
 </div>
 
 <div class="panel">
@@ -2450,6 +2460,25 @@
 </div>
 </section>
 
+<!-- ============ 我的委託（買家訂單清單） ============ -->
+<section id="my-orders" class="tab-panel" aria-labelledby="myOrdersTitle" hidden>
+<div class="wrap account-wrap">
+<button type="button" class="auth-back" data-go="home">← 返回首頁</button>
+<div class="sec-head">
+<h2 id="myOrdersTitle">我的委託</h2>
+<p>你建立的委託單都在這裡，狀態有變就回來這裡看；需求與確認繼續在聊天室聊。</p>
+</div>
+<div class="panel account-card" id="myOrdersGate" hidden>
+<p class="note">登入後就能看你的委託單。</p>
+<p style="margin-top:14px"><button type="button" class="btn btn-blue" data-go="login">登入</button></p>
+</div>
+<div id="myOrdersMain" hidden>
+<p class="note" id="myOrdersStatus" role="status" aria-live="polite">載入委託單中…</p>
+<div id="myOrdersList"></div>
+</div>
+</div>
+</section>
+
 <!-- ============ 網站用戶設定 ============ -->
 <section id="settings" class="tab-panel" aria-labelledby="settingsTitle" hidden>
 <div class="wrap account-wrap">
@@ -2710,7 +2739,7 @@
 "use strict";
 var NT = function(n){ return "NT$" + Math.round(n).toLocaleString("zh-Hant-TW");};
 var $ = function(id){ return document.getElementById(id);};
-/* ---------- Supabase（會員＋繪師申請＋作品集＋身分證；訂單/金流尚未接） ---------- */
+/* ---------- Supabase（會員＋繪師申請＋作品集＋身分證；真委託單已接（待付款）／金流尚未接） ---------- */
 var SUPABASE_URL="https://iaytyjojhslspijfjyzs.supabase.co";
 var SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlheXR5am9qaHNsc3BpamZqeXpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1NjA3NzUsImV4cCI6MjExMzEzNjc3NX0.PeQjkquqVEDHECrm82PkLx7XvDeMqE5Neqq7nC-zB-U";
 var sb=null;
@@ -3822,7 +3851,8 @@ var price=assessedPrice(a,curPkg());
 var revFee = Math.max(0, ord.rev-2)*150;
 var subtotal = price + revFee;
 var discount = a.lowTraffic? subtotal*DISCOUNT_RATE: 0;
-return {buyerPay:Math.round(subtotal-discount)};
+return {buyerPay:Math.round(subtotal-discount), subtotal:subtotal,
+subsidized:!!a.lowTraffic};
 }
 function updateOrder(){
 var a=curArtist();
@@ -3855,6 +3885,7 @@ $("finalSummary").innerHTML=
 +'<div class="row"><span>修改次數</span><span>'+ord.rev+' 次'+(ord.rev>2?"（含加購 "+(ord.rev-2)+" 次）":"（已包含）")+'</span></div>';
 renderOrderSchedule(a);
 renderEscrowStatus();
+try{ renderCreateOrder(a); }catch(e){}
 }
 
 /* ---------- 聊天室（示範：訊息只留在這個頁面） ---------- */
@@ -4071,6 +4102,216 @@ link.href=URL.createObjectURL(blob); link.download="commission-demo.svg"; link.c
 setTimeout(function(){URL.revokeObjectURL(link.href);},2000);
 });
 try{ updateOrder(); }catch(e){}
+
+
+/* ---------- 真委託單建立＋我的委託（買家） ----------
+   真繪師聊好需求後建立 orders 紀錄，狀態由資料庫觸發器強制 pending_payment
+   （待付款），抽成也由觸發器依階段覆蓋，前端值不算數。金流未接：這裡
+   不收款、不宣稱已付款，付款依平台指示完成後才算託管。示範繪師不建單，
+   維持下方託管模擬。金額語意依 orders 設計：price_twd 是 95折前總額
+   （含加購修改次數），is_subsidized 標 95折，buyer_paid_twd 由資料庫
+   算出，與畫面「最終金額」一致；需求內容走聊天室，requirement 只存
+   品項/用途/修改次數摘要。 */
+var PKG_TO_TYPE={icon:"avatar",chibi:"q_avatar",half:"half",full:"full"};
+var createOrderState={busy:false,createdKey:null,createdId:null};
+function orderCreateKey(a){
+return a.userId+"|"+ord.pkgId+"|"+ord.usage+"|"+ord.rev;
+}
+function renderCreateOrder(a){
+var btn=$("createOrderBtn"),note=$("createOrderNote"),go=$("gotoMyOrdersBtn");
+if(!btn||!note) return;
+if(!a || !a.real){ btn.hidden=true; note.hidden=true; if(go) go.hidden=true; return; }
+btn.hidden=false; note.hidden=false;
+var created=createOrderState.createdKey===orderCreateKey(a);
+if(go) go.hidden=!created;
+if(created){
+btn.disabled=true; btn.textContent="委託單已建立 ✓";
+note.textContent="委託單已建立，狀態「待付款」。付款依平台指示完成，款項交平台保管、確認交稿後才撥款給繪師；進度可在「我的委託」查看。";
+}else if(!currentUser){
+btn.disabled=false; btn.textContent="登入後建立委託單";
+note.textContent="跟"+a.name+"聊好需求、登入後，就能建立委託單把品項與最終金額記錄下來。";
+}else if(currentUser.id===a.userId){
+btn.disabled=true; btn.textContent="這是你的繪師頁";
+note.textContent="不能委託自己；買家從找繪師點「委託他」進來，就能跟你聊天並建立委託單。";
+}else if(a.status==="closed"){
+btn.disabled=true; btn.textContent="繪師暫停接單";
+note.textContent=a.name+"目前暫停接單，先在聊天室問問開放時間，或回去選其他繪師。";
+}else{
+btn.disabled=createOrderState.busy; btn.textContent="建立委託單";
+note.textContent="聊好需求後建立委託單，狀態會是「待付款」；付款依平台指示完成，款項交平台保管、確認交稿後才撥款。";
+}
+}
+function createRealOrder(){
+var a=curArtist();
+if(!a || !a.real || createOrderState.busy) return;
+if(!currentUser){ afterLoginView="order"; showView("login"); return; }
+if(currentUser.id===a.userId){ toast("不能委託自己"); return; }
+if(a.status==="closed"){ toast(a.name+"目前暫停接單"); return; }
+if(!requireSb()) return;
+if(createOrderState.createdKey===orderCreateKey(a)){
+toast("這筆委託單已建立，在「我的委託」查看"); return;
+}
+/* 需求走聊天室：真聊天可用時，先聊過才建單（與託管模擬同一原則） */
+if(orderChat.mode==="real" && orderChat.sentMine===0){
+toast("先在聊天室跟"+a.name+"說說角色設定，再建立委託單");
+$("chatPanel").scrollIntoView({behavior:"smooth",block:"center"});
+setTimeout(function(){ $("chatInput").focus({preventScroll:true}); },450);
+return;
+}
+var btn=$("createOrderBtn"),note=$("createOrderNote");
+var m=orderMath(),p=curPkg(),type=PKG_TO_TYPE[ord.pkgId]||"avatar";
+var payload={
+buyer_id:currentUser.id, artist_id:a.userId, commission_type:type,
+price_twd:m.subtotal, is_subsidized:m.subsidized,
+commission_rate:commissionRate(a), status:"pending_payment",
+requirement:p.name+"｜"+(ord.usage==="commercial"?"商用（授權費用下單前確認）":"個人使用")
++"｜修改 "+ord.rev+" 次（需求詳見站內聊天）"
+};
+createOrderState.busy=true; setBusy(btn,true,"建立中…");
+var fail=function(err){
+createOrderState.busy=false; setBusy(btn,false); renderCreateOrder(a);
+var msg=zhError(err);
+note.textContent="委託單建立失敗："+msg;
+toast("委託單建立失敗，請稍後再試");
+};
+/* 防重複：同繪師同品項已有一筆待付款，就不重複建（重新整理也擋得住） */
+sb.from("orders").select("id,status,created_at")
+.eq("buyer_id",currentUser.id).eq("artist_id",a.userId)
+.eq("commission_type",type).eq("status","pending_payment")
+.order("created_at",{ascending:false}).limit(1)
+.then(function(res){
+if(res.error) throw res.error;
+var exist=(res.data||[])[0];
+if(exist){
+createOrderState.busy=false; setBusy(btn,false);
+createOrderState.createdKey=orderCreateKey(a);
+createOrderState.createdId=exist.id;
+renderCreateOrder(a);
+toast("你已有一筆待付款的"+p.name+"委託單，在「我的委託」查看");
+return null;
+}
+return sb.from("orders").insert(payload)
+.select("id,status,buyer_paid_twd,created_at").single();
+}).then(function(res){
+if(!res) return;
+if(res.error) throw res.error;
+createOrderState.busy=false; setBusy(btn,false);
+createOrderState.createdKey=orderCreateKey(a);
+createOrderState.createdId=res.data && res.data.id;
+renderCreateOrder(a);
+toast("委託單已建立（待付款），繪師在後台看得到");
+/* 聊天室留一句系統性的通知，讓繪師收到未讀提醒（失敗不影響建單） */
+try{
+if(orderChat.mode==="real" && orderChat.convId && currentUser){
+sb.from("messages").insert({
+conversation_id:orderChat.convId, sender_id:currentUser.id,
+body:"我已建立委託單（"+p.name+"），請確認需求與最終金額，謝謝！"
+}).select("id,conversation_id,sender_id,body,image_path,created_at").single()
+.then(function(r){
+if(!r.error && r.data && typeof appendRealBubble==="function")
+appendRealBubble(orderChat,"chat",r.data);
+}).catch(function(){});
+}
+}catch(e){}
+}).catch(fail);
+}
+$("createOrderBtn").addEventListener("click",createRealOrder);
+$("gotoMyOrdersBtn").addEventListener("click",function(){ showView("my-orders"); });
+
+/* 我的委託：買家自己的訂單（RLS 只回自己的），最終金額只顯示實付 */
+function enterMyOrders(){
+var gate=$("myOrdersGate"),main=$("myOrdersMain");
+if(!gate||!main) return;
+gate.hidden=!!currentUser; main.hidden=!currentUser;
+if(currentUser) loadMyOrders();
+}
+function loadMyOrders(){
+var status=$("myOrdersStatus"),list=$("myOrdersList");
+if(!status||!list) return;
+if(!sb || !currentUser){ status.textContent="登入後就能看你的委託單。"; return; }
+status.textContent="載入委託單中…"; list.innerHTML="";
+var me=currentUser.id;
+sb.from("orders")
+.select("id,artist_id,commission_type,status,buyer_paid_twd,price_twd,requirement,created_at")
+.eq("buyer_id",me).order("created_at",{ascending:false}).limit(100)
+.then(function(res){
+if(res.error) throw res.error;
+var orders=res.data||[];
+if(!orders.length) return {orders:orders,nick:{}};
+var ids=orders.map(function(o){return o.artist_id;});
+return sb.from("public_profiles").select("id,nickname").in("id",ids)
+.then(function(r){
+var nick={};
+(r.error? [] : (r.data||[])).forEach(function(n){ nick[n.id]=n.nickname; });
+return {orders:orders,nick:nick};
+},function(){ return {orders:orders,nick:{}}; });
+}).then(function(out){
+var orders=out.orders,nick=out.nick;
+ARTISTS.forEach(function(x){ if(x.real && x.userId && !nick[x.userId]) nick[x.userId]=x.name; });
+if(!orders.length){
+status.textContent="還沒有委託單。";
+var empty=document.createElement("div"); empty.className="panel account-card";
+var ep=document.createElement("p"); ep.className="note";
+ep.textContent="去找繪師，點「委託他」聊好需求後建立委託單，就會出現在這裡。";
+var eb=document.createElement("button"); eb.type="button";
+eb.className="btn btn-blue"; eb.textContent="找繪師委託";
+eb.style.marginTop="14px";
+eb.addEventListener("click",function(){ showView("artists"); });
+empty.appendChild(ep); empty.appendChild(eb); list.appendChild(empty);
+return;
+}
+status.textContent="共 "+orders.length+" 筆委託單（最新在上面）。";
+orders.forEach(function(o){
+var row=document.createElement("div"); row.className="queue-row";
+var main=document.createElement("div"); main.className="q-main";
+var title=document.createElement("b");
+title.textContent=(PKG_BY_TYPE[o.commission_type]||o.commission_type)
++"・"+(nick[o.artist_id]||"繪師");
+main.appendChild(title);
+var line=document.createElement("div"); line.className="sched-line";
+var amount=(o.buyer_paid_twd!==null && o.buyer_paid_twd!==undefined)
+? o.buyer_paid_twd : o.price_twd;
+line.textContent=(ORDER_STATUS_LABEL[o.status]||o.status)
++"・最終金額 "+NT(amount||0)
++(o.created_at? "・建立於 "+fmtDateTime(o.created_at) : "");
+main.appendChild(line);
+if(o.requirement){
+var req=document.createElement("div"); req.className="my-order-req";
+req.textContent=o.requirement; main.appendChild(req);
+}
+if(o.status==="pending_payment"){
+var pend=document.createElement("div"); pend.className="my-order-req";
+pend.textContent="待付款：依平台指示完成付款，款項交平台保管後繪師才開工。";
+main.appendChild(pend);
+}
+row.appendChild(main);
+var chatBtn=document.createElement("button"); chatBtn.type="button";
+chatBtn.className="btn btn-ink btn-small"; chatBtn.textContent="跟繪師聊聊";
+chatBtn.setAttribute("aria-label","跟"+(nick[o.artist_id]||"繪師")+"聊聊");
+chatBtn.addEventListener("click",function(){
+jumpToArtistChat(o.artist_id,nick[o.artist_id]||"繪師");
+});
+row.appendChild(chatBtn);
+list.appendChild(row);
+});
+}).catch(function(){
+status.textContent="委託單開通中，或目前讀不到委託單。其他功能不受影響，稍後再回來看看。";
+});
+}
+function jumpToArtistChat(artistId,name){
+try{
+if(!sb || !currentUser){ showView("login"); return; }
+sb.from("conversations").select("id,buyer_id,artist_id,last_message_at")
+.eq("buyer_id",currentUser.id).eq("artist_id",artistId).maybeSingle()
+.then(function(res){
+if(res.error || !res.data){
+toast("跟這位繪師還沒有對話，從找繪師點「委託他」就能開聊天室");
+return;
+}
+openConversationPreferred(res.data,artistId,name,true);
+}).catch(function(){ toggleDockList(true); });
+}catch(e){ toggleDockList(true); }
+}
 
 /* ---------- 真聊天（Supabase conversations/messages + Realtime） ---------- */
 /* 示範繪師走上面的示範聊天；真繪師（a.real，有 userId）走這裡。
@@ -5178,6 +5419,8 @@ if(a && a.real) setupOrderChat(a);
 }
 if(!$("messages").hidden) enterMessages();
 if(!$("artist-dashboard").hidden) enterArtistDashboard();
+try{ updateOrder(); }catch(e){}
+if(typeof enterMyOrders==="function") enterMyOrders();
 }
 
 /* ----- 真繪師：找繪師列表併入資料庫已核准繪師 ----- */
@@ -10282,7 +10525,7 @@ try{
 /* ---------- 分頁切換（只切換顯示，狀態保留） ---------- */
 /* 下單頁不是分頁：只能按某繪師「委託他」進入（見 showView 路由守衛） */
 var TABS=["home","artists","pricing","focus"];
-var VIEWS=TABS.concat(["order","login","join","artist-apply","admin","messages","artist-dashboard","special-artist","id-policy","profile","settings"]);
+var VIEWS=TABS.concat(["order","login","join","artist-apply","admin","messages","artist-dashboard","special-artist","id-policy","profile","settings","my-orders"]);
 function panelFor(id){ return id==="home"? $("panel-home") : $(id); }
 function showTab(id, opts){ showView(id, opts); }
 function showView(id, opts){
@@ -10307,7 +10550,7 @@ else b.removeAttribute("aria-current");
 });
 /* 分頁標題跟著畫面走（書籤/歷史/分頁列分得出在哪頁）；未讀 (N) 前綴由 renderUnreadBadge 重套 */
 try{
-var VIEW_TITLES={home:"三筆 SANBI｜台灣繪師委託",artists:"找繪師｜三筆 SANBI",pricing:"價格與規則｜三筆 SANBI",order:"下單流程｜三筆 SANBI",login:"登入｜三筆 SANBI",join:"申請會員｜三筆 SANBI","artist-apply":"繪師資料申請｜三筆 SANBI",admin:"管理員後台｜三筆 SANBI",messages:"訊息｜三筆 SANBI","artist-dashboard":"繪師後台｜三筆 SANBI","special-artist":"特約繪師招募｜三筆 SANBI","id-policy":"身分證與個資保管規則｜三筆 SANBI",profile:"個人檔案｜三筆 SANBI",settings:"網站用戶設定｜三筆 SANBI",focus:"專注公園｜三筆 SANBI"};
+var VIEW_TITLES={home:"三筆 SANBI｜台灣繪師委託",artists:"找繪師｜三筆 SANBI",pricing:"價格與規則｜三筆 SANBI",order:"下單流程｜三筆 SANBI",login:"登入｜三筆 SANBI",join:"申請會員｜三筆 SANBI","artist-apply":"繪師資料申請｜三筆 SANBI",admin:"管理員後台｜三筆 SANBI",messages:"訊息｜三筆 SANBI","artist-dashboard":"繪師後台｜三筆 SANBI","special-artist":"特約繪師招募｜三筆 SANBI","id-policy":"身分證與個資保管規則｜三筆 SANBI",profile:"個人檔案｜三筆 SANBI",settings:"網站用戶設定｜三筆 SANBI",focus:"專注公園｜三筆 SANBI","my-orders":"我的委託｜三筆 SANBI"};
 var viewTitle=VIEW_TITLES[id]||VIEW_TITLES.home;
 if(typeof notify!=="undefined" && notify && typeof renderUnreadBadge==="function"){
 notify.baseTitle=viewTitle; renderUnreadBadge();
@@ -10322,6 +10565,7 @@ if(id==="order") enterOrder();
 if(id==="messages") enterMessages();
 if(id==="artist-dashboard") enterArtistDashboard();
 if(id==="profile") enterProfile();
+if(id==="my-orders" && typeof enterMyOrders==="function") enterMyOrders();
 if(id==="settings") enterSettings();
 if(id==="focus" && typeof enterFocus==="function") enterFocus();
 else if(typeof parkLeave==="function") parkLeave();

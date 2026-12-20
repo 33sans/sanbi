@@ -1233,6 +1233,22 @@
     .toast{width:calc(100vw - 32px)}
     footer{padding-bottom:96px}
   }
+  /* 長暱稱（無空格長字串）不把卡片／下單頁擠出畫面；後台搜尋欄與登入欄位同樣式 */
+  .rank-row>*{min-width:0}
+  .rank-name,.rank-sub,.sticker-name,.artist-name,.artist-fixed-name{overflow-wrap:anywhere}
+  .artist-fixed>*{min-width:0}
+  #dashNickname,#adminOrderSearch,#roleMemberSearch{width:100%;box-sizing:border-box;
+    padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);
+    color:var(--ink);font:inherit;min-height:48px}
+  #dashNickname:focus,#adminOrderSearch:focus,#roleMemberSearch:focus{border-color:var(--blue);outline:none}
+  @media (max-width:600px){
+    /* 這幾處 font:inherit 繼承了小字標籤，蓋掉手機 16px 防 iOS 自動放大 */
+    .sched-tool input[type="text"],.sched-tool input[type="date"],.sched-tool select,
+    .sched-settings input,.adm-member-roles select{font-size:16px}
+    .adm-member-roles select{min-height:44px}
+    .sched-swatch{width:44px;height:44px;min-height:44px}
+    input[type="range"]{height:44px}
+  }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     *{transition:none !important;animation:none !important}
@@ -1322,6 +1338,50 @@
     background:var(--bg);min-height:44px}
   .adm-game-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 18px}
   .coin-badge{font-size:.82em;margin-left:2px}
+
+  /* ---------- 設計工坊（玩家設計道具） ---------- */
+  .dw-intro{background:linear-gradient(135deg,#FFF3D6,#FFE3EE);border:2px solid var(--ink);
+    border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;color:#20212E}
+  .dw-intro h4{margin:0 0 6px;font-size:1.05rem;font-weight:900}
+  .dw-intro p{margin:0 0 6px;font-size:.92rem;line-height:1.65}
+  .dw-steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+  .dw-steps span{background:#fff;border:1.5px solid var(--ink);border-radius:999px;
+    padding:3px 10px;font-weight:800;font-size:.82rem}
+  .dw-layout{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:14px;align-items:start}
+  .dw-canvas-wrap{background:repeating-conic-gradient(#E8ECF5 0% 25%,#fff 0% 50%) 0 0/20px 20px;
+    border:2px solid var(--ink);border-radius:12px;padding:8px}
+  #dwCanvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+  #dwPreview{display:block;width:100%;height:auto;image-rendering:pixelated;
+    border:2px solid var(--ink);border-radius:12px;background:linear-gradient(180deg,#BFE0FF,#DFF3E4)}
+  .dw-tools{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .dw-tools button,.dw-palette button{border:2px solid var(--line);background:var(--bg);color:var(--ink);
+    border-radius:10px;padding:7px 10px;font-weight:800;min-height:44px;cursor:pointer}
+  .dw-tools button[aria-pressed="true"]{border-color:var(--blue);color:var(--blue);
+    background:color-mix(in srgb,var(--blue) 12%,var(--paper))}
+  .dw-palette{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  .dw-palette button{width:38px;height:38px;min-height:38px;padding:0;border-radius:9px}
+  .dw-palette button[aria-pressed="true"]{outline:3px solid var(--yellow);outline-offset:1px}
+  .dw-palette input[type="color"]{width:48px;height:44px;border:2px solid var(--line);
+    border-radius:10px;background:var(--bg);padding:2px;cursor:pointer}
+  .dw-check{list-style:none;margin:10px 0;padding:12px 14px;border:2px solid var(--line);
+    border-radius:12px;background:var(--bg)}
+  .dw-check li{padding:4px 0;font-weight:700;font-size:.92rem;line-height:1.55}
+  .dw-check li.ok{color:var(--mint-d)}
+  .dw-check li.no{color:var(--coral)}
+  .dw-spec{border:2px solid var(--line);border-radius:12px;padding:10px 14px;margin:12px 0;background:var(--bg)}
+  .dw-spec summary{font-weight:900;cursor:pointer;min-height:32px}
+  .dw-spec table{width:100%;border-collapse:collapse;font-size:.88rem;margin-top:8px}
+  .dw-spec th,.dw-spec td{border-bottom:1.5px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+  .dw-declare{display:grid;gap:8px;margin:12px 0}
+  .dw-declare label{display:flex;gap:10px;align-items:flex-start;font-weight:700;line-height:1.55;cursor:pointer}
+  .dw-declare input{width:22px;height:22px;flex:none;margin-top:1px}
+  .dw-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .dw-my-img{width:56px;height:56px;object-fit:contain;image-rendering:pixelated;
+    border:1.5px solid var(--line);border-radius:10px;background:repeating-conic-gradient(#E8ECF5 0% 25%,#fff 0% 50%) 0 0/14px 14px}
+  .shop-card img.shop-img{object-fit:contain;image-rendering:pixelated;
+    background:repeating-conic-gradient(#E8ECF5 0% 25%,#fff 0% 50%) 0 0/16px 16px}
+  .wardrobe-card .w-visual img{object-fit:contain;image-rendering:pixelated}
+  @media (max-width:700px){.dw-layout{grid-template-columns:1fr}.dw-preview-col{max-width:240px}}
 
   /* ---------- 人物角色＋場景走動＋衣櫃＋卡片背景板 ---------- */
   .focus-scene{min-height:340px;cursor:pointer;touch-action:manipulation}
@@ -2799,9 +2859,46 @@
 </div>
 
 <div class="game-sec">
-<h3>設計我的道具</h3>
-<p class="note">設計公園與人物道具上架販售，賣出可得售價 1% 的台幣分成（先記在分成帳本，金流接通後結算撥款）。送出後由管理員審核，通過才會上架。</p>
+<h3>設計工坊：設計我的道具</h3>
+<p class="note">不用會寫程式：在下面直接畫像素圖，或上傳 PNG，檢查通過就能送審上架販售。</p>
 <form class="panel" id="gameItemForm" novalidate>
+<div class="dw-intro">
+<h4>🎨 怎麼靠設計道具賺楓葉分成？</h4>
+<div class="dw-steps"><span>1 選分類畫圖</span><span>→ 2 條件檢查</span><span>→ 3 送管理員審核</span><span>→ 4 上架商店</span><span>→ 5 有人買，你得分成</span></div>
+<p>賣出時設計者得<b>售價 1% 的台幣分成</b>，先記在分成帳本、金流接通後結算撥款。換算基準 <b>1 楓葉 = NT$0.01</b>，所以賣 100 楓葉的道具，分成是 NT$0.01；賣 10 楓葉約 NT$0.001，會累積記帳。金額不大，適合先做大家喜歡、賣得多的款式。髮型、配飾、寵物通常最容易被買；定價建議先從 3～10 楓葉開始。</p>
+<p id="dwModeNote">未登入也可以先畫並存草稿；送審需要登入。</p>
+</div>
+<div class="dw-layout">
+<div>
+<div class="dw-canvas-wrap"><canvas id="dwCanvas" width="384" height="384" aria-label="像素繪圖畫布，用滑鼠或手指點格子作畫"></canvas></div>
+<div class="dw-tools" role="group" aria-label="繪圖工具">
+<button type="button" data-dw-tool="pencil" aria-pressed="true">✏️ 鉛筆</button>
+<button type="button" data-dw-tool="eraser" aria-pressed="false">🧽 橡皮擦</button>
+<button type="button" data-dw-tool="fill" aria-pressed="false">🪣 填色</button>
+<button type="button" data-dw-tool="picker" aria-pressed="false">💧 吸色</button>
+<button type="button" id="dwUndo">↩ 復原</button>
+<button type="button" id="dwRedo">↪ 重做</button>
+<button type="button" id="dwClear">清空</button>
+<button type="button" id="dwMirror" aria-pressed="false">🪞 鏡像對稱</button>
+<button type="button" id="dwTemplate" aria-pressed="true">👤 範本對位</button>
+</div>
+<div class="dw-palette" id="dwPalette" role="group" aria-label="調色盤"></div>
+<p class="note" id="dwCanvasNote" role="status"></p>
+</div>
+<div class="dw-preview-col">
+<canvas id="dwPreview" width="192" height="192" aria-label="道具套到人物身上的即時預覽"></canvas>
+<div class="dw-tools">
+<button type="button" id="dwFlip">↔ 翻面預覽</button>
+<button type="button" id="dwAnimate" aria-pressed="false">🚶 走路預覽</button>
+</div>
+<p class="note">即時預覽：畫的圖會直接套到人物／寵物／背景上，送出前先看對位對不對。</p>
+</div>
+</div>
+<details class="dw-spec" id="dwSpecBox">
+<summary>📐 規格說明：每類尺寸、錨點與不可遮擋區（點開看）</summary>
+<div id="dwSpecBody"></div>
+<p class="note">圖檔怎麼生出來，三條路都可以：<b>① 上面內建像素編輯器直接畫</b>（最推薦，尺寸自動正確）；<b>② 在下方上傳 PNG</b>，系統會檢查、保留透明背景並縮放到規格尺寸（不合規會講明原因）；<b>③ 用你慣用的繪圖軟體</b>照上表尺寸畫好、存透明背景 PNG 再上傳。送出時系統一律把圖重繪成規格尺寸的 PNG，夾帶的其他內容不會跟著上架。</p>
+</details>
 <div class="game-form-grid">
 <div class="field">
 <label for="gameItemName">道具名稱</label>
@@ -2811,10 +2908,10 @@
 <label for="gameItemCat">分類</label>
 <select id="gameItemCat" name="gameItemCat">
 <option value="bg">公園背景</option>
-<option value="decor" selected>山景裝飾</option>
+<option value="decor">山景裝飾</option>
 <option value="frame">頭像框</option>
 <option value="badge">暱稱徽章</option>
-<option value="hair">髮型</option>
+<option value="hair" selected>髮型</option>
 <option value="clothes">衣服</option>
 <option value="accessory">配飾</option>
 <option value="pet">寵物</option>
@@ -2823,11 +2920,11 @@
 </select>
 </div>
 <div class="field">
-<label for="gameItemPrice">定價（楓葉）</label>
-<input type="number" id="gameItemPrice" name="gameItemPrice" min="1" max="1000" step="1" value="3" inputmode="numeric" required>
+<label for="gameItemPrice">定價（楓葉，2～100；建議 3～10）</label>
+<input type="number" id="gameItemPrice" name="gameItemPrice" min="2" max="100" step="1" value="5" inputmode="numeric" required>
 </div>
 <div class="field">
-<label for="gameItemIcon">圖示（一個 emoji）</label>
+<label for="gameItemIcon">圖示（一個 emoji，可選）</label>
 <input type="text" id="gameItemIcon" name="gameItemIcon" maxlength="4" autocomplete="off" placeholder="🌸">
 </div>
 <div class="field">
@@ -2835,13 +2932,33 @@
 <input type="text" id="gameItemDesc" name="gameItemDesc" maxlength="120" autocomplete="off" placeholder="一句話介紹你的道具">
 </div>
 <div class="field">
-<label for="gameItemImg">道具圖片（可選）</label>
-<input type="file" id="gameItemImg" name="gameItemImg" accept="image/*">
+<label for="gameItemImg">或上傳 PNG 圖檔（透明背景，2MB 內）</label>
+<input type="file" id="gameItemImg" name="gameItemImg" accept="image/png,.png">
 </div>
 </div>
-<img id="gameItemPreview" alt="道具圖片預覽" hidden style="max-width:220px;border-radius:10px;border:1.5px solid var(--line);margin-bottom:12px">
+<img id="gameItemPreview" alt="道具圖片預覽" hidden style="max-width:220px;border-radius:10px;border:1.5px solid var(--line);margin-bottom:12px;image-rendering:pixelated">
+<p class="note" id="dwUploadMsg" role="status"></p>
+<div class="field">
+<label for="dwSource">圖檔來源</label>
+<select id="dwSource" name="dwSource">
+<option value="editor">我在工坊自己畫的</option>
+<option value="upload">我自己畫好上傳的原創圖</option>
+<option value="ai">AI 生成（已揭露，送審會標示）</option>
+</select>
+</div>
+<div class="dw-declare">
+<label><input type="checkbox" id="dwOriginal"> <span>我聲明這是原創作品：沒有抄襲、沒有使用他人的圖；若含 AI 生成，我已在上方揭露。</span></label>
+<label><input type="checkbox" id="dwRules"> <span>我同意內容規範：圖與文字不含廣告、聯絡方式（LINE／電話／網址）、不當或侵權內容；違規可被退回或下架。</span></label>
+</div>
+<h4 style="font-weight:900;margin:14px 0 0">送出前條件檢查</h4>
+<ul class="dw-check" id="dwChecklist"></ul>
 <p class="field-error form-error" id="gameItemError" role="alert" hidden></p>
+<div class="dw-actions">
+<button type="button" class="btn btn-ink" id="dwSaveDraft">💾 存草稿</button>
+<button type="button" class="btn btn-ink" id="dwClearDraft">刪除草稿</button>
 <button type="submit" class="btn btn-blue" id="gameItemSubmit">送出審核</button>
+</div>
+<p class="note" id="dwDraftNote" role="status" style="margin-top:8px"></p>
 </form>
 <div id="gameMyItems" style="margin-top:14px"></div>
 </div>
@@ -9681,6 +9798,7 @@ function gameRenderShop(){
     return '<div class="shop-card">'+visual
       +'<h4>'+escHtml(it.name)+'</h4>'
       +'<span class="tag">'+escHtml(GAME_CAT[it.category]||it.category)+'</span>'
+      +(!it.is_official?'<div class="note">設計者：'+escHtml(it.designer_name||"玩家")+'</div>':"")
       +'<p>'+escHtml(it.description||"")+'</p>'
       +'<div class="shop-price">'+it.price_coins+' 楓葉'+(owned?" · 已擁有":"")+'</div>'
       +btn+'</div>';
@@ -9695,12 +9813,38 @@ function gameRenderShop(){
 }
 function gameRenderMyItems(){
   var box=$("gameMyItems");
-  if(!game.myItems.length){ box.innerHTML=""; return; }
+  if(!box) return;
+  var modeNote=$("dwModeNote");
+  if(modeNote) modeNote.textContent=!currentUser
+    ? "未登入也可以先畫並存草稿；送審需要登入。"
+    : game.mode==="real"
+      ? "已登入：送審會進管理員後台，核准後上架全站商店。"
+      : "已登入，但遊戲後端尚未開通：送審先存這台裝置的本機待審，開通後核准才上架給全站。";
+  if(!game.myItems.length){
+    box.innerHTML='<p class="note" style="margin-top:10px">還沒有設計過道具，畫好第一件送審看看吧。</p>';
+    return;
+  }
   var st={pending:"待審核",approved:"已上架",rejected:"未通過",off:"已下架"};
-  box.innerHTML='<h4 style="font-weight:900;margin-bottom:8px">我設計的道具</h4><div class="ledger-list">'
+  var salesMap={},payoutMap={},saleItem={};
+  (game.designerSales||[]).forEach(function(r){
+    salesMap[r.item_id]=(salesMap[r.item_id]||0)+1;
+    if(r.id) saleItem[r.id]=r.item_id; });
+  (game.designerPayouts||game.payouts||[]).forEach(function(r){
+    var iid=r.item_id||(r.sale_id?saleItem[r.sale_id]:null);
+    if(iid) payoutMap[iid]=(payoutMap[iid]||0)+Number(r.amount_twd||0);
+    else if(r.item_name) payoutMap["name:"+r.item_name]=(payoutMap["name:"+r.item_name]||0)+Number(r.amount_twd||0);
+  });
+  var totalPayout=Object.keys(payoutMap).reduce(function(s,k){return s+payoutMap[k];},0);
+  box.innerHTML='<h4 style="font-weight:900;margin:14px 0 8px">我設計的道具（分成累計 NT$'
+    +totalPayout.toFixed(4).replace(/0+$/,"").replace(/\.$/,".0")+'，先記帳）</h4><div class="ledger-list">'
     +game.myItems.map(function(it){
-      return '<div class="ledger-row"><span class="lg-src">'+escHtml(it.icon||"⛰️")+" "+escHtml(it.name)+'</span>'
-        +'<span class="lg-note">'+escHtml(GAME_CAT[it.category]||"")+" · "+it.price_coins+' 楓葉</span>'
+      var sales=(it.sales!=null?it.sales:(salesMap[it.id]||0));
+      var pay=payoutMap[it.id]!=null?payoutMap[it.id]:(payoutMap["name:"+it.name]||0);
+      var img=it.image_url? '<img class="dw-my-img" src="'+escHtml(it.image_url)+'" alt="">' : "";
+      return '<div class="ledger-row">'+img
+        +'<span class="lg-src">'+escHtml(it.icon||"🎨")+" "+escHtml(it.name)+'</span>'
+        +'<span class="lg-note">'+escHtml(GAME_CAT[it.category]||"")+" · "+it.price_coins+' 楓葉'
+        +' · 賣出 '+sales+' 件 · 分成 NT$'+Number(pay).toFixed(4)+'</span>'
         +'<span class="adm-tag '+(it.status==="approved"?"approved":it.status==="rejected"?"rejected":"pending")+'">'
         +escHtml(st[it.status]||it.status)+'</span></div>';
     }).join("")+'</div>';
@@ -9817,7 +9961,10 @@ function avatarRender(){
 function playerCardHtml(){
   var bg=avatarVariant("cardbg")||"cardbg-plain";
   var name=(typeof displayName==="function" && currentUser)? displayName() : "專注旅人";
-  return '<div class="player-card '+escHtml(bg)+'">'
+  var bgItem=game.equipped.cardbg? gameItemById(game.equipped.cardbg) : null;
+  var bgStyle=(bgItem&&!bgItem.variant&&bgItem.image_url)
+    ? ' style="background-image:url(&quot;'+escHtml(bgItem.image_url)+'&quot;);background-size:cover;background-position:center"' : "";
+  return '<div class="player-card '+escHtml(bg)+'"'+bgStyle+'>'
     +'<div class="pc-avatar">'+pixelAvatarImg()+'</div>'
     +'<div><div class="pc-name">'+escHtml(name)+'</div>'
     +'<div class="pc-meta">楓葉 '+game.balance+' 片 · 累積專注 '+game.totalFocus+' 分鐘</div>'
@@ -9871,6 +10018,7 @@ function gameRenderWardrobe(){
       +'<div class="w-visual">'+wardrobeVisual(it)+'</div>'
       +'<h4>'+escHtml(it.name)+'</h4>'
       +'<div class="w-price">'+(it.price_coins? it.price_coins+" 楓葉" : "免費")+(owned&&it.price_coins?" · 已擁有":"")+'</div>'
+      +(!it.is_official?'<div class="note">設計者：'+escHtml(it.designer_name||"玩家")+'</div>':"")
       +btn+'</div>';
   }).join("")||'<p class="adm-empty">這個分類還沒有道具。</p>';
   grid.querySelectorAll("[data-wardrobe-preview]").forEach(function(card){
@@ -10397,6 +10545,18 @@ function parkDrawEntity(g,e,eq,name,opts){
   if((e.dir||1)<0) g.scale(-1,1);
   g.imageSmoothingEnabled=false;
   g.drawImage(spr,-34,-78,68,82);
+  if(opts.me){
+    try{
+      [["hair",-30,-84,60,60],["accessory",-30,-84,60,60],["clothes",-30,-44,60,60]]
+      .forEach(function(cfg){
+        var it=game.equipped[cfg[0]]? gameItemById(game.equipped[cfg[0]]) : null;
+        if(it&&!it.variant&&it.image_url){
+          var im=dwParkImg(it.image_url);
+          if(im) g.drawImage(im,cfg[1],cfg[2],cfg[3],cfg[4]);
+        }
+      });
+    }catch(e){}
+  }
   g.restore();
   if(name) parkDrawLabel(g,e.x,e.y-98,name,opts.focus,opts.badge||null);
   if(opts.me){
@@ -10406,7 +10566,31 @@ function parkDrawEntity(g,e,eq,name,opts){
     g.lineTo(e.x,e.y-110+bobY); g.closePath(); g.fill();
   }
 }
+var dwParkImgCache={};
+function dwParkImg(url){
+  if(!url) return null;
+  if(dwParkImgCache[url]) return dwParkImgCache[url].complete?dwParkImgCache[url]:null;
+  var im=new Image(); im.src=url; dwParkImgCache[url]=im;
+  return null;
+}
 function parkDrawPet(g,x,y,variant,dir,moving){
+  try{
+    var pit=game.equipped.pet? gameItemById(game.equipped.pet) : null;
+    if(pit&&!pit.variant&&pit.image_url){
+      var pim=dwParkImg(pit.image_url);
+      if(pim){
+        var hop=moving&&Math.floor(park.t/190)%2?-4:0;
+        g.fillStyle="rgba(30,60,35,.28)";
+        g.beginPath(); g.ellipse(x,y+3,17,6,0,0,7); g.fill();
+        g.save(); g.translate(Math.round(x),Math.round(y+hop));
+        if(dir<0) g.scale(-1,1);
+        g.imageSmoothingEnabled=false;
+        g.drawImage(pim,-24,-48,48,48);
+        g.restore();
+        return;
+      }
+    }
+  }catch(e){}
   if(!variant||variant==="pet-none") return;
   var frame=moving? Math.floor(park.t/190)%2:0;
   var spr=parkPetSprite(variant,frame);
@@ -12048,7 +12232,7 @@ function roInit(){
   var hot=roEl('<div class="ro-hud ro-panel ro-hotbar" id="roHotbar" role="toolbar" aria-label="遊戲快捷列">'
     +'<span class="ro-grip" title="拖曳移動快捷列" aria-hidden="true">⠿</span></div>');
   [["focus","🍅","專注"],["todo","📝","待辦"],["music","🎵","音樂"],
-   ["wardrobe","👕","衣櫃"],["shop","🛒","商店"],
+   ["wardrobe","👕","衣櫃"],["shop","🛒","商店"],["design","🎨","工坊"],
    ["card","🪪","人物"],["chat","💬","聊天"],["settings","⚙","設定"]].forEach(function(d){
     var b=document.createElement("button");
     b.type="button"; b.className="ro-slot";
@@ -12060,6 +12244,8 @@ function roInit(){
         b.setAttribute("aria-pressed",ro.settings.chat?"true":"false");
         if(ro.settings.chat) $("roChatInput").focus({preventScroll:true});
       });
+    }else if(d[0]==="design"){
+      b.addEventListener("click",function(){ dwOpenWorkshop(); });
     }else{
       b.setAttribute("data-ro-win",d[0]); b.setAttribute("aria-pressed","false");
       b.addEventListener("click",function(){ roToggleWin(d[0]); });
@@ -12315,6 +12501,16 @@ function enterFocus(){
     }
     avatarEnsureDefaults();
     gameRenderAll();
+    /* 設計者銷量/分成（工坊「我的道具」）；查不到不影響其他功能 */
+    Promise.all([
+      sb.from("item_sales").select("id,item_id,price_coins,created_at").eq("designer_id",uid),
+      sb.from("payout_ledger").select("*").eq("designer_id",uid)
+        .order("created_at",{ascending:false}).limit(200)
+    ]).then(function(rs2){
+      if(rs2[0]&&!rs2[0].error) game.designerSales=rs2[0].data||[];
+      if(rs2[1]&&!rs2[1].error) game.designerPayouts=rs2[1].data||[];
+      gameRenderMyItems();
+    }).catch(function(){});
   }).catch(function(){
     game.loading=false; gameApplyDemo(); gameRenderAll();
   });
@@ -12478,12 +12674,14 @@ function gameBuy(id,btn){
   }
   var d=gameDemoLoad();
   d.owned[id]=true; d.sales=(d.sales||0)+1;
+  d.itemSales=d.itemSales||{}; d.itemSales[id]=(d.itemSales[id]||0)+1;
+  d.myItems.forEach(function(mi){ if(mi.id===id) mi.sales=(mi.sales||0)+1; });
   if(AVATAR_CATS.indexOf(it.category)>=0) d.equipped[it.category]=id;
   if(it.designer_id==="me"){
     var payout=Math.round(it.price_coins*game.settings.coin_twd_value
-      *game.settings.item_payout_pct)/100;
+      *game.settings.item_payout_pct/100*10000)/10000;
     d.payouts.unshift({id:"demo-pay-"+Date.now(),designer_name:displayName(),
-      item_name:it.name,amount_twd:payout,status:"pending",
+      item_id:it.id,item_name:it.name,amount_twd:payout,status:"pending",
       created_at:new Date().toISOString()});
   }
   gameDemoSave(d);
@@ -12517,49 +12715,588 @@ function gameEquip(id,on,btn){
   if(game.mode==="demo") gameApplyDemo();
   apply();
 }
+
+/* ---------- 設計工坊：像素編輯器＋PNG 上傳＋條件檢查＋草稿 ----------
+   圖檔三條路：內建編輯器畫 / 上傳 PNG 縮放消毒 / 外部軟體照規格畫再上傳。
+   送出時一律由像素資料重繪成規格尺寸 PNG（canvas 重繪，夾帶內容不跟著走）。 */
+var DESIGN_SPECS={
+  hair:{w:32,h:32,min:40,transparent:true,anchor:"人物頭頂中心對齊畫布中心，臉在中央下方",
+    avoid:"中央臉部區（約 x11–20、y13–20）不要整片蓋住，要露出臉",
+    tip:"髮型畫在頭部周圍，瀏海可以垂到眉毛上方"},
+  clothes:{w:32,h:32,min:40,transparent:true,anchor:"人物身體中心對齊畫布中心",
+    avoid:"不要畫到頭部區（y0–9 盡量留空）",
+    tip:"衣服主體放在畫布中下段，袖子可往兩側延伸"},
+  accessory:{w:32,h:32,min:24,transparent:true,anchor:"與髮型同座標系，頭頂中心對齊畫布中心",
+    avoid:"眼睛區（約 x11–20、y13–18）不可整片遮住；眼鏡類請留透明鏡片",
+    tip:"帽子、髮箍畫上方，圍巾畫下方，耳環畫兩側"},
+  pet:{w:24,h:24,min:30,transparent:true,anchor:"寵物站在畫布下緣，腳底貼齊 y23",
+    avoid:"四邊各留至少 1 格透明，移動時才不會被裁掉",
+    tip:"寵物會跟在人物腳邊小跳步，輪廓清楚最重要"},
+  scene:{w:96,h:64,min:300,transparent:false,anchor:"整張就是場景背景，人物站在中央下方",
+    avoid:"中央下方人物站位不要放太搶眼的細節",
+    tip:"可以整張填滿；天空在上、地面在下最好看"},
+  cardbg:{w:96,h:64,min:300,transparent:false,anchor:"整張就是人物卡背景板，左側放人物、右側放名字",
+    avoid:"右半邊文字區保持低對比，名字才看得清楚",
+    tip:"可以整張填滿，重點圖案放左上或右上角落"},
+  bg:{w:96,h:64,min:300,transparent:false,anchor:"公園背景整張圖",
+    avoid:"中央不要放太搶眼的細節",
+    tip:"可以整張填滿"},
+  decor:{w:32,h:32,min:24,transparent:true,anchor:"裝飾物中心對齊畫布中心，底部貼齊下緣",
+    avoid:"四邊各留至少 1 格透明",
+    tip:"樹、燈、招牌這類小物最適合"},
+  frame:{w:32,h:32,min:24,transparent:true,anchor:"頭像框外框貼齊畫布四邊，中央挖空",
+    avoid:"中央 16×16 必須透明，不然會蓋住頭像",
+    tip:"只畫邊框與角落裝飾"},
+  badge:{w:24,h:24,min:16,transparent:true,anchor:"徽章中心對齊畫布中心",
+    avoid:"四邊各留至少 1 格透明",
+    tip:"小尺寸，圖案越簡單越清楚"}
+};
+var DW_PALETTE=["#20212E","#FFFFFF","#FF6B5E","#F2B705","#3B4BD8","#57B894","#F27BA7",
+  "#8A5A3B","#FFDFC4","#7C4D9E","#5B8DEF","#E8862E","#BFE6C8","#454B82"];
+var dw={cat:"hair",pixels:[],tool:"pencil",color:"#FF6B5E",mirror:false,template:true,
+  undo:[],redo:[],drawing:false,flip:false,animate:false,animTimer:null,pngBlob:null,inited:false};
+function dwSpec(cat){ return DESIGN_SPECS[cat||dw.cat]||DESIGN_SPECS.hair; }
+function dwBlank(cat){ var sp=dwSpec(cat); return new Array(sp.w*sp.h).fill(null); }
+function dwIdx(x,y){ return y*dwSpec().w+x; }
+function dwStats(){
+  var sp=dwSpec(),filled=0,colors={},i;
+  for(i=0;i<dw.pixels.length;i++) if(dw.pixels[i]){ filled++; colors[dw.pixels[i]]=1; }
+  var total=sp.w*sp.h;
+  return {filled:filled,total:total,transparent:total-filled,
+    coverage:total?filled/total:0,colors:Object.keys(colors).length};
+}
+function dwZoneRatio(x0,x1,y0,y1){
+  var sp=dwSpec(),n=0,f=0;
+  for(var y=y0;y<=y1;y++) for(var x=x0;x<=x1;x++){
+    if(x<0||y<0||x>=sp.w||y>=sp.h) continue; n++;
+    if(dw.pixels[dwIdx(x,y)]) f++;
+  }
+  return n?f/n:0;
+}
+function dwPushHistory(){
+  dw.undo.push(dw.pixels.slice());
+  if(dw.undo.length>60) dw.undo.shift();
+  dw.redo=[];
+}
+function dwExportCanvas(){
+  var sp=dwSpec(),c=document.createElement("canvas");
+  c.width=sp.w; c.height=sp.h;
+  var g=c.getContext("2d");
+  for(var y=0;y<sp.h;y++) for(var x=0;x<sp.w;x++){
+    var col=dw.pixels[dwIdx(x,y)];
+    if(col){ g.fillStyle=col; g.fillRect(x,y,1,1); }
+  }
+  return c;
+}
+function dwSyncImage(){
+  try{
+    var c=dwExportCanvas();
+    game.itemImgData=c.toDataURL("image/png");
+    dw.pngBlob=null;
+    if(c.toBlob) c.toBlob(function(b){ dw.pngBlob=b; },"image/png");
+    var img=$("gameItemPreview");
+    if(img){ img.src=game.itemImgData; img.hidden=dwStats().filled===0; }
+  }catch(e){}
+}
+function dwDrawTemplate(g,cell){
+  var sp=dwSpec();
+  g.save(); g.globalAlpha=.32; g.imageSmoothingEnabled=false;
+  try{
+    if(dw.cat==="pet"){
+      var pet=parkPetSprite("pet-cat",0);
+      g.drawImage(pet,2*cell,4*cell,20*cell,18*cell);
+    }else if(sp.w>=96){
+      var spr2=parkCharSprite(avatarEquipMap(),"idle",0,"down");
+      g.drawImage(spr2,(sp.w/2-9)*cell,26*cell,18*cell,22*cell);
+    }else{
+      var eq=avatarEquipMap();
+      if(dw.cat==="hair") eq.hair="hair-short";
+      if(dw.cat==="accessory") eq.accessory="acc-none";
+      var spr=parkCharSprite(eq,"idle",0,"down");
+      /* 人物精靈 18×22 格，置中對齊：頭頂約 y2、臉約 y5–11、身體 y12 以下 */
+      g.drawImage(spr,7*cell,2*cell,18*cell,22*cell);
+    }
+  }catch(e){}
+  g.restore();
+  /* 安全區提示框 */
+  g.save(); g.strokeStyle="rgba(255,107,94,.85)"; g.lineWidth=2; g.setLineDash([5,4]);
+  if(dw.cat==="accessory") g.strokeRect(11*cell,13*cell,10*cell,6*cell);
+  else if(dw.cat==="hair") g.strokeRect(11*cell,13*cell,10*cell,8*cell);
+  else if(dw.cat==="frame") g.strokeRect(8*cell,8*cell,16*cell,16*cell);
+  g.restore();
+}
+function dwRenderEditor(){
+  var cv=$("dwCanvas"); if(!cv) return;
+  var sp=dwSpec(),cell=sp.w>=96?6:12;
+  if(cv.width!==sp.w*cell||cv.height!==sp.h*cell){ cv.width=sp.w*cell; cv.height=sp.h*cell; }
+  var g=cv.getContext("2d");
+  g.clearRect(0,0,cv.width,cv.height);
+  if(dw.template) dwDrawTemplate(g,cell);
+  for(var y=0;y<sp.h;y++) for(var x=0;x<sp.w;x++){
+    var col=dw.pixels[dwIdx(x,y)];
+    if(col){ g.fillStyle=col; g.fillRect(x*cell,y*cell,cell,cell); }
+  }
+  g.strokeStyle="rgba(32,33,46,.14)"; g.lineWidth=1; g.beginPath();
+  for(var gx=0;gx<=sp.w;gx++){ g.moveTo(gx*cell+.5,0); g.lineTo(gx*cell+.5,cv.height); }
+  for(var gy=0;gy<=sp.h;gy++){ g.moveTo(0,gy*cell+.5); g.lineTo(cv.width,gy*cell+.5); }
+  g.stroke();
+  if(dw.mirror){
+    g.strokeStyle="rgba(59,75,216,.8)"; g.lineWidth=2; g.setLineDash([6,4]);
+    g.beginPath(); g.moveTo(cv.width/2,0); g.lineTo(cv.width/2,cv.height); g.stroke(); g.setLineDash([]);
+  }
+  var st=dwStats(),note=$("dwCanvasNote");
+  if(note) note.textContent=GAME_CAT[dw.cat]+"規格 "+sp.w+"×"+sp.h
+    +"｜已畫 "+st.filled+" 格（至少 "+sp.min+" 格）｜"+st.colors+" 種顏色"
+    +(sp.transparent?"｜透明背景 "+Math.round(st.transparent/st.total*100)+"%":"｜可整張填滿");
+}
+function dwRenderPreview(){
+  var cv=$("dwPreview"); if(!cv) return;
+  var g=cv.getContext("2d");
+  g.clearRect(0,0,192,192); g.imageSmoothingEnabled=false;
+  var item=dwExportCanvas(),sp=dwSpec();
+  var drawItem=function(x,y,w,h){
+    g.save();
+    if(dw.flip){ g.translate(x+w,y); g.scale(-1,1); g.drawImage(item,0,0,w,h); }
+    else g.drawImage(item,x,y,w,h);
+    g.restore();
+  };
+  var bob=dw.animate? (Math.floor(Date.now()/300)%2? -4:0) : 0;
+  try{
+    var spr=parkCharSprite(avatarEquipMap(),dw.animate?"walk":"idle",
+      dw.animate?Math.floor(Date.now()/300)%2:0,"down");
+    if(dw.cat==="scene"||dw.cat==="cardbg"||dw.cat==="bg"){
+      g.drawImage(item,0,32,192,128);
+      g.drawImage(spr,57,52+bob,78,96);
+      if(dw.cat==="cardbg"){
+        g.fillStyle="rgba(255,255,255,.85)"; g.fillRect(112,78,68,18); g.fillRect(112,104,50,12);
+        g.fillStyle="#20212E"; g.font="700 12px sans-serif"; g.fillText("你的名字",118,91);
+      }
+    }else if(dw.cat==="pet"){
+      g.drawImage(spr,28,44+bob,78,96);
+      drawItem(112,96+bob,72,72);
+    }else if(dw.cat==="frame"){
+      g.drawImage(spr,57,44+bob,78,96);
+      drawItem(42,30+bob,108,108);
+    }else if(dw.cat==="badge"||dw.cat==="decor"){
+      g.drawImage(spr,34,44+bob,78,96);
+      drawItem(118,72+bob,60,60);
+    }else if(dw.cat==="clothes"){
+      g.drawImage(spr,57,44+bob,78,96);
+      drawItem(48,74+bob,96,96);
+    }else{ /* hair / accessory */
+      g.drawImage(spr,57,44+bob,78,96);
+      drawItem(48,26+bob,96,96);
+    }
+  }catch(e){ drawItem(48,48,96,96); }
+}
+function dwRefresh(){
+  dwRenderEditor(); dwRenderPreview(); dwSyncImage(); dwRenderChecklist();
+}
+var DW_BAD_WORDS=["加line","加賴","line id","電話","手機號","http","www.",".com",".tw/",
+  "匯款","轉帳給我","私訊我","廣告"];
+function dwTextProblem(t){
+  t=String(t||"").toLowerCase();
+  if(/09\d{8}/.test(t.replace(/[-\s]/g,""))) return "含手機號碼";
+  if(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/.test(t)) return "含 email";
+  for(var i=0;i<DW_BAD_WORDS.length;i++)
+    if(t.indexOf(DW_BAD_WORDS[i])>=0) return "含聯絡／廣告字眼「"+DW_BAD_WORDS[i]+"」";
+  return "";
+}
+function dwValidate(forSubmit){
+  var sp=dwSpec(),st=dwStats(),list=[];
+  var name=($("gameItemName")||{}).value||"";
+  var desc=($("gameItemDesc")||{}).value||"";
+  var price=parseInt(($("gameItemPrice")||{}).value,10);
+  list.push({key:"size",ok:true,label:"尺寸正確："+GAME_CAT[dw.cat]+" "+sp.w+"×"+sp.h+"（編輯器／上傳都會自動對齊）"});
+  if(sp.transparent){
+    var tr=st.transparent/st.total;
+    list.push({key:"transparent",ok:tr>=0.05,
+      label:"透明背景：目前透明 "+Math.round(tr*100)+"%，至少留 5% 透明（不要整張填滿）"});
+  }else{
+    list.push({key:"transparent",ok:true,label:"背景類可整張填滿，不強制透明"});
+  }
+  list.push({key:"pixels",ok:st.filled>=sp.min,
+    label:"有實際圖案：已畫 "+st.filled+" 格，至少 "+sp.min+" 格"});
+  var blocky=st.coverage>0.92&&st.colors<3;
+  list.push({key:"notblock",ok:!blocky,
+    label:blocky?"不能是整片單色色塊，請畫出圖案或留透明":"不是整片色塊"});
+  if(dw.cat==="accessory"||dw.cat==="hair"){
+    var z=dwZoneRatio(11,20,13,dw.cat==="accessory"?18:20);
+    list.push({key:"safezone",ok:z<=0.7,
+      label:"安全區：臉／眼睛區遮住 "+Math.round(z*100)+"%，不可超過 70%（紅框範圍）"});
+  }
+  if(dw.cat==="frame"){
+    var cz=dwZoneRatio(8,23,8,23);
+    list.push({key:"safezone",ok:cz<=0.1,
+      label:"安全區：頭像框中央挖空，目前中央填了 "+Math.round(cz*100)+"%，須在 10% 以下"});
+  }
+  var nameP=dwTextProblem(name),descP=dwTextProblem(desc);
+  list.push({key:"name",ok:name.trim().length>=2&&name.trim().length<=40&&!nameP,
+    label:nameP?("道具名稱"+nameP+"，請拿掉"):"道具名稱必填（2～40 字）"});
+  list.push({key:"desc",ok:!descP,
+    label:descP?("說明"+descP+"，請拿掉"):"說明不含廣告／聯絡方式"});
+  list.push({key:"price",ok:price>=2&&price<=100,
+    label:"定價 2～100 楓葉（建議 3～10；賣出分成＝售價×NT$0.01×1%）"});
+  list.push({key:"original",ok:!!($("dwOriginal")&&$("dwOriginal").checked),
+    label:"原創聲明已勾選（AI 生成須在來源揭露）"});
+  list.push({key:"rules",ok:!!($("dwRules")&&$("dwRules").checked),
+    label:"內容規範已同意（無廣告／聯絡方式／不當內容）"});
+  if(forSubmit){
+    list.push({key:"login",ok:!!currentUser,
+      label:currentUser?"已登入，可以送審":"送審需要登入（未登入可先存草稿）"});
+  }
+  return list;
+}
+function dwRenderChecklist(){
+  var box=$("dwChecklist"); if(!box) return;
+  box.innerHTML=dwValidate(false).map(function(c){
+    return '<li class="'+(c.ok?"ok":"no")+'">'+(c.ok?"✅ ":"⬜ ")+escHtml(c.label)+'</li>';
+  }).join("");
+}
+function dwSetCategory(cat,keep){
+  var old=dw.pixels,oldSp=dwSpec(dw.cat);
+  dw.cat=DESIGN_SPECS[cat]?cat:"hair";
+  var sp=dwSpec(),next=dwBlank(dw.cat);
+  if(keep&&old.length){
+    for(var y=0;y<Math.min(sp.h,oldSp.h);y++)
+      for(var x=0;x<Math.min(sp.w,oldSp.w);x++)
+        next[y*sp.w+x]=old[y*oldSp.w+x];
+  }
+  dw.pixels=next; dw.undo=[]; dw.redo=[];
+  var sel=$("gameItemCat"); if(sel&&sel.value!==dw.cat) sel.value=dw.cat;
+  dwRefresh();
+}
+function dwApplyAt(x,y){
+  var sp=dwSpec();
+  if(x<0||y<0||x>=sp.w||y>=sp.h) return;
+  var pts=[[x,y]];
+  if(dw.mirror&&dw.cat!=="scene"&&dw.cat!=="cardbg"&&dw.cat!=="bg")
+    pts.push([sp.w-1-x,y]);
+  if(dw.tool==="picker"){
+    var c=dw.pixels[dwIdx(x,y)];
+    if(c){ dw.color=c; dwSyncPalette(); toast("已吸取顏色 "+c); }
+    return;
+  }
+  if(dw.tool==="fill"){
+    var target=dw.pixels[dwIdx(x,y)],replacement=dw.color;
+    if(target===replacement) return;
+    var stack=[[x,y]],seen={};
+    while(stack.length){
+      var cur=stack.pop(),cx=cur[0],cy=cur[1],k=cx+","+cy;
+      if(seen[k]||cx<0||cy<0||cx>=sp.w||cy>=sp.h) continue;
+      seen[k]=1;
+      if(dw.pixels[dwIdx(cx,cy)]!==target) continue;
+      dw.pixels[dwIdx(cx,cy)]=replacement;
+      stack.push([cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]);
+    }
+    return;
+  }
+  var val=dw.tool==="eraser"?null:dw.color;
+  pts.forEach(function(p){ dw.pixels[dwIdx(p[0],p[1])]=val; });
+}
+function dwCanvasCell(e){
+  var cv=$("dwCanvas"),r=cv.getBoundingClientRect(),sp=dwSpec();
+  var x=Math.floor((e.clientX-r.left)/Math.max(1,r.width)*sp.w);
+  var y=Math.floor((e.clientY-r.top)/Math.max(1,r.height)*sp.h);
+  return {x:x,y:y};
+}
+function dwSyncPalette(){
+  document.querySelectorAll("#dwPalette [data-dw-color]").forEach(function(b){
+    b.setAttribute("aria-pressed",b.getAttribute("data-dw-color")===dw.color?"true":"false");
+  });
+  var cc=$("dwCustomColor"); if(cc) cc.value=dw.color;
+}
+function dwDraftKey(){ return "sanbi-design-draft-v1"; }
+function dwSaveDraft(silent){
+  try{
+    var d={cat:dw.cat,pixels:dw.pixels,
+      name:$("gameItemName").value,price:$("gameItemPrice").value,
+      desc:$("gameItemDesc").value,icon:$("gameItemIcon").value,
+      source:$("dwSource").value,updated_at:new Date().toISOString()};
+    localStorage.setItem(dwDraftKey(),JSON.stringify(d));
+    var n=$("dwDraftNote");
+    if(n) n.textContent="草稿已存在這台裝置（"+fmtDateTime(d.updated_at)+"），下次打開工坊會自動載入。";
+    if(!silent) toast("草稿已保存");
+    return true;
+  }catch(e){ if(!silent) toast("草稿保存失敗：瀏覽器儲存空間不足"); return false; }
+}
+function dwLoadDraft(){
+  try{
+    var d=JSON.parse(localStorage.getItem(dwDraftKey())||"null");
+    if(!d||!DESIGN_SPECS[d.cat]||!Array.isArray(d.pixels)) return false;
+    dw.cat=d.cat;
+    var sp=dwSpec();
+    dw.pixels=dwBlank(d.cat);
+    for(var i=0;i<Math.min(dw.pixels.length,d.pixels.length);i++){
+      var v=d.pixels[i];
+      dw.pixels[i]=(typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v))?v:null;
+    }
+    if(d.name) $("gameItemName").value=String(d.name).slice(0,40);
+    if(d.price) $("gameItemPrice").value=d.price;
+    if(d.desc) $("gameItemDesc").value=String(d.desc).slice(0,120);
+    if(d.icon) $("gameItemIcon").value=String(d.icon).slice(0,4);
+    if(d.source) $("dwSource").value=d.source;
+    var sel=$("gameItemCat"); if(sel) sel.value=dw.cat;
+    var n=$("dwDraftNote");
+    if(n) n.textContent="已載入上次的草稿（"+fmtDateTime(d.updated_at)+"），可以接著畫。";
+    return true;
+  }catch(e){ return false; }
+}
+function dwHandleUpload(file){
+  var msg=$("dwUploadMsg");
+  var fail=function(t){ if(msg) msg.textContent="⚠ "+t; toast(t); };
+  if(!file) return;
+  if(!/\.png$/i.test(file.name||"")&&file.type!=="image/png"){
+    fail("只接受 PNG 圖檔（透明背景）。JPG／HEIC 請先轉成 PNG 再上傳。"); return;
+  }
+  if(file.size>2*1024*1024){ fail("PNG 請小於 2MB，目前 "+Math.round(file.size/1024)+"KB。"); return; }
+  var url;
+  try{ url=URL.createObjectURL(file); }catch(e){ fail("讀不到這個檔案，請換一張 PNG。"); return; }
+  var img=new Image();
+  img.onload=function(){
+    try{
+      var sp=dwSpec(),c=document.createElement("canvas");
+      c.width=sp.w; c.height=sp.h;
+      var g=c.getContext("2d"); g.imageSmoothingEnabled=false;
+      var cover=!sp.transparent;
+      var scale=cover? Math.max(sp.w/img.width,sp.h/img.height)
+                     : Math.min(sp.w/img.width,sp.h/img.height);
+      var w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
+      g.drawImage(img,Math.round((sp.w-w)/2),Math.round((sp.h-h)/2),w,h);
+      var data=g.getImageData(0,0,sp.w,sp.h).data,next=dwBlank(dw.cat);
+      for(var i=0;i<sp.w*sp.h;i++){
+        var a=data[i*4+3];
+        if(a<128) continue;
+        var hex=function(v){ return ("0"+v.toString(16)).slice(-2); };
+        next[i]="#"+hex(data[i*4])+hex(data[i*4+1])+hex(data[i*4+2]);
+      }
+      dwPushHistory(); dw.pixels=next;
+      if($("dwSource").value==="editor") $("dwSource").value="upload";
+      dwRefresh(); dwSaveDraft(true);
+      if(msg) msg.textContent="✅ 已把「"+file.name+"」（"+img.width+"×"+img.height
+        +"）縮放到規格 "+sp.w+"×"+sp.h+" 並保留透明背景，可以再用編輯器修。";
+      toast("PNG 已載入工坊");
+    }catch(e){ fail("這張 PNG 讀取失敗，請確認檔案沒有損壞。"); }
+    try{ URL.revokeObjectURL(url); }catch(e){}
+  };
+  img.onerror=function(){
+    fail("這張 PNG 讀取失敗，請確認是完整的 PNG 圖檔。");
+    try{ URL.revokeObjectURL(url); }catch(e){}
+  };
+  img.src=url;
+}
+function dwSpecTableHtml(){
+  var rows=Object.keys(DESIGN_SPECS).map(function(cat){
+    var sp=DESIGN_SPECS[cat];
+    return '<tr><th>'+escHtml(GAME_CAT[cat])+'</th><td>'+sp.w+"×"+sp.h+'</td><td>'
+      +(sp.transparent?"透明背景":"可填滿")+'</td><td>'+escHtml(sp.anchor)+'</td><td>'
+      +escHtml(sp.avoid)+'。'+escHtml(sp.tip)+'</td></tr>';
+  }).join("");
+  return '<table><thead><tr><th>分類</th><th>尺寸</th><th>背景</th><th>錨點位置</th><th>不可遮擋區／小訣竅</th></tr></thead><tbody>'
+    +rows+'</tbody></table>';
+}
+function dwDesignSpecPayload(){
+  var sp=dwSpec(),st=dwStats();
+  return {version:1,width:sp.w,height:sp.h,filled:st.filled,colors:st.colors,
+    transparent_ratio:Math.round(st.transparent/st.total*1000)/1000,
+    source:($("dwSource")||{}).value||"editor",
+    ai_disclosed:(($("dwSource")||{}).value==="ai"),
+    checks:dwValidate(true).filter(function(c){return c.ok;}).map(function(c){return c.key;})};
+}
+function dwOpenWorkshop(){
+  try{
+    roOpenWin("shop");
+    var tab=document.querySelector('[data-shop-tab="design"]');
+    if(tab) tab.click();
+  }catch(e){
+    var f=$("gameItemForm");
+    if(f) f.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  try{ dwRefresh(); }catch(e){}
+}
+function dwInit(){
+  if(dw.inited||!$("dwCanvas")) return;
+  dw.inited=true;
+  dw.pixels=dwBlank(dw.cat);
+  var pal=$("dwPalette");
+  pal.innerHTML=DW_PALETTE.map(function(c){
+    return '<button type="button" data-dw-color="'+c+'" aria-pressed="'
+      +(c===dw.color)+'" aria-label="顏色 '+c+'" style="background:'+c+'"></button>';
+  }).join("")+'<input type="color" id="dwCustomColor" value="'+dw.color+'" aria-label="自選顏色">'
+    +'<span class="note">調色盤＋自選色</span>';
+  pal.querySelectorAll("[data-dw-color]").forEach(function(b){
+    b.addEventListener("click",function(){
+      dw.color=b.getAttribute("data-dw-color");
+      if(dw.tool==="eraser"||dw.tool==="picker") dwSetTool("pencil");
+      dwSyncPalette();
+    });
+  });
+  $("dwCustomColor").addEventListener("input",function(){
+    dw.color=this.value; dwSyncPalette();
+  });
+  var specBody=$("dwSpecBody"); if(specBody) specBody.innerHTML=dwSpecTableHtml();
+  document.querySelectorAll("[data-dw-tool]").forEach(function(b){
+    b.addEventListener("click",function(){ dwSetTool(b.getAttribute("data-dw-tool")); });
+  });
+  $("dwUndo").addEventListener("click",function(){
+    if(!dw.undo.length){ toast("沒有可復原的步驟"); return; }
+    dw.redo.push(dw.pixels.slice()); dw.pixels=dw.undo.pop(); dwRefresh();
+  });
+  $("dwRedo").addEventListener("click",function(){
+    if(!dw.redo.length){ toast("沒有可重做的步驟"); return; }
+    dw.undo.push(dw.pixels.slice()); dw.pixels=dw.redo.pop(); dwRefresh();
+  });
+  $("dwClear").addEventListener("click",function(){
+    dwPushHistory(); dw.pixels=dwBlank(dw.cat); dwRefresh(); dwSaveDraft(true);
+  });
+  $("dwMirror").addEventListener("click",function(){
+    dw.mirror=!dw.mirror; this.setAttribute("aria-pressed",dw.mirror?"true":"false"); dwRenderEditor();
+  });
+  $("dwTemplate").addEventListener("click",function(){
+    dw.template=!dw.template; this.setAttribute("aria-pressed",dw.template?"true":"false"); dwRenderEditor();
+  });
+  $("dwFlip").addEventListener("click",function(){ dw.flip=!dw.flip; dwRenderPreview(); });
+  $("dwAnimate").addEventListener("click",function(){
+    dw.animate=!dw.animate;
+    this.setAttribute("aria-pressed",dw.animate?"true":"false");
+    if(dw.animTimer){ clearInterval(dw.animTimer); dw.animTimer=null; }
+    if(dw.animate) dw.animTimer=setInterval(function(){
+      if($("focus")&&$("focus").hidden){ clearInterval(dw.animTimer); dw.animTimer=null; dw.animate=false; return; }
+      dwRenderPreview();
+    },300);
+    dwRenderPreview();
+  });
+  var cv=$("dwCanvas");
+  cv.addEventListener("pointerdown",function(e){
+    e.preventDefault();
+    try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+    dwPushHistory(); dw.drawing=true;
+    var c=dwCanvasCell(e); dwApplyAt(c.x,c.y); dwRefresh();
+  });
+  cv.addEventListener("pointermove",function(e){
+    if(!dw.drawing||dw.tool==="fill"||dw.tool==="picker") return;
+    var c=dwCanvasCell(e); dwApplyAt(c.x,c.y); dwRefresh();
+  });
+  var endDraw=function(){
+    if(!dw.drawing) return;
+    dw.drawing=false; dwSaveDraft(true);
+  };
+  cv.addEventListener("pointerup",endDraw);
+  cv.addEventListener("pointercancel",endDraw);
+  $("gameItemCat").addEventListener("change",function(){
+    dwSetCategory(this.value,true); dwSaveDraft(true);
+  });
+  ["gameItemName","gameItemPrice","gameItemDesc","gameItemIcon","dwSource"].forEach(function(id){
+    var el=$(id); if(el) el.addEventListener("input",function(){ dwRenderChecklist(); dwSaveDraft(true); });
+  });
+  ["dwOriginal","dwRules"].forEach(function(id){
+    var el=$(id); if(el) el.addEventListener("change",dwRenderChecklist);
+  });
+  $("dwSaveDraft").addEventListener("click",function(){ dwSaveDraft(false); });
+  $("dwClearDraft").addEventListener("click",function(){
+    try{ localStorage.removeItem(dwDraftKey()); }catch(e){}
+    dwPushHistory(); dw.pixels=dwBlank(dw.cat);
+    $("gameItemName").value=""; $("gameItemDesc").value="";
+    $("dwOriginal").checked=false; $("dwRules").checked=false;
+    var n=$("dwDraftNote"); if(n) n.textContent="草稿已刪除，可以重新開始畫。";
+    dwRefresh(); toast("草稿已刪除");
+  });
+  if(!dwLoadDraft()) dw.cat=$("gameItemCat").value||"hair";
+  if(dw.pixels.length!==dwSpec().w*dwSpec().h) dw.pixels=dwBlank(dw.cat);
+  dwSyncPalette(); dwRefresh();
+}
+function dwSetTool(tool){
+  dw.tool=tool;
+  document.querySelectorAll("[data-dw-tool]").forEach(function(b){
+    b.setAttribute("aria-pressed",b.getAttribute("data-dw-tool")===tool?"true":"false");
+  });
+}
+
 /* ----- 道具上架申請 ----- */
 function gameSubmitItem(e){
   e.preventDefault();
   var err=$("gameItemError"); err.hidden=true;
+  try{ dwRefresh(); }catch(ex){}
+  var checks=dwValidate(true);
+  var bad=checks.filter(function(c){return !c.ok;});
+  dwRenderChecklist();
+  if(bad.length){
+    err.textContent="還差 "+bad.length+" 項條件："+bad.map(function(c){return c.label;}).join("；");
+    err.hidden=false;
+    var box=$("dwChecklist"); if(box) box.scrollIntoView({behavior:"smooth",block:"center"});
+    return;
+  }
   var name=$("gameItemName").value.trim();
   var price=parseInt($("gameItemPrice").value,10);
-  if(!name){ err.textContent="請填道具名稱"; err.hidden=false; return; }
-  if(!(price>=1&&price<=1000)){ err.textContent="定價請填 1～1000 楓葉"; err.hidden=false; return; }
-  var payload={name:name,category:$("gameItemCat").value,price_coins:price,
-    icon:$("gameItemIcon").value.trim()||"⛰️",
-    description:$("gameItemDesc").value.trim()};
+  var payload={name:name,category:dw.cat,price_coins:price,
+    icon:$("gameItemIcon").value.trim()||"🎨",
+    description:$("gameItemDesc").value.trim(),
+    designer_name:displayName(),design_spec:dwDesignSpecPayload()};
   var btn=$("gameItemSubmit");
+  var finishLocal=function(note){
+    var d=gameDemoLoad();
+    d.myItems.unshift(Object.assign({},payload,{
+      id:"demo-item-"+Date.now(),designer_id:"me",status:"pending",
+      image_url:game.itemImgData||"",sales:0,created_at:new Date().toISOString()}));
+    gameDemoSave(d);
+    try{ localStorage.removeItem(dwDraftKey()); }catch(ex){}
+    gameApplyDemo(); gameRenderAll();
+    toast(note);
+    $("gameItemName").value=""; $("gameItemDesc").value="";
+    $("dwOriginal").checked=false; $("dwRules").checked=false;
+    dwRenderChecklist();
+  };
   if(game.mode==="real" && sb && currentUser){
     btn.disabled=true;
     var insert=function(imagePath){
       var row=Object.assign({},payload,{designer_id:currentUser.id,
-        status:"pending",is_official:false,image_path:imagePath||null});
+        status:"pending",is_official:false,image_path:imagePath});
       sb.from("game_items").insert(row).then(function(res){
+        if(res.error&&/designer_name|design_spec|column/i.test(res.error.message||"")){
+          /* 合併 SQL 的工坊欄位還沒跑：退回基本欄位送審，不擋設計者 */
+          var base={name:row.name,category:row.category,price_coins:row.price_coins,
+            icon:row.icon,description:row.description,designer_id:row.designer_id,
+            status:"pending",is_official:false,image_path:imagePath};
+          return sb.from("game_items").insert(base);
+        }
+        return res;
+      }).then(function(res){
         btn.disabled=false;
         if(res.error){ err.textContent=zhError(res.error); err.hidden=false; return; }
-        toast("已送出審核，通過後會上架到商店");
-        $("gameItemForm").reset(); $("gameItemPreview").hidden=true;
-        game.itemImgFile=null; game.itemImgData="";
+        try{ localStorage.removeItem(dwDraftKey()); }catch(ex){}
+        toast("已送出審核，通過後會上架到商店，賣出你得 1% 分成");
+        $("gameItemName").value=""; $("gameItemDesc").value="";
+        $("dwOriginal").checked=false; $("dwRules").checked=false;
         enterFocus();
       }).catch(function(ex){ btn.disabled=false; err.textContent=zhError(ex); err.hidden=false; });
     };
-    if(game.itemImgFile){
-      var path=currentUser.id+"/"+Date.now()+"-"+game.itemImgFile.name.replace(/[^\w.\-]/g,"_");
-      sb.storage.from("game-items").upload(path,game.itemImgFile)
-        .then(function(res){ insert(res.error? null:path); })
-        .catch(function(){ insert(null); });
-    }else insert(null);
+    var uploadBlob=function(blob){
+      var path=currentUser.id+"/design-"+Date.now()+".png";
+      sb.storage.from("game-items").upload(path,blob,{contentType:"image/png"})
+        .then(function(res){
+          if(res.error){
+            btn.disabled=false;
+            err.textContent="圖檔上傳失敗："+zhError(res.error)+"（草稿還在，可重試送出）";
+            err.hidden=false; dwSaveDraft(true); return;
+          }
+          insert(path);
+        }).catch(function(ex){
+          btn.disabled=false; err.textContent="圖檔上傳失敗："+zhError(ex); err.hidden=false;
+        });
+    };
+    if(dw.pngBlob) uploadBlob(dw.pngBlob);
+    else{
+      try{
+        dwExportCanvas().toBlob(function(b){
+          if(b) uploadBlob(b);
+          else{ btn.disabled=false; err.textContent="圖檔產生失敗，請再按一次送出"; err.hidden=false; }
+        },"image/png");
+      }catch(ex){ btn.disabled=false; err.textContent="圖檔產生失敗，請再按一次送出"; err.hidden=false; }
+    }
     return;
   }
-  var d=gameDemoLoad();
-  d.myItems.unshift(Object.assign({},payload,{
-    id:"demo-item-"+Date.now(),designer_id:"me",status:"pending",
-    image_url:game.itemImgData||"",created_at:new Date().toISOString()}));
-  gameDemoSave(d);
-  gameApplyDemo(); gameRenderAll();
-  toast("已送出審核（示範模式，開通後送到管理員後台）");
-  $("gameItemForm").reset(); $("gameItemPreview").hidden=true;
-  game.itemImgFile=null; game.itemImgData="";
+  /* 已登入但遊戲後端未開通：誠實存本機待審，不假裝已上架給全站 */
+  finishLocal("已存為本機待審（遊戲後端開通後，在管理員後台核准才會上架給全站）");
 }
 /* ----- 訂單完成回饋（示範流程埋點；真訂單由 step8 trigger 發放） ----- */
 function gameAwardDemoOrder(amountTwd){
@@ -12600,7 +13337,17 @@ function loadGameAdmin(){
         acts='<button type="button" class="btn btn-ink btn-small" data-gi-off="'+escHtml(it.id)+'">下架</button>';
       else if(it.status==="off")
         acts='<button type="button" class="btn btn-blue btn-small" data-gi-ok="'+escHtml(it.id)+'">重新上架</button>';
-      return '<div class="adm-row"><div class="adm-row-main"><div class="adm-row-info">'
+      var specTxt="";
+      if(it.design_spec){
+        var ds=it.design_spec;
+        specTxt='<p class="adm-intro">工坊規格：'+escHtml(String(ds.width||"?"))+"×"+escHtml(String(ds.height||"?"))
+          +'｜像素 '+escHtml(String(ds.filled||0))+' 格｜'+escHtml(String(ds.colors||0))+' 色｜透明 '
+          +Math.round(Number(ds.transparent_ratio||0)*100)+'%｜來源 '
+          +escHtml(ds.source==="ai"?"AI 生成（已揭露）":ds.source==="upload"?"上傳 PNG":"工坊手繪")
+          +'｜送出檢查 '+(Array.isArray(ds.checks)?ds.checks.length:0)+' 項通過</p>';
+      }
+      var thumb=it.image_url? '<img class="dw-my-img" src="'+escHtml(it.image_url)+'" alt="">' : "";
+      return '<div class="adm-row"><div class="adm-row-main">'+thumb+'<div class="adm-row-info">'
         +'<div class="adm-name">'+escHtml(it.icon||"⛰️")+" "+escHtml(it.name)
         +' <span class="adm-tag '+(it.status==="approved"?"approved":it.status==="rejected"?"rejected":"pending")+'">'
         +escHtml(st[it.status]||it.status)+'</span>'
@@ -12608,7 +13355,7 @@ function loadGameAdmin(){
         +'<div class="adm-meta"><span>'+escHtml(GAME_CAT[it.category]||it.category)+'</span>'
         +'<span>'+it.price_coins+' 楓葉</span>'
         +'<span>設計者：'+escHtml(it.designer_name||(it.is_official?"官方":"使用者"))+'</span></div>'
-        +(it.description?'<p class="adm-intro">'+escHtml(it.description)+'</p>':"")
+        +(it.description?'<p class="adm-intro">'+escHtml(it.description)+'</p>':"")+specTxt
         +'</div><div class="adm-actions">'+acts+'</div></div></div>';
     }).join("") : '<p class="adm-empty">還沒有道具。</p>';
     $("adminGameItems").querySelectorAll("[data-gi-ok]").forEach(function(b){
@@ -12667,7 +13414,12 @@ function loadGameAdmin(){
       +gameAdminStat("今日發行",todayIssued,"今天發出的楓葉")
       +gameAdminStat("專注人次",sessions.length,"累計專注工作階段");
     renderSettings();
-    renderItems(rs[4].data||[]);
+    renderItems((rs[4].data||[]).map(function(it){
+      if(it.image_path&&!it.image_url){
+        try{ it.image_url=sb.storage.from("game-items").getPublicUrl(it.image_path).data.publicUrl; }catch(e){}
+      }
+      return it;
+    }));
     renderPayouts(rs[5].data||[]);
   }).catch(function(){
     /* step8 未跑：示範模式後台（本機數據） */
@@ -12756,16 +13508,11 @@ try{
   $("gameItemForm").addEventListener("submit",gameSubmitItem);
   $("gameItemImg").addEventListener("change",function(){
     var f=this.files&&this.files[0];
-    game.itemImgFile=f||null; game.itemImgData="";
-    if(!f){ $("gameItemPreview").hidden=true; return; }
-    if(f.size>2*1024*1024){ toast("圖片請小於 2MB"); this.value=""; game.itemImgFile=null; return; }
-    var reader=new FileReader();
-    reader.onload=function(){
-      game.itemImgData=String(reader.result||"");
-      var img=$("gameItemPreview"); img.src=game.itemImgData; img.hidden=false;
-    };
-    reader.readAsDataURL(f);
+    game.itemImgFile=f||null;
+    if(f) dwHandleUpload(f);
+    this.value="";
   });
+  try{ dwInit(); }catch(e){}
   $("adminGameRefreshBtn").addEventListener("click",loadGameAdmin);
   $("adminGameSettingsForm").addEventListener("submit",function(e){
     e.preventDefault();

@@ -5544,7 +5544,15 @@ return res;
 .then(function(res){
 if(res.error) throw res.error;
 var rows=res.data||[];
-if(!rows.length) return null;
+if(!rows.length){
+/* 已核准繪師變 0（例如唯一真繪師被停權）也要清掉舊卡片，不能留著 */
+if(ARTISTS.some(function(x){return x.real;})){
+ARTISTS=ARTISTS.filter(function(x){return !x.real;});
+renderArtists();
+try{ renderHomeGroups(); }catch(e){}
+}
+return null;
+}
 var ids=rows.map(function(r){return r.user_id;});
 var safe=function(p){
 return p.then(function(r){ return r.error? [] : (r.data||[]); },
@@ -7304,12 +7312,27 @@ var accepting=$("applyStatus").querySelector('button[aria-pressed="true"]')
 .getAttribute("data-status")==="open";
 var btn=$("applySubmitBtn");
 setBusy(btn,true,"送出中…");
-sb.from("artist_profiles").upsert({
+/* 被退回（rejected）補件重送要回到待審核，管理員才看得到；
+   已核准編輯維持 approved、停權中不能自己送回待審 */
+var resubmitting=artistStatus==="rejected";
+var applyPayload={
 user_id:currentUser.id,
 styles:styles,
 intro:$("applyIntro").value.trim()||null,
 accepting:accepting
-},{onConflict:"user_id"}).then(function(res){
+};
+if(resubmitting) applyPayload.status="pending";
+var resubmitBlocked=false;
+sb.from("artist_profiles").upsert(applyPayload,{onConflict:"user_id"})
+.then(function(res){
+if(res.error && resubmitting){
+/* 資料庫尚未開通「退回後重送」時先存資料，不假裝已送審 */
+resubmitBlocked=true;
+delete applyPayload.status;
+return sb.from("artist_profiles").upsert(applyPayload,{onConflict:"user_id"});
+}
+return res;
+}).then(function(res){
 if(res.error) throw res.error;
 return sb.from("profiles").update({nickname:nick.value.trim()})
 .eq("id",currentUser.id);
@@ -7318,10 +7341,18 @@ if(res.error) throw res.error;
 setBusy(btn,false);
 if(currentProfile) currentProfile.nickname=nick.value.trim();
 updateNavAuth();
+var prevStatus=artistStatus;
+if(resubmitting && !resubmitBlocked) artistStatus="pending";
 $("artistApplySuccessTitle").textContent=
-artistStatus==="approved"? "繪師資料已更新" : "繪師資料已送出";
-$("artistApplySuccessText").textContent=artistStatus==="approved"
+prevStatus==="approved"||prevStatus==="suspended"||resubmitBlocked
+? "繪師資料已更新" : "繪師資料已送出";
+$("artistApplySuccessText").textContent=
+prevStatus==="approved"
 ? nick.value.trim()+"，資料已更新，買家會看到最新版本。"
+: prevStatus==="suspended"
+? nick.value.trim()+"，資料已更新。目前仍是停權狀態，無法接案；如需申訴請寫信給平台。"
+: resubmitBlocked
+? nick.value.trim()+"，資料已更新。重新送審尚未開通，請寫信給平台告知已補齊資料，我們會人工處理。"
 : nick.value.trim()+"，資料已送出審核。團隊確認作品集與身分後開通，通過後就能從頭貼開始接案。";
 form.hidden=true;
 $("artistApplySuccess").hidden=false;
@@ -8127,6 +8158,8 @@ function doAdminAction(a,actionKey){
         a.id_verification_status=row.id_verification_status;
         if(def.patch.is_adult_verified===true) a.is_adult_verified=true;
         toast(def.done(a));
+        /* 核准/停權/特約後立刻刷新找繪師，不等 60 秒節流 */
+        try{ realArtistsLoadedAt=0; loadRealArtists(); }catch(e){}
       }).catch(function(err){
         toast("操作失敗："+zhError(err));
       }).then(function(){

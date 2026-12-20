@@ -6761,8 +6761,10 @@ toast(msg);
 $("albumDeleteBtn").addEventListener("click",function(){
 if(openAlbumId) askDeleteAlbum(openAlbumId);
 });
+var albumDeleteReturnFocus=null;
 function askDeleteAlbum(id){
 var al=albumById(id); if(!al) return;
+albumDeleteReturnFocus=document.activeElement;
 pendingDeleteAlbumId=id;
 $("albumDeleteText").textContent="確定要刪除相簿「"+al.name+"」嗎？裡面的 "+al.items.length+" 張作品會一併刪除，無法復原。";
 $("albumDeleteModal").hidden=false;
@@ -6771,6 +6773,9 @@ $("albumDeleteCancel").focus();
 function closeDeleteModal(){
 pendingDeleteAlbumId=null;
 $("albumDeleteModal").hidden=true;
+/* 關閉後把鍵盤焦點還給開啟刪除框的按鈕，不讓焦點掉回頁首 */
+var t=albumDeleteReturnFocus; albumDeleteReturnFocus=null;
+if(t&&t.isConnected&&!t.disabled&&t.getClientRects&&t.getClientRects().length) t.focus({preventScroll:true});
 }
 $("albumDeleteCancel").addEventListener("click",closeDeleteModal);
 $("albumDeleteModal").addEventListener("click",function(e){
@@ -7612,8 +7617,9 @@ function renderAdminMembers(){
       +'<span>註冊時間：'+fmtDateTime(m.created_at)+"</span></p></div>";
   }).join("");
 }
-var adminConfirmResolve=null;
+var adminConfirmResolve=null, adminConfirmReturnFocus=null;
 function adminConfirm(title,text,okLabel,danger){
+  adminConfirmReturnFocus=document.activeElement;
   return new Promise(function(resolve){
     adminConfirmResolve=resolve;
     $("adminConfirmTitle").textContent=title;
@@ -7628,6 +7634,9 @@ function adminConfirm(title,text,okLabel,danger){
 }
 function closeAdminConfirm(result){
   $("adminConfirmModal").hidden=true;
+  /* 關閉後把鍵盤焦點還給開啟確認框的按鈕，不讓焦點掉回頁首 */
+  var t=adminConfirmReturnFocus; adminConfirmReturnFocus=null;
+  if(t&&t.isConnected&&!t.disabled&&t.getClientRects&&t.getClientRects().length) t.focus({preventScroll:true});
   if(adminConfirmResolve){ var r=adminConfirmResolve; adminConfirmResolve=null; r(result); }
 }
 $("adminConfirmCancel").addEventListener("click",function(){ closeAdminConfirm(false); });

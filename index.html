@@ -760,6 +760,44 @@
   .modal-card h3{font-size:1.2rem;margin-bottom:8px}
   .modal-card p{color:var(--sub);font-size:.95rem;word-break:break-word}
   .modal-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:20px}
+  /* 買家看繪師作品集：卡片只有封面一張，下單前要能看完整相簿 */
+  .works-btn{min-height:44px}
+  .artist-foot,.sticker-foot{flex-wrap:wrap}
+  .rank-works{margin-top:6px}
+  .portfolio-card{max-width:860px;max-height:calc(100dvh - 40px);overflow-y:auto;padding:22px}
+  .portfolio-head{display:flex;align-items:flex-start;gap:12px}
+  .portfolio-head h3{flex:1;margin:0}
+  .portfolio-close{flex:none;width:44px;height:44px;border:2px solid var(--ink);border-radius:999px;
+    background:var(--paper);color:var(--ink);font-size:1.05rem;font-weight:900;cursor:pointer}
+  .portfolio-meta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--sub);font-size:.9rem;margin-top:8px}
+  .portfolio-meta b{color:var(--ink)}
+  .portfolio-intro{margin-top:10px;white-space:pre-wrap}
+  .portfolio-tags{margin-top:10px}
+  .portfolio-album{margin-top:20px}
+  .portfolio-album h4{font-size:1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .portfolio-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}
+  .portfolio-item{border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--bg);
+    padding:0;cursor:zoom-in;text-align:left;font:inherit;color:var(--ink)}
+  .portfolio-item img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+  .portfolio-item .portfolio-cap{display:block;padding:6px 10px;font-size:.8rem;color:var(--sub);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .portfolio-item.broken img{display:none}
+  .portfolio-item.broken .portfolio-cap{white-space:normal;padding:18px 10px}
+  .portfolio-demo{border:2px solid var(--ink);border-radius:10px;overflow:hidden;max-width:420px;margin-top:10px}
+  .portfolio-demo svg{display:block;width:100%;height:auto}
+  .portfolio-empty{margin-top:16px;color:var(--sub)}
+  .portfolio-foot{position:sticky;bottom:-22px;background:var(--paper);padding:14px 0 2px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    border-top:1.5px solid var(--line);margin-top:20px}
+  .lightbox-overlay{z-index:95}
+  .lightbox-card{max-width:min(920px,100%);max-height:calc(100dvh - 40px);overflow-y:auto;text-align:center}
+  .lightbox-card img{max-width:100%;max-height:calc(100dvh - 190px);object-fit:contain;border-radius:8px}
+  .lightbox-cap{margin-top:10px}
+  @media (max-width:560px){
+    .portfolio-card{padding:16px}
+    .portfolio-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+    .portfolio-foot{bottom:-16px}
+  }
 
   /* 管理員後台 */
   #navAdminBtn{border-color:var(--coral);color:var(--coral)}
@@ -1588,6 +1626,7 @@
 <h2 id="coverTitle">本月繪師：阿緹</h2>
 <span class="hand" id="coverCredit">本月封面（示範）· 阿緹</span>
 <p class="canvas-meta" id="coverMeta"></p>
+<button type="button" class="btn btn-ink works-btn" id="coverWorks">看作品</button>
 <button type="button" class="btn btn-blue" id="coverCommission">委託他</button>
 </div>
 </div>
@@ -2883,6 +2922,30 @@
 </div>
 </div>
 
+<div class="modal-overlay" id="portfolioModal" hidden>
+<div class="modal-card portfolio-card" role="dialog" aria-modal="true" aria-labelledby="portfolioTitle">
+<div class="portfolio-head">
+<h3 id="portfolioTitle">繪師作品集</h3>
+<button type="button" class="portfolio-close" id="portfolioClose" aria-label="關閉作品集">✕</button>
+</div>
+<div id="portfolioBody"></div>
+<div class="portfolio-foot">
+<span id="portfolioPrice"></span>
+<button type="button" class="btn btn-blue" id="portfolioCommission">委託他</button>
+</div>
+</div>
+</div>
+
+<div class="modal-overlay lightbox-overlay" id="portfolioLightbox" hidden>
+<div class="modal-card lightbox-card" role="dialog" aria-modal="true" aria-label="作品放大檢視">
+<img id="lightboxImg" alt="">
+<p class="lightbox-cap" id="lightboxCap"></p>
+<div class="modal-actions">
+<button type="button" class="btn btn-ink" id="lightboxClose">關閉</button>
+</div>
+</div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="toast notify-toast" id="notifyToast" role="button" tabindex="0" aria-live="polite" hidden></div>
 
@@ -3796,6 +3859,177 @@ function commissionBtn(a){
 return '<button type="button" class="btn '+(a.status==="closed"?"btn-ink":"btn-blue")+'" data-commission="'+escHtml(a.id)+'"'
 +(a.status==="closed"?" disabled":"")+'>'+(a.status==="closed"?"暫停接單":"委託他")+'</button>';
 }
+function worksBtn(a,extraCls){
+return '<button type="button" class="btn btn-ink btn-small works-btn'+(extraCls?" "+extraCls:"")
++'" data-works="'+escHtml(a.id)+'" aria-haspopup="dialog" aria-label="看'+escHtml(a.name||"繪師")+'的作品集">看作品</button>';
+}
+function bindWorks(el,a){
+var btn=el.querySelector("[data-works]");
+if(btn) btn.addEventListener("click",function(){ openArtistPortfolio(a,btn); });
+}
+
+/* ---------- 買家看繪師作品集（相簿分組＋點圖放大） ----------
+   真繪師點開才查 albums/artworks（公開儲存區），結果快取；
+   示範繪師顯示示範圖並明講。查不到/沒作品都給明確狀態，不壞頁。 */
+var portfolioCache={}, portfolioSeq=0, portfolioArtist=null, portfolioTrigger=null;
+function portfolioHeadHtml(a){
+return '<div class="portfolio-meta">'+ratingHtml(a)
++'<span>累計 <b>'+a.done+'</b> 單</span><span>'+escHtml(stageLabel(a))+'</span>'
++'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
++(a.intro?'<p class="portfolio-intro">'+escHtml(a.intro)+'</p>':"")
++((a.tags&&a.tags.length)?'<div class="tags portfolio-tags">'
++a.tags.map(function(t){return "<span>"+escHtml(t)+"</span>";}).join("")+'</div>':"");
+}
+function portfolioAlbumsHtml(albums){
+var withItems=albums.filter(function(al){return al.items.length;});
+if(!withItems.length)
+return '<p class="portfolio-empty">這位繪師還沒有公開作品，可以先點「委託他」到聊天室問問看範例。</p>';
+var total=withItems.reduce(function(n,al){return n+al.items.length;},0);
+return '<p class="portfolio-empty">共 '+total+' 張作品，點圖可以放大。</p>'
++withItems.map(function(al){
+return '<section class="portfolio-album"><h4>'+escHtml(al.title)
++(al.category?' <span class="tag">'+escHtml(al.category)+'</span>':"")
++' <span class="note">'+al.items.length+' 張</span></h4>'
++'<div class="portfolio-grid">'
++al.items.map(function(it){
+var cap=it.title||al.title;
+return '<button type="button" class="portfolio-item" data-lightbox="'+escHtml(it.url)
++'" data-cap="'+escHtml(cap)+'"><img src="'+escHtml(it.url)+'" alt="'
++escHtml(cap)+' 作品圖" loading="lazy" decoding="async">'
++'<span class="portfolio-cap">'+escHtml(cap)+'</span></button>';
+}).join("")+'</div></section>';
+}).join("");
+}
+function bindPortfolioBody(body){
+body.querySelectorAll("[data-lightbox]").forEach(function(btn){
+btn.addEventListener("click",function(){
+openLightbox(btn.getAttribute("data-lightbox"),btn.getAttribute("data-cap"),btn);
+});
+var img=btn.querySelector("img");
+if(img) img.addEventListener("error",function(){
+btn.classList.add("broken");
+var cap=btn.querySelector(".portfolio-cap");
+if(cap) cap.textContent="這張圖載入失敗，點其他作品看看";
+btn.disabled=true;
+});
+});
+}
+function openArtistPortfolio(a,trigger){
+var modal=$("portfolioModal"), body=$("portfolioBody");
+if(!modal||!body||!a) return;
+portfolioArtist=a; portfolioTrigger=trigger||null;
+var seq=++portfolioSeq;
+$("portfolioTitle").textContent=(a.name||"繪師")+"的作品集";
+$("portfolioPrice").innerHTML=fromPriceHtml(a);
+var comm=$("portfolioCommission");
+comm.disabled=(a.status==="closed");
+comm.textContent=(a.status==="closed"?"暫停接單":"委託他");
+modal.hidden=false;
+$("portfolioClose").focus();
+if(!a.real){
+body.innerHTML=portfolioHeadHtml(a)
++'<div class="portfolio-demo">'+portrait(a.art)+'</div>'
++'<p class="portfolio-empty">這是示範繪師，圖片為示範圖；標示「真繪師」的卡片會顯示繪師自己上傳的相簿。</p>';
+return;
+}
+var cached=portfolioCache[a.userId];
+if(cached){ body.innerHTML=portfolioHeadHtml(a)+portfolioAlbumsHtml(cached); bindPortfolioBody(body); return; }
+body.innerHTML=portfolioHeadHtml(a)+'<p class="portfolio-empty" role="status">載入作品中…</p>';
+if(typeof sb==="undefined"||!sb){
+body.innerHTML=portfolioHeadHtml(a)
++'<p class="portfolio-empty">作品集暫時載入不了，可以先點「委託他」到聊天室跟繪師聊聊。</p>';
+return;
+}
+Promise.all([
+sb.from("albums").select("id,title,category,created_at")
+.eq("artist_id",a.userId).order("created_at",{ascending:true}),
+sb.from("artworks").select("id,album_id,storage_path,title,is_cover,sort_order,created_at")
+.eq("artist_id",a.userId)
+.order("sort_order",{ascending:true}).order("created_at",{ascending:true})
+]).then(function(results){
+if(results[0].error) throw results[0].error;
+if(results[1].error) throw results[1].error;
+var albums=(results[0].data||[]).map(function(al){
+return {id:al.id,title:al.title,category:al.category,items:[]};
+});
+var byId={};
+albums.forEach(function(al){ byId[al.id]=al; });
+(results[1].data||[]).forEach(function(w){
+var al=byId[w.album_id];
+if(!al) return;
+al.items.push({title:w.title,
+url:sb.storage.from("portfolio").getPublicUrl(w.storage_path).data.publicUrl});
+});
+portfolioCache[a.userId]=albums;
+if(seq!==portfolioSeq||$("portfolioModal").hidden) return;
+body.innerHTML=portfolioHeadHtml(a)+portfolioAlbumsHtml(albums);
+bindPortfolioBody(body);
+}).catch(function(){
+if(seq!==portfolioSeq||$("portfolioModal").hidden) return;
+body.innerHTML=portfolioHeadHtml(a)
++'<p class="portfolio-empty">作品集載入失敗，請關閉後再點一次「看作品」重試，'
++'或先點「委託他」到聊天室跟繪師聊聊。</p>';
+});
+}
+function closeArtistPortfolio(){
+var modal=$("portfolioModal");
+if(!modal||modal.hidden) return;
+portfolioSeq++;
+modal.hidden=true;
+closeLightbox(true);
+/* 卡片可能在開啟期間重渲染（真繪師/徽章載入），原按鈕不在 DOM 時找同繪師的按鈕 */
+var back=portfolioTrigger;
+if((!back||!document.contains(back))&&portfolioArtist){
+var cands=document.querySelectorAll('[data-works="'+portfolioArtist.id+'"]');
+back=null;
+for(var i=0;i<cands.length;i++){
+if(!cands[i].closest(".tab-panel[hidden]")){ back=cands[i]; break; }
+}
+}
+if(back) back.focus();
+portfolioTrigger=null; portfolioArtist=null;
+}
+var lightboxTrigger=null;
+function openLightbox(url,cap,trigger){
+var box=$("portfolioLightbox");
+if(!box||!url) return;
+lightboxTrigger=trigger||null;
+var img=$("lightboxImg");
+img.src=url; img.alt=(cap||"作品")+" 作品圖（放大）";
+$("lightboxCap").textContent=cap||"";
+box.hidden=false;
+$("lightboxClose").focus();
+}
+function closeLightbox(skipFocus){
+var box=$("portfolioLightbox");
+if(!box||box.hidden) return;
+box.hidden=true;
+$("lightboxImg").removeAttribute("src");
+if(!skipFocus&&lightboxTrigger&&document.contains(lightboxTrigger)) lightboxTrigger.focus();
+lightboxTrigger=null;
+}
+(function(){
+var modal=$("portfolioModal"), box=$("portfolioLightbox");
+if(!modal||!box) return;
+$("portfolioClose").addEventListener("click",closeArtistPortfolio);
+modal.addEventListener("click",function(e){ if(e.target===modal) closeArtistPortfolio(); });
+$("portfolioCommission").addEventListener("click",function(){
+var a=portfolioArtist;
+if(!a||a.status==="closed") return;
+closeArtistPortfolio();
+selectArtist(a.id);
+showTab("order");
+toast("已帶入繪師 "+a.name+"，在聊天室跟他說說需求吧");
+});
+$("lightboxClose").addEventListener("click",function(){ closeLightbox(); });
+box.addEventListener("click",function(e){ if(e.target===box) closeLightbox(); });
+document.addEventListener("keydown",function(e){
+if(e.key!=="Escape") return;
+if(!box.hidden) closeLightbox();
+else if(!modal.hidden) closeArtistPortfolio();
+});
+})();
 
 /* ---------- 本月繪師 ---------- */
 var COVER_ARTIST_ID="ati";
@@ -3814,6 +4048,7 @@ selectArtist(a.id);
 showTab("order");
 toast("已帶入本月繪師 "+a.name+"，在聊天室跟他說說需求吧");
 });
+$("coverWorks").addEventListener("click",function(){ openArtistPortfolio(a,this); });
 })();
 
 /* ---------- 首頁兩組精選（本月繪師不重複出現） ---------- */
@@ -3825,11 +4060,12 @@ row.innerHTML=
 +'<div><div class="rank-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
 +'<p class="rank-sub">'+escHtml(stageLabel(a))+' · '+a.tags.map(escHtml).join("、")
 +' · <span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span><br>'
-+fromPriceHtml(a)+'</p></div>'
++fromPriceHtml(a)+'</p>'+worksBtn(a,"rank-works")+'</div>'
 +'<div class="rank-stats"><p class="rank-done">'+a.done+' <small>單</small></p>'
 +'<p class="rank-rating">累計完成 · '+(a.rating>0? '評價 <b>★ '+a.rating.toFixed(1)+'</b>' : '<b>新繪師</b>')+'</p></div>'
 +commissionBtn(a);
 bindCommission(row,a);
+bindWorks(row,a);
 return row;
 }
 function buildStickerCard(a){
@@ -3842,8 +4078,9 @@ card.innerHTML=
 +'<div class="sticker-meta">'+ratingHtml(a)+'<span>累計 <b>'+a.done+'</b> 單</span><span>'+stageLabel(a)+'</span></div>'
 +'<div class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</div>'
 +'<div class="sticker-foot">'+fromPriceHtml(a)
-+commissionBtn(a)+'</div></div>';
++worksBtn(a)+commissionBtn(a)+'</div></div>';
 bindCommission(card,a);
+bindWorks(card,a);
 return card;
 }
 function renderHomeGroups(){
@@ -3916,8 +4153,9 @@ card.innerHTML=
 +'<div class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</div>'
 +scheduleLineHtml(a)
 +'<div class="artist-foot">'+fromPriceHtml(a)
-+commissionBtn(a)+'</div></div>';
++worksBtn(a)+commissionBtn(a)+'</div></div>';
 bindCommission(card,a);
+bindWorks(card,a);
 return card;
 }
 function renderArtists(){
@@ -4704,7 +4942,9 @@ w.headBadge.textContent=n? fmtBadge(n) : "";
 }
 function toggleDockList(force){
 try{
-if(!currentUser){ afterLoginView=null; showView("login"); return; }
+/* 關閉列表永遠不導向登入：未登入訪客進站時 onAuthChanged 會 closeAllDock，
+   若關閉也導向登入，第一次來的買家連首頁/找繪師都看不到 */
+if(!currentUser && force!==false){ afterLoginView=null; showView("login"); return; }
 var panel=$("dockPanel"); if(!panel) return;
 var open=(typeof force==="boolean")? force : !dock.listOpen;
 dock.listOpen=open;

@@ -923,6 +923,15 @@
   .price-grid .note{font-weight:400}
   @media (max-width:560px){.price-grid{grid-template-columns:1fr}}
   .dash-link-btn{font:inherit;font-weight:900;color:var(--blue);background:none;border:none;cursor:pointer;padding:0;text-decoration:underline}
+  .dash-attn{border:2px solid var(--coral);border-radius:10px;background:var(--paper);padding:16px 18px;margin-bottom:20px}
+  .dash-attn.calm{border-color:var(--line)}
+  .dash-attn h3{margin:0 0 8px}
+  .dash-attn-item{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:10px 0;border-top:2px dashed var(--line)}
+  .dash-attn-item:first-of-type{border-top:none}
+  .dash-attn-item .t{font-weight:900}
+  .dash-attn-item .d{color:var(--sub);font-size:.9rem;margin-top:2px}
+  .dash-attn-list{margin:6px 0 0;padding-left:20px;color:var(--sub);font-size:.92rem}
+  .dash-tab .nav-badge{margin-left:6px}
   @media (max-width:700px){.dash-stats{grid-template-columns:1fr 1fr}
     .dash-stat:nth-child(3){border-left:none}
     .dash-stat:nth-child(n+3){border-top:2px dashed var(--line)}}
@@ -1463,6 +1472,58 @@
     .ro-win{left:0 !important;right:0;top:auto !important;bottom:0;width:100%;max-height:74dvh;border-radius:16px 16px 0 0}
     .ro-win-title{cursor:default}
   }
+  /* ---------- Lofi 小鎮：音樂/待辦/番茄鐘/氛圍（原創合成，無外部素材） ---------- */
+  .lofi-pomo{text-align:center;padding:6px 0 12px;border-bottom:1.5px dashed #CDB37E;margin-bottom:12px}
+  .lofi-phase{display:inline-block;font-weight:900;font-size:.85rem;color:#6B4A2F;
+    background:#FFE9B8;border:1.5px solid #6B4A2F;border-radius:999px;padding:2px 14px}
+  .lofi-phase.break{background:#BFE6C8}
+  .lofi-bigclock{font-size:3.4rem;font-weight:900;line-height:1.15;color:#2B2118;
+    font-variant-numeric:tabular-nums;letter-spacing:2px}
+  .lofi-cycle{font-size:.82rem;font-weight:700;color:#6B4A2F}
+  .lofi-stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+  .lofi-stat{background:#FFFDF4;border:1.5px solid #CDB37E;border-radius:10px;padding:6px 12px;min-width:86px}
+  .lofi-stat .k{font-size:.72rem;font-weight:800;color:#6B4A2F}
+  .lofi-stat .v{font-size:1.15rem;font-weight:900;color:#2B2118}
+  .lofi-break-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+  .lofi-break-btns button{border:2px solid #6B4A2F;background:#FFD94D;border-radius:999px;
+    padding:8px 18px;font-weight:900;min-height:44px;cursor:pointer;color:#2B2118}
+  .lofi-break-btns button.ghost{background:#FFFDF4}
+  .lofi-music-now{text-align:center;font-weight:900;font-size:1.05rem;color:#2B2118;margin:4px 0 2px}
+  .lofi-music-sub{text-align:center;font-size:.8rem;font-weight:700;color:#6B4A2F;margin-bottom:12px}
+  .lofi-play{display:block;margin:0 auto 14px;width:76px;height:76px;border-radius:50%;
+    border:3px solid #6B4A2F;background:linear-gradient(180deg,#FFD94D,#F2B705);
+    font-size:1.7rem;cursor:pointer;color:#2B2118;box-shadow:0 3px 0 rgba(43,33,24,.45)}
+  .lofi-play[aria-pressed="true"]{background:linear-gradient(180deg,#BFE6C8,#57B894)}
+  .lofi-seg{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:12px}
+  .lofi-seg button{border:2px solid #6B4A2F;background:#FFFDF4;border-radius:999px;
+    padding:8px 16px;font-weight:900;min-height:44px;cursor:pointer;color:#2B2118}
+  .lofi-seg button[aria-pressed="true"]{background:#FFD94D}
+  .lofi-vol{display:flex;align-items:center;gap:10px;font-weight:800;color:#6B4A2F;margin-bottom:6px}
+  .lofi-vol input{flex:1;min-height:44px;accent-color:#B97F4E}
+  .lofi-todo-row{display:flex;gap:6px;margin-bottom:10px}
+  .lofi-todo-row input{flex:1;min-width:0;font-size:16px;padding:9px 12px;border:1.5px solid #6B4A2F;
+    border-radius:8px;background:#FFFDF4;min-height:44px}
+  .lofi-todo-row button{flex:none;border:2px solid #6B4A2F;background:#FFD94D;border-radius:8px;
+    font-weight:900;padding:0 16px;min-height:44px;cursor:pointer;color:#2B2118}
+  .lofi-todo-list{list-style:none;margin:0;padding:0}
+  .lofi-todo-item{display:flex;align-items:center;gap:9px;padding:8px 6px;
+    border-bottom:1.5px dashed #CDB37E;font-weight:700;color:#2B2118}
+  .lofi-todo-item input[type="checkbox"]{width:22px;height:22px;flex:none;accent-color:#57B894}
+  .lofi-todo-item .txt{flex:1;min-width:0;overflow-wrap:anywhere}
+  .lofi-todo-item.done .txt{text-decoration:line-through;color:#8A7A5F}
+  .lofi-todo-item .del{flex:none;border:1.5px solid #6B4A2F;background:#FFFDF4;border-radius:8px;
+    width:38px;height:38px;font-weight:900;cursor:pointer;color:#2B2118}
+  .lofi-todo-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;
+    font-weight:800;color:#6B4A2F;font-size:.85rem}
+  .lofi-todo-foot button{border:2px solid #6B4A2F;background:#FFFDF4;border-radius:999px;
+    padding:7px 14px;font-weight:900;min-height:40px;cursor:pointer;color:#2B2118}
+  .ro-status .lofi-stats-line{font-size:.72rem;font-weight:700;color:#6B4A2F;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:700px){
+    .lofi-bigclock{font-size:2.7rem}
+    .ro-slot{width:48px}
+    .ro-status .lofi-stats-line{display:none}
+  }
   .pc-avatar img,.wardrobe-card .w-visual img,.artist .artist-avatar-chip img{image-rendering:pixelated}
 </style>
 </head>
@@ -1492,7 +1553,7 @@
 <div class="nav-user-menu" id="navUserMenu" role="menu" aria-label="帳號選單" hidden>
 <button type="button" role="menuitem" data-go="profile">個人檔案</button>
 <button type="button" role="menuitem" data-go="my-orders">我的委託</button>
-<button type="button" role="menuitem" id="navArtistDashBtn" data-go="artist-dashboard" hidden>繪師後台</button>
+<button type="button" role="menuitem" id="navArtistDashBtn" data-go="artist-dashboard" hidden>繪師後台<span class="nav-badge" id="navDashBadge" hidden></span></button>
 <button type="button" role="menuitem" id="navAdminBtn" data-go="admin" hidden>管理員後台</button>
 <button type="button" role="menuitem" data-go="settings">網站用戶設定</button>
 <div class="menu-sep" aria-hidden="true"></div>
@@ -1844,7 +1905,7 @@
 <div id="dashMain" hidden>
 <div class="dash-tabs" role="tablist" aria-label="繪師後台分區">
 <button type="button" class="dash-tab" role="tab" data-dash="overview" aria-selected="true">概覽</button>
-<button type="button" class="dash-tab" role="tab" data-dash="orders" aria-selected="false">訂單／排單</button>
+<button type="button" class="dash-tab" role="tab" data-dash="orders" aria-selected="false">訂單／排單<span class="nav-badge" id="dashOrdersBadge" hidden></span></button>
 <button type="button" class="dash-tab" role="tab" data-dash="schedule" aria-selected="false">日程</button>
 <button type="button" class="dash-tab" role="tab" data-dash="portfolio" aria-selected="false">作品集</button>
 <button type="button" class="dash-tab" role="tab" data-dash="messages" aria-selected="false">訊息</button>
@@ -2642,15 +2703,18 @@
 <span>還在專注嗎？<span id="focusCheckCount"></span></span>
 <button type="button" class="btn btn-blue btn-small" id="focusCheckBtn">我在，繼續專注</button>
 </div>
-<div class="focus-durs" role="group" aria-label="選擇專注時長" id="focusDurs">
-<button type="button" data-min="25" aria-pressed="true">25 分鐘</button>
-<button type="button" data-min="50" aria-pressed="false">50 分鐘</button>
-<button type="button" data-min="90" aria-pressed="false">90 分鐘</button>
+<div class="focus-durs" role="group" aria-label="選擇番茄鐘（專注/休息分鐘）" id="focusDurs">
+<button type="button" data-min="25" aria-pressed="true">🍅 25/5</button>
+<button type="button" data-min="50" aria-pressed="false">🍅 50/10</button>
+<button type="button" data-min="90" aria-pressed="false">🍅 90/15</button>
 <button type="button" data-min="custom" aria-pressed="false">自訂</button>
 </div>
 <div class="field" id="focusCustomWrap" hidden>
-<label for="focusCustomMin">自訂分鐘數（5～240）</label>
+<label for="focusCustomMin">自訂專注分鐘數（5～240）</label>
 <input type="number" id="focusCustomMin" name="focusCustomMin" min="5" max="240" step="5" value="40" inputmode="numeric"
+  style="width:100%;padding:11px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);min-height:44px">
+<label for="focusCustomBreakMin" style="margin-top:10px">自訂休息分鐘數（1～60，休息不累積專注分鐘）</label>
+<input type="number" id="focusCustomBreakMin" name="focusCustomBreakMin" min="1" max="60" step="1" value="5" inputmode="numeric"
   style="width:100%;padding:11px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);min-height:44px">
 </div>
 <div class="game-actions">
@@ -2658,7 +2722,7 @@
 <button type="button" class="btn btn-ink" id="focusPauseBtn" hidden>暫停</button>
 <button type="button" class="btn btn-ink" id="focusGiveUpBtn" hidden>放棄並結算</button>
 </div>
-<p class="note" style="margin-top:12px">操作：WASD／方向鍵或點地面移動，手機用虛擬搖桿；走近椅子按 E 或「坐下辦公」，坐著才能開始專注，站起來自動結算。防掛機：計時中會隨機跳出確認，沒回應就暫停累積；切換分頁或最小化也會暫停。未滿一片的分鐘數會保留累積，不會浪費。</p>
+<p class="note" style="margin-top:12px">操作：WASD／方向鍵或點地面移動，手機用虛擬搖桿；走近椅子按 E 或「坐下辦公」，坐著才能開始專注，站起來自動結算。番茄鐘是節奏工具，休息階段不累積專注分鐘。防掛機：計時中會隨機跳出確認，沒回應就暫停累積；切換分頁或最小化也會暫停。未滿一片的分鐘數會保留累積，不會浪費。</p>
 <p class="note" id="focusResult" role="status" style="margin-top:8px;font-weight:800"></p>
 </div>
 <div>
@@ -2900,6 +2964,7 @@ function updateNavAuth(){
   $("navJoinBtn").hidden=logged;
   $("navMessagesBtn").hidden=!logged;
   $("navArtistDashBtn").hidden=!(logged && hasArtistProfile);
+  if(!(logged && hasArtistProfile)){ var db=$("navDashBadge"); if(db){ db.hidden=true; db.textContent=""; } }
   $("navAdminBtn").hidden=!(logged && (currentProfile && currentProfile.role==="admin" || (typeof canEnterAdmin==="function" && canEnterAdmin())));
   var wrap=$("navUserWrap");
   if(wrap) wrap.hidden=!logged;
@@ -2927,6 +2992,7 @@ function fetchProfile(){
         if(currentUser && currentUser.id===uid){
           hasArtistProfile=!!(r && !r.error && r.data);
           updateNavAuth();
+          if(hasArtistProfile && typeof refreshArtistAttnBadge==="function") refreshArtistAttnBadge(uid);
         }
       }).catch(function(){});
     }
@@ -6119,6 +6185,8 @@ var nick={};
 out.nickRows.forEach(function(n){ nick[n.id]=n.nickname; });
 var active=out.orders.filter(function(o){
 return ["pending_payment","paid","in_progress","delivered"].indexOf(o.status)>=0; });
+try{ renderDashAttnBadges(out.orders.filter(function(o){
+return o.status==="pending_payment"||o.status==="disputed"; }).length); }catch(e){}
 var done=out.orders.filter(function(o){ return active.indexOf(o)<0; });
 box.innerHTML="";
 active.concat(done.slice().reverse()).forEach(function(o){
@@ -6139,6 +6207,17 @@ line.appendChild(buyerBtn);
 line.appendChild(document.createTextNode("・"+(ORDER_STATUS_LABEL[o.status]||o.status)
 +"・訂單 "+NT(o.price_twd||0)+"・實收 "+NT(o.artist_payout_twd||0)));
 main.appendChild(line);
+var guideText=o.status==="pending_payment"
+? "待買家付款：先回聊天確認需求，等平台通知款項已交平台保管後再開工，不用先排交稿日。"
+: o.status==="disputed"
+? "爭議中：先在聊天保留溝通紀錄，平台會依站內紀錄協助處理。"
+: o.status==="delivered"
+? "已交稿，等待買家確認；買家確認後平台才會撥款。"
+: "";
+if(guideText){
+var guide=document.createElement("div"); guide.className="sched-line";
+guide.textContent=guideText; main.appendChild(guide);
+}
 row.appendChild(main);
 if(ai>=0){
 var due=document.createElement("input"); due.type="date"; due.name="due-date"; due.autocomplete="off";
@@ -6277,19 +6356,99 @@ function loadDashOverview(){
 var box=$("dashOverview"); if(!box || !sb || !currentUser || !dashProfile) return;
 var me=currentUser.id;
 var ordersJob=sb.from("orders")
-.select("status,artist_payout_twd,confirmed_at,updated_at")
-.eq("artist_id",me).limit(500)
-.then(function(r){ return r.error? null : (r.data||[]); },function(){ return null; });
+.select("id,buyer_id,commission_type,status,price_twd,artist_payout_twd,confirmed_at,updated_at,created_at")
+.eq("artist_id",me).order("created_at",{ascending:false}).limit(500)
+.then(function(r){
+if(r.error) return null;
+var rows=r.data||[];
+var ids=rows.filter(function(o){
+return ["pending_payment","disputed","delivered"].indexOf(o.status)>=0;
+}).map(function(o){ return o.buyer_id; });
+if(!ids.length) return {rows:rows,nick:{}};
+return sb.from("public_profiles").select("id,nickname").in("id",ids)
+.then(function(nr){
+var nick={};
+(nr.error? [] : (nr.data||[])).forEach(function(n){ nick[n.id]=n.nickname; });
+return {rows:rows,nick:nick};
+},function(){ return {rows:rows,nick:{}}; });
+},function(){ return null; });
 var statsJob=sb.from("artist_stats")
 .select("completed_orders,avg_rating,review_count")
 .eq("artist_id",me).maybeSingle()
 .then(function(r){ return r.error? null : r.data; },function(){ return null; });
 Promise.all([ordersJob,statsJob]).then(function(results){
 if(!currentUser || currentUser.id!==me) return;
-renderDashOverview(results[0],results[1]);
-}).catch(function(){ renderDashOverview(null,null); });
+var od=results[0];
+renderDashOverview(od? od.rows : null,results[1],od? od.nick : {});
+}).catch(function(){ renderDashOverview(null,null,{}); });
 }
-function renderDashOverview(orders,stats){
+function renderDashAttnBadges(n){
+var show=typeof n==="number" && n>0;
+[["navDashBadge","繪師後台，"],["dashOrdersBadge","訂單／排單，"]].forEach(function(pair){
+var b=$(pair[0]); if(!b) return;
+b.hidden=!show; b.textContent=show? (n>99? "99+" : String(n)) : "";
+var btn=b.parentElement;
+if(btn) btn.setAttribute("aria-label", show? (pair[1]+n+" 筆待付款或爭議中委託單") : pair[1].replace("，",""));
+});
+}
+function refreshArtistAttnBadge(uid){
+try{
+if(!sb || !currentUser || currentUser.id!==uid) return;
+sb.from("orders").select("id",{count:"exact",head:true})
+.eq("artist_id",uid).in("status",["pending_payment","disputed"])
+.then(function(r){
+if(!currentUser || currentUser.id!==uid) return;
+if(r.error){ renderDashAttnBadges(null); return; }
+renderDashAttnBadges(r.count||0);
+}).catch(function(){ renderDashAttnBadges(null); });
+}catch(e){ renderDashAttnBadges(null); }
+}
+function dashAttentionHtml(orders,nick){
+var p=dashProfile, items=[];
+var byStatus=function(st){ return (orders||[]).filter(function(o){ return o.status===st; }); };
+var disputed=byStatus("disputed"), pending=byStatus("pending_payment"), delivered=byStatus("delivered");
+var listHtml=function(rows){
+return '<ul class="dash-attn-list">'+rows.slice(0,3).map(function(o){
+return '<li>'+escHtml(PKG_BY_TYPE[o.commission_type]||o.commission_type||"委託")
++'・買家 '+escHtml((nick&&nick[o.buyer_id])||"買家")
++(o.created_at? '・建立於 '+escHtml(fmtDateTime(o.created_at)) : "")
++'・完成後實收 '+NT(o.artist_payout_twd||0)+'</li>';
+}).join("")+(rows.length>3? '<li>還有 '+(rows.length-3)+' 筆，點右邊看全部。</li>' : "")+'</ul>';
+};
+if(disputed.length) items.push({t:disputed.length+" 筆委託單爭議中",
+d:"先在聊天保留溝通紀錄，平台會依站內紀錄協助處理。"+listHtml(disputed),btn:"看訂單",act:"orders"});
+if(pending.length) items.push({t:"有 "+pending.length+" 筆新委託單待付款",
+d:"先回聊天確認需求；等平台通知款項已交平台保管後再開工，付款前不用先畫。"+listHtml(pending),btn:"看訂單／排單",act:"orders"});
+if(delivered.length) items.push({t:delivered.length+" 筆已交稿，等待買家確認",
+d:"買家確認交稿後平台才會撥款；若等太久，可以在聊天禮貌提醒買家。",btn:"看訂單",act:"orders"});
+try{
+if(typeof notify!=="undefined" && notify.ready && notify.total>0)
+items.push({t:"有 "+notify.total+" 則未讀訊息",
+d:"買家的需求溝通都在訊息裡，先回覆再確認委託內容。",btn:"看訊息",act:"messages"});
+}catch(e){}
+if(p.status==="pending") items.push({t:"繪師申請審核中",
+d:"審核通過後買家才找得到你；這段時間可以先把作品集整理好。",btn:"整理作品集",act:"portfolio"});
+else if(p.status==="rejected") items.push({t:"繪師申請未通過",
+d:"補齊資料後重新送出，就會再進審核。",btn:"補資料重送",act:"apply"});
+else if(p.status==="suspended") items.push({t:"帳號目前停權",
+d:"停權期間買家看不到你的卡片；有疑問請寫信給平台。",btn:"聯絡平台",act:"mail"});
+if(p.id_verification_status==="not_submitted") items.push({t:"身分證尚未上傳",
+d:"上傳後平台才能完成身分驗證；證件只用於審核、交易爭議與成年驗證。",btn:"上傳身分證",act:"apply"});
+else if(p.id_verification_status==="rejected") items.push({t:"身分證未通過，請重新上傳",
+d:"換一張清楚、完整的證件照片再送一次。",btn:"重新上傳",act:"apply"});
+if(!items.length){
+if(orders===null) return "";
+return '<div class="dash-attn calm"><h3>需要你處理</h3>'
++'<p class="sched-line">目前沒有待處理的事。新委託單進來時會出現在這裡，訂單分頁也會亮起提醒。</p></div>';
+}
+return '<div class="dash-attn"><h3>需要你處理（'+items.length+'）</h3>'
++items.map(function(it){
+return '<div class="dash-attn-item"><div><div class="t">'+escHtml(it.t)+'</div>'
++'<div class="d">'+it.d+'</div></div>'
++'<button type="button" class="btn btn-blue btn-small" data-attn="'+it.act+'">'+escHtml(it.btn)+'</button></div>';
+}).join("")+'</div>';
+}
+function renderDashOverview(orders,stats,nick){
 var box=$("dashOverview"); if(!box || !dashProfile) return;
 var p=dashProfile;
 var completed=0, active=0, incomeMonth=0, incomeTotal=0;
@@ -6306,6 +6465,8 @@ incomeMonth+=pay;
 if(["pending_payment","paid","in_progress","delivered"].indexOf(o.status)>=0) active++;
 });
 if(stats && typeof stats.completed_orders==="number") completed=stats.completed_orders;
+try{ renderDashAttnBadges(orders===null? null : (orders||[]).filter(function(o){
+return o.status==="pending_payment"||o.status==="disputed"; }).length); }catch(e){}
 var stage=stageOf({done:completed,special:!!p.is_special});
 var rate=Math.round(commissionRate({done:completed,special:!!p.is_special,perms:myPerms()})*100);
 var next=null;
@@ -6335,8 +6496,8 @@ var ladderHtml=p.is_special
 : '<p class="sched-line">目前頭貼起價 <b>'+NT(tier.price)+'</b>（價格階梯 200→300→500→800）'
 +(tier.next? '・距下一階 '+NT(tier.next.price)+' 還差 <b>'+(tier.next.need-completed)+'</b> 單（滿 '+tier.next.need+' 單）'
 : '・<b>已達最高階</b>')+'</p>';
-box.innerHTML=
-'<div class="dash-stats">'
+box.innerHTML=dashAttentionHtml(orders,nick||{})
++'<div class="dash-stats">'
 +'<div class="dash-stat"><div class="k">審核狀態</div><div class="v">'
 +escHtml(ARTIST_STATUS_LABEL[p.status]||p.status)+'</div>'
 +'<div class="d">身分證：'+escHtml(ID_STATUS_LABEL[p.id_verification_status]||p.id_verification_status)+'</div></div>'
@@ -6373,6 +6534,15 @@ x.setAttribute("aria-pressed", String((x.getAttribute("data-accepting")==="open"
 $("dashAcceptingNote").textContent=open? "已開放委託" : "已暫停接案";
 toast(open? "已開放委託" : "已暫停接案");
 }).catch(function(err){ b.disabled=false; toast(zhError(err)); });
+});
+});
+box.querySelectorAll("[data-attn]").forEach(function(b){
+b.addEventListener("click",function(){
+var act=b.getAttribute("data-attn");
+if(act==="orders"||act==="portfolio") switchDashTab(act);
+else if(act==="messages") showView("messages");
+else if(act==="apply") showView("artist-apply");
+else if(act==="mail") location.href="mailto:33bluemoday33@gmail.com";
 });
 });
 }
@@ -8999,6 +9169,7 @@ function gameRenderProgress(){
     : game.running? (game.paused? "已暫停":"專注中…")
     : (game.activeSec>0? "已結算":"還沒開始");
   if($("focusState").textContent!==st) $("focusState").textContent=st;
+  try{ lofiRenderTimer(); }catch(e){}
 }
 function gameRenderLedger(){
   var box=$("gameLedger");
@@ -9059,10 +9230,13 @@ function gameRenderAll(){
   gameSyncControls();
 }
 function gameSyncControls(){
+  var inBreak=false;
+  try{ inBreak=lofi.pomo.phase==="break"; }catch(e){}
   document.querySelectorAll("#focusDurs button").forEach(function(b){
-    b.disabled=game.running;
+    b.disabled=game.running||inBreak;
   });
-  $("focusCustomMin").disabled=game.running;
+  $("focusCustomMin").disabled=game.running||inBreak;
+  var cb=$("focusCustomBreakMin"); if(cb) cb.disabled=game.running||inBreak;
   $("focusStartBtn").hidden=game.running;
   $("focusPauseBtn").hidden=!game.running;
   $("focusPauseBtn").textContent=game.paused? "繼續專注":"暫停";
@@ -9271,13 +9445,13 @@ var PARK_BUILDINGS=[
   {id:"shop",name:"道具商店",x:375,y:315,w:300,h:170,roof:"#C94F42",wall:"#FFF0D6"},
   {id:"wardrobe",name:"衣櫃小屋",x:2505,y:322,w:300,h:170,roof:"#3B4BD8",wall:"#EAF0FF"},
   {id:"card",name:"人物卡片館",x:2505,y:1515,w:300,h:170,roof:"#7C4D9E",wall:"#F3E9FF"},
-  {id:"guide",name:"專注導覽站",x:390,y:1522,w:290,h:165,roof:"#2E7D5B",wall:"#E6F5EC"}
+  {id:"guide",name:"楓葉咖啡廳",x:390,y:1522,w:290,h:165,roof:"#2E7D5B",wall:"#FFF3D6"}
 ];
 var PARK_SERVICE_NPCS=[
   {id:"npc-shop",name:"商店老闆・阿楓",win:"shop",x:375,y:510,eq:{hair:"hair-bun",clothes:"clothes-sweater",accessory:"acc-cap",pet:"pet-none"},line:"歡迎光臨！楓葉換道具，設計道具賣出還有分成喔。"},
   {id:"npc-wardrobe",name:"衣櫃師・小緞",win:"wardrobe",x:2505,y:517,eq:{hair:"hair-twin",clothes:"clothes-dress",accessory:"acc-flower",pet:"pet-none"},line:"換髮型、衣服、寵物都在這裡，點了就能預覽。"},
   {id:"npc-card",name:"卡片師・阿卡",win:"card",x:2505,y:1710,eq:{hair:"hair-long",clothes:"clothes-sailor",accessory:"acc-glasses",pet:"pet-none"},line:"你的人物卡片和楓葉紀錄都在這裡。"},
-  {id:"npc-guide",name:"導覽員・山山",win:"focus",x:390,y:1717,eq:{hair:"hair-spiky",clothes:"clothes-hoodie",accessory:"acc-scarf",pet:"pet-cat"},line:"找張桌子坐下就能專注，滿 60 分鐘得 1 片楓葉。"}
+  {id:"npc-guide",name:"導覽員・山山",win:"focus",x:390,y:1717,eq:{hair:"hair-spiky",clothes:"clothes-hoodie",accessory:"acc-scarf",pet:"pet-cat"},line:"歡迎來楓葉咖啡廳！找張桌子坐下專注，滿 60 分鐘得 1 片楓葉，休息時可以去池塘釣魚。"}
 ];
 var PARK_TREES=[
   {x:840,y:225,s:1.15,c:0},{x:1140,y:165,s:.9,c:1},{x:1695,y:195,s:1.05,c:0},
@@ -9292,6 +9466,7 @@ var PARK_TREES=[
 var PARK_BENCHES=[{x:1320,y:645},{x:1560,y:645},{x:180,y:1050},{x:2700,y:975},
   {x:1440,y:1515},{x:750,y:1080},{x:2130,y:1080},{x:1440,y:240}];
 var PARK_POND={x:1476,y:1185,rx:300,ry:130};
+var PARK_LAMPS=[[1050,840],[1830,840],[1050,990],[1830,990],[645,495],[2235,495],[645,1425],[2235,1425],[1440,1080],[750,1200],[2130,1200]];
 var park={
   inited:false, raf:0, last:0, keys:{}, joy:{x:0,y:0,active:false},
   player:{x:1440,y:1635,dir:1,face:"up",moving:false,frame:0,sitting:null,
@@ -9339,6 +9514,9 @@ function parkCollides(x,y){
     if(Math.abs(x-t.x)<t.w/2 && y>t.y-t.h/2+34 && y<t.y+t.h/2) return true; }
   for(i=0;i<PARK_SERVICE_NPCS.length;i++){ t=PARK_SERVICE_NPCS[i];
     if(Math.hypot(x-t.x,(y-t.y)*1.5)<26) return true; }
+  /* 咖啡廳露台小桌（裝飾桌，擋一下避免穿桌） */
+  if(Math.hypot(x-258,(y-1662)*1.5)<34) return true;
+  if(Math.hypot(x-522,(y-1662)*1.5)<34) return true;
   return false;
 }
 function parkTryMove(e,dx,dy){
@@ -9408,7 +9586,7 @@ function parkGroundCanvas(){
   g.strokeStyle=pal.pathD; g.lineWidth=5; g.beginPath(); g.ellipse(1440,450,290,116,0,0,7); g.stroke();
   g.beginPath(); g.ellipse(1440,450,205,80,0,0,7); g.stroke();
   /* 路燈與圍欄點綴 */
-  [[1050,840],[1830,840],[1050,990],[1830,990],[645,495],[2235,495],[645,1425],[2235,1425],[1440,1080],[750,1200],[2130,1200]].forEach(function(L){
+  PARK_LAMPS.forEach(function(L){
     g.fillStyle="#4A4F5E"; g.fillRect(L[0]-3,L[1]-44,6,46);
     g.fillStyle="#FFD94D"; g.fillRect(L[0]-8,L[1]-58,16,16);
     g.fillStyle="rgba(255,217,77,.25)"; g.beginPath(); g.arc(L[0],L[1]-50,24,0,7); g.fill();
@@ -9797,6 +9975,66 @@ function parkDrawBuilding(g,b){
     parkPx(g,b.x+off+4,y+96,32,4,"#6B4A2F");
   });
   parkPx(g,x-8,b.y+b.h/2-4,b.w+16,8,"#B97F4E");
+  if(b.id==="guide") parkDrawCafeTerrace(g,b);
+}
+function parkDrawCafeTerrace(g,b){
+  /* 咖啡廳露台：條紋遮陽棚、暖燈串、木地板露台、遮陽傘小桌、招牌咖啡杯 */
+  var x=b.x-b.w/2, frontY=b.y+b.h/2;
+  /* 露台木地板 */
+  g.fillStyle="rgba(30,60,35,.25)";
+  g.beginPath(); g.ellipse(b.x,frontY+78,b.w/2+26,34,0,0,7); g.fill();
+  for(var i=0;i<9;i++) parkPx(g,x-18,frontY+8+i*11,b.w+36,9,i%2? "#C98F5A":"#B97F4E");
+  /* 條紋遮陽棚 */
+  for(var j=0;j<10;j++){
+    g.fillStyle=j%2? "#FFF3D6":"#C94F42";
+    g.beginPath();
+    var ax=x+8+j*(b.w-16)/10;
+    g.moveTo(ax,b.y-8); g.lineTo(ax+(b.w-16)/10,b.y-8);
+    g.lineTo(ax+(b.w-16)/10-4,b.y+18); g.lineTo(ax+4,b.y+18);
+    g.closePath(); g.fill();
+  }
+  parkPx(g,x+4,b.y+16,b.w-8,5,"#6B4A2F");
+  /* 暖燈串（兩條垂線＋燈泡，黃昏/夜晚氛圍下更明顯） */
+  [-1,1].forEach(function(side){
+    var x1=b.x+side*(b.w/2+16), x2=b.x+side*30;
+    g.strokeStyle="rgba(107,74,47,.85)"; g.lineWidth=2.5;
+    g.beginPath(); g.moveTo(x1,frontY-6);
+    g.quadraticCurveTo((x1+x2)/2,frontY+34,x2,frontY-6); g.stroke();
+    for(var k=0;k<=6;k++){
+      var t=k/6, lx=(1-t)*(1-t)*x1+2*(1-t)*t*((x1+x2)/2)+t*t*x2;
+      var ly=(1-t)*(1-t)*(frontY-6)+2*(1-t)*t*(frontY+34)+t*t*(frontY-6);
+      g.fillStyle="rgba(255,210,90,.30)";
+      g.beginPath(); g.arc(lx,ly+7,11,0,7); g.fill();
+      parkPx(g,lx-3,ly+3,7,8,"#FFD94D");
+    }
+    parkPx(g,x1-3,frontY-44,6,52,"#6B4A2F"); /* 燈串柱 */
+  });
+  /* 遮陽傘小桌兩張＋咖啡杯 */
+  [258,522].forEach(function(tx,idx){
+    var ty=1662;
+    g.fillStyle="rgba(30,60,35,.28)";
+    g.beginPath(); g.ellipse(tx,ty+20,42,11,0,0,7); g.fill();
+    parkPx(g,tx-3,ty-58,6,62,"#8A8F9E");
+    parkPx(g,tx-34,ty-2,68,8,"#8A5A33");
+    parkPx(g,tx-38,ty-10,76,9,"#DCA96E");
+    parkPx(g,tx-4,ty+6,8,18,"#6E4525");
+    parkPx(g,tx+12,ty-20,10,9,"#FFFFFF"); /* 咖啡杯 */
+    parkPx(g,tx+13,ty-20,8,3,"#6B4A2F");
+    g.fillStyle=idx? "#57B894":"#FF6B5E";
+    g.beginPath();
+    g.moveTo(tx-52,ty-52); g.quadraticCurveTo(tx,ty-84,tx+52,ty-52);
+    g.quadraticCurveTo(tx+26,ty-43,tx,ty-52);
+    g.quadraticCurveTo(tx-26,ty-43,tx-52,ty-52);
+    g.closePath(); g.fill();
+    g.fillStyle="rgba(255,255,255,.30)";
+    g.beginPath(); g.moveTo(tx,ty-79); g.lineTo(tx+24,ty-50); g.lineTo(tx+3,ty-50);
+    g.closePath(); g.fill();
+  });
+  /* 招牌旁咖啡杯圖示 */
+  parkPx(g,b.x+66,b.y-b.h/2-14,16,12,"#FFFFFF");
+  parkPx(g,b.x+67,b.y-b.h/2-14,14,4,"#6B4A2F");
+  g.strokeStyle="#6B4A2F"; g.lineWidth=2.5;
+  g.beginPath(); g.arc(b.x+86,b.y-b.h/2-8,5,-1.2,1.2); g.stroke();
 }
 function parkDrawBubble(g,x,y,text){
   if(!text) return;
@@ -9890,6 +10128,8 @@ function parkRender(){
     g.fillStyle="rgba(20,24,64,.18)";
     g.fillRect(park.cam.x-park.viewW/2,park.cam.y-park.viewH/2,park.viewW,park.viewH);
   }
+  try{ lofiDrawFishing(g); }catch(e){}
+  try{ lofiDrawAmbience(g); }catch(e){}
   try{ roDrawMinimap(); }catch(e){}
 }
 /* ----- NPC 示範玩家 ----- */
@@ -10008,6 +10248,11 @@ function parkInteract(){
   }
   var s=parkNearestSeat();
   if(s) parkSit(s);
+  else if(lofiNearPond()){
+    if(lofi.fish.state==="idle")
+      lofiFishCast(PARK_POND.x+(Math.random()*160-80),PARK_POND.y+(Math.random()*60-30));
+    else lofiFishReel();
+  }
   else toast("走近一張椅子，再按 E 或「坐下」");
 }
 function parkSyncSitBtn(){
@@ -10020,6 +10265,7 @@ function parkSyncSitBtn(){
 }
 function gameStart(){
   if(game.running) return;
+  try{ if(lofi.pomo.phase==="break") lofiEndBreak(false); }catch(e){}
   if(park.player.sitting){ gameStartTimer(); return; }
   var seat=parkNearestSeat()||PARK_SEATS.filter(function(s){
     return !parkSeatTaken(s.id,"me"); }).sort(function(a,b){
@@ -10227,6 +10473,7 @@ function parkStartLoop(){
 }
 function parkEnter(){
   try{ parkInit(); }catch(e){}
+  try{ lofiOnEnter(); }catch(e){}
   parkResize();
   if(park.authId===(currentUser? currentUser.id:null)&&park.channel){
     parkOnlineNote();
@@ -10234,6 +10481,7 @@ function parkEnter(){
   parkStartLoop();
 }
 function parkLeave(){
+  try{ lofiOnLeave(); }catch(e){}
   if(park.raf) cancelAnimationFrame(park.raf);
   park.raf=0; park.keys={}; park.joy.active=false;
   parkDisconnect();
@@ -10494,6 +10742,764 @@ function roApplySettings(){
   });
   roSaveSettings();
 }
+/* ---------- Lofi 小鎮模組（cozy 專注小鎮，原創實作） ----------
+   核心三件套：番茄鐘＋待辦＋lofi 音樂，工具刻意輕量。
+   音樂/環境音/提示音全部 WebAudio 程式合成，不用任何版權音樂或素材。
+   楓葉結算規則不變：坐椅專注累積分鐘、滿 60 分鐘 1 片、每日上限 8、防掛機；
+   番茄鐘只是節奏工具，休息階段不累積專注分鐘。釣魚純收藏，不發楓葉。 */
+var lofi={
+  prefs:{channel:"study",volume:70,amb:"dusk",particles:true},
+  audio:{ctx:null,master:null,playing:false,timer:null,step:0,nextTime:0,
+    noiseBuf:null,envNodes:[],vinylNodes:[]},
+  pomo:{phase:"idle",breakMin:5,breakLeft:0,breakTimer:null,cycles:0,lastBreakTick:0},
+  todos:[], stats:{days:{}}, fishBook:{},
+  fish:{state:"idle",bobber:null,timers:[]}
+};
+var LOFI_CHANNELS={
+  study:{name:"📚 讀書",desc:"溫暖和弦＋輕柔鼓點＋鍵盤聲",tempo:72,env:"keyboard",
+    chords:[[48,55,59,64],[45,52,55,60],[41,48,52,57],[43,50,55,59]]},
+  rain:{name:"🌧 雨天",desc:"慢和弦＋窗外雨聲",tempo:66,env:"rain",
+    chords:[[50,57,60,64],[46,53,57,62],[41,48,52,57],[45,52,55,60]]},
+  night:{name:"🌙 夜晚",desc:"深夜和弦＋海浪聲",tempo:60,env:"ocean",
+    chords:[[45,52,55,59],[41,48,52,57],[48,55,59,64],[40,47,50,56]]}
+};
+var LOFI_MELODY=[null,null,12,null,null,16,null,null,null,19,null,null,16,null,12,null,
+  null,null,14,null,null,12,null,null,null,9,null,null,12,null,null,null];
+var LOFI_FISH=[
+  {id:"crucian",name:"楓葉鯽魚",icon:"🐟",w:40},
+  {id:"silver",name:"小銀魚",icon:"🐠",w:28},
+  {id:"round",name:"圓圓小河豚",icon:"🐡",w:16},
+  {id:"koi",name:"池塘錦鯉",icon:"🎏",w:10},
+  {id:"star",name:"星星魚",icon:"⭐",w:6}
+];
+function lofiLoadPrefs(){
+  try{
+    var d=JSON.parse(localStorage.getItem("sanbi-lofi-prefs-v1")||"{}");
+    if(d&&typeof d==="object"){
+      if(LOFI_CHANNELS[d.channel]) lofi.prefs.channel=d.channel;
+      var v=Number(d.volume);
+      if(isFinite(v)) lofi.prefs.volume=Math.max(0,Math.min(100,Math.round(v)));
+      if(["day","dusk","night"].indexOf(d.amb)>=0) lofi.prefs.amb=d.amb;
+      if(typeof d.particles==="boolean") lofi.prefs.particles=d.particles;
+      else if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+        lofi.prefs.particles=false;
+    }
+  }catch(e){}
+  try{
+    var t=JSON.parse(localStorage.getItem("sanbi-lofi-todos-v1")||"[]");
+    if(Array.isArray(t)) lofi.todos=t.filter(function(x){
+      return x&&typeof x.text==="string"&&x.text.trim();
+    }).slice(0,100).map(function(x,i){
+      return {id:String(x.id||("t"+i)),text:String(x.text).slice(0,80),done:!!x.done};
+    });
+  }catch(e){ lofi.todos=[]; }
+  try{
+    var s=JSON.parse(localStorage.getItem("sanbi-lofi-stats-v1")||"{}");
+    if(s&&s.days&&typeof s.days==="object"){
+      Object.keys(s.days).forEach(function(k){
+        var n=Number(s.days[k]);
+        if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&isFinite(n)&&n>0)
+          lofi.stats.days[k]=Math.floor(n);
+      });
+    }
+  }catch(e){ lofi.stats={days:{}}; }
+  try{
+    var f=JSON.parse(localStorage.getItem("sanbi-lofi-fish-v1")||"{}");
+    if(f&&typeof f==="object"&&!Array.isArray(f)){
+      Object.keys(f).forEach(function(k){
+        var n=Number(f[k]);
+        if(isFinite(n)&&n>0) lofi.fishBook[k]=Math.floor(n);
+      });
+    }
+  }catch(e){ lofi.fishBook={}; }
+}
+function lofiSavePrefs(){
+  try{ localStorage.setItem("sanbi-lofi-prefs-v1",JSON.stringify(lofi.prefs)); }catch(e){}
+}
+function lofiSaveTodos(){
+  try{ localStorage.setItem("sanbi-lofi-todos-v1",JSON.stringify(lofi.todos)); }catch(e){}
+}
+/* ----- 專注統計（本機紀錄，未宣稱雲端同步） ----- */
+function lofiDayKey(d){
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")
+    +"-"+String(d.getDate()).padStart(2,"0");
+}
+function lofiRecordFocus(minutes){
+  minutes=Math.floor(Number(minutes)||0);
+  if(minutes<=0) return;
+  var k=lofiDayKey(new Date());
+  lofi.stats.days[k]=(lofi.stats.days[k]||0)+minutes;
+  try{ localStorage.setItem("sanbi-lofi-stats-v1",JSON.stringify(lofi.stats)); }catch(e){}
+  lofiRenderStats();
+}
+function lofiStatsCalc(){
+  var now=new Date(), today=lofi.stats.days[lofiDayKey(now)]||0;
+  var dow=(now.getDay()+6)%7; /* 週一為一週開始 */
+  var week=0,i,d;
+  for(i=0;i<7;i++){
+    d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow+i);
+    week+=lofi.stats.days[lofiDayKey(d)]||0;
+  }
+  var streak=0;
+  d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(!(lofi.stats.days[lofiDayKey(d)]>0)) d.setDate(d.getDate()-1);
+  while(lofi.stats.days[lofiDayKey(d)]>0){ streak++; d.setDate(d.getDate()-1); }
+  return {today:today,week:week,streak:streak};
+}
+function lofiRenderStats(){
+  var s=lofiStatsCalc();
+  var line=$("lofiStatsLine");
+  if(line) line.textContent="今日專注 "+s.today+" 分 · 連續 "+s.streak+" 天（本機紀錄）";
+  var t=$("lofiStatToday"),w=$("lofiStatWeek"),st=$("lofiStatStreak");
+  if(t) t.textContent=s.today+" 分";
+  if(w) w.textContent=s.week+" 分";
+  if(st) st.textContent=s.streak+" 天";
+}
+/* ----- 番茄鐘（節奏工具；休息不累積專注分鐘） ----- */
+function lofiBreakMinFor(plannedMin){
+  var custom=document.querySelector('#focusDurs button[data-min="custom"][aria-pressed="true"]');
+  if(custom){
+    var v=parseInt(($("focusCustomBreakMin")||{}).value,10);
+    return (v>=1&&v<=60)? v : 5;
+  }
+  if(plannedMin>=90) return 15;
+  if(plannedMin>=50) return 10;
+  return 5;
+}
+function lofiOnFocusStart(plannedMin){
+  lofi.pomo.breakMin=lofiBreakMinFor(plannedMin);
+  lofi.pomo.phase="focus";
+  lofiRenderTimer();
+}
+function lofiOnFocusComplete(){
+  lofi.pomo.cycles++;
+  lofiChime("break");
+  lofiStartBreak();
+  try{ roChatAdd("系統：專注完成，休息 "+lofi.pomo.breakMin+" 分鐘。休息不累積專注分鐘，去釣魚或走走吧。","sys"); }catch(e){}
+}
+function lofiStartBreak(){
+  lofiClearBreakTimer();
+  lofi.pomo.phase="break";
+  lofi.pomo.breakLeft=lofi.pomo.breakMin*60;
+  lofi.pomo.lastBreakTick=Date.now();
+  lofi.pomo.breakTimer=setInterval(lofiBreakTick,250);
+  lofiRenderTimer();
+  try{ gameSyncControls(); }catch(e){}
+}
+function lofiClearBreakTimer(){
+  if(lofi.pomo.breakTimer){ clearInterval(lofi.pomo.breakTimer); lofi.pomo.breakTimer=null; }
+}
+function lofiBreakTick(){
+  if(lofi.pomo.phase!=="break"){ lofiClearBreakTimer(); return; }
+  var now=Date.now();
+  if(!document.hidden) lofi.pomo.breakLeft-=(now-lofi.pomo.lastBreakTick)/1000;
+  lofi.pomo.lastBreakTick=now;
+  if(lofi.pomo.breakLeft<=0){ lofiEndBreak(false); return; }
+  lofiRenderTimer();
+}
+function lofiEndBreak(startNext){
+  var wasBreak=lofi.pomo.phase==="break";
+  lofiClearBreakTimer();
+  lofi.pomo.phase="idle"; lofi.pomo.breakLeft=0;
+  lofiRenderTimer();
+  try{ gameSyncControls(); }catch(e){}
+  if(wasBreak&&!startNext){
+    lofiChime("focus");
+    toast("休息結束，準備好就開始下一輪專注");
+    try{ roChatAdd("系統：休息結束，坐回桌子開始下一輪專注吧。","sys"); }catch(e){}
+  }
+  if(startNext){ try{ gameStart(); }catch(e){} }
+}
+function lofiRenderTimer(){
+  var phaseEl=$("lofiPhase"),clockEl=$("lofiBigClock"),cycleEl=$("lofiCycle");
+  var btns=$("lofiBreakBtns");
+  var isBreak=lofi.pomo.phase==="break";
+  var remain,phaseText;
+  if(isBreak){
+    remain=Math.max(0,lofi.pomo.breakLeft); phaseText="☕ 休息中";
+  }else if(game.running){
+    remain=Math.max(0,game.plannedMin*60-game.activeSec);
+    phaseText=game.checking? "⏳ 確認中" : (game.paused? "⏸ 已暫停" : "🍅 專注中");
+  }else{
+    remain=game.plannedMin*60; phaseText="🍅 準備開始";
+  }
+  if(phaseEl){
+    phaseEl.textContent=phaseText;
+    phaseEl.classList.toggle("break",isBreak);
+  }
+  if(clockEl) clockEl.textContent=gameFmtClock(remain);
+  if(cycleEl) cycleEl.textContent="已完成 "+lofi.pomo.cycles+" 輪番茄鐘"
+    +" · 休息 "+lofi.pomo.breakMin+" 分鐘不累積專注分鐘";
+  if(btns) btns.hidden=!isBreak;
+  if(isBreak){
+    var pc=$("focusClock"); if(pc) pc.textContent=gameFmtClock(remain);
+    var ps=$("focusState"); if(ps) ps.textContent="休息中…";
+  }
+}
+/* ----- WebAudio 合成 lofi 音樂（原創和弦進行＋柔和鼓點＋黑膠雜訊＋環境音） ----- */
+function lofiMidi(m){ return 440*Math.pow(2,(m-69)/12); }
+function lofiEnsureCtx(){
+  var a=lofi.audio;
+  if(a.ctx) return a.ctx;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) return null;
+  a.ctx=new AC();
+  a.master=a.ctx.createGain();
+  a.master.gain.value=lofi.prefs.volume/100*0.9;
+  a.master.connect(a.ctx.destination);
+  var len=a.ctx.sampleRate*2;
+  a.noiseBuf=a.ctx.createBuffer(1,len,a.ctx.sampleRate);
+  var data=a.noiseBuf.getChannelData(0),last=0;
+  for(var i=0;i<len;i++){
+    var white=Math.random()*2-1;
+    last=(last+0.02*white)/1.02; /* 偏粉紅噪聲，比較柔和 */
+    data[i]=(last*3.2+white*0.35)*0.55;
+  }
+  return a.ctx;
+}
+function lofiNoiseSrc(){
+  var a=lofi.audio,src=a.ctx.createBufferSource();
+  src.buffer=a.noiseBuf; src.loop=true;
+  return src;
+}
+function lofiPad(midis,when,dur){
+  var a=lofi.audio;
+  var filter=a.ctx.createBiquadFilter();
+  filter.type="lowpass"; filter.frequency.value=950; filter.Q.value=0.4;
+  var g=a.ctx.createGain();
+  g.gain.setValueAtTime(0,when);
+  g.gain.linearRampToValueAtTime(0.055,when+dur*0.25);
+  g.gain.setValueAtTime(0.055,when+dur*0.7);
+  g.gain.linearRampToValueAtTime(0,when+dur);
+  filter.connect(g); g.connect(a.master);
+  midis.forEach(function(m){
+    var o=a.ctx.createOscillator();
+    o.type="triangle"; o.frequency.value=lofiMidi(m);
+    o.detune.value=(Math.random()*8-4);
+    o.connect(filter); o.start(when); o.stop(when+dur+0.05);
+  });
+}
+function lofiTone(midi,when,dur,vol,type){
+  var a=lofi.audio,o=a.ctx.createOscillator(),g=a.ctx.createGain();
+  o.type=type||"sine"; o.frequency.value=lofiMidi(midi);
+  g.gain.setValueAtTime(0,when);
+  g.gain.linearRampToValueAtTime(vol,when+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001,when+dur);
+  o.connect(g); g.connect(a.master);
+  o.start(when); o.stop(when+dur+0.05);
+}
+function lofiKick(when){
+  var a=lofi.audio,o=a.ctx.createOscillator(),g=a.ctx.createGain();
+  o.type="sine";
+  o.frequency.setValueAtTime(130,when);
+  o.frequency.exponentialRampToValueAtTime(46,when+0.16);
+  g.gain.setValueAtTime(0.30,when);
+  g.gain.exponentialRampToValueAtTime(0.0001,when+0.20);
+  o.connect(g); g.connect(a.master);
+  o.start(when); o.stop(when+0.22);
+}
+function lofiNoiseHit(when,dur,vol,filterType,freq){
+  var a=lofi.audio,src=lofiNoiseSrc(),f=a.ctx.createBiquadFilter(),g=a.ctx.createGain();
+  f.type=filterType; f.frequency.value=freq;
+  g.gain.setValueAtTime(vol,when);
+  g.gain.exponentialRampToValueAtTime(0.0001,when+dur);
+  src.connect(f); f.connect(g); g.connect(a.master);
+  src.start(when,Math.random()*1.5); src.stop(when+dur+0.05);
+}
+function lofiScheduleStep(step,when){
+  var ch=LOFI_CHANNELS[lofi.prefs.channel];
+  var stepDur=60/ch.tempo/2, barDur=stepDur*8;
+  var chord=ch.chords[Math.floor(step/8)%ch.chords.length];
+  var s8=step%8;
+  if(s8===0){
+    lofiPad(chord,when,barDur*1.05);
+    lofiTone(chord[0]-12,when,barDur*0.55,0.16,"sine");
+  }
+  if(s8===4) lofiTone(chord[0]-5,when,stepDur*2.6,0.10,"sine");
+  var mel=LOFI_MELODY[step%32];
+  if(mel!==null&&mel!==undefined&&Math.random()<0.82)
+    lofiTone(chord[0]+12+mel,when,stepDur*2.2,0.075,"triangle");
+  if(s8===0||s8===4) lofiKick(when);
+  if(s8===7&&Math.random()<0.35) lofiKick(when);
+  if(s8===2||s8===6) lofiNoiseHit(when,0.14,0.10,"bandpass",1700);
+  if(s8%2===1) lofiNoiseHit(when,0.045,0.028,"highpass",6500);
+  if(ch.env==="keyboard"&&Math.random()<0.30)
+    lofiNoiseHit(when+Math.random()*stepDur*0.6,0.03,0.045,"bandpass",2600);
+  if(Math.random()<0.07) /* 黑膠偶發小雜點 */
+    lofiNoiseHit(when+Math.random()*stepDur,0.012,0.05,"highpass",3800);
+}
+function lofiScheduler(){
+  var a=lofi.audio;
+  if(!a.playing||!a.ctx) return;
+  var ch=LOFI_CHANNELS[lofi.prefs.channel];
+  var stepDur=60/ch.tempo/2;
+  while(a.nextTime<a.ctx.currentTime+0.28){
+    var swing=(a.step%2===1)? stepDur*0.13 : 0;
+    lofiScheduleStep(a.step,a.nextTime+swing);
+    a.nextTime+=stepDur; a.step++;
+  }
+}
+function lofiStopEnv(){
+  lofi.audio.envNodes.forEach(function(n){
+    try{ if(n.stop) n.stop(); }catch(e){}
+    try{ n.disconnect(); }catch(e){}
+  });
+  lofi.audio.envNodes=[];
+  lofi.audio.vinylNodes.forEach(function(n){
+    try{ if(n.stop) n.stop(); }catch(e){}
+    try{ n.disconnect(); }catch(e){}
+  });
+  lofi.audio.vinylNodes=[];
+}
+function lofiStartEnv(){
+  var a=lofi.audio,ch=LOFI_CHANNELS[lofi.prefs.channel];
+  lofiStopEnv();
+  /* 黑膠底噪 */
+  var vSrc=lofiNoiseSrc(),vF=a.ctx.createBiquadFilter(),vG=a.ctx.createGain();
+  vF.type="highpass"; vF.frequency.value=3200; vG.gain.value=0.006;
+  vSrc.connect(vF); vF.connect(vG); vG.connect(a.master); vSrc.start();
+  a.vinylNodes=[vSrc,vF,vG];
+  if(ch.env==="rain"||ch.env==="ocean"){
+    var src=lofiNoiseSrc(),f=a.ctx.createBiquadFilter(),g=a.ctx.createGain();
+    f.type="lowpass";
+    f.frequency.value=ch.env==="rain"? 1250 : 460;
+    g.gain.value=ch.env==="rain"? 0.075 : 0.055;
+    src.connect(f); f.connect(g); g.connect(a.master); src.start();
+    a.envNodes=[src,f,g];
+    if(ch.env==="ocean"){
+      var lfo=a.ctx.createOscillator(),lfoG=a.ctx.createGain();
+      lfo.type="sine"; lfo.frequency.value=0.09; lfoG.gain.value=0.032;
+      lfo.connect(lfoG); lfoG.connect(g.gain); lfo.start();
+      a.envNodes.push(lfo,lfoG);
+    }
+  }
+}
+function lofiMusicPlay(){
+  var ctx=lofiEnsureCtx();
+  if(!ctx){ toast("這個瀏覽器不支援音樂播放"); return false; }
+  var a=lofi.audio;
+  try{ if(ctx.state==="suspended"){ var rp=ctx.resume(); if(rp&&rp.catch) rp.catch(function(){}); } }catch(e){}
+  if(a.playing){ lofiSyncMusicUI(); return true; }
+  a.playing=true; a.step=0; a.nextTime=ctx.currentTime+0.08;
+  lofiStartEnv();
+  lofiScheduler();
+  if(a.timer) clearInterval(a.timer);
+  a.timer=setInterval(lofiScheduler,110);
+  lofiSyncMusicUI();
+  return true;
+}
+function lofiMusicPause(){
+  var a=lofi.audio;
+  if(!a.playing){ lofiSyncMusicUI(); return; }
+  a.playing=false;
+  if(a.timer){ clearInterval(a.timer); a.timer=null; }
+  lofiStopEnv();
+  try{ if(a.ctx&&a.ctx.state==="running") a.ctx.suspend(); }catch(e){}
+  lofiSyncMusicUI();
+}
+function lofiMusicToggle(){
+  if(lofi.audio.playing) lofiMusicPause(); else lofiMusicPlay();
+}
+function lofiSetChannel(key){
+  if(!LOFI_CHANNELS[key]) return;
+  lofi.prefs.channel=key; lofiSavePrefs();
+  if(lofi.audio.playing&&lofi.audio.ctx){
+    lofi.audio.step=0;
+    lofi.audio.nextTime=lofi.audio.ctx.currentTime+0.08;
+    lofiStartEnv(); lofiScheduler();
+  }
+  lofiSyncMusicUI();
+}
+function lofiSetVolume(v){
+  lofi.prefs.volume=Math.max(0,Math.min(100,Math.round(Number(v)||0)));
+  lofiSavePrefs();
+  if(lofi.audio.master) lofi.audio.master.gain.value=lofi.prefs.volume/100*0.9;
+  var label=$("lofiVolLabel");
+  if(label) label.textContent=lofi.prefs.volume+"%";
+}
+function lofiSyncMusicUI(){
+  var ch=LOFI_CHANNELS[lofi.prefs.channel];
+  var btn=$("lofiPlayBtn");
+  if(btn){
+    btn.textContent=lofi.audio.playing? "⏸" : "▶";
+    btn.setAttribute("aria-pressed",lofi.audio.playing?"true":"false");
+    btn.setAttribute("aria-label",lofi.audio.playing? "暫停音樂" : "播放音樂");
+  }
+  var now=$("lofiMusicNow");
+  if(now) now.textContent=(lofi.audio.playing? "♪ 播放中 · " : "♪ ")+ch.name+"電台";
+  var sub=$("lofiMusicSub");
+  if(sub) sub.textContent=ch.desc+" · 原創合成音樂";
+  document.querySelectorAll("[data-lofi-channel]").forEach(function(b){
+    b.setAttribute("aria-pressed",
+      b.getAttribute("data-lofi-channel")===lofi.prefs.channel?"true":"false");
+  });
+  var vol=$("lofiVolume");
+  if(vol&&Number(vol.value)!==lofi.prefs.volume) vol.value=lofi.prefs.volume;
+  var label=$("lofiVolLabel");
+  if(label) label.textContent=lofi.prefs.volume+"%";
+}
+function lofiChime(kind){
+  try{
+    var ctx=lofiEnsureCtx(); if(!ctx) return;
+    if(ctx.state==="suspended"){ var rp=ctx.resume(); if(rp&&rp.catch) rp.catch(function(){}); }
+    var t=ctx.currentTime+0.02;
+    if(kind==="break"){ lofiTone(76,t,0.7,0.12,"sine"); lofiTone(71,t+0.22,0.9,0.12,"sine"); }
+    else if(kind==="bite"){ lofiTone(88,t,0.18,0.10,"sine"); lofiTone(88,t+0.16,0.18,0.10,"sine"); }
+    else if(kind==="catch"){ lofiTone(72,t,0.4,0.11,"triangle"); lofiTone(76,t+0.14,0.4,0.11,"triangle"); lofiTone(79,t+0.28,0.7,0.11,"triangle"); }
+    else { lofiTone(71,t,0.7,0.12,"sine"); lofiTone(76,t+0.22,0.9,0.12,"sine"); }
+  }catch(e){}
+}
+/* ----- 待辦清單（本機保存） ----- */
+function lofiRenderTodos(){
+  var list=$("lofiTodoList"); if(!list) return;
+  list.innerHTML="";
+  if(!lofi.todos.length){
+    var empty=document.createElement("li");
+    empty.className="lofi-todo-item";
+    empty.textContent="還沒有待辦，寫下這一輪要做的事吧。";
+    list.appendChild(empty);
+  }
+  lofi.todos.forEach(function(todo){
+    var li=document.createElement("li");
+    li.className="lofi-todo-item"+(todo.done?" done":"");
+    var cb=document.createElement("input");
+    cb.type="checkbox"; cb.checked=todo.done;
+    cb.setAttribute("aria-label","完成："+todo.text);
+    cb.addEventListener("change",function(){
+      todo.done=cb.checked; lofiSaveTodos(); lofiRenderTodos();
+    });
+    var txt=document.createElement("span");
+    txt.className="txt"; txt.textContent=todo.text;
+    var del=document.createElement("button");
+    del.type="button"; del.className="del"; del.textContent="✕";
+    del.setAttribute("aria-label","刪除："+todo.text);
+    del.addEventListener("click",function(){
+      lofi.todos=lofi.todos.filter(function(x){ return x.id!==todo.id; });
+      lofiSaveTodos(); lofiRenderTodos();
+    });
+    li.appendChild(cb); li.appendChild(txt); li.appendChild(del);
+    list.appendChild(li);
+  });
+  var done=lofi.todos.filter(function(x){ return x.done; }).length;
+  var count=$("lofiTodoCount");
+  if(count) count.textContent="已完成 "+done+" / "+lofi.todos.length;
+}
+function lofiAddTodo(text){
+  text=String(text||"").trim().slice(0,80);
+  if(!text) return false;
+  lofi.todos.push({id:"t"+Date.now()+"-"+Math.floor(Math.random()*9999),text:text,done:false});
+  lofiSaveTodos(); lofiRenderTodos();
+  return true;
+}
+/* ----- 氛圍：白天／黃昏／夜晚＋粒子 ----- */
+function lofiSetAmb(mode){
+  if(["day","dusk","night"].indexOf(mode)<0) return;
+  lofi.prefs.amb=mode; lofiSavePrefs(); lofiSyncAmbUI();
+}
+function lofiSyncAmbUI(){
+  document.querySelectorAll("[data-lofi-amb]").forEach(function(b){
+    b.setAttribute("aria-pressed",
+      b.getAttribute("data-lofi-amb")===lofi.prefs.amb?"true":"false");
+  });
+  var cycle=$("lofiAmbCycle");
+  if(cycle) cycle.textContent={day:"☀ 白天",dusk:"🌇 黃昏",night:"🌙 夜晚"}[lofi.prefs.amb];
+  var p=$("lofiParticleToggle");
+  if(p){
+    p.textContent=lofi.prefs.particles? "開" : "關";
+    p.setAttribute("aria-pressed",lofi.prefs.particles?"true":"false");
+  }
+}
+function lofiDrawAmbience(g){
+  var left=park.cam.x-park.viewW/2, top=park.cam.y-park.viewH/2;
+  var mode=lofi.prefs.amb;
+  if(mode==="day"){
+    g.fillStyle="rgba(255,226,160,.07)";
+    g.fillRect(left,top,park.viewW,park.viewH);
+  }else if(mode==="dusk"){
+    g.fillStyle="rgba(255,138,66,.15)";
+    g.fillRect(left,top,park.viewW,park.viewH);
+    g.fillStyle="rgba(120,60,120,.10)";
+    g.fillRect(left,top,park.viewW,park.viewH*0.32);
+    g.fillStyle="rgba(255,190,90,.10)";
+    g.fillRect(left,top+park.viewH*0.68,park.viewW,park.viewH*0.32);
+  }else{
+    g.fillStyle="rgba(16,22,68,.30)";
+    g.fillRect(left,top,park.viewW,park.viewH);
+    /* 星星（依世界座標格點，穩定不閃爍跳動） */
+    var gx=Math.floor(left/90), gy=Math.floor(top/90);
+    for(var i=gx;i<gx+park.viewW/90+2;i++) for(var j=gy;j<gy+park.viewH/90+2;j++){
+      var r=parkSeedRand(Math.abs(i*73856093^j*19349663)%2147483647)();
+      if(r>0.42) continue;
+      var tw=0.45+0.55*Math.abs(Math.sin(park.t/700+i*1.7+j));
+      g.fillStyle="rgba(255,246,200,"+(0.75*tw).toFixed(3)+")";
+      g.fillRect(i*90+r*70,j*90+((r*997)%70),3,3);
+    }
+    /* 路燈與咖啡廳暖光 */
+    PARK_LAMPS.forEach(function(L){
+      g.fillStyle="rgba(255,210,90,.16)";
+      g.beginPath(); g.arc(L[0],L[1]-50,52,0,7); g.fill();
+      g.fillStyle="rgba(255,224,130,.85)";
+      g.fillRect(L[0]-7,L[1]-57,14,14);
+    });
+    g.fillStyle="rgba(255,190,90,.15)";
+    g.beginPath(); g.ellipse(390,1640,240,90,0,0,7); g.fill();
+  }
+  if(!lofi.prefs.particles) return;
+  var n=26,k,x,y;
+  for(k=0;k<n;k++){
+    if(mode==="night"){ /* 螢火蟲 */
+      x=left+((k*211+Math.sin(park.t/1600+k*2.1)*60)%park.viewW+park.viewW)%park.viewW;
+      y=top+((k*137+Math.cos(park.t/1900+k*1.3)*46)%park.viewH+park.viewH)%park.viewH;
+      var glow=0.35+0.65*Math.abs(Math.sin(park.t/520+k*2.7));
+      g.fillStyle="rgba(220,255,150,"+(0.85*glow).toFixed(3)+")";
+      g.fillRect(x,y,4,4);
+      g.fillStyle="rgba(220,255,150,"+(0.20*glow).toFixed(3)+")";
+      g.beginPath(); g.arc(x+2,y+2,10,0,7); g.fill();
+    }else{ /* 落葉 */
+      var fall=(park.t*0.022*(1+(k%3)*0.35)+k*173)%(park.viewH+60);
+      x=left+((k*271+park.t*0.008*(1+(k%4)*0.3))%park.viewW+park.viewW)%park.viewW
+        +Math.sin(park.t/620+k*1.9)*14;
+      y=top-30+fall;
+      g.save();
+      g.translate(x,y); g.rotate(Math.sin(park.t/480+k)*0.9);
+      g.fillStyle=["#E8862E","#D94F43","#F2B705","#C96F2E"][k%4];
+      g.fillRect(-5,-3,10,6);
+      g.restore();
+    }
+  }
+}
+/* ----- 休息釣魚（純收藏圖鑑，不發楓葉） ----- */
+function lofiFishBookText(){
+  var total=0,parts=[];
+  LOFI_FISH.forEach(function(f){
+    var n=lofi.fishBook[f.id]||0; total+=n;
+    if(n>0) parts.push(f.icon+" "+f.name+" ×"+n);
+  });
+  return total? ("🎣 釣魚圖鑑（共 "+total+" 隻）："+parts.join("、"))
+    : "🎣 釣魚圖鑑：還沒釣到魚，休息時去池塘邊點水面試試（純收藏，不發楓葉）。";
+}
+function lofiRenderFishBook(){
+  var el=$("lofiFishBook");
+  if(el) el.textContent=lofiFishBookText();
+}
+function lofiClearFishTimers(){
+  lofi.fish.timers.forEach(function(t){ clearTimeout(t); });
+  lofi.fish.timers=[];
+}
+function lofiNearPond(){
+  var p=park.player;
+  var dx=(p.x-PARK_POND.x)/PARK_POND.rx, dy=(p.y-PARK_POND.y)/PARK_POND.ry;
+  return dx*dx+dy*dy<2.1;
+}
+function lofiFishCast(x,y){
+  if(game.running){ toast("專注中先不要釣魚，休息時間再來"); return; }
+  if(park.player.sitting){ toast("先起身，走到池塘邊再釣魚"); return; }
+  if(!lofiNearPond()){ toast("走近池塘邊，再點水面拋竿"); return; }
+  lofiClearFishTimers();
+  lofi.fish.state="waiting";
+  lofi.fish.bobber={x:x,y:y};
+  park.bubble={text:"🎣 拋竿，靜靜等魚上鉤…",until:park.t+3600};
+  var wait=2600+Math.random()*3800;
+  lofi.fish.timers.push(setTimeout(function(){
+    if(lofi.fish.state!=="waiting") return;
+    lofi.fish.state="bite";
+    lofiChime("bite");
+    park.bubble={text:"❗ 咬鉤了！快點池塘收竿",until:park.t+1600};
+    toast("咬鉤了！點池塘收竿");
+    lofi.fish.timers.push(setTimeout(function(){
+      if(lofi.fish.state!=="bite") return;
+      lofi.fish.state="idle"; lofi.fish.bobber=null;
+      toast("魚跑掉了，再拋一次吧");
+      park.bubble={text:"魚跑掉了…",until:park.t+2600};
+    },1400));
+  },wait));
+}
+function lofiFishReel(){
+  if(lofi.fish.state==="waiting"){
+    lofiClearFishTimers();
+    lofi.fish.state="idle"; lofi.fish.bobber=null;
+    toast("太早收竿了，魚還沒上鉤");
+    return;
+  }
+  if(lofi.fish.state!=="bite") return;
+  lofiClearFishTimers();
+  lofi.fish.state="idle"; lofi.fish.bobber=null;
+  var pool=LOFI_FISH.map(function(f){
+    var w=f.w;
+    if(f.id==="star"&&lofi.prefs.amb==="night") w=18;
+    return {f:f,w:w};
+  });
+  var sum=pool.reduce(function(s,p){ return s+p.w; },0);
+  var roll=Math.random()*sum,caught=pool[0].f;
+  for(var i=0;i<pool.length;i++){
+    roll-=pool[i].w;
+    if(roll<=0){ caught=pool[i].f; break; }
+  }
+  lofi.fishBook[caught.id]=(lofi.fishBook[caught.id]||0)+1;
+  try{ localStorage.setItem("sanbi-lofi-fish-v1",JSON.stringify(lofi.fishBook)); }catch(e){}
+  lofiChime("catch");
+  lofiRenderFishBook();
+  toast("釣到 "+caught.icon+" "+caught.name+"！已收進圖鑑（不發楓葉）");
+  park.bubble={text:"釣到 "+caught.icon+" "+caught.name+"！",until:park.t+4200};
+  try{ roChatAdd("系統：你釣到 "+caught.icon+" "+caught.name+"，收進釣魚圖鑑。","sys"); }catch(e){}
+}
+function lofiFishClick(x,y){
+  var dx=(x-PARK_POND.x)/PARK_POND.rx, dy=(y-PARK_POND.y)/PARK_POND.ry;
+  if(dx*dx+dy*dy>1.05) return false;
+  if(lofi.fish.state==="idle") lofiFishCast(x,y);
+  else lofiFishReel();
+  return true;
+}
+function lofiDrawFishing(g){
+  if(lofi.fish.state==="idle"||!lofi.fish.bobber) return;
+  var p=park.player,b=lofi.fish.bobber;
+  var bobY=b.y+Math.sin(park.t/300)*2.5+(lofi.fish.state==="bite"? Math.sin(park.t/60)*3:0);
+  g.strokeStyle="rgba(255,255,255,.9)"; g.lineWidth=2;
+  g.beginPath(); g.moveTo(p.x+(p.dir||1)*16,p.y-52);
+  g.quadraticCurveTo((p.x+b.x)/2,Math.min(p.y-70,bobY-46),b.x,bobY);
+  g.stroke();
+  g.strokeStyle="#6B4A2F"; g.lineWidth=4;
+  g.beginPath(); g.moveTo(p.x+(p.dir||1)*4,p.y-38);
+  g.lineTo(p.x+(p.dir||1)*30,p.y-76); g.stroke();
+  var ripple=8+(park.t/26)%20;
+  g.strokeStyle="rgba(255,255,255,.65)"; g.lineWidth=2.5;
+  g.beginPath(); g.ellipse(b.x,bobY+3,ripple,ripple*0.38,0,0,7); g.stroke();
+  parkPx(g,b.x-4,bobY-7,8,7,"#FF6B5E");
+  parkPx(g,b.x-4,bobY,8,5,"#FFFFFF");
+  if(lofi.fish.state==="bite"){
+    g.font="900 30px 'Noto Sans TC',sans-serif";
+    g.textAlign="center"; g.textBaseline="middle";
+    g.fillStyle="#FF3B30";
+    g.fillText("！",b.x,bobY-34+Math.sin(park.t/110)*4);
+  }
+}
+/* ----- 進出專注分頁 ----- */
+function lofiOnLeave(){
+  lofiMusicPause(); /* 離開專注分頁自動停音樂，回來不自動播 */
+  lofiClearFishTimers();
+  if(lofi.fish.state!=="idle"){ lofi.fish.state="idle"; lofi.fish.bobber=null; }
+  if(lofi.pomo.phase==="break") lofiClearBreakTimer(); /* 休息倒數先凍結 */
+}
+function lofiOnEnter(){
+  if(lofi.pomo.phase==="break"&&!lofi.pomo.breakTimer){
+    lofi.pomo.lastBreakTick=Date.now();
+    lofi.pomo.breakTimer=setInterval(lofiBreakTick,250);
+  }
+  lofiRenderTimer(); lofiRenderStats(); lofiSyncMusicUI(); lofiSyncAmbUI();
+}
+/* ----- 介面建立（音樂窗/待辦窗/番茄鐘面板/狀態窗統計） ----- */
+function lofiInitUI(wrap){
+  lofiLoadPrefs();
+  /* 狀態窗：今日專注小顯示 */
+  var statusBox=$("roStatusBox");
+  if(statusBox&&!$("lofiStatsLine")){
+    var line=document.createElement("div");
+    line.className="lofi-stats-line"; line.id="lofiStatsLine";
+    var inner=statusBox.querySelector("div[style]");
+    if(inner) inner.appendChild(line);
+  }
+  /* 專注窗：番茄鐘大數字＋統計＋釣魚圖鑑 */
+  var focusBody=ro.wins.focus? ro.wins.focus.querySelector(".ro-win-body") : null;
+  if(focusBody&&!$("lofiPomo")){
+    var pomo=roEl('<div class="lofi-pomo" id="lofiPomo">'
+      +'<span class="lofi-phase" id="lofiPhase">🍅 準備開始</span>'
+      +'<div class="lofi-bigclock" id="lofiBigClock" aria-live="off">25:00</div>'
+      +'<div class="lofi-cycle" id="lofiCycle"></div>'
+      +'<div class="lofi-break-btns" id="lofiBreakBtns" hidden>'
+      +'<button type="button" id="lofiSkipBreakBtn">跳過休息，開始下一輪</button>'
+      +'<button type="button" class="ghost" id="lofiEndBreakBtn">結束休息</button></div>'
+      +'<div class="lofi-stats">'
+      +'<div class="lofi-stat"><div class="k">今日專注</div><div class="v" id="lofiStatToday">0 分</div></div>'
+      +'<div class="lofi-stat"><div class="k">本週專注</div><div class="v" id="lofiStatWeek">0 分</div></div>'
+      +'<div class="lofi-stat"><div class="k">連續天數</div><div class="v" id="lofiStatStreak">0 天</div></div>'
+      +'</div>'
+      +'<p class="note" style="margin-top:10px;text-align:left">番茄鐘只是節奏工具：專注階段坐椅累積分鐘，'
+      +'滿 60 分鐘得 1 片楓葉（每日上限 8 片）；<b>休息階段不累積專注分鐘</b>。'
+      +'統計是這台裝置的本機紀錄。</p>'
+      +'<p class="note" id="lofiFishBook" style="margin-top:8px;text-align:left"></p>'
+      +'</div>');
+    focusBody.insertBefore(pomo,focusBody.firstChild);
+    $("lofiSkipBreakBtn").addEventListener("click",function(){ lofiEndBreak(true); });
+    $("lofiEndBreakBtn").addEventListener("click",function(){ lofiEndBreak(false); });
+  }
+  /* 音樂窗 */
+  var musicWin=roMakeWin("music","🎵 Lofi 音樂"); wrap.appendChild(musicWin);
+  var musicBody=musicWin.querySelector(".ro-win-body");
+  musicBody.appendChild(roEl('<div>'
+    +'<div class="lofi-music-now" id="lofiMusicNow">♪ 讀書電台</div>'
+    +'<div class="lofi-music-sub" id="lofiMusicSub"></div>'
+    +'<button type="button" class="lofi-play" id="lofiPlayBtn" aria-pressed="false" aria-label="播放音樂">▶</button>'
+    +'<div class="lofi-seg" role="group" aria-label="音樂頻道">'
+    +'<button type="button" data-lofi-channel="study" aria-pressed="true">📚 讀書</button>'
+    +'<button type="button" data-lofi-channel="rain" aria-pressed="false">🌧 雨天</button>'
+    +'<button type="button" data-lofi-channel="night" aria-pressed="false">🌙 夜晚</button></div>'
+    +'<label class="lofi-vol">音量 <input type="range" id="lofiVolume" min="0" max="100" step="1" '
+    +'aria-label="音樂音量"> <span id="lofiVolLabel">70%</span></label>'
+    +'<p class="note" style="margin:8px 0 14px">音樂與環境音（鍵盤聲／雨聲／海浪）都是程式即時合成的原創聲音，'
+    +'不用任何版權音樂。離開專注分頁會自動停播。</p>'
+    +'<div class="lofi-seg" role="group" aria-label="場景氛圍">'
+    +'<button type="button" data-lofi-amb="day" aria-pressed="false">☀ 白天</button>'
+    +'<button type="button" data-lofi-amb="dusk" aria-pressed="true">🌇 黃昏</button>'
+    +'<button type="button" data-lofi-amb="night" aria-pressed="false">🌙 夜晚</button></div>'
+    +'</div>'));
+  $("lofiPlayBtn").addEventListener("click",lofiMusicToggle);
+  musicBody.querySelectorAll("[data-lofi-channel]").forEach(function(b){
+    b.addEventListener("click",function(){ lofiSetChannel(b.getAttribute("data-lofi-channel")); });
+  });
+  musicBody.querySelectorAll("[data-lofi-amb]").forEach(function(b){
+    b.addEventListener("click",function(){ lofiSetAmb(b.getAttribute("data-lofi-amb")); });
+  });
+  $("lofiVolume").value=lofi.prefs.volume;
+  $("lofiVolume").addEventListener("input",function(){ lofiSetVolume(this.value); });
+  /* 待辦窗 */
+  var todoWin=roMakeWin("todo","📝 待辦清單"); wrap.appendChild(todoWin);
+  var todoBody=todoWin.querySelector(".ro-win-body");
+  todoBody.appendChild(roEl('<div>'
+    +'<form class="lofi-todo-row" id="lofiTodoForm">'
+    +'<input type="text" id="lofiTodoInput" maxlength="80" placeholder="這一輪要完成什麼？" '
+    +'aria-label="新增待辦" autocomplete="off" enterkeyhint="done">'
+    +'<button type="submit">新增</button></form>'
+    +'<ul class="lofi-todo-list" id="lofiTodoList"></ul>'
+    +'<div class="lofi-todo-foot"><span id="lofiTodoCount">已完成 0 / 0</span>'
+    +'<button type="button" id="lofiTodoClear">清除已完成</button></div>'
+    +'<p class="note" style="margin-top:10px">待辦存在這台裝置，放在計時器旁邊，專注前先寫好這一輪的目標。</p>'
+    +'</div>'));
+  $("lofiTodoForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var input=$("lofiTodoInput");
+    if(lofiAddTodo(input.value)) input.value="";
+    input.focus({preventScroll:true});
+  });
+  $("lofiTodoClear").addEventListener("click",function(){
+    lofi.todos=lofi.todos.filter(function(x){ return !x.done; });
+    lofiSaveTodos(); lofiRenderTodos();
+  });
+  /* 設定窗：氛圍＋粒子 */
+  var setBody=ro.wins.settings? ro.wins.settings.querySelector(".ro-win-body") : null;
+  if(setBody){
+    var ambRow=roEl('<div class="ro-set-row"><span>場景氛圍</span>'
+      +'<button type="button" id="lofiAmbCycle">🌇 黃昏</button></div>');
+    ambRow.querySelector("button").addEventListener("click",function(){
+      var order=["day","dusk","night"];
+      lofiSetAmb(order[(order.indexOf(lofi.prefs.amb)+1)%3]);
+    });
+    var particleRow=roEl('<div class="ro-set-row"><span>落葉／螢火蟲粒子</span>'
+      +'<button type="button" id="lofiParticleToggle" aria-pressed="true">開</button></div>');
+    particleRow.querySelector("button").addEventListener("click",function(){
+      lofi.prefs.particles=!lofi.prefs.particles;
+      lofiSavePrefs(); lofiSyncAmbUI();
+    });
+    var firstNote=setBody.querySelector(".note");
+    if(firstNote){ setBody.insertBefore(ambRow,firstNote); setBody.insertBefore(particleRow,firstNote); }
+    else { setBody.appendChild(ambRow); setBody.appendChild(particleRow); }
+  }
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden) lofiMusicPause();
+  });
+  lofiRenderTodos(); lofiRenderStats(); lofiRenderFishBook();
+  lofiRenderTimer(); lofiSyncMusicUI(); lofiSyncAmbUI();
+}
+
 function roInit(){
   if(ro.inited) return;
   var sec=$("focus"), wrap=$("parkWrap");
@@ -10516,7 +11522,7 @@ function roInit(){
   var map=roEl('<div class="ro-hud ro-panel ro-map" id="roMapBox">'
     +'<span class="ro-grip" title="拖曳移動視窗" aria-hidden="true">⠿ ⠿</span>'
     +'<canvas id="roMinimap" width="192" height="120" role="img" aria-label="小地圖：紅點是你，藍點是線上玩家，黃點是 NPC"></canvas>'
-    +'<div class="ro-map-name">三筆專注公園</div><div class="ro-online" id="roOnline">訪客 · 示範場</div></div>');
+    +'<div class="ro-map-name">三筆小鎮・專注公園</div><div class="ro-online" id="roOnline">訪客 · 示範場</div></div>');
   wrap.appendChild(map);
   roMakeDraggable(map,"map",map.querySelector(".ro-grip"));
   /* 聊天框 */
@@ -10537,7 +11543,8 @@ function roInit(){
   /* 快捷列 */
   var hot=roEl('<div class="ro-hud ro-panel ro-hotbar" id="roHotbar" role="toolbar" aria-label="遊戲快捷列">'
     +'<span class="ro-grip" title="拖曳移動快捷列" aria-hidden="true">⠿</span></div>');
-  [["focus","⏱","專注"],["wardrobe","👕","衣櫃"],["shop","🛒","商店"],
+  [["focus","🍅","專注"],["todo","📝","待辦"],["music","🎵","音樂"],
+   ["wardrobe","👕","衣櫃"],["shop","🛒","商店"],
    ["card","🪪","人物"],["chat","💬","聊天"],["settings","⚙","設定"]].forEach(function(d){
     var b=document.createElement("button");
     b.type="button"; b.className="ro-slot";
@@ -10568,7 +11575,7 @@ function roInit(){
     document.querySelector(".game-actions"),$("focusResult")]);
   var focusBody=focusWin.querySelector(".ro-win-body");
   var help=document.createElement("p"); help.className="note"; help.style.marginTop="12px";
-  help.textContent="操作：WASD／方向鍵或點地面移動，手機用虛擬搖桿；走近椅子按 E 或「坐下辦公」，坐著才能開始專注，站起來自動結算。專注累積滿 60 分鐘得 1 片楓葉，未滿的分鐘保留。防掛機：隨機確認沒回應就暫停，切換分頁也會暫停。";
+  help.textContent="操作：WASD／方向鍵或點地面移動，手機用虛擬搖桿；走近椅子按 E 或「坐下辦公」，坐著才能開始專注，站起來自動結算。番茄鐘（25/5、50/10、自訂）只是節奏工具，休息不累積專注分鐘；專注累積滿 60 分鐘得 1 片楓葉，未滿的分鐘保留。休息時可以去池塘邊點水面釣魚（純收藏），或到楓葉咖啡廳露台坐坐。防掛機：隨機確認沒回應就暫停，切換分頁也會暫停。";
   focusBody.appendChild(help);
   var wardWin=roMakeWin("wardrobe","👕 衣櫃",true); wrap.appendChild(wardWin);
   move("wardrobe",[$("wardrobeTabs"),$("wardrobeGrid"),$("wardrobeNote")]);
@@ -10627,11 +11634,12 @@ function roInit(){
   var note=document.createElement("p"); note.className="note"; note.style.marginTop="12px";
   note.textContent="三筆專注公園：找桌子坐下專注賺楓葉，點 NPC 或用下方快捷列開商店、衣櫃與人物卡片。楓葉只能站內使用，不能換現金。";
   setBody.appendChild(note);
+  try{ lofiInitUI(wrap); }catch(e){}
   sec.classList.add("ro-on");
   ro.inited=true;
   roApplySettings();
-  roChatAdd("系統：歡迎來到三筆專注公園。WASD／點地面移動，走近椅子坐下專注。","sys");
-  roChatAdd("系統：點商店老闆、衣櫃師等 NPC，或用下方快捷列開啟功能。","sys");
+  roChatAdd("系統：歡迎來到三筆小鎮。WASD／點地面移動，找張桌子坐下，和大家一起專注。","sys");
+  roChatAdd("系統：快捷列有番茄鐘、待辦與 lofi 音樂；休息時去池塘釣魚，或到楓葉咖啡廳露台放鬆。","sys");
   roSyncHud();
   parkResize();
 }
@@ -10682,6 +11690,9 @@ function parkInit(){
         return;
       }
     }
+    try{
+      if(lofiFishClick(x,y)) return;
+    }catch(e){}
     var seat=null,bd=46;
     PARK_SEATS.forEach(function(s){
       var d=Math.hypot(x-s.x,y-s.y);
@@ -10821,6 +11832,7 @@ function gameStartTimer(){
   }
   game.activeSec=0; game.paused=false; game.checking=false;
   game.sessionId=null; $("focusResult").textContent="";
+  try{ lofiOnFocusStart(game.plannedMin); }catch(e){}
   var begin=function(){
     game.running=true; game.lastTick=Date.now();
     gameScheduleCheck();
@@ -10869,16 +11881,22 @@ function gameTick(){
 function gameFinish(completed){
   if(!game.running) return;
   game.running=false; game.checking=false; game.paused=false;
+  try{
+    if(completed) lofiOnFocusComplete();
+    else if(lofi.pomo.phase==="focus"){ lofi.pomo.phase="idle"; lofiRenderTimer(); }
+  }catch(e){}
   if(game.timer){ clearInterval(game.timer); game.timer=null; }
   var minutes=Math.floor(game.activeSec/60);
   var done=function(coins,bank,balance){
     game.bank=bank; game.balance=balance;
-    game.totalFocus+=minutes;
+    /* 示範模式 gameApplyDemo 已從本機資料帶入含本次的 totalFocus，不能再加一次 */
+    if(game.mode==="real") game.totalFocus+=minutes;
     if(coins>0) game.todayCoins+=coins;
     $("focusResult").textContent=(completed?"專注完成！":"已結算。")
       +"這次專注 "+minutes+" 分鐘，得到 "+coins+" 片楓葉"
       +(bank>0?"，另有 "+bank+" 分鐘累積中。":"。");
     toast(coins>0? "得到 "+coins+" 片楓葉":"分鐘已累積，滿 "+game.settings.minutes_per_coin+" 分換 1 片");
+    try{ lofiRecordFocus(minutes); }catch(e){}
     gameSyncControls(); gameRenderWallet();
     if(game.mode==="real") enterFocus();
   };
@@ -11183,7 +12201,9 @@ try{
       $("focusCustomWrap").hidden=v!=="custom";
       if(v!=="custom") game.plannedMin=parseInt(v,10);
       else game.plannedMin=parseInt($("focusCustomMin").value,10)||40;
-      game.activeSec=0; gameRenderProgress();
+      game.activeSec=0;
+      try{ lofi.pomo.breakMin=lofiBreakMinFor(game.plannedMin); }catch(e){}
+      gameRenderProgress();
     });
   });
   $("focusCustomMin").addEventListener("input",function(){

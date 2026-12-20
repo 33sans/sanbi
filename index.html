@@ -786,6 +786,24 @@
   .portfolio-demo{border:2px solid var(--ink);border-radius:10px;overflow:hidden;max-width:420px;margin-top:10px}
   .portfolio-demo svg{display:block;width:100%;height:auto}
   .portfolio-empty{margin-top:16px;color:var(--sub)}
+  .portfolio-reviews{margin-top:24px;border-top:1.5px solid var(--line);padding-top:16px}
+  .portfolio-reviews h4{font-size:1rem;margin:0 0 10px}
+  .review-item{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;background:var(--paper)}
+  .review-head{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+  .review-stars{color:#d97706;font-weight:900;letter-spacing:2px}
+  .review-who{font-weight:700;overflow-wrap:anywhere}
+  .review-when{color:var(--sub);font-size:.85rem}
+  .review-text{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .review-box{margin-top:10px;border:1.5px dashed var(--line);border-radius:10px;padding:12px}
+  .review-box h4{margin:0 0 8px;font-size:.95rem}
+  .star-picker{display:flex;gap:4px;flex-wrap:wrap}
+  .star-btn{width:44px;height:44px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);
+    font-size:1.25rem;line-height:1;color:var(--sub);cursor:pointer;padding:0}
+  .star-btn.on{background:var(--yellow);color:var(--ink)}
+  .review-comment{width:100%;margin-top:10px;padding:11px 14px;border:2px solid var(--line);
+    border-radius:12px;background:var(--paper);min-height:72px;resize:vertical;box-sizing:border-box}
+  .review-done{margin-top:10px;color:var(--sub)}
+  .review-done .review-stars{margin-right:8px}
   .portfolio-foot{position:sticky;bottom:-22px;background:var(--paper);padding:14px 0 2px;
     display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
     border-top:1.5px solid var(--line);margin-top:20px}
@@ -4018,6 +4036,28 @@ return '<button type="button" class="portfolio-item" data-lightbox="'+escHtml(it
 }).join("")+'</div></section>';
 }).join("");
 }
+function starsText(n){
+n=Math.max(0,Math.min(5,Math.round(Number(n)||0)));
+var out=""; for(var i=0;i<5;i++) out+=(i<n?"★":"☆"); return out;
+}
+/* 買家評價（公開可看）：完成訂單後買家在「我的委託」留下，
+   作品集下方顯示最近 10 則，買家下單前看得到真評價。 */
+function portfolioReviewsHtml(reviews,state){
+var head='<section class="portfolio-reviews"><h4>買家評價</h4>';
+if(state==="error")
+return head+'<p class="portfolio-empty">評價暫時載入不了，作品與委託不受影響。</p></section>';
+if(!reviews||!reviews.length)
+return head+'<p class="portfolio-empty">尚無評價。完成委託後，買家的評價會顯示在這裡。</p></section>';
+return head+reviews.map(function(r){
+return '<div class="review-item"><div class="review-head">'
++'<span class="review-stars" aria-label="'+escHtml(String(r.rating))+' 顆星">'+starsText(r.rating)+'</span>'
++'<span class="review-who">'+escHtml(r.buyerName||"買家")+'</span>'
++(r.created_at?'<span class="review-when">'+escHtml(fmtDateTime(r.created_at))+'</span>':"")
++'</div>'
++(r.comment?'<p class="review-text">'+escHtml(r.comment)+'</p>':"")
++'</div>';
+}).join("")+'</section>';
+}
 function bindPortfolioBody(body){
 body.querySelectorAll("[data-lightbox]").forEach(function(btn){
 btn.addEventListener("click",function(){
@@ -4051,7 +4091,8 @@ body.innerHTML=portfolioHeadHtml(a)
 return;
 }
 var cached=portfolioCache[a.userId];
-if(cached){ body.innerHTML=portfolioHeadHtml(a)+portfolioAlbumsHtml(cached); bindPortfolioBody(body); return; }
+if(cached){ body.innerHTML=portfolioHeadHtml(a)+portfolioAlbumsHtml(cached.albums)
++portfolioReviewsHtml(cached.reviews,cached.reviewState); bindPortfolioBody(body); return; }
 body.innerHTML=portfolioHeadHtml(a)+'<p class="portfolio-empty" role="status">載入作品中…</p>';
 if(typeof sb==="undefined"||!sb){
 body.innerHTML=portfolioHeadHtml(a)
@@ -4063,7 +4104,10 @@ sb.from("albums").select("id,title,category,created_at")
 .eq("artist_id",a.userId).order("created_at",{ascending:true}),
 sb.from("artworks").select("id,album_id,storage_path,title,is_cover,sort_order,created_at")
 .eq("artist_id",a.userId)
-.order("sort_order",{ascending:true}).order("created_at",{ascending:true})
+.order("sort_order",{ascending:true}).order("created_at",{ascending:true}),
+Promise.resolve(sb.from("reviews").select("id,buyer_id,rating,comment,created_at")
+.eq("artist_id",a.userId).order("created_at",{ascending:false}).limit(10))
+.then(function(r){ return r; },function(){ return {error:true,data:[]}; })
 ]).then(function(results){
 if(results[0].error) throw results[0].error;
 if(results[1].error) throw results[1].error;
@@ -4078,10 +4122,26 @@ if(!al) return;
 al.items.push({title:w.title,
 url:sb.storage.from("portfolio").getPublicUrl(w.storage_path).data.publicUrl});
 });
-portfolioCache[a.userId]=albums;
+var revRes=results[2]||{error:true,data:[]};
+var reviews=(revRes.error? [] : (revRes.data||[])).map(function(r){
+return {rating:r.rating,comment:r.comment,created_at:r.created_at,buyer_id:r.buyer_id,buyerName:"買家"};
+});
+var finish=function(){
+portfolioCache[a.userId]={albums:albums,reviews:reviews,
+reviewState:(revRes.error? "error" : "ok")};
 if(seq!==portfolioSeq||$("portfolioModal").hidden) return;
-body.innerHTML=portfolioHeadHtml(a)+portfolioAlbumsHtml(albums);
+body.innerHTML=portfolioHeadHtml(a)+portfolioAlbumsHtml(albums)
++portfolioReviewsHtml(reviews,revRes.error? "error" : "ok");
 bindPortfolioBody(body);
+};
+if(!reviews.length){ finish(); return; }
+var buyerIds=reviews.map(function(r){ return r.buyer_id; });
+Promise.resolve(sb.from("public_profiles").select("id,nickname").in("id",buyerIds))
+.then(function(r){
+var nick={}; (r.error? [] : (r.data||[])).forEach(function(n){ nick[n.id]=n.nickname; });
+reviews.forEach(function(rv){ if(nick[rv.buyer_id]) rv.buyerName=nick[rv.buyer_id]; });
+finish();
+},function(){ finish(); });
 }).catch(function(){
 if(seq!==portfolioSeq||$("portfolioModal").hidden) return;
 body.innerHTML=portfolioHeadHtml(a)
@@ -4776,7 +4836,7 @@ case "pending_payment": return "下一步：等平台指示付款，款項交平
 case "paid": return "款項已交平台保管，繪師會開始繪製；需求有變動先在聊天室跟繪師確認。";
 case "in_progress": return "繪師繪製中；草稿與修改都在聊天室確認，交稿後會變成「已交稿待確認」。";
 case "delivered": return "需要你確認：先在聊天室看交稿，沒問題就回覆確認，平台才會撥款給繪師；有問題也先在聊天室說清楚。";
-case "completed": return "已完成，平台已撥款給繪師。謝謝你使用三筆，歡迎再委託。";
+case "completed": return "已完成，平台已撥款給繪師。留下評價能幫繪師被更多買家看見，也歡迎再委託。";
 case "cancelled": return "這筆已取消，不會扣款；想再委託可以重新建立。";
 case "disputed": return "爭議中：先在聊天保留溝通紀錄，平台會依站內紀錄協助處理。";
 default: return "";
@@ -4819,17 +4879,33 @@ sb.from("orders")
 .then(function(res){
 if(res.error) throw res.error;
 var orders=res.data||[];
-if(!orders.length) return {orders:orders,nick:{}};
+if(!orders.length) return {orders:orders,nick:{},reviews:{},reviewsOk:true};
 var ids=orders.map(function(o){return o.artist_id;});
-return sb.from("public_profiles").select("id,nickname").in("id",ids)
+var completedIds=orders.filter(function(o){return o.status==="completed";})
+.map(function(o){return o.id;});
+var nickP=Promise.resolve(sb.from("public_profiles").select("id,nickname").in("id",ids))
 .then(function(r){
 var nick={};
 (r.error? [] : (r.data||[])).forEach(function(n){ nick[n.id]=n.nickname; });
-return {orders:orders,nick:nick};
-},function(){ return {orders:orders,nick:{}}; });
+return nick;
+},function(){ return {}; });
+/* 已完成訂單的評價狀態：查不到時 reviewsOk=false，畫面誠實說明、
+   不顯示假的「尚未評價」表單，避免重複送出 */
+var revP=completedIds.length
+? Promise.resolve(sb.from("reviews").select("id,order_id,rating,comment,created_at")
+  .eq("buyer_id",me).in("order_id",completedIds))
+  .then(function(r){
+    if(r.error) return {map:{},ok:false};
+    var map={}; (r.data||[]).forEach(function(rv){ map[rv.order_id]=rv; });
+    return {map:map,ok:true};
+  },function(){ return {map:{},ok:false}; })
+: Promise.resolve({map:{},ok:true});
+return Promise.all([nickP,revP]).then(function(pair){
+return {orders:orders,nick:pair[0],reviews:pair[1].map,reviewsOk:pair[1].ok};
+});
 }).then(function(out){
 if(!currentUser || currentUser.id!==me) return;
-var orders=out.orders,nick=out.nick;
+var orders=out.orders,nick=out.nick,myReviews=out.reviews||{},reviewsOk=out.reviewsOk!==false;
 ARTISTS.forEach(function(x){ if(x.real && x.userId && !nick[x.userId]) nick[x.userId]=x.name; });
 renderBuyerAttnBadge(orders.filter(function(o){
 return BUYER_ATTN_STATUSES.indexOf(o.status)>=0; }).length);
@@ -4889,6 +4965,9 @@ var guide=document.createElement("div");
 guide.className=(BUYER_ATTN_STATUSES.indexOf(o.status)>=0)? "my-order-guide" : "my-order-req";
 guide.textContent=guideText; main.appendChild(guide);
 }
+if(o.status==="completed"){
+main.appendChild(reviewBlock(o,nick[o.artist_id]||"繪師",myReviews[o.id],reviewsOk));
+}
 row.appendChild(main);
 var actions=document.createElement("div"); actions.className="my-order-actions";
 var chatBtn=document.createElement("button"); chatBtn.type="button";
@@ -4914,6 +4993,97 @@ list.appendChild(row);
 if(!currentUser || currentUser.id!==me) return;
 renderBuyerAttnBadge(null);
 status.textContent="委託單開通中，或目前讀不到委託單。其他功能不受影響，稍後再回來看看。";
+});
+}
+/* 完成訂單評價：一筆訂單只能評一次（資料庫 unique＋RLS 只准買家評自己
+   已完成訂單）。星等必填、留言可留空（上限 1000 字）；送出防重複，
+   已評過顯示原評價，失敗誠實告知可重試。評價公開顯示在繪師作品集。 */
+function reviewBlock(o,artistName,existing,reviewsOk){
+var box=document.createElement("div");
+if(existing){
+box.className="review-done";
+var st=document.createElement("span"); st.className="review-stars";
+st.textContent=starsText(existing.rating);
+st.setAttribute("aria-label","你給了 "+existing.rating+" 顆星");
+box.appendChild(st);
+var lab=document.createElement("span");
+lab.textContent="你已評價這筆委託"+(existing.comment? "：「"+existing.comment+"」" : "。");
+box.appendChild(lab);
+return box;
+}
+if(!reviewsOk){
+box.className="review-done";
+box.textContent="評價狀態暫時讀不到，稍後重新整理再看看。";
+return box;
+}
+box.className="review-box";
+var h=document.createElement("h4");
+h.textContent="給 "+artistName+" 一個評價";
+box.appendChild(h);
+var note=document.createElement("p"); note.className="note";
+note.textContent="評價會公開顯示在繪師的作品集，送出後不能修改。";
+box.appendChild(note);
+var chosen=0;
+var picker=document.createElement("div"); picker.className="star-picker";
+picker.setAttribute("role","radiogroup");
+picker.setAttribute("aria-label","給 "+artistName+" 幾顆星");
+var starBtns=[];
+for(var i=1;i<=5;i++){
+(function(n){
+var b=document.createElement("button"); b.type="button"; b.className="star-btn";
+b.textContent="★"; b.setAttribute("role","radio"); b.setAttribute("aria-checked","false");
+b.setAttribute("aria-label",n+" 顆星");
+b.addEventListener("click",function(){
+chosen=n;
+starBtns.forEach(function(x,j){
+x.classList.toggle("on",j<n);
+x.setAttribute("aria-checked",j===n-1? "true" : "false");
+});
+submit.disabled=false;
+});
+starBtns.push(b); picker.appendChild(b);
+})(i);
+}
+box.appendChild(picker);
+var ta=document.createElement("textarea"); ta.className="review-comment";
+ta.maxLength=1000; ta.name="review-comment"; ta.autocomplete="off";
+ta.placeholder="想跟繪師說什麼？（可留空，最多 1000 字）";
+ta.setAttribute("aria-label","評價留言（可留空）");
+box.appendChild(ta);
+var submit=document.createElement("button"); submit.type="button";
+submit.className="btn btn-blue btn-small"; submit.textContent="送出評價";
+submit.style.marginTop="10px"; submit.disabled=true;
+submit.addEventListener("click",function(){
+if(!chosen){ toast("先選幾顆星"); return; }
+submitReview(o,chosen,ta.value.trim(),submit,starBtns,ta);
+});
+box.appendChild(submit);
+return box;
+}
+function submitReview(o,rating,comment,submit,starBtns,ta){
+if(!sb || !currentUser){ toast("登入後才能評價"); return; }
+if(submit.disabled && submit.dataset.sending) return;
+submit.disabled=true; submit.dataset.sending="1"; submit.textContent="送出中…";
+starBtns.forEach(function(b){ b.disabled=true; }); ta.disabled=true;
+var me=currentUser.id;
+sb.from("reviews").insert({
+order_id:o.id, buyer_id:me, artist_id:o.artist_id,
+rating:rating, comment:(comment? comment : null)
+}).select("id").then(function(res){
+if(res.error) throw res.error;
+toast("謝謝你的評價！");
+try{ delete portfolioCache[o.artist_id]; }catch(e){}
+loadMyOrders();
+}).catch(function(err){
+var msg=String((err&&err.message)||err||"");
+if((err&&err.code==="23505") || /duplicate|unique/i.test(msg)){
+toast("這筆委託已經評價過了");
+loadMyOrders(); return;
+}
+delete submit.dataset.sending;
+submit.disabled=false; submit.textContent="送出評價";
+starBtns.forEach(function(b){ b.disabled=false; }); ta.disabled=false;
+toast("評價送出失敗："+zhError(err));
 });
 }
 /* 取消待付款委託：只准 pending_payment → cancelled（還沒付款、繪師還沒開工）。

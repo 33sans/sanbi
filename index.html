@@ -1544,12 +1544,12 @@
 </div>
 </section>
 
-<section class="home-sec" aria-label="評分高，單量還在累積的繪師">
+<section class="home-sec" aria-label="單量還在累積的繪師">
 <div class="wrap">
 <div class="home-sec-head">
 <div>
-<h2>評分高，單量還在累積</h2>
-<p>標示 95 折的，折扣由平台出，繪師收入不打折。</p>
+<h2>單量還在累積，先被看見</h2>
+<p>剛進駐、正在接單的真繪師優先排在這裡。標示 95 折的，折扣由平台出，繪師收入不打折。</p>
 </div>
 <button type="button" class="btn btn-ink" data-go="artists">看全部繪師</button>
 </div>
@@ -2758,7 +2758,7 @@
 <span class="footer-contact">聯絡我們 <a href="mailto:33bluemoday33@gmail.com">33bluemoday33@gmail.com</a></span>
 <span class="footer-contact"><button type="button" data-go="special-artist">特約繪師招募</button>・<button type="button" data-go="id-policy">身分證與個資保管規則</button></span>
 </div>
-<p>首頁與找繪師的繪師列表、評價及下單流程目前為示範資料，尚未開放真實付款；會員申請與繪師資料會存入平台資料庫，身分證件僅供審核、不公開。你的個資絕不出售給任何人，作品圖片絕不提供給 AI 做訓練。</p>
+<p>首頁與找繪師列表含示範繪師（卡片會標示），標示「真繪師」者可真聊與建立委託單；真實付款尚未開放。會員申請與繪師資料會存入平台資料庫，身分證件僅供審核、不公開。你的個資絕不出售給任何人，作品圖片絕不提供給 AI 做訓練。</p>
 </div>
 </footer>
 
@@ -3730,13 +3730,13 @@ function buildRankRow(a, rank){
 var row=document.createElement("article"); row.className="rank-row";
 row.innerHTML=
 '<span class="rank-no" aria-label="第 '+rank+' 名">'+rank+'</span>'
-+'<div class="rank-thumb">'+portrait(a.art)+'</div>'
++'<div class="rank-thumb">'+avatarHtml(a)+'</div>'
 +'<div><div class="rank-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
 +'<p class="rank-sub">'+escHtml(stageLabel(a))+' · '+a.tags.map(escHtml).join("、")
 +' · <span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span><br>'
 +fromPriceHtml(a)+'</p></div>'
 +'<div class="rank-stats"><p class="rank-done">'+a.done+' <small>單</small></p>'
-+'<p class="rank-rating">累計完成 · 評價 <b>★ '+a.rating.toFixed(1)+'</b></p></div>'
++'<p class="rank-rating">累計完成 · '+(a.rating>0? '評價 <b>★ '+a.rating.toFixed(1)+'</b>' : '<b>新繪師</b>')+'</p></div>'
 +commissionBtn(a);
 bindCommission(row,a);
 return row;
@@ -3745,10 +3745,10 @@ function buildStickerCard(a){
 var card=document.createElement("article"); card.className="sticker-card";
 card.innerHTML=
 (a.lowTraffic?'<span class="sticker-95">95折</span>':"")
-+'<div class="sticker-thumb">'+portrait(a.art)+'</div>'
++'<div class="sticker-thumb">'+avatarHtml(a)+'</div>'
 +'<div class="sticker-body">'
 +'<div class="sticker-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
-+'<div class="sticker-meta"><span>評價 <b>★ '+a.rating.toFixed(1)+'</b></span><span>累計 <b>'+a.done+'</b> 單</span><span>'+stageLabel(a)+'</span></div>'
++'<div class="sticker-meta">'+ratingHtml(a)+'<span>累計 <b>'+a.done+'</b> 單</span><span>'+stageLabel(a)+'</span></div>'
 +'<div class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</div>'
 +'<div class="sticker-foot">'+fromPriceHtml(a)
 +commissionBtn(a)+'</div></div>';
@@ -3757,10 +3757,23 @@ return card;
 }
 function renderHomeGroups(){
 var pool=ARTISTS.filter(function(a){ return a.id!==COVER_ARTIST_ID; });
+/* 真繪師才能真聊天/真建單，首頁曝光真人優先於示範；同為真人再看優先曝光與單量/評分 */
 var top=pool.filter(function(a){ return a.rating>=4.8 && a.done>=50; })
-.slice().sort(function(x,y){ return (artistPerms(y).priority?1:0)-(artistPerms(x).priority?1:0) || y.done-x.done || y.rating-x.rating; }).slice(0,3);
-var rising=pool.filter(function(a){ return a.rating>=4.8 && a.done<30; })
-.slice().sort(function(x,y){ return (artistPerms(y).priority?1:0)-(artistPerms(x).priority?1:0) || y.rating-x.rating || x.done-y.done; }).slice(0,3);
+.slice().sort(function(x,y){ return (y.real?1:0)-(x.real?1:0)
+|| (artistPerms(y).priority?1:0)-(artistPerms(x).priority?1:0)
+|| (x.status==="closed"?1:0)-(y.status==="closed"?1:0)
+|| y.done-x.done || y.rating-x.rating; }).slice(0,3);
+/* 單量累積組：正在接單的真繪師先被看見（新核准評分還是 0，不能用 4.8 門檻把人擋在首頁外），
+   不足三位再用高評分低單量補滿；已在第一組出現的不重複 */
+var risingReal=pool.filter(function(a){ return a.real && a.status!=="closed" && a.done<50 && top.indexOf(a)<0; })
+.slice().sort(function(x,y){ return (artistPerms(y).priority?1:0)-(artistPerms(x).priority?1:0)
+|| x.done-y.done || y.rating-x.rating; });
+var risingFill=pool.filter(function(a){ return a.rating>=4.8 && a.done<30 && top.indexOf(a)<0 && risingReal.indexOf(a)<0; })
+.slice().sort(function(x,y){ return (y.real?1:0)-(x.real?1:0)
+|| (artistPerms(y).priority?1:0)-(artistPerms(x).priority?1:0)
+|| (x.status==="closed"?1:0)-(y.status==="closed"?1:0)
+|| y.rating-x.rating || x.done-y.done; });
+var rising=risingReal.concat(risingFill).slice(0,3);
 $("homeTopGrid").innerHTML=""; $("homeRisingGrid").innerHTML="";
 top.forEach(function(a,i){ $("homeTopGrid").appendChild(buildRankRow(a,i+1)); });
 rising.forEach(function(a){ $("homeRisingGrid").appendChild(buildStickerCard(a)); });
@@ -3828,7 +3841,9 @@ return (style==="全部"||a.styles.indexOf(style)>=0) && stageMatch && searchMat
 list=list.slice().sort(function(x,y){
 var px=artistPerms(x).priority?0:1, py=artistPerms(y).priority?0:1;
 if(px!==py) return px-py;
-return boostOn? ((x.lowTraffic?0:1)-(y.lowTraffic?0:1) || x.done-y.done) : 0;
+if(boostOn) return (x.lowTraffic?0:1)-(y.lowTraffic?0:1) || x.done-y.done;
+/* 預設：能真委託的真繪師排在示範繪師前面，買家不用翻過示範才找得到真人 */
+return (y.real?1:0)-(x.real?1:0);
 });
 var countEl=$("filterResultCount");
 if(countEl) countEl.textContent=list.length? "目前顯示 "+list.length+" 位繪師" : "目前沒有符合的繪師";

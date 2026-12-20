@@ -2295,7 +2295,9 @@
 <button type="button" class="btn btn-danger btn-small" id="albumDeleteBtn">刪除相簿</button>
 </span>
 </div>
-<p class="note" style="margin-bottom:14px">可一次選多張圖片；點「設為封面」決定相簿列表顯示的那張。</p>
+<p class="note" style="margin-bottom:14px">可一次選多張圖片（JPG、PNG、WebP、GIF，單張 10MB 以內）；點「設為封面」決定相簿列表顯示的那張。</p>
+<p class="note" id="albumUploadStatus" role="status" aria-live="polite" hidden style="margin-bottom:10px"></p>
+<p style="margin:0 0 14px"><button type="button" class="btn btn-blue btn-small" id="albumUploadRetry" hidden>重試失敗的圖片</button></p>
 <div class="thumb-grid" id="albumThumbGrid"></div>
 </div>
 <p class="field-error" id="applyAlbumError" hidden style="margin-top:14px"></p>
@@ -3006,6 +3008,9 @@ function fetchProfile(){
 function clearArtistState(){
   artistLoadedFor=null; artistStatus=null; idVerifyState="not_submitted";
   albums=[]; openAlbumId=null;
+  if(typeof failedUploads!=="undefined") failedUploads=[];
+  var us=$("albumUploadStatus"); if(us){ us.hidden=true; us.textContent=""; }
+  var ur=$("albumUploadRetry"); if(ur) ur.hidden=true;
   if(typeof idFiles==="undefined" || !idFiles) return;
   ["front","back"].forEach(function(side){
     var d=idFiles[side];
@@ -3078,7 +3083,15 @@ function fileExt(name){
   return (ext && ext.length<=5)? ext : "jpg";
 }
 function checkImageFile(f){
-  if(!f || f.type.indexOf("image/")!==0) return "請選擇圖片檔案";
+  if(!f) return "請選擇圖片檔案";
+  var type=(f.type||"").toLowerCase(), name=String(f.name||"");
+  /* HEIC/TIFF/SVG 很多買家瀏覽器顯示不出來，上傳成功也會變破圖封面，先擋下講清楚 */
+  if(type==="image/heic"||type==="image/heif"||/\.hei[cf]$/i.test(name))
+    return "HEIC 格式很多瀏覽器看不到，請轉成 JPG 或 PNG 再上傳（iPhone 可把相機格式改「最相容」，或截圖後上傳）";
+  if(type==="image/svg+xml"||type==="image/tiff"||/\.(svg|tiff?)$/i.test(name))
+    return "請上傳 JPG、PNG、WebP 或 GIF 圖片";
+  if(type.indexOf("image/")!==0) return "請選擇圖片檔案";
+  if(!f.size) return "這個檔案是空的，請重新選擇圖片";
   if(f.size>10*1024*1024) return "圖片太大，請換一張 10MB 以內的圖片";
   return "";
 }
@@ -7258,19 +7271,33 @@ grid.querySelectorAll("[data-set-cover]").forEach(function(b){
 b.addEventListener("click",function(){
 if(!requireSb() || !currentUser) return;
 var workId=b.getAttribute("data-set-cover");
+var prevCoverId=al.coverId;
 setBusy(b,true,"設定中…");
-sb.from("artworks").update({is_cover:false}).eq("album_id",al.id)
+/* 先把新封面設好、再清掉其他張；中途失敗就還原，不能讓相簿變成沒有封面 */
+sb.from("artworks").update({is_cover:true}).eq("id",workId)
 .then(function(res){
 if(res.error) throw res.error;
-return sb.from("artworks").update({is_cover:true}).eq("id",workId);
+return sb.from("artworks").update({is_cover:false})
+.eq("album_id",al.id).neq("id",workId);
 }).then(function(res){
-if(res.error) throw res.error;
+if(res.error){
+var rollback=sb.from("artworks").update({is_cover:false}).eq("id",workId);
+if(prevCoverId&&prevCoverId!==workId)
+rollback=rollback.then(function(){
+return sb.from("artworks").update({is_cover:true}).eq("id",prevCoverId);});
+return rollback.then(function(rb){
+if(rb&&rb.error) return sb.from("artworks").update({is_cover:false}).eq("id",workId)
+.then(function(){ if(prevCoverId&&prevCoverId!==workId)
+return sb.from("artworks").update({is_cover:true}).eq("id",prevCoverId); });
+}).then(function(){ throw res.error; });
+}
 al.coverId=workId;
 renderAlbumDetail(); renderAlbums();
 toast("已設定「"+al.name+"」的封面");
 }).catch(function(err){
 setBusy(b,false);
-toast(zhError(err));
+renderAlbumDetail(); renderAlbums();
+toast("封面設定失敗，原封面保持不變："+zhError(err));
 });
 });
 });
@@ -7286,15 +7313,22 @@ if(res.error) throw res.error;
 var wasCover=al.coverId===id;
 al.items=al.items.filter(function(x){return x.id!==id;});
 if(wasCover) al.coverId=al.items.length? al.items[0].id : null;
+/* 資料列已刪就是刪了；檔案清理或封面遞補失敗只提醒，不讓畫面留著已刪作品 */
 var jobs=[];
 if(it.storagePath)
-jobs.push(sb.storage.from("portfolio").remove([it.storagePath]));
+jobs.push(Promise.resolve().then(function(){
+return sb.storage.from("portfolio").remove([it.storagePath]);
+}).catch(function(){ return null; }));
+var coverJob=null;
 if(wasCover && al.items.length)
-jobs.push(sb.from("artworks").update({is_cover:true}).eq("id",al.items[0].id));
-return Promise.all(jobs);
-}).then(function(){
+coverJob=sb.from("artworks").update({is_cover:true}).eq("id",al.items[0].id)
+.then(function(r){ return r.error? r.error : null; })
+.catch(function(e){ return e; });
+return Promise.all(jobs).then(function(){ return coverJob; });
+}).then(function(coverErr){
 renderAlbumDetail(); renderAlbums();
-toast("已刪除一張作品");
+toast(coverErr? "已刪除一張作品；新封面設定失敗，重新整理後會自動用第一張"
+: "已刪除一張作品");
 }).catch(function(err){
 setBusy(b,false);
 toast(zhError(err));
@@ -7327,6 +7361,8 @@ setFieldError(nameInput,"相簿名稱最多 60 個字"); nameInput.focus(); retu
 setFieldError(nameInput,"");
 if(!requireSb()) return;
 if(!currentUser){ toast("請先登入再新增相簿"); showView("login"); return; }
+if(artistLoadedFor!==currentUser.id){
+toast("繪師資料還沒載入完成，請等一下再新增相簿"); loadArtistData(); return; }
 setBusy(btn,true,"新增中…");
 ensureArtistProfile().then(function(){
 return sb.from("albums").insert({
@@ -7353,40 +7389,49 @@ $("albumName").addEventListener("keydown",function(e){
 if(e.key==="Enter"){ e.preventDefault(); $("albumCreateBtn").click(); }
 });
 var uploadingWorks=false;
-$("albumUpload").addEventListener("change",function(){
-var input=this, al=albumById(openAlbumId);
-var files=Array.prototype.slice.call(input.files||[]);
-input.value="";
-if(!al || !files.length) return;
-if(!requireSb()) return;
-if(!currentUser){ toast("請先登入再上傳作品"); showView("login"); return; }
-if(uploadingWorks){ toast("圖片上傳中，請等一下"); return; }
-var valid=[], skipped=0, tooBig=0;
-files.forEach(function(f){
-var problem=checkImageFile(f);
-if(!problem) valid.push(f);
-else if(f.type.indexOf("image/")===0) tooBig++;
-else skipped++;
-});
-if(!valid.length){
-toast(tooBig? "圖片太大，請換一張 10MB 以內的圖片" : "選到的不是圖片檔案，請重新選擇");
-return;
+var failedUploads=[]; /* {file,albumId}：上傳失敗保留原檔，可一鍵重試 */
+function setUploadStatus(msg){
+var el=$("albumUploadStatus"); if(!el) return;
+el.textContent=msg||""; el.hidden=!msg;
+var rb=$("albumUploadRetry");
+if(rb) rb.hidden=!(failedUploads.length && !uploadingWorks);
 }
+function uploadWorks(al,files,rejected){
+if(uploadingWorks){ toast("圖片上傳中，請等一下"); return; }
+var uid=currentUser.id;
 uploadingWorks=true;
-input.disabled=true;
-toast("上傳中，共 "+valid.length+" 張…");
-var added=0, failed=0;
-var chain=ensureArtistProfile();
-valid.forEach(function(f){
+var input=$("albumUpload"); input.disabled=true;
+setUploadStatus("上傳中，共 "+files.length+" 張…");
+var added=0, failed=[], stopped=false;
+function finish(msg){
+uploadingWorks=false; input.disabled=false;
+failedUploads=failed.map(function(f){ return {file:f,albumId:al.id}; });
+renderAlbumDetail(); renderAlbums();
+setUploadStatus(msg);
+toast(msg);
+}
+ensureArtistProfile().then(function(){
+var chain=Promise.resolve();
+files.forEach(function(f,i){
 chain=chain.then(function(){
-var path=currentUser.id+"/"+al.id+"/"+Date.now()+"-"
+if(stopped) return;
+if(!currentUser || currentUser.id!==uid){
+stopped=true; failed=failed.concat(files.slice(i)); return;
+}
+setUploadStatus("上傳中 "+(i+1)+"／"+files.length+"："+f.name);
+var path=uid+"/"+al.id+"/"+Date.now()+"-"
 +Math.random().toString(36).slice(2,8)+"."+fileExt(f.name);
 return sb.storage.from("portfolio").upload(path,f,{contentType:f.type,upsert:false})
 .then(function(res){
 if(res.error) throw res.error;
+if(!currentUser || currentUser.id!==uid){
+stopped=true; failed.push(f);
+sb.storage.from("portfolio").remove([path]);
+return;
+}
 var isCover=al.items.length===0;
 return sb.from("artworks").insert({
-album_id:al.id, artist_id:currentUser.id, storage_path:path,
+album_id:al.id, artist_id:uid, storage_path:path,
 title:f.name, is_cover:isCover, sort_order:al.items.length
 }).select("id,storage_path,title,is_cover").single()
 .then(function(r2){
@@ -7400,23 +7445,60 @@ name:r2.data.title||f.name, storagePath:path});
 if(isCover) al.coverId=r2.data.id;
 added++;
 });
-});
 }).catch(function(err){
-failed++;
-toast(zhError(err));
+failed.push(f);
 });
 });
-chain.then(function(){
-uploadingWorks=false;
-input.disabled=false;
+});
+return chain;
+}).then(function(){
 if(added) clearApplySectionError("applyAlbumError");
-renderAlbumDetail(); renderAlbums();
-var msg=added? "已上傳 "+added+" 張作品" : "上傳失敗，請再試一次";
-if(failed && added) msg+="，"+failed+" 張失敗";
-if(skipped) msg+="，略過 "+skipped+" 個非圖片檔案";
-if(tooBig) msg+="，"+tooBig+" 張超過 10MB 已略過";
-toast(msg);
+var msg=stopped? "帳號已切換，已停止上傳"
+: added? "已上傳 "+added+" 張作品" : "上傳失敗，請再試一次";
+if(failed.length) msg+="；失敗 "+failed.length+" 張（"
++failed.map(function(f){return f.name;}).join("、")+"），可按「重試失敗的圖片」";
+if(rejected&&rejected.length) msg+="；略過 "+rejected.length+" 個檔案（"
++rejected.join("、")+"）";
+finish(msg);
+}).catch(function(err){
+/* 繪師資料列建不起來就整批中止，不逐張上傳到一半才發現入不了庫 */
+failed=files.slice();
+finish("上傳失敗："+zhError(err)+"（"+files.length+" 張都還沒上傳，可按「重試失敗的圖片」）");
 });
+}
+$("albumUploadRetry").addEventListener("click",function(){
+var al=albumById(openAlbumId);
+if(!al || !failedUploads.length) return;
+if(!requireSb()) return;
+if(!currentUser){ toast("請先登入再上傳作品"); showView("login"); return; }
+var files=failedUploads.filter(function(x){return x.albumId===al.id;})
+.map(function(x){return x.file;});
+if(!files.length){ toast("失敗的圖片不在這個相簿，請回原相簿重試"); return; }
+failedUploads=[];
+uploadWorks(al,files,[]);
+});
+$("albumUpload").addEventListener("change",function(){
+var input=this, al=albumById(openAlbumId);
+var files=Array.prototype.slice.call(input.files||[]);
+input.value="";
+if(!al || !files.length) return;
+if(!requireSb()) return;
+if(!currentUser){ toast("請先登入再上傳作品"); showView("login"); return; }
+if(artistLoadedFor!==currentUser.id){
+toast("繪師資料還沒載入完成，請等一下再上傳"); loadArtistData(); return; }
+if(uploadingWorks){ toast("圖片上傳中，請等一下"); return; }
+var valid=[], rejected=[];
+files.forEach(function(f){
+var problem=checkImageFile(f);
+if(!problem) valid.push(f);
+else rejected.push(f.name+"："+problem);
+});
+if(!valid.length){
+failedUploads=[]; setUploadStatus("沒有可上傳的圖片。"+rejected.join("；"));
+toast(rejected[0]||"選到的不是圖片檔案，請重新選擇");
+return;
+}
+uploadWorks(al,valid,rejected);
 });
 $("albumDeleteBtn").addEventListener("click",function(){
 if(openAlbumId) askDeleteAlbum(openAlbumId);
@@ -7452,7 +7534,10 @@ setBusy(btn,true,"刪除中…");
 var paths=al.items.map(function(it){ return it.storagePath; }).filter(Boolean);
 sb.from("albums").delete().eq("id",al.id).then(function(res){
 if(res.error) throw res.error;
-if(paths.length) return sb.storage.from("portfolio").remove(paths);
+/* 相簿資料已刪；檔案清理失敗不卡畫面（殘檔買家看不到） */
+if(paths.length) return Promise.resolve().then(function(){
+return sb.storage.from("portfolio").remove(paths);
+}).catch(function(){ return null; });
 }).then(function(){
 setBusy(btn,false);
 closeDeleteModal();
@@ -7589,6 +7674,15 @@ renderIdSide("front"); renderIdSide("back");
 $("artistApplyForm").addEventListener("submit",function(e){
 e.preventDefault();
 var form=this, errors=[], firstTarget=null, focusEl=null;
+/* 資料還沒載入成功就送出，會用空白介紹/風格覆寫既有資料，先擋下並重載 */
+if(currentUser && artistLoadedFor!==currentUser.id){
+var s0=$("applyErrorSummary");
+s0.innerHTML="<b>繪師資料還沒載入完成</b>，為避免覆寫你原本的資料，請等載入後再送出。";
+s0.classList.add("show");
+toast("繪師資料載入中，請等一下再送出");
+loadArtistData();
+return;
+}
 var nick=$("applyNickname");
 if(!setFieldError(nick, nick.value.trim()? "" : "請填繪師暱稱")){
 errors.push("基本資料：請填繪師暱稱");
@@ -7711,16 +7805,18 @@ b.setAttribute("aria-pressed",
 (b.getAttribute("data-status")==="open")===!!accepting? "true":"false");
 });
 }
-function signedIdPreview(side,path){
+function signedIdPreview(side,path,uid){
 if(!path){ idFiles[side]=null; return Promise.resolve(); }
 return sb.storage.from("id-documents").createSignedUrl(path,3600)
 .then(function(res){
+if(uid && (!currentUser || currentUser.id!==uid)) return;
 idFiles[side]={
 path:path,
 url:(!res.error && res.data)? res.data.signedUrl : null,
 name:path.split("/").pop()
 };
 }).catch(function(){
+if(uid && (!currentUser || currentUser.id!==uid)) return;
 idFiles[side]={path:path,url:null,name:path.split("/").pop()};
 });
 }
@@ -7739,6 +7835,8 @@ sb.from("artworks").select("id,album_id,storage_path,title,is_cover,sort_order,c
 .eq("artist_id",uid)
 .order("sort_order",{ascending:true}).order("created_at",{ascending:true})
 ]).then(function(results){
+/* 載入途中換帳號/登出：舊帳號的相簿與身分證預覽不能套到新畫面 */
+if(!currentUser || currentUser.id!==uid){ setBusy(submitBtn,false); return null; }
 results.forEach(function(r){ if(r.error) throw r.error; });
 var row=results[0].data;
 var meta=(currentUser && currentUser.user_metadata)||{};
@@ -7779,15 +7877,18 @@ if(!al.coverId && al.items.length) al.coverId=al.items[0].id;
 });
 closeAlbum();
 return Promise.all([
-signedIdPreview("front", row? row.id_front_path : null),
-signedIdPreview("back", row? row.id_back_path : null)
+signedIdPreview("front", row? row.id_front_path : null, uid),
+signedIdPreview("back", row? row.id_back_path : null, uid)
 ]);
-}).then(function(){
+}).then(function(done){
+if(done===null) return;
+if(!currentUser || currentUser.id!==uid) return;
 renderIdSide("front"); renderIdSide("back");
 artistLoadedFor=uid;
 setBusy(submitBtn,false);
 }).catch(function(err){
 setBusy(submitBtn,false);
+if(currentUser && currentUser.id===uid)
 toast("繪師資料載入失敗："+zhError(err));
 });
 }

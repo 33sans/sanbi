@@ -989,6 +989,18 @@
   .dash-attn-item .t{font-weight:900}
   .dash-attn-item .d{color:var(--sub);font-size:.9rem;margin-top:2px}
   .dash-attn-list{margin:6px 0 0;padding-left:20px;color:var(--sub);font-size:.92rem}
+  .dash-ready{margin-bottom:20px}
+  .dash-ready h3{margin:0 0 4px}
+  .dash-ready-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:10px 0;border-top:2px dashed var(--line)}
+  .dash-ready-row:first-of-type{border-top:none}
+  .dash-ready-ic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;border:2px solid var(--line);color:var(--sub)}
+  .dash-ready-row.done .dash-ready-ic{background:var(--mint);border-color:var(--mint-d);color:#0C2B22}
+  .dash-ready-row.todo .dash-ready-ic{border-color:var(--coral);color:var(--coral)}
+  .dash-ready-main{flex:1 1 220px;min-width:0}
+  .dash-ready-main .t{font-weight:900}
+  .dash-ready-main .d{color:var(--sub);font-size:.9rem;margin-top:2px;overflow-wrap:anywhere}
+  .dash-reviews{margin-top:20px}
+  .dash-reviews h3{margin:0 0 4px}
   .dash-tab .nav-badge{margin-left:6px}
   @media (max-width:700px){.dash-stats{grid-template-columns:1fr 1fr}
     .dash-stat:nth-child(3){border-left:none}
@@ -7056,11 +7068,34 @@ var statsJob=sb.from("artist_stats")
 .select("completed_orders,avg_rating,review_count")
 .eq("artist_id",me).maybeSingle()
 .then(function(r){ return r.error? null : r.data; },function(){ return null; });
-Promise.all([ordersJob,statsJob]).then(function(results){
+/* 開店準備清單要知道作品張數與有沒有設封面；讀不到回 null，
+   清單誠實顯示「暫時讀不到」，不假裝沒作品 */
+var worksJob=Promise.resolve(sb.from("artworks").select("id,is_cover")
+.eq("artist_id",me).limit(500))
+.then(function(r){ return r.error? null : (r.data||[]); },function(){ return null; });
+/* 買家給你的評價（最近 5 則）；讀不到與尚無評價分開顯示 */
+var reviewsJob=Promise.resolve(sb.from("reviews")
+.select("id,buyer_id,rating,comment,created_at")
+.eq("artist_id",me).order("created_at",{ascending:false}).limit(5))
+.then(function(r){
+if(r.error) return {error:true,rows:[]};
+var rows=r.data||[];
+if(!rows.length) return {error:false,rows:rows};
+var bids=rows.map(function(x){ return x.buyer_id; });
+return Promise.resolve(sb.from("public_profiles").select("id,nickname").in("id",bids))
+.then(function(nr){
+var nick={};
+(nr.error? [] : (nr.data||[])).forEach(function(n){ nick[n.id]=n.nickname; });
+rows.forEach(function(x){ x.buyerName=nick[x.buyer_id]||"買家"; });
+return {error:false,rows:rows};
+},function(){ return {error:false,rows:rows}; });
+},function(){ return {error:true,rows:[]}; });
+Promise.all([ordersJob,statsJob,worksJob,reviewsJob]).then(function(results){
 if(!currentUser || currentUser.id!==me) return;
 var od=results[0];
-renderDashOverview(od? od.rows : null,results[1],od? od.nick : {});
-}).catch(function(){ renderDashOverview(null,null,{}); });
+renderDashOverview(od? od.rows : null,results[1],od? od.nick : {},
+{works:results[2],reviews:results[3]});
+}).catch(function(){ renderDashOverview(null,null,{},null); });
 }
 function renderDashAttnBadges(n){
 var show=typeof n==="number" && n>0;
@@ -7128,7 +7163,77 @@ return '<div class="dash-attn-item"><div><div class="t">'+escHtml(it.t)+'</div>'
 +'<button type="button" class="btn btn-blue btn-small" data-attn="'+it.act+'">'+escHtml(it.btn)+'</button></div>';
 }).join("")+'</div>';
 }
-function renderDashOverview(orders,stats,nick){
+/* 開店準備清單：新繪師最常卡在「核准了但沒人下單」——
+   其實是作品太少、沒介紹或忘了開放委託。這裡一眼列出缺什麼，
+   按鈕直達補齊的地方；全部完成就收成一行，不佔版面。 */
+function dashReadinessHtml(works){
+var p=dashProfile, items=[];
+if(p.status==="approved") items.push({st:"done",t:"繪師審核通過",d:"買家在「找繪師」找得到你的卡片。"});
+else if(p.status==="pending") items.push({st:"wait",t:"繪師審核中",d:"通過後買家才找得到你；等待時先把下面幾項準備好。",btn:"整理作品集",act:"portfolio"});
+else if(p.status==="rejected") items.push({st:"todo",t:"繪師申請未通過",d:"補齊資料後重新送出，就會再進審核。",btn:"補資料重送",act:"apply"});
+else items.push({st:"todo",t:"帳號目前停權",d:"停權期間買家看不到你的卡片；有疑問請寫信給平台。",btn:"聯絡平台",act:"mail"});
+if(p.id_verification_status==="approved") items.push({st:"done",t:"身分驗證完成",d:"證件只用於審核、交易爭議與成年驗證，不會公開。"});
+else if(p.id_verification_status==="pending") items.push({st:"wait",t:"身分證審核中",d:"平台確認中，不用重複上傳。"});
+else items.push({st:"todo",t:"身分證尚未完成驗證",d:"上傳清楚、完整的證件照片，平台才能完成身分驗證。",btn:"上傳身分證",act:"apply"});
+var hasIntro=!!(p.intro && String(p.intro).trim());
+var styleN=(p.styles&&p.styles.length)||0;
+if(hasIntro&&styleN) items.push({st:"done",t:"介紹與擅長風格已填",d:"已選 "+styleN+" 種風格，買家篩選與搜尋找得到你。"});
+else items.push({st:"todo",t:"補上介紹與擅長風格",
+d:(!hasIntro&&!styleN)? "兩樣都還沒填：介紹讓買家認識你，風格讓買家篩得到你。"
+:(!hasIntro? "還沒寫介紹：簡單寫你擅長畫什麼、接案方式。"
+:"還沒選擅長風格：買家用風格篩選時會漏掉你。"),
+btn:"去填寫",act:"settings"});
+if(works===null||works===undefined) items.push({st:"unknown",t:"作品集張數暫時讀不到",d:"稍後重新整理再看看；作品集本身不受影響。",btn:"看作品集",act:"portfolio"});
+else{
+var wn=works.length, hasCover=works.some(function(w){ return !!w.is_cover; });
+if(wn>=3) items.push({st:"done",t:"作品集已有 "+wn+" 張作品",
+d:hasCover? "已設定封面，卡片上顯示的就是你選的那張。"
+:"還沒指定封面，卡片會用第一張；建議到作品集選一張最能代表你的設為封面。"});
+else items.push({st:"todo",t:"作品集放滿 3 張作品（目前 "+wn+" 張）",
+d:wn===0? "沒有作品，買家看不到你的畫風，很難下第一單。"
+:"再加 "+(3-wn)+" 張，買家比較敢下第一單。",btn:"上傳作品",act:"portfolio"});
+}
+if(p.accepting) items.push({st:"done",t:"已開放委託",d:"買家可以按「委託他」跟你聊需求、下委託單。"});
+else items.push({st:"todo",t:"開放委託",d:"目前是暫停接案，買家看得到卡片但不能下單。準備好就到下方開啟。",btn:"去開啟",act:"accepting"});
+var doneN=items.filter(function(i){ return i.st==="done"; }).length;
+if(doneN===items.length)
+return '<div class="panel dash-ready"><h3>開店準備完成 ✓</h3>'
++'<p class="sched-line">審核、身分驗證、介紹、作品集與開放委託都好了，買家找得到你、也能下單。新委託單進來會出現在「需要你處理」。</p></div>';
+var icon={done:"✓",todo:"○",wait:"…",unknown:"?"};
+var iconLabel={done:"已完成",todo:"待完成",wait:"等待中",unknown:"暫時讀不到"};
+return '<div class="panel dash-ready"><h3>開店準備（'+doneN+'／'+items.length+'）</h3>'
++'<p class="sched-line">補齊下面幾項，買家才找得到你、也比較敢下第一單。</p>'
++items.map(function(it){
+return '<div class="dash-ready-row '+it.st+'">'
++'<span class="dash-ready-ic" role="img" aria-label="'+iconLabel[it.st]+'">'+icon[it.st]+'</span>'
++'<div class="dash-ready-main"><div class="t">'+escHtml(it.t)+'</div>'
++'<div class="d">'+escHtml(it.d)+'</div></div>'
++(it.btn? '<button type="button" class="btn btn-blue btn-small" data-ready="'+it.act+'">'+escHtml(it.btn)+'</button>' : "")
++'</div>';
+}).join("")+'</div>';
+}
+/* 買家給你的評價：概覽原本只有平均分，看不到留言。
+   評價公開顯示在作品集，這裡讓繪師自己也看得到最近幾則。 */
+function dashReviewsHtml(reviews,stats){
+var head='<div class="panel dash-reviews"><h3>買家給你的評價</h3>';
+var avg=(stats&&stats.review_count>0)
+? '<p class="sched-line">平均 ★ '+Number(stats.avg_rating).toFixed(1)+'（共 '+stats.review_count+' 則）・評價公開顯示在你的作品集，買家下單前看得到。</p>'
+: '<p class="sched-line">評價公開顯示在你的作品集，買家下單前看得到。</p>';
+if(!reviews||reviews.error)
+return head+avg+'<p class="sched-line">評價暫時載入不了，稍後重新整理再看看。</p></div>';
+if(!reviews.rows||!reviews.rows.length)
+return head+avg+'<p class="sched-line">尚無評價。完成第一筆委託後，買家的評價會出現在這裡。</p></div>';
+return head+avg+reviews.rows.map(function(r){
+return '<div class="review-item"><div class="review-head">'
++'<span class="review-stars" aria-label="'+escHtml(String(r.rating))+' 顆星">'+starsText(r.rating)+'</span>'
++'<span class="review-who">'+escHtml(r.buyerName||"買家")+'</span>'
++(r.created_at? '<span class="review-when">'+escHtml(fmtDateTime(r.created_at))+'</span>' : "")
++'</div>'
++(r.comment? '<p class="review-text">'+escHtml(r.comment)+'</p>' : "")
++'</div>';
+}).join("")+'</div>';
+}
+function renderDashOverview(orders,stats,nick,extra){
 var box=$("dashOverview"); if(!box || !dashProfile) return;
 var p=dashProfile;
 var completed=0, active=0, incomeMonth=0, incomeTotal=0;
@@ -7177,6 +7282,7 @@ var ladderHtml=p.is_special
 +(tier.next? '・距下一階 '+NT(tier.next.price)+' 還差 <b>'+(tier.next.need-completed)+'</b> 單（滿 '+tier.next.need+' 單）'
 : '・<b>已達最高階</b>')+'</p>';
 box.innerHTML=dashAttentionHtml(orders,nick||{})
++dashReadinessHtml(extra? extra.works : null)
 +'<div class="dash-stats">'
 +'<div class="dash-stat"><div class="k">審核狀態</div><div class="v">'
 +escHtml(ARTIST_STATUS_LABEL[p.status]||p.status)+'</div>'
@@ -7196,7 +7302,8 @@ box.innerHTML=dashAttentionHtml(orders,nick||{})
 +'<button type="button" data-accepting="paused" aria-pressed="'+(!p.accepting)+'">暫停接案<small>先整理作品集</small></button>'
 +'</div><span class="note" id="dashAcceptingNote"></span></div>'
 +(orders===null? '<p class="note">訂單資料開通中，收入與排單數字稍後顯示。</p>':"")
-+'</div>';
++'</div>'
++dashReviewsHtml(extra? extra.reviews : null,stats);
 box.querySelectorAll("#dashAccepting button").forEach(function(b){
 b.addEventListener("click",function(){
 var open=b.getAttribute("data-accepting")==="open";
@@ -7213,6 +7320,7 @@ x.setAttribute("aria-pressed", String((x.getAttribute("data-accepting")==="open"
 });
 $("dashAcceptingNote").textContent=open? "已開放委託" : "已暫停接案";
 toast(open? "已開放委託" : "已暫停接案");
+try{ loadDashOverview(); }catch(e){}
 }).catch(function(err){ b.disabled=false; toast(zhError(err)); });
 });
 });
@@ -7223,6 +7331,20 @@ if(act==="orders"||act==="portfolio") switchDashTab(act);
 else if(act==="messages") showView("messages");
 else if(act==="apply") showView("artist-apply");
 else if(act==="mail") location.href="mailto:33bluemoday33@gmail.com";
+});
+box.querySelectorAll("[data-ready]").forEach(function(b){
+b.addEventListener("click",function(){
+var act=b.getAttribute("data-ready");
+if(act==="portfolio"||act==="settings") switchDashTab(act);
+else if(act==="apply") showView("artist-apply");
+else if(act==="mail") location.href="mailto:33bluemoday33@gmail.com";
+else if(act==="accepting"){
+var seg=$("dashAccepting");
+if(seg){ try{ seg.scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){}
+var openBtn=seg.querySelector('[data-accepting="open"]');
+if(openBtn) openBtn.focus(); }
+}
+});
 });
 });
 }

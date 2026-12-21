@@ -321,6 +321,19 @@
   .artist-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px}
   .artist-foot .btn{padding:9px 20px;font-size:.92rem}
   .empty{grid-column:1/-1;text-align:center;color:var(--sub);padding:40px 0}
+  /* 收藏繪師：買家回來之路——喜歡的繪師一鍵收藏，下次直接回來找人 */
+  .fav-btn{min-height:44px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);
+    border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
+  .fav-btn[aria-pressed="true"]{background:var(--coral);border-color:var(--coral);color:#fff}
+  .fav-strip{border:2px solid var(--ink);border-radius:var(--radius);background:var(--paper);
+    padding:16px 18px;margin-bottom:18px}
+  .fav-strip h3{margin:0 0 4px;font-size:1.05rem}
+  .fav-strip .fav-note{color:var(--sub);font-size:.9rem;margin:0 0 10px}
+  .fav-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;
+    border-top:1.5px dashed var(--line)}
+  .fav-row .fav-name{font-weight:900;overflow-wrap:anywhere}
+  .fav-row .fav-spacer{flex:1}
+  .rank-fav{margin-top:6px;margin-left:8px}
 
   /* 價格與規則：整合表＋短條列 */
   .price-table{width:100%;border-collapse:separate;border-spacing:0;background:var(--paper);
@@ -1751,6 +1764,7 @@
 <h2 id="coverTitle">本月繪師：阿緹</h2>
 <span class="hand" id="coverCredit">本月封面（示範）· 阿緹</span>
 <p class="canvas-meta" id="coverMeta"></p>
+<button type="button" class="fav-btn" id="coverFav" aria-pressed="false">♡ 收藏</button>
 <button type="button" class="btn btn-ink works-btn" id="coverWorks">看作品</button>
 <button type="button" class="btn btn-blue" id="coverCommission">委託他</button>
 </div>
@@ -1811,6 +1825,7 @@
 <h2>找繪師</h2>
 <p>只能委託繪師已解鎖的品項；價格與解鎖規則見<a href="#pricing" data-go="pricing">價格與規則</a>。</p>
 </div>
+<div class="fav-strip" id="favStrip" hidden></div>
 <div class="filters">
 <label class="filter-search">搜尋
 <input type="search" id="filterSearch" name="search" placeholder="名字、風格或標籤" autocomplete="off" enterkeyhint="search" aria-label="依名字、風格或標籤搜尋繪師"></label>
@@ -1823,6 +1838,7 @@
 <option>全部</option><option>頭貼階段</option><option>Q版已解鎖</option><option>半身已解鎖</option><option>全身已解鎖</option><option>特約繪師</option>
 </select></label>
 <button type="button" class="chip" id="boostToggle" aria-pressed="false">95折專區</button>
+<button type="button" class="chip" id="favToggle" aria-pressed="false">♥ 我的收藏</button>
 </div>
 <div class="boost-banner" id="boostBanner">標示 95 折的繪師排到最前面。</div>
 <p class="note filter-count" id="filterResultCount" role="status" aria-live="polite"></p>
@@ -3125,6 +3141,7 @@
 <div id="portfolioBody"></div>
 <div class="portfolio-foot">
 <span id="portfolioPrice"></span>
+<button type="button" class="fav-btn" id="portfolioFav" aria-pressed="false">♡ 收藏</button>
 <button type="button" class="btn btn-ink" id="portfolioShare">分享繪師</button>
 <button type="button" class="btn btn-blue" id="portfolioCommission">委託他</button>
 </div>
@@ -4063,6 +4080,103 @@ var btn=el.querySelector("[data-works]");
 if(btn) btn.addEventListener("click",function(){ openArtistPortfolio(a,btn); });
 }
 
+/* ---------- 收藏繪師（買家回來之路） ----------
+   喜歡的繪師按 ♥ 收藏，存在這台裝置（localStorage，不需登入）；
+   下次回來在找繪師最上方直接看到收藏清單與接單狀態，不用重新搜尋。
+   真繪師以 user_id 為鍵、示範繪師以示範 id 為鍵，與分享連結同一把鍵。
+   收藏只存 id，不存個人資料；換裝置不會同步，介面明講。 */
+var FAV_KEY="sanbi_fav_artists";
+var favOnly=false;
+function loadFavIds(){
+try{
+var raw=JSON.parse(localStorage.getItem(FAV_KEY)||"[]");
+if(!Array.isArray(raw)) return [];
+var seen={}, out=[];
+raw.forEach(function(id){
+if(typeof id==="string" && id && id.length<=80 && !seen[id]){ seen[id]=1; out.push(id); }
+});
+return out.slice(0,200);
+}catch(e){ return []; }
+}
+var favIds=loadFavIds();
+function favKeyOf(a){ return a? (a.real? a.userId : a.id) : ""; }
+function isFavArtist(a){ return !!a && favIds.indexOf(favKeyOf(a))>=0; }
+function favBtnHtml(a,extraCls){
+var on=isFavArtist(a);
+return '<button type="button" class="fav-btn'+(extraCls?" "+extraCls:"")
++'" data-fav="'+escHtml(favKeyOf(a))+'" aria-pressed="'+(on?"true":"false")
++'" aria-label="'+(on?"取消收藏":"收藏")+'繪師'+escHtml(a.name||"")+'">'
++(on?"♥ 已收藏":"♡ 收藏")+'</button>';
+}
+function paintFavBtn(btn,on,name){
+btn.setAttribute("aria-pressed", on?"true":"false");
+btn.textContent=on?"♥ 已收藏":"♡ 收藏";
+if(name) btn.setAttribute("aria-label",(on?"取消收藏":"收藏")+"繪師"+name);
+}
+function syncFavUi(){
+document.querySelectorAll("[data-fav]").forEach(function(btn){
+paintFavBtn(btn, favIds.indexOf(btn.getAttribute("data-fav"))>=0);
+});
+var t=$("favToggle");
+if(t){
+t.textContent="♥ 我的收藏"+(favIds.length?"（"+favIds.length+"）":"");
+t.setAttribute("aria-pressed", favOnly?"true":"false");
+}
+var pf=$("portfolioFav");
+if(pf && typeof portfolioArtist!=="undefined" && portfolioArtist)
+paintFavBtn(pf, isFavArtist(portfolioArtist), portfolioArtist.name||"");
+renderFavStrip();
+}
+function toggleFavArtist(a){
+if(!a) return;
+var key=favKeyOf(a), i=favIds.indexOf(key);
+if(i>=0){ favIds.splice(i,1); toast("已取消收藏 "+(a.name||"繪師")); }
+else{
+favIds.unshift(key);
+toast("已收藏 "+(a.name||"繪師")+"，下次回來在「找繪師」最上方就能找到他");
+}
+try{ localStorage.setItem(FAV_KEY,JSON.stringify(favIds)); }catch(e){}
+syncFavUi();
+/* 只看收藏時取消收藏，該卡要即時離開列表；焦點還給收藏開關不迷路 */
+if(favOnly && typeof renderArtists==="function"){
+renderArtists();
+var t=$("favToggle"); if(t) t.focus();
+}
+}
+function bindFav(el,a){
+var btn=el.querySelector("[data-fav]");
+if(btn) btn.addEventListener("click",function(){ toggleFavArtist(a); });
+}
+/* 找繪師最上方的收藏清單：接單狀態一眼看完，直接看作品或委託他 */
+function renderFavStrip(){
+var strip=$("favStrip"); if(!strip) return;
+if(!favIds.length){ strip.hidden=true; strip.innerHTML=""; return; }
+var found=[], missing=0;
+favIds.forEach(function(id){
+var a=ARTISTS.filter(function(x){ return favKeyOf(x)===id; })[0];
+if(a) found.push(a); else missing++;
+});
+strip.hidden=false;
+strip.innerHTML='<h3>♥ 我收藏的繪師（'+favIds.length+'）</h3>'
++'<p class="fav-note">收藏存在這台裝置，下次回來直接從這裡找人。先看他還接不接單，再決定委託。</p>'
++found.map(function(a){
+return '<div class="fav-row" data-fav-row="'+escHtml(favKeyOf(a))+'">'
++'<span class="fav-name">'+escHtml(a.name)+'</span>'
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
++'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
++fromPriceHtml(a)
++'<span class="fav-spacer"></span>'
++worksBtn(a)+commissionBtn(a)+favBtnHtml(a)
++'</div>';
+}).join("")
++(missing?'<p class="fav-note">另有 '+missing+' 位收藏的繪師目前不在列表裡（可能暫停公開，或資料還在載入），收藏紀錄還留著。</p>':"");
+var rows=strip.querySelectorAll("[data-fav-row]");
+found.forEach(function(a,i){
+var row=rows[i];
+if(row){ bindWorks(row,a); bindCommission(row,a); bindFav(row,a); }
+});
+}
+
 /* ---------- 繪師專屬分享連結（#artist/<id>） ----------
    繪師把連結貼到 FB，買家點進來直接看到這位繪師的作品集，
    再按「委託他」進下單頁（下單頁三原則不變，不直達下單）。
@@ -4244,6 +4358,8 @@ notify.baseTitle=shareTitle; renderUnreadBadge();
 }catch(e){}
 $("portfolioTitle").textContent=(a.name||"繪師")+"的作品集";
 $("portfolioPrice").innerHTML=fromPriceHtml(a);
+var pf=$("portfolioFav");
+if(pf) paintFavBtn(pf, isFavArtist(a), a.name||"");
 var comm=$("portfolioCommission");
 comm.disabled=(a.status==="closed");
 comm.textContent=(a.status==="closed"?"暫停接單":"委託他");
@@ -4369,6 +4485,10 @@ var shareBtn=$("portfolioShare");
 if(shareBtn) shareBtn.addEventListener("click",function(){
 if(portfolioArtist) shareArtistLink(portfolioArtist);
 });
+var favBtn=$("portfolioFav");
+if(favBtn) favBtn.addEventListener("click",function(){
+if(portfolioArtist) toggleFavArtist(portfolioArtist);
+});
 modal.addEventListener("click",function(e){ if(e.target===modal) closeArtistPortfolio(); });
 $("portfolioCommission").addEventListener("click",function(){
 var a=portfolioArtist;
@@ -4405,6 +4525,12 @@ showTab("order");
 toast("已帶入本月繪師 "+a.name+"，在聊天室跟他說說需求吧");
 });
 $("coverWorks").addEventListener("click",function(){ openArtistPortfolio(a,this); });
+var coverFav=$("coverFav");
+if(coverFav){
+coverFav.setAttribute("data-fav",favKeyOf(a));
+paintFavBtn(coverFav,isFavArtist(a),a.name||"");
+coverFav.addEventListener("click",function(){ toggleFavArtist(a); });
+}
 })();
 
 /* ---------- 首頁兩組精選（本月繪師不重複出現） ---------- */
@@ -4416,12 +4542,13 @@ row.innerHTML=
 +'<div><div class="rank-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
 +'<p class="rank-sub">'+escHtml(stageLabel(a))+' · '+a.tags.map(escHtml).join("、")
 +' · <span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span><br>'
-+fromPriceHtml(a)+'</p>'+worksBtn(a,"rank-works")+'</div>'
++fromPriceHtml(a)+'</p>'+worksBtn(a,"rank-works")+favBtnHtml(a,"rank-fav")+'</div>'
 +'<div class="rank-stats"><p class="rank-done">'+a.done+' <small>單</small></p>'
 +'<p class="rank-rating">累計完成 · '+(a.rating>0? '評價 <b>★ '+a.rating.toFixed(1)+'</b>' : '<b>新繪師</b>')+'</p></div>'
 +commissionBtn(a);
 bindCommission(row,a);
 bindWorks(row,a);
+bindFav(row,a);
 return row;
 }
 function buildStickerCard(a){
@@ -4434,9 +4561,10 @@ card.innerHTML=
 +'<div class="sticker-meta">'+ratingHtml(a)+'<span>累計 <b>'+a.done+'</b> 單</span><span>'+stageLabel(a)+'</span></div>'
 +'<div class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</div>'
 +'<div class="sticker-foot">'+fromPriceHtml(a)
-+worksBtn(a)+commissionBtn(a)+'</div></div>';
++favBtnHtml(a)+worksBtn(a)+commissionBtn(a)+'</div></div>';
 bindCommission(card,a);
 bindWorks(card,a);
+bindFav(card,a);
 return card;
 }
 function renderHomeGroups(){
@@ -4509,9 +4637,10 @@ card.innerHTML=
 +'<div class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</div>'
 +scheduleLineHtml(a)
 +'<div class="artist-foot">'+fromPriceHtml(a)
-+worksBtn(a)+commissionBtn(a)+'</div></div>';
++favBtnHtml(a)+worksBtn(a)+commissionBtn(a)+'</div></div>';
 bindCommission(card,a);
 bindWorks(card,a);
+bindFav(card,a);
 return card;
 }
 function renderArtists(){
@@ -4521,7 +4650,8 @@ var list=ARTISTS.filter(function(a){
 var stageMatch = stage==="全部"
 || (stage==="特約繪師" ? !!a.special : (!a.special && stageOf(a).stageName===stage));
 var searchMatch = !q || [a.name||""].concat(a.styles||[],a.tags||[],[a.intro||""]).join(" ").toLowerCase().indexOf(q)>=0;
-return (style==="全部"||a.styles.indexOf(style)>=0) && stageMatch && searchMatch;
+var favMatch = !favOnly || isFavArtist(a);
+return (style==="全部"||a.styles.indexOf(style)>=0) && stageMatch && searchMatch && favMatch;
 });
 list=list.slice().sort(function(x,y){
 var px=artistPerms(x).priority?0:1, py=artistPerms(y).priority?0:1;
@@ -4531,14 +4661,22 @@ if(boostOn) return (x.lowTraffic?0:1)-(y.lowTraffic?0:1) || x.done-y.done;
 return (y.real?1:0)-(x.real?1:0);
 });
 var countEl=$("filterResultCount");
-if(countEl) countEl.textContent=list.length? "目前顯示 "+list.length+" 位繪師" : "目前沒有符合的繪師";
+if(countEl) countEl.textContent=list.length
+? (favOnly? "我的收藏顯示 "+list.length+" 位繪師" : "目前顯示 "+list.length+" 位繪師")
+: "目前沒有符合的繪師";
+try{ syncFavUi(); }catch(e){}
 var grid=$("artistGrid"); grid.innerHTML="";
 if(!list.length){
-grid.innerHTML='<div class="empty"><p>目前沒有符合的繪師，換個關鍵字或篩選看看。</p>'
+grid.innerHTML='<div class="empty"><p>'+(favOnly && !favIds.length
+? "還沒有收藏的繪師。看到喜歡的繪師，按卡片上的「♡ 收藏」，下次回來就不用重新找。"
+: favOnly
+? "收藏的繪師目前不符合其他篩選，或暫時不在列表裡。清除篩選看看。"
+: "目前沒有符合的繪師，換個關鍵字或篩選看看。")+'</p>'
 +'<button type="button" class="btn btn-ink btn-small" id="clearFilters">清除篩選，看全部繪師</button></div>';
 $("clearFilters").addEventListener("click",function(){
 $("filterStyle").value="全部"; $("filterStage").value="全部"; if($("filterSearch")) $("filterSearch").value="";
 boostOn=false; $("boostToggle").setAttribute("aria-pressed","false");
+favOnly=false;
 $("boostBanner").classList.remove("show");
 renderArtists(); $("filterStyle").focus();
 });
@@ -4557,6 +4695,12 @@ boostOn=!boostOn;
 this.setAttribute("aria-pressed", boostOn?"true":"false");
 $("boostBanner").classList.toggle("show",boostOn);
 renderArtists();
+});
+$("favToggle").addEventListener("click",function(){
+favOnly=!favOnly;
+renderArtists();
+if(favOnly && !favIds.length)
+toast("還沒有收藏的繪師，按卡片上的「♡ 收藏」就會出現在這裡");
 });
 /* 初始化隔離：渲染失敗不能拖垮後面整段 script（癱瘓事故教訓） */
 try{ renderArtists(); }catch(e){}

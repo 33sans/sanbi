@@ -4897,16 +4897,18 @@ try{ updateOrder(); }catch(e){}
    算出，與畫面「最終金額」一致；需求內容走聊天室，requirement 只存
    品項/用途/修改次數摘要。 */
 var PKG_TO_TYPE={icon:"avatar",chibi:"q_avatar",half:"half",full:"full"};
-var createOrderState={busy:false,createdKey:null,createdId:null};
+/* 建單狀態以買家 uid 為鍵：同裝置換帳號（站長常切買家/繪師測試）時，
+   上一人的「已建立」不能誤擋下一個人，進行中也不能把他鎖住 */
+var createOrderState={busyBy:{},createdKeys:{}};
 function orderCreateKey(a){
-return a.userId+"|"+ord.pkgId+"|"+ord.usage+"|"+ord.rev;
+return (currentUser? currentUser.id : "")+"|"+a.userId+"|"+ord.pkgId+"|"+ord.usage+"|"+ord.rev;
 }
 function renderCreateOrder(a){
 var btn=$("createOrderBtn"),note=$("createOrderNote"),go=$("gotoMyOrdersBtn");
 if(!btn||!note) return;
 if(!a || !a.real){ btn.hidden=true; note.hidden=true; if(go) go.hidden=true; return; }
 btn.hidden=false; note.hidden=false;
-var created=createOrderState.createdKey===orderCreateKey(a);
+var created=!!createOrderState.createdKeys[orderCreateKey(a)];
 if(go) go.hidden=!created;
 if(created){
 btn.disabled=true; btn.textContent="委託單已建立 ✓";
@@ -4921,18 +4923,19 @@ note.textContent="不能委託自己；買家從找繪師點「委託他」進�
 btn.disabled=true; btn.textContent="繪師暫停接單";
 note.textContent=a.name+"目前暫停接單，先在聊天室問問開放時間，或回去選其他繪師。";
 }else{
-btn.disabled=createOrderState.busy; btn.textContent="建立委託單";
+btn.disabled=!!(currentUser && createOrderState.busyBy[currentUser.id]); btn.textContent="建立委託單";
 note.textContent="聊好需求後建立委託單，狀態會是「待付款」；付款依平台指示完成，款項交平台保管、確認交稿後才撥款。";
 }
 }
 function createRealOrder(){
 var a=curArtist();
-if(!a || !a.real || createOrderState.busy) return;
+if(!a || !a.real) return;
 if(!currentUser){ afterLoginView="order"; showView("login"); return; }
+if(createOrderState.busyBy[currentUser.id]) return;
 if(currentUser.id===a.userId){ toast("不能委託自己"); return; }
 if(a.status==="closed"){ toast(a.name+"目前暫停接單"); return; }
 if(!requireSb()) return;
-if(createOrderState.createdKey===orderCreateKey(a)){
+if(createOrderState.createdKeys[orderCreateKey(a)]){
 toast("這筆委託單已建立，在「我的委託」查看"); return;
 }
 /* 需求走聊天室：真聊天可用時，先聊過才建單（與託管模擬同一原則） */
@@ -4943,36 +4946,42 @@ setTimeout(function(){ $("chatInput").focus({preventScroll:true}); },450);
 return;
 }
 var btn=$("createOrderBtn"),note=$("createOrderNote");
+var me=currentUser.id, createKey=orderCreateKey(a);
+var convIdAtSend=(orderChat.mode==="real")? orderChat.convId : null;
 var m=orderMath(),p=curPkg(),type=PKG_TO_TYPE[ord.pkgId]||"avatar";
 var payload={
-buyer_id:currentUser.id, artist_id:a.userId, commission_type:type,
+buyer_id:me, artist_id:a.userId, commission_type:type,
 price_twd:m.subtotal, is_subsidized:m.subsidized,
 commission_rate:commissionRate(a), status:"pending_payment",
 requirement:p.name+"｜"+(ord.usage==="commercial"?"商用（授權費用下單前確認）":"個人使用")
 +"｜修改 "+ord.rev+" 次（需求詳見站內聊天）"
 };
-createOrderState.busy=true; setBusy(btn,true,"建立中…");
+createOrderState.busyBy[me]=true; setBusy(btn,true,"建立中…");
+var stillMe=function(){ return !!currentUser && currentUser.id===me; };
 var fail=function(err){
-createOrderState.busy=false; setBusy(btn,false); renderCreateOrder(a);
+delete createOrderState.busyBy[me];
+if(!stillMe()) return; /* 換帳號後才失敗：不把失敗文案/toast 吵到新帳號 */
+setBusy(btn,false); renderCreateOrder(curArtist()||a);
 var msg=zhError(err);
 note.textContent="委託單建立失敗："+msg;
 toast("委託單建立失敗，請稍後再試");
 };
 /* 防重複：同繪師同品項已有一筆待付款，就不重複建（重新整理也擋得住） */
 sb.from("orders").select("id,status,created_at")
-.eq("buyer_id",currentUser.id).eq("artist_id",a.userId)
+.eq("buyer_id",me).eq("artist_id",a.userId)
 .eq("commission_type",type).eq("status","pending_payment")
 .order("created_at",{ascending:false}).limit(1)
 .then(function(res){
 if(res.error) throw res.error;
 var exist=(res.data||[])[0];
 if(exist){
-createOrderState.busy=false; setBusy(btn,false);
-createOrderState.createdKey=orderCreateKey(a);
-createOrderState.createdId=exist.id;
-renderCreateOrder(a);
-refreshBuyerAttnBadge(currentUser.id);
+delete createOrderState.busyBy[me];
+createOrderState.createdKeys[createKey]=exist.id;
+if(stillMe()){
+setBusy(btn,false); renderCreateOrder(curArtist()||a);
+refreshBuyerAttnBadge(me);
 toast("你已有一筆待付款的"+p.name+"委託單，在「我的委託」查看");
+}
 return null;
 }
 return sb.from("orders").insert(payload)
@@ -4980,21 +4989,22 @@ return sb.from("orders").insert(payload)
 }).then(function(res){
 if(!res) return;
 if(res.error) throw res.error;
-createOrderState.busy=false; setBusy(btn,false);
-createOrderState.createdKey=orderCreateKey(a);
-createOrderState.createdId=res.data && res.data.id;
-renderCreateOrder(a);
-refreshBuyerAttnBadge(currentUser.id);
+delete createOrderState.busyBy[me];
+createOrderState.createdKeys[createKey]=res.data && res.data.id;
+if(!stillMe()) return; /* 單屬原帳號照建；換帳號後不寫新帳號畫面、不以新身分送通知 */
+setBusy(btn,false); renderCreateOrder(curArtist()||a);
+refreshBuyerAttnBadge(me);
 toast("委託單已建立（待付款），繪師在後台看得到");
 /* 聊天室留一句系統性的通知，讓繪師收到未讀提醒（失敗不影響建單） */
 try{
-if(orderChat.mode==="real" && orderChat.convId && currentUser){
+if(convIdAtSend){
 sb.from("messages").insert({
-conversation_id:orderChat.convId, sender_id:currentUser.id,
+conversation_id:convIdAtSend, sender_id:me,
 body:"我已建立委託單（"+p.name+"），請確認需求與最終金額，謝謝！"
 }).select("id,conversation_id,sender_id,body,image_path,created_at").single()
 .then(function(r){
-if(!r.error && r.data && typeof appendRealBubble==="function")
+if(!r.error && r.data && orderChat.convId===convIdAtSend &&
+typeof appendRealBubble==="function")
 appendRealBubble(orderChat,"chat",r.data);
 }).catch(function(){});
 }
@@ -5250,10 +5260,12 @@ order_id:o.id, buyer_id:me, artist_id:o.artist_id,
 rating:rating, comment:(comment? comment : null)
 }).select("id").then(function(res){
 if(res.error) throw res.error;
-toast("謝謝你的評價！");
 try{ delete portfolioCache[o.artist_id]; }catch(e){}
+if(!currentUser || currentUser.id!==me) return; /* 換帳號後不吵新帳號 */
+toast("謝謝你的評價！");
 loadMyOrders();
 }).catch(function(err){
+if(!currentUser || currentUser.id!==me) return;
 var msg=String((err&&err.message)||err||"");
 if((err&&err.code==="23505") || /duplicate|unique/i.test(msg)){
 toast("這筆委託已經評價過了");
@@ -5285,36 +5297,45 @@ no.focus({preventScroll:true});
 }
 function doCancelMyOrder(o,artistName,yes,no){
 if(!sb || !currentUser){ toast("登入後才能取消委託"); return; }
+var me=currentUser.id;
 yes.disabled=true; no.disabled=true; yes.textContent="取消中…";
 sb.from("orders").update({status:"cancelled",updated_at:new Date().toISOString()})
-.eq("id",o.id).eq("buyer_id",currentUser.id).eq("status","pending_payment")
+.eq("id",o.id).eq("buyer_id",me).eq("status","pending_payment")
 .select("id,status")
 .then(function(res){
 if(res.error) throw res.error;
 if(!(res.data||[]).length){
+if(currentUser && currentUser.id===me){
 toast("這筆委託狀態已經變了，無法直接取消，請跟繪師或平台確認");
-loadMyOrders(); return;
+loadMyOrders();
 }
-if(createOrderState.createdId===o.id){
-createOrderState.createdKey=null; createOrderState.createdId=null;
+return;
 }
+Object.keys(createOrderState.createdKeys).forEach(function(k){
+if(createOrderState.createdKeys[k]===o.id) delete createOrderState.createdKeys[k];
+});
+if(!currentUser || currentUser.id!==me) return; /* 換帳號後不以新身分送通知、不吵新帳號 */
 toast("已取消這筆委託");
-notifyArtistOrderCancelled(o,artistName);
+notifyArtistOrderCancelled(o,artistName,me);
 loadMyOrders();
 }).catch(function(err){
+if(!currentUser || currentUser.id!==me) return;
 yes.disabled=false; no.disabled=false; yes.textContent="確定取消";
 toast("取消失敗："+zhError(err));
 });
 }
-function notifyArtistOrderCancelled(o,artistName){
-/* 聊天室留一句通知讓繪師收到未讀（失敗不影響取消結果） */
+function notifyArtistOrderCancelled(o,artistName,me){
+/* 聊天室留一句通知讓繪師收到未讀（失敗不影響取消結果）；
+   只以取消當下的帳號送，換帳號後寧可不送也不能送進錯的對話 */
 try{
+if(!currentUser || currentUser.id!==me) return;
 sb.from("conversations").select("id")
-.eq("buyer_id",currentUser.id).eq("artist_id",o.artist_id).maybeSingle()
+.eq("buyer_id",me).eq("artist_id",o.artist_id).maybeSingle()
 .then(function(res){
 if(res.error || !res.data) return null;
+if(!currentUser || currentUser.id!==me) return null;
 return sb.from("messages").insert({
-conversation_id:res.data.id, sender_id:currentUser.id,
+conversation_id:res.data.id, sender_id:me,
 body:"我取消了剛才建立的"+(PKG_BY_TYPE[o.commission_type]||"")+"委託單（待付款），不好意思，謝謝你！"
 }).select("id");
 }).catch(function(){});
@@ -5323,9 +5344,11 @@ body:"我取消了剛才建立的"+(PKG_BY_TYPE[o.commission_type]||"")+"委託�
 function jumpToArtistChat(artistId,name){
 try{
 if(!sb || !currentUser){ showView("login"); return; }
+var me=currentUser.id;
 sb.from("conversations").select("id,buyer_id,artist_id,last_message_at")
-.eq("buyer_id",currentUser.id).eq("artist_id",artistId).maybeSingle()
+.eq("buyer_id",me).eq("artist_id",artistId).maybeSingle()
 .then(function(res){
+if(!currentUser || currentUser.id!==me) return;
 if(res.error || !res.data){
 toast("跟這位繪師還沒有對話，從找繪師點「委託他」就能開聊天室");
 return;

@@ -1413,6 +1413,7 @@
   .dw-declare label{display:flex;gap:10px;align-items:flex-start;font-weight:700;line-height:1.55;cursor:pointer}
   .dw-declare input{width:22px;height:22px;flex:none;margin-top:1px}
   .dw-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .dw-reedit{min-height:44px}
   .dw-my-img{width:56px;height:56px;object-fit:contain;image-rendering:pixelated;
     border:1.5px solid var(--line);border-radius:10px;background:repeating-conic-gradient(#E8ECF5 0% 25%,#fff 0% 50%) 0 0/14px 14px}
   .shop-card img.shop-img{object-fit:contain;image-rendering:pixelated;
@@ -6402,6 +6403,7 @@ var a=curArtist();
 if(a && a.real) setupOrderChat(a);
 }
 if(!$("messages").hidden) enterMessages();
+if(!$("focus").hidden && typeof enterFocus==="function") enterFocus();
 if(!$("artist-dashboard").hidden) enterArtistDashboard();
 try{ updateOrder(); }catch(e){}
 if(typeof enterMyOrders==="function") enterMyOrders();
@@ -10161,6 +10163,7 @@ function gameApplyDemo(){
   game.balance=d.balance||0; game.bank=d.bank||0; game.totalFocus=d.totalFocus||0;
   game.ledger=d.ledger; game.owned=d.owned; game.equipped=d.equipped;
   game.myItems=d.myItems; game.payouts=d.payouts;
+  game.designerSales=undefined; game.designerPayouts=undefined;
   if(d.settings) game.settings=d.settings;
   game.items=GAME_DEMO_ITEMS.concat(AVATAR_ITEMS)
     .concat(d.myItems.filter(function(i){return i.status==="approved";}));
@@ -10297,19 +10300,33 @@ function gameRenderMyItems(){
     else if(r.item_name) payoutMap["name:"+r.item_name]=(payoutMap["name:"+r.item_name]||0)+Number(r.amount_twd||0);
   });
   var totalPayout=Object.keys(payoutMap).reduce(function(s,k){return s+payoutMap[k];},0);
-  box.innerHTML='<h4 style="font-weight:900;margin:14px 0 8px">我設計的道具（分成累計 NT$'
-    +totalPayout.toFixed(4).replace(/0+$/,"").replace(/\.$/,".0")+'，先記帳）</h4><div class="ledger-list">'
+  /* 真模式銷量/分成查詢失敗（null）或還在載入（undefined）時不假裝 0 */
+  var salesKnown=game.mode!=="real"||Array.isArray(game.designerSales);
+  var payoutKnown=game.mode!=="real"||Array.isArray(game.designerPayouts);
+  box.innerHTML='<h4 style="font-weight:900;margin:14px 0 8px">我設計的道具（分成累計 '
+    +(payoutKnown?'NT$'+totalPayout.toFixed(4).replace(/0+$/,"").replace(/\.$/,".0")+'，先記帳'
+      :'暫時讀不到')+'）</h4><div class="ledger-list">'
     +game.myItems.map(function(it){
       var sales=(it.sales!=null?it.sales:(salesMap[it.id]||0));
       var pay=payoutMap[it.id]!=null?payoutMap[it.id]:(payoutMap["name:"+it.name]||0);
       var img=it.image_url? '<img class="dw-my-img" src="'+escHtml(it.image_url)+'" alt="">' : "";
+      var statTxt=(salesKnown?' · 賣出 '+sales+' 件':' · 賣出暫時讀不到')
+        +(payoutKnown?' · 分成 NT$'+Number(pay).toFixed(4):' · 分成暫時讀不到');
+      var reedit=(it.status==="rejected"||it.status==="off")
+        ? '<button type="button" class="btn btn-blue btn-small dw-reedit" data-dw-reedit="'
+          +escHtml(String(it.id))+'">載入重編再送審</button>' : "";
       return '<div class="ledger-row">'+img
         +'<span class="lg-src">'+escHtml(it.icon||"🎨")+" "+escHtml(it.name)+'</span>'
         +'<span class="lg-note">'+escHtml(GAME_CAT[it.category]||"")+" · "+it.price_coins+' 楓葉'
-        +' · 賣出 '+sales+' 件 · 分成 NT$'+Number(pay).toFixed(4)+'</span>'
+        +statTxt+'</span>'
         +'<span class="adm-tag '+(it.status==="approved"?"approved":it.status==="rejected"?"rejected":"pending")+'">'
-        +escHtml(st[it.status]||it.status)+'</span></div>';
+        +escHtml(st[it.status]||it.status)+'</span>'+reedit+'</div>';
     }).join("")+'</div>';
+  box.querySelectorAll("[data-dw-reedit]").forEach(function(b){
+    b.addEventListener("click",function(){
+      if(typeof dwReeditItem==="function") dwReeditItem(b.getAttribute("data-dw-reedit"));
+    });
+  });
 }
 function gameRenderAll(){
   gameRenderWallet(); gameRenderShop(); gameRenderLedger(); gameRenderMyItems();
@@ -12907,6 +12924,7 @@ function enterFocus(){
   if(!sb || !currentUser){ gameApplyDemo(); gameRenderAll(); return; }
   game.loading=true;
   var uid=currentUser.id;
+  game.designerSales=undefined; game.designerPayouts=undefined;
   Promise.all([
     sb.from("game_settings").select("*").eq("id",1).maybeSingle(),
     sb.from("coin_wallets").select("*").eq("user_id",uid).maybeSingle(),
@@ -12921,6 +12939,11 @@ function enterFocus(){
       .then(function(r){return r;},function(){return {data:null,error:null};})
   ]).then(function(rs){
     game.loading=false;
+    /* 載入中換了帳號：舊帳號資料直接丟棄，停在專注頁就用新帳號重載 */
+    if(!currentUser||currentUser.id!==uid){
+      if(!$("focus").hidden) enterFocus();
+      return;
+    }
     if(rs.slice(0,6).some(function(r){return r.error;})){ gameApplyDemo(); gameRenderAll(); return; }
     game.mode="real"; game.loaded=true;
     if(rs[0].data) game.settings=rs[0].data;
@@ -12950,7 +12973,12 @@ function enterFocus(){
         if(it) game.equipped[it.category]=ui.item_id;
       }
     });
-    game.myItems=rs[5].data||[];
+    game.myItems=(rs[5].data||[]).map(function(it){
+      if(it.image_path&&!it.image_url){
+        try{ it.image_url=sb.storage.from("game-items").getPublicUrl(it.image_path).data.publicUrl; }catch(e){}
+      }
+      return it;
+    });
     /* user_avatar（step9）裝備優先；未跑 step9 時用 user_items 的 equipped */
     var ua=rs[6] && rs[6].data;
     if(ua){
@@ -12969,12 +12997,21 @@ function enterFocus(){
       sb.from("payout_ledger").select("*").eq("designer_id",uid)
         .order("created_at",{ascending:false}).limit(200)
     ]).then(function(rs2){
-      if(rs2[0]&&!rs2[0].error) game.designerSales=rs2[0].data||[];
-      if(rs2[1]&&!rs2[1].error) game.designerPayouts=rs2[1].data||[];
+      if(!currentUser||currentUser.id!==uid) return;
+      game.designerSales=(rs2[0]&&!rs2[0].error)? (rs2[0].data||[]) : null;
+      game.designerPayouts=(rs2[1]&&!rs2[1].error)? (rs2[1].data||[]) : null;
       gameRenderMyItems();
-    }).catch(function(){});
+    }).catch(function(){
+      if(!currentUser||currentUser.id!==uid) return;
+      game.designerSales=null; game.designerPayouts=null; gameRenderMyItems();
+    });
   }).catch(function(){
-    game.loading=false; gameApplyDemo(); gameRenderAll();
+    game.loading=false;
+    if(!currentUser||currentUser.id!==uid){
+      if(!$("focus").hidden) enterFocus();
+      return;
+    }
+    gameApplyDemo(); gameRenderAll();
   });
 }
 /* ----- 專注計時 ----- */
@@ -13216,7 +13253,8 @@ var DESIGN_SPECS={
 var DW_PALETTE=["#20212E","#FFFFFF","#FF6B5E","#F2B705","#3B4BD8","#57B894","#F27BA7",
   "#8A5A3B","#FFDFC4","#7C4D9E","#5B8DEF","#E8862E","#BFE6C8","#454B82"];
 var dw={cat:"hair",pixels:[],tool:"pencil",color:"#FF6B5E",mirror:false,template:true,
-  undo:[],redo:[],drawing:false,flip:false,animate:false,animTimer:null,pngBlob:null,inited:false};
+  undo:[],redo:[],drawing:false,flip:false,animate:false,animTimer:null,pngBlob:null,inited:false,
+  submitting:false,syncSeq:0};
 function dwSpec(cat){ return DESIGN_SPECS[cat||dw.cat]||DESIGN_SPECS.hair; }
 function dwBlank(cat){ var sp=dwSpec(cat); return new Array(sp.w*sp.h).fill(null); }
 function dwIdx(x,y){ return y*dwSpec().w+x; }
@@ -13255,7 +13293,8 @@ function dwSyncImage(){
     var c=dwExportCanvas();
     game.itemImgData=c.toDataURL("image/png");
     dw.pngBlob=null;
-    if(c.toBlob) c.toBlob(function(b){ dw.pngBlob=b; },"image/png");
+    var seq=++dw.syncSeq;
+    if(c.toBlob) c.toBlob(function(b){ if(seq===dw.syncSeq) dw.pngBlob=b; },"image/png");
     var img=$("gameItemPreview");
     if(img){ img.src=game.itemImgData; img.hidden=dwStats().filled===0; }
   }catch(e){}
@@ -13493,11 +13532,12 @@ function dwLoadDraft(){
       var v=d.pixels[i];
       dw.pixels[i]=(typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v))?v:null;
     }
-    if(d.name) $("gameItemName").value=String(d.name).slice(0,40);
-    if(d.price) $("gameItemPrice").value=d.price;
-    if(d.desc) $("gameItemDesc").value=String(d.desc).slice(0,120);
-    if(d.icon) $("gameItemIcon").value=String(d.icon).slice(0,4);
-    if(d.source) $("dwSource").value=d.source;
+    if(typeof d.name==="string") $("gameItemName").value=d.name.slice(0,40);
+    var pv=parseInt(d.price,10);
+    if(pv>=2&&pv<=100) $("gameItemPrice").value=pv;
+    if(typeof d.desc==="string") $("gameItemDesc").value=d.desc.slice(0,120);
+    if(typeof d.icon==="string") $("gameItemIcon").value=d.icon.slice(0,4);
+    $("dwSource").value=(d.source==="upload"||d.source==="ai")? d.source : "editor";
     var sel=$("gameItemCat"); if(sel) sel.value=dw.cat;
     var n=$("dwDraftNote");
     if(n) n.textContent="已載入上次的草稿（"+fmtDateTime(d.updated_at)+"），可以接著畫。";
@@ -13674,9 +13714,64 @@ function dwSetTool(tool){
   });
 }
 
+/* 退回/下架的道具：把原設計載回工坊改好再送審（建立新的一筆，舊紀錄保留） */
+function dwReeditItem(id){
+  var it=null;
+  for(var i=0;i<game.myItems.length;i++)
+    if(String(game.myItems[i].id)===String(id)) it=game.myItems[i];
+  if(!it) return;
+  dwSetCategory(DESIGN_SPECS[it.category]? it.category : "hair",false);
+  $("gameItemName").value=String(it.name||"").slice(0,40);
+  var pv=parseInt(it.price_coins,10);
+  $("gameItemPrice").value=(pv>=2&&pv<=100)? pv : 5;
+  $("gameItemDesc").value=String(it.description||"").slice(0,120);
+  $("gameItemIcon").value=String(it.icon||"").slice(0,4);
+  var src=it.design_spec&&it.design_spec.source;
+  $("dwSource").value=(src==="upload"||src==="ai")? src : "editor";
+  $("dwOriginal").checked=false; $("dwRules").checked=false;
+  var done=function(msg){
+    dwRefresh(); dwSaveDraft(true);
+    var f=$("gameItemForm");
+    if(f) f.scrollIntoView({behavior:"smooth",block:"start"});
+    toast(msg);
+  };
+  if(!it.image_url){
+    done("已載入「"+it.name+"」的資料，原圖讀不到，請重新畫圖後再送審");
+    return;
+  }
+  var img=new Image();
+  if(/^https?:/i.test(it.image_url)) img.crossOrigin="anonymous";
+  img.onload=function(){
+    try{
+      var sp=dwSpec(),c=document.createElement("canvas");
+      c.width=sp.w; c.height=sp.h;
+      var g=c.getContext("2d"); g.imageSmoothingEnabled=false;
+      var cover=!sp.transparent;
+      var scale=cover? Math.max(sp.w/img.width,sp.h/img.height)
+                     : Math.min(sp.w/img.width,sp.h/img.height);
+      var w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
+      g.drawImage(img,Math.round((sp.w-w)/2),Math.round((sp.h-h)/2),w,h);
+      var data=g.getImageData(0,0,sp.w,sp.h).data,next=dwBlank(dw.cat);
+      for(var j=0;j<sp.w*sp.h;j++){
+        if(data[j*4+3]<128) continue;
+        var hex=function(v){ return ("0"+v.toString(16)).slice(-2); };
+        next[j]="#"+hex(data[j*4])+hex(data[j*4+1])+hex(data[j*4+2]);
+      }
+      dw.pixels=next; dw.undo=[]; dw.redo=[];
+      done("已載入「"+it.name+"」，改好後重新勾選聲明再送審");
+    }catch(e){
+      done("已載入「"+it.name+"」的資料，原圖讀不到，請重新畫圖後再送審");
+    }
+  };
+  img.onerror=function(){
+    done("已載入「"+it.name+"」的資料，原圖讀不到，請重新畫圖後再送審");
+  };
+  img.src=it.image_url;
+}
 /* ----- 道具上架申請 ----- */
 function gameSubmitItem(e){
   e.preventDefault();
+  if(dw.submitting){ toast("送審處理中，請等一下"); return; }
   var err=$("gameItemError"); err.hidden=true;
   try{ dwRefresh(); }catch(ex){}
   var checks=dwValidate(true);
@@ -13695,6 +13790,8 @@ function gameSubmitItem(e){
     description:$("gameItemDesc").value.trim(),
     designer_name:displayName(),design_spec:dwDesignSpecPayload()};
   var btn=$("gameItemSubmit");
+  dw.submitting=true; btn.disabled=true;
+  var resetSubmit=function(){ dw.submitting=false; btn.disabled=false; };
   var finishLocal=function(note){
     var d=gameDemoLoad();
     d.myItems.unshift(Object.assign({},payload,{
@@ -13707,11 +13804,19 @@ function gameSubmitItem(e){
     $("gameItemName").value=""; $("gameItemDesc").value="";
     $("dwOriginal").checked=false; $("dwRules").checked=false;
     dwRenderChecklist();
+    resetSubmit();
   };
   if(game.mode==="real" && sb && currentUser){
-    btn.disabled=true;
+    var submitUid=currentUser.id;
+    var stillMe=function(){ return !!currentUser&&currentUser.id===submitUid; };
+    var abortChanged=function(){
+      resetSubmit();
+      err.textContent="帳號已切換，送審已中止。草稿還在，確認帳號後再送出。";
+      err.hidden=false; dwSaveDraft(true);
+    };
     var insert=function(imagePath){
-      var row=Object.assign({},payload,{designer_id:currentUser.id,
+      if(!stillMe()){ abortChanged(); return; }
+      var row=Object.assign({},payload,{designer_id:submitUid,
         status:"pending",is_official:false,image_path:imagePath});
       sb.from("game_items").insert(row).then(function(res){
         if(res.error&&/designer_name|design_spec|column/i.test(res.error.message||"")){
@@ -13723,38 +13828,38 @@ function gameSubmitItem(e){
         }
         return res;
       }).then(function(res){
-        btn.disabled=false;
+        resetSubmit();
         if(res.error){ err.textContent=zhError(res.error); err.hidden=false; return; }
         try{ localStorage.removeItem(dwDraftKey()); }catch(ex){}
+        if(!stillMe()) return; /* 已用原帳號送出，不清新帳號的表單 */
         toast("已送出審核，通過後會上架到商店，賣出你得 1% 分成");
         $("gameItemName").value=""; $("gameItemDesc").value="";
         $("dwOriginal").checked=false; $("dwRules").checked=false;
         enterFocus();
-      }).catch(function(ex){ btn.disabled=false; err.textContent=zhError(ex); err.hidden=false; });
+      }).catch(function(ex){ resetSubmit(); err.textContent=zhError(ex); err.hidden=false; });
     };
     var uploadBlob=function(blob){
-      var path=currentUser.id+"/design-"+Date.now()+".png";
+      if(!stillMe()){ abortChanged(); return; }
+      var path=submitUid+"/design-"+Date.now()+".png";
       sb.storage.from("game-items").upload(path,blob,{contentType:"image/png"})
         .then(function(res){
           if(res.error){
-            btn.disabled=false;
+            resetSubmit();
             err.textContent="圖檔上傳失敗："+zhError(res.error)+"（草稿還在，可重試送出）";
             err.hidden=false; dwSaveDraft(true); return;
           }
           insert(path);
         }).catch(function(ex){
-          btn.disabled=false; err.textContent="圖檔上傳失敗："+zhError(ex); err.hidden=false;
+          resetSubmit(); err.textContent="圖檔上傳失敗："+zhError(ex); err.hidden=false;
         });
     };
-    if(dw.pngBlob) uploadBlob(dw.pngBlob);
-    else{
-      try{
-        dwExportCanvas().toBlob(function(b){
-          if(b) uploadBlob(b);
-          else{ btn.disabled=false; err.textContent="圖檔產生失敗，請再按一次送出"; err.hidden=false; }
-        },"image/png");
-      }catch(ex){ btn.disabled=false; err.textContent="圖檔產生失敗，請再按一次送出"; err.hidden=false; }
-    }
+    /* 永遠用送出當下的像素重繪，不用可能過期的快取圖 */
+    try{
+      dwExportCanvas().toBlob(function(b){
+        if(b) uploadBlob(b);
+        else{ resetSubmit(); err.textContent="圖檔產生失敗，請再按一次送出"; err.hidden=false; }
+      },"image/png");
+    }catch(ex){ resetSubmit(); err.textContent="圖檔產生失敗，請再按一次送出"; err.hidden=false; }
     return;
   }
   /* 已登入但遊戲後端未開通：誠實存本機待審，不假裝已上架給全站 */

@@ -999,6 +999,13 @@
   .dash-ready-main{flex:1 1 220px;min-width:0}
   .dash-ready-main .t{font-weight:900}
   .dash-ready-main .d{color:var(--sub);font-size:.9rem;margin-top:2px;overflow-wrap:anywhere}
+  .dash-share{margin-bottom:20px}
+  .dash-share h3{margin:0 0 4px}
+  .dash-share-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  .dash-share-row input{flex:1 1 240px;min-width:0;min-height:48px;padding:10px 14px;
+    border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit}
+  .dash-share-row .btn{min-height:48px}
+  .portfolio-foot .btn{min-height:44px}
   .dash-reviews{margin-top:20px}
   .dash-reviews h3{margin:0 0 4px}
   .dash-tab .nav-badge{margin-left:6px}
@@ -3078,6 +3085,7 @@
 <div id="portfolioBody"></div>
 <div class="portfolio-foot">
 <span id="portfolioPrice"></span>
+<button type="button" class="btn btn-ink" id="portfolioShare">分享繪師</button>
 <button type="button" class="btn btn-blue" id="portfolioCommission">委託他</button>
 </div>
 </div>
@@ -4015,10 +4023,99 @@ var btn=el.querySelector("[data-works]");
 if(btn) btn.addEventListener("click",function(){ openArtistPortfolio(a,btn); });
 }
 
+/* ---------- 繪師專屬分享連結（#artist/<id>） ----------
+   繪師把連結貼到 FB，買家點進來直接看到這位繪師的作品集，
+   再按「委託他」進下單頁（下單頁三原則不變，不直達下單）。
+   真繪師用 user_id，示範繪師用示範 id。 */
+function artistShareId(a){ return a? (a.real? a.userId : a.id) : ""; }
+function artistShareUrlById(id){
+var base=/^https?:$/.test(location.protocol)
+? location.origin+location.pathname
+: "https://33sans.github.io/sanbi/";
+return base+"#artist/"+encodeURIComponent(id);
+}
+function artistShareUrl(a){ return artistShareUrlById(artistShareId(a)); }
+function findArtistByShareId(id){
+if(!id) return null;
+return ARTISTS.filter(function(a){
+return a.userId===id || a.id===id || a.id==="real-"+id;
+})[0]||null;
+}
+function copyTextFallback(text){
+try{
+var ta=document.createElement("textarea");
+ta.value=text; ta.setAttribute("readonly","");
+ta.style.position="fixed"; ta.style.opacity="0";
+document.body.appendChild(ta);
+ta.select(); ta.setSelectionRange(0,text.length);
+var ok=document.execCommand && document.execCommand("copy");
+document.body.removeChild(ta);
+return !!ok;
+}catch(e){ return false; }
+}
+function copyShareText(text,okMsg){
+var done=function(ok){
+if(ok) toast(okMsg||"連結已複製，貼給朋友就能直接看到這位繪師");
+else toast("複製失敗，請長按連結手動複製");
+return ok;
+};
+if(navigator.clipboard && navigator.clipboard.writeText){
+return navigator.clipboard.writeText(text)
+.then(function(){ return done(true); },
+function(){ return done(copyTextFallback(text)); });
+}
+return Promise.resolve(done(copyTextFallback(text)));
+}
+function shareArtistLink(a){
+if(!a) return;
+var url=artistShareUrl(a);
+var title=(a.name||"繪師")+"｜三筆 SANBI";
+var text="我在三筆 SANBI 看到繪師「"+(a.name||"繪師")+"」，點連結直接看作品集、委託他：";
+if(navigator.share){
+navigator.share({title:title,text:text,url:url}).catch(function(err){
+if(err && err.name==="AbortError") return; /* 使用者取消分享，不吵他 */
+copyShareText(url);
+});
+return;
+}
+copyShareText(url);
+}
+/* 深連結進來時真繪師可能還沒載入完：先記下，等 loadRealArtists
+   完成再開；真的找不到（未核准/停權/連結錯誤）就誠實告知。 */
+var pendingArtistShareId=null;
+function resolvePendingArtistShare(loadFailed){
+if(!pendingArtistShareId) return;
+var id=pendingArtistShareId;
+var a=findArtistByShareId(id);
+if(a){
+pendingArtistShareId=null;
+if(location.hash==="#artist/"+encodeURIComponent(id))
+openArtistPortfolio(a,null);
+return;
+}
+pendingArtistShareId=null;
+if(location.hash!=="#artist/"+encodeURIComponent(id)) return;
+try{ history.replaceState(null,"","#artists"); }catch(e){}
+toast(loadFailed
+? "繪師資料暫時載入不了，請稍後重新整理再點一次連結"
+: "找不到這位繪師，可能尚未通過審核或已暫停公開，先看看其他繪師");
+}
+function openArtistShare(id){
+var a=findArtistByShareId(id);
+if(a){ openArtistPortfolio(a,null); return; }
+pendingArtistShareId=id;
+if(typeof sb==="undefined"||!sb){
+resolvePendingArtistShare(true);
+return;
+}
+if(typeof loadRealArtists==="function") loadRealArtists(true);
+}
+
 /* ---------- 買家看繪師作品集（相簿分組＋點圖放大） ----------
    真繪師點開才查 albums/artworks（公開儲存區），結果快取；
    示範繪師顯示示範圖並明講。查不到/沒作品都給明確狀態，不壞頁。 */
 var portfolioCache={}, portfolioSeq=0, portfolioArtist=null, portfolioTrigger=null;
+var portfolioReturnHash=null, portfolioPrevTitle=null;
 function portfolioHeadHtml(a){
 return '<div class="portfolio-meta">'+ratingHtml(a)
 +'<span>累計 <b>'+a.done+'</b> 單</span><span>'+escHtml(stageLabel(a))+'</span>'
@@ -4087,8 +4184,24 @@ btn.disabled=true;
 function openArtistPortfolio(a,trigger){
 var modal=$("portfolioModal"), body=$("portfolioBody");
 if(!modal||!body||!a) return;
+if(!portfolioArtist || portfolioArtist.id!==a.id){
+var curHash=location.hash||"";
+if(curHash.indexOf("#artist/")!==0) portfolioReturnHash=curHash||"#home";
+portfolioPrevTitle=document.title;
+}
 portfolioArtist=a; portfolioTrigger=trigger||null;
 var seq=++portfolioSeq;
+/* 網址同步成這位繪師的專屬連結，複製網址列就能分享 */
+try{
+var shareHash="#artist/"+encodeURIComponent(artistShareId(a));
+if(location.hash!==shareHash) history.pushState(null,"",shareHash);
+}catch(e){}
+try{
+var shareTitle=(a.name||"繪師")+"的作品集｜三筆 SANBI";
+if(typeof notify!=="undefined" && notify && typeof renderUnreadBadge==="function"){
+notify.baseTitle=shareTitle; renderUnreadBadge();
+}else{ document.title=shareTitle; }
+}catch(e){}
 $("portfolioTitle").textContent=(a.name||"繪師")+"的作品集";
 $("portfolioPrice").innerHTML=fromPriceHtml(a);
 var comm=$("portfolioCommission");
@@ -4167,6 +4280,16 @@ if(!modal||modal.hidden) return;
 portfolioSeq++;
 modal.hidden=true;
 closeLightbox(true);
+try{
+if((location.hash||"").indexOf("#artist/")===0)
+history.replaceState(null,"",portfolioReturnHash||"#home");
+if(portfolioPrevTitle){
+if(typeof notify!=="undefined" && notify && typeof renderUnreadBadge==="function"){
+notify.baseTitle=portfolioPrevTitle.replace(/^\(\d+\) /,""); renderUnreadBadge();
+}else{ document.title=portfolioPrevTitle; }
+}
+}catch(e){}
+portfolioReturnHash=null; portfolioPrevTitle=null;
 /* 卡片可能在開啟期間重渲染（真繪師/徽章載入），原按鈕不在 DOM 時找同繪師的按鈕 */
 var back=portfolioTrigger;
 if((!back||!document.contains(back))&&portfolioArtist){
@@ -4202,6 +4325,10 @@ lightboxTrigger=null;
 var modal=$("portfolioModal"), box=$("portfolioLightbox");
 if(!modal||!box) return;
 $("portfolioClose").addEventListener("click",closeArtistPortfolio);
+var shareBtn=$("portfolioShare");
+if(shareBtn) shareBtn.addEventListener("click",function(){
+if(portfolioArtist) shareArtistLink(portfolioArtist);
+});
 modal.addEventListener("click",function(e){ if(e.target===modal) closeArtistPortfolio(); });
 $("portfolioCommission").addEventListener("click",function(){
 var a=portfolioArtist;
@@ -6281,10 +6408,12 @@ if(typeof enterMyOrders==="function") enterMyOrders();
 }
 
 /* ----- 真繪師：找繪師列表併入資料庫已核准繪師 ----- */
-var realArtistsLoadedAt=0;
-function loadRealArtists(){
-if(!sb) return;
-if(Date.now()-realArtistsLoadedAt<60000) return;
+var realArtistsLoadedAt=0, realArtistsLoading=false;
+function loadRealArtists(force){
+if(!sb){ resolvePendingArtistShare(true); return; }
+if(realArtistsLoading) return;
+if(!force && Date.now()-realArtistsLoadedAt<60000) return;
+realArtistsLoading=true;
 realArtistsLoadedAt=Date.now();
 sb.from("artist_profiles")
 .select("user_id,styles,intro,accepting,is_special,avg_days,max_queue,weekly_off,price_avatar,price_q,price_half,price_full")
@@ -6324,6 +6453,8 @@ ARTISTS=ARTISTS.filter(function(x){return !x.real;});
 renderArtists();
 try{ renderHomeGroups(); }catch(e){}
 }
+realArtistsLoading=false;
+resolvePendingArtistShare(false);
 return null;
 }
 var ids=rows.map(function(r){return r.user_id;});
@@ -6407,8 +6538,14 @@ ARTISTS=ARTISTS.filter(function(x){return !x.real;}).concat(realOnes);
 renderArtists();
 try{ renderHomeGroups(); }catch(e){}
 try{ if(curArtist() && curArtist().real) updateOrder(); }catch(e){}
+realArtistsLoading=false;
+resolvePendingArtistShare(false);
 });
-}).catch(function(){ /* 查不到就維持示範繪師，不弄壞找繪師頁 */ });
+}).catch(function(){
+/* 查不到就維持示範繪師，不弄壞找繪師頁；分享連結誠實告知載入失敗 */
+realArtistsLoading=false;
+resolvePendingArtistShare(true);
+});
 }
 try{ loadRealArtists(); }catch(e){}
 try{ loadPublicRoleBadges(); }catch(e){}
@@ -7212,6 +7349,23 @@ return '<div class="dash-ready-row '+it.st+'">'
 +'</div>';
 }).join("")+'</div>';
 }
+/* 分享我的委託頁：FB 接委託的繪師把專屬連結貼到 FB，
+   買家點進來直接看他的作品集，不用先在找繪師裡搜尋。
+   審核通過才有公開連結；未通過誠實說明，不給假連結。 */
+function dashShareHtml(){
+var p=dashProfile;
+if(!p || p.status!=="approved" || !currentUser)
+return '<div class="panel dash-share"><h3>分享我的委託頁</h3>'
++'<p class="sched-line">審核通過後，這裡會出現你的專屬連結；把連結貼到 FB，買家點進來就能直接看你的作品集、委託你。</p></div>';
+var url=artistShareUrlById(currentUser.id);
+return '<div class="panel dash-share"><h3>分享我的委託頁</h3>'
++'<p class="sched-line">把這個連結貼到 FB 或傳給朋友，買家點進來直接看到你的作品集，按「委託他」就能跟你聊需求、下委託單。</p>'
++'<div class="dash-share-row">'
++'<input type="text" id="dashShareUrl" readonly value="'+escHtml(url)+'" aria-label="我的委託頁專屬連結">'
++'<button type="button" class="btn btn-blue" data-share-copy>複製連結</button>'
++'<button type="button" class="btn btn-ink" data-share-preview>預覽</button>'
++'</div></div>';
+}
 /* 買家給你的評價：概覽原本只有平均分，看不到留言。
    評價公開顯示在作品集，這裡讓繪師自己也看得到最近幾則。 */
 function dashReviewsHtml(reviews,stats){
@@ -7283,6 +7437,7 @@ var ladderHtml=p.is_special
 : '・<b>已達最高階</b>')+'</p>';
 box.innerHTML=dashAttentionHtml(orders,nick||{})
 +dashReadinessHtml(extra? extra.works : null)
++dashShareHtml()
 +'<div class="dash-stats">'
 +'<div class="dash-stat"><div class="k">審核狀態</div><div class="v">'
 +escHtml(ARTIST_STATUS_LABEL[p.status]||p.status)+'</div>'
@@ -7304,6 +7459,21 @@ box.innerHTML=dashAttentionHtml(orders,nick||{})
 +(orders===null? '<p class="note">訂單資料開通中，收入與排單數字稍後顯示。</p>':"")
 +'</div>'
 +dashReviewsHtml(extra? extra.reviews : null,stats);
+var shareInput=box.querySelector("#dashShareUrl");
+if(shareInput) shareInput.addEventListener("click",function(){ shareInput.select(); });
+var shareCopyBtn=box.querySelector("[data-share-copy]");
+if(shareCopyBtn) shareCopyBtn.addEventListener("click",function(){
+var url=shareInput? shareInput.value : artistShareUrlById(currentUser.id);
+copyShareText(url,"連結已複製，貼到 FB 就能讓買家直接看到你的作品集")
+.then(function(ok){ if(!ok && shareInput){ shareInput.focus(); shareInput.select(); } });
+});
+var sharePreviewBtn=box.querySelector("[data-share-preview]");
+if(sharePreviewBtn) sharePreviewBtn.addEventListener("click",function(){
+var me=findArtistByShareId(currentUser.id);
+if(me){ openArtistPortfolio(me,sharePreviewBtn); return; }
+toast("你的公開卡片載入中，稍後再預覽；連結本身可以直接分享");
+if(typeof loadRealArtists==="function") loadRealArtists(true);
+});
 box.querySelectorAll("#dashAccepting button").forEach(function(b){
 b.addEventListener("click",function(){
 var open=b.getAttribute("data-accepting")==="open";
@@ -13916,7 +14086,7 @@ if(id==="focus" && typeof enterFocus==="function") enterFocus();
 else if(typeof parkLeave==="function") parkLeave();
 if(id==="artists" && typeof loadRealArtists==="function") loadRealArtists();
 if(panelFor(id).hidden) return; /* 已被守衛轉去別的畫面，hash 以轉去的那頁為準 */
-if(!authHashPending && location.hash!=="#"+id){
+if(!(opts && opts.keepHash) && !authHashPending && location.hash!=="#"+id){
 try{
 if(opts && opts.replace) history.replaceState(null,"","#"+id);
 else history.pushState(null,"","#"+id);
@@ -13969,22 +14139,42 @@ e.preventDefault();
 var mainContent=$("main-content");
 if(mainContent) mainContent.focus();
 });
+function artistShareIdFromHash(){
+var m=(location.hash||"").match(/^#artist\/(.+)$/);
+if(!m) return null;
+try{ return decodeURIComponent(m[1]); }catch(e){ return m[1]; }
+}
 function viewFromHash(){
 var h=(location.hash||"").replace("#","");
 if(h==="cover") h="home";
 if(h==="schedule"){ h="artist-dashboard"; dashTab="schedule"; }
 if(h==="rules") h="pricing";
+if(h.indexOf("artist/")===0) h="artists";
 return VIEWS.indexOf(h)>=0? h : "home";
 }
 /* 上一頁/下一頁/手動改 hash 也要切換畫面（原本沒有監聽，改 hash 沒反應） */
 window.addEventListener("hashchange",function(){
 if(/access_token|type=(recovery|signup|magiclink|invite)/.test(location.hash||"")) return;
+var shareId=artistShareIdFromHash();
+if(shareId!==null){
+showView("artists",{keepHash:true,scroll:false});
+openArtistShare(shareId);
+return;
+}
+pendingArtistShareId=null;
+if(typeof closeArtistPortfolio==="function"){
+/* 使用者已跳去別頁（上一頁/手動改 hash），關閉時不要把網址蓋回舊頁 */
+portfolioReturnHash=location.hash||"#home";
+closeArtistPortfolio();
+}
 showView(viewFromHash());
 });
 (function(){
+var shareId=authHashPending? null : artistShareIdFromHash();
 var h=viewFromHash();
 if(authHashPending) h=/type=recovery/.test(location.hash)? "login" : "home";
-showView(h, {scroll:false});
+showView(h, {scroll:false,keepHash:shareId!==null});
+if(shareId!==null) openArtistShare(shareId);
 })();
 </script>
 <script>

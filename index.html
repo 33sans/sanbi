@@ -1667,6 +1667,28 @@
     .ro-slot{width:48px}
     .ro-status .lofi-stats-line{display:none}
   }
+  /* ---------- 目錄瀏覽（每類 100 項：搜尋/稀有度/分頁）＋曲庫 ---------- */
+  .cat-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+  .cat-tools input[type="search"],.cat-tools select{font-size:16px;min-height:44px;
+    padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);
+    color:var(--ink);max-width:100%}
+  .cat-tools input[type="search"]{flex:1;min-width:140px}
+  .cat-count{font-weight:800;color:var(--sub);font-size:.88rem}
+  .cat-pager{display:flex;gap:8px;align-items:center;justify-content:center;margin:14px 0 4px;flex-wrap:wrap}
+  .cat-pager button{border:2px solid var(--ink);background:var(--paper);border-radius:999px;
+    padding:8px 16px;font-weight:900;min-height:44px;color:var(--ink)}
+  .cat-pager button:disabled{opacity:.4}
+  .rarity{display:inline-block;font-size:.72rem;font-weight:900;border-radius:999px;
+    padding:2px 8px;border:1.5px solid var(--ink);background:#EAF4FF;color:#2C39A8;width:fit-content}
+  .rarity.rare{background:#F3E9FF;color:#5B2E8C}
+  .rarity.epic{background:#FFE3B8;color:#8A4B00}
+  .lofi-transport{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:12px}
+  .lofi-transport .lofi-play{margin:0}
+  .lofi-step{width:52px;height:52px;border-radius:50%;border:2.5px solid #6B4A2F;background:#FFFDF4;
+    font-size:1.05rem;font-weight:900;color:#2B2118;flex:none}
+  .lofi-step[aria-pressed="true"]{background:#FFD94D}
+  .lofi-tracksel{width:100%;font-size:16px;min-height:48px;padding:8px 12px;margin-bottom:12px;
+    border:1.5px solid #6B4A2F;border-radius:10px;background:#FFFDF4;color:#2B2118}
   .pc-avatar img,.wardrobe-card .w-visual img,.artist .artist-avatar-chip img{image-rendering:pixelated}
 </style>
 </head>
@@ -2892,14 +2914,25 @@
 <p class="note">你控制的人物就在上方公園裡，換髮型、衣服、配飾、寵物、場景和卡片背景板都在下面的衣櫃，點道具即時預覽，公園裡的人物與寵物會同步換裝。</p>
 <div id="focusPlayerCard" style="max-width:520px"></div>
 <div class="wardrobe-tabs" role="group" aria-label="衣櫃分類" id="wardrobeTabs"></div>
+<div class="cat-tools" id="wardrobeTools">
+<input type="search" id="wardrobeSearch" placeholder="搜尋名稱（每類 100 項）" aria-label="搜尋衣櫃道具">
+<select id="wardrobeRarity" aria-label="稀有度篩選"><option value="">全部稀有度</option><option value="普通">普通</option><option value="稀有">稀有</option><option value="史詩">史詩</option><option value="owned">只看已擁有</option></select>
+<span class="cat-count" id="wardrobeCount"></span></div>
 <div class="wardrobe-grid" id="wardrobeGrid"></div>
+<div class="cat-pager" id="wardrobePager"></div>
 <p class="note" id="wardrobeNote" style="margin-top:10px">免費款直接裝備；楓葉款先預覽，喜歡再買。裝備會保存，個人檔案和找繪師卡片也會顯示你的卡片背景板。</p>
 </div>
 
 <div class="game-sec">
 <h3>道具商店</h3>
 <p class="note">公園背景、裝飾、頭像框與徽章在這裡；人物換裝在上方衣櫃。使用者設計的道具通過審核後也會出現在這裡或衣櫃。</p>
+<div class="cat-tools" id="shopTools">
+<input type="search" id="shopSearch" placeholder="搜尋名稱（每類 100 項）" aria-label="搜尋商店道具">
+<select id="shopCat" aria-label="商店分類"><option value="">全部分類</option><option value="bg">公園背景</option><option value="decor">公園裝飾</option><option value="frame">頭像框</option><option value="badge">暱稱徽章</option><option value="player">玩家設計</option></select>
+<select id="shopRarity" aria-label="稀有度篩選"><option value="">全部稀有度</option><option value="普通">普通</option><option value="稀有">稀有</option><option value="史詩">史詩</option><option value="owned">只看已擁有</option></select>
+<span class="cat-count" id="shopCount"></span></div>
 <div class="shop-grid" id="gameShop"></div>
+<div class="cat-pager" id="shopPager"></div>
 </div>
 
 <div class="game-sec">
@@ -10162,12 +10195,12 @@ try{
    step8 SQL 未執行時降級為示範模式：本機累積（localStorage），註明開通後入帳。
    真模式：餘額只能透過 security definer RPC 變動，前端不能直接改。 */
 var GAME_DEMO_ITEMS=[
- {id:"demo-bg-sunset",name:"夕陽山景",description:"專注房換成黃昏色天空",category:"bg",icon:"🌇",price_coins:3,is_official:true,sceneClass:"bg-sunset"},
- {id:"demo-bg-star",name:"星空山景",description:"夜晚星空下的山",category:"bg",icon:"🌌",price_coins:5,is_official:true,sceneClass:"bg-star"},
- {id:"demo-decor-pine",name:"小松樹",description:"山腳種一棵松樹",category:"decor",icon:"🌲",price_coins:2,is_official:true},
- {id:"demo-decor-sun",name:"紅太陽",description:"跟 logo 一樣的珊瑚紅太陽",category:"decor",icon:"🔴",price_coins:2,is_official:true,decorSlot:"sun"},
- {id:"demo-frame-gold",name:"金邊頭像框",description:"暱稱旁閃亮亮",category:"frame",icon:"🖼️",price_coins:4,is_official:true,sceneClass:"frame-gold"},
- {id:"demo-badge-master",name:"專注達人徽章",description:"掛在暱稱旁邊的徽章",category:"badge",icon:"🏅",price_coins:3,is_official:true}
+ {id:"demo-bg-sunset",name:"夕陽山景",description:"專注房換成黃昏色天空",category:"bg",variant:"bg-sunset",icon:"🌇",price_coins:3,is_official:true,sceneClass:"bg-sunset"},
+ {id:"demo-bg-star",name:"星空山景",description:"夜晚星空下的山",category:"bg",variant:"bg-star",icon:"🌌",price_coins:5,is_official:true,sceneClass:"bg-star"},
+ {id:"demo-decor-pine",name:"小松樹",description:"山腳種一棵松樹",category:"decor",variant:"decor-pine",icon:"🌲",price_coins:2,is_official:true},
+ {id:"demo-decor-sun",name:"紅太陽",description:"跟 logo 一樣的珊瑚紅太陽",category:"decor",variant:"decor-sun",icon:"🔴",price_coins:2,is_official:true,decorSlot:"sun"},
+ {id:"demo-frame-gold",name:"金邊頭像框",description:"暱稱旁閃亮亮",category:"frame",variant:"frame-gold",icon:"🖼️",price_coins:4,is_official:true,sceneClass:"frame-gold"},
+ {id:"demo-badge-master",name:"專注達人徽章",description:"掛在暱稱旁邊的徽章",category:"badge",variant:"badge-master",icon:"🏅",price_coins:3,is_official:true}
 ];
 var GAME_CAT={bg:"公園背景",decor:"公園裝飾",frame:"頭像框",badge:"暱稱徽章",
   hair:"髮型",clothes:"衣服",accessory:"配飾",pet:"寵物",scene:"場景背景",cardbg:"卡片背景板"};
@@ -10215,13 +10248,101 @@ var AVATAR_ITEMS=[
 ];
 var AVATAR_DEFAULTS={hair:"hair-bob",clothes:"clothes-hoodie",accessory:"acc-none",
   pet:"pet-cat",scene:"scene-meadow",cardbg:"cardbg-plain"};
+/* ---------- 官方目錄擴充：每類 100 項（參數化生成，原創像素配色/造型） ----------
+   variant 編碼：<base>~<主色idx>~<點綴色idx>~<花紋idx>，渲染時解析回造型＋配色，
+   多人同步與 user_avatar 只存 variant 字串即可還原長相，不需存圖檔。
+   價格 2–6 楓葉為主，每 17 件一件史詩 8 楓葉；免費預設款保留在既有目錄。 */
+var GEN_COLORS=[
+ ["栗子棕","#8A5A3B"],["櫻花粉","#F27BA7"],["天空藍","#5B8DEF"],["薄荷綠","#57B894"],
+ ["葡萄紫","#7C4D9E"],["橘子橙","#E8862E"],["珊瑚紅","#FF6B5E"],["檸檬黃","#F2B705"],
+ ["抹茶綠","#4E7A5A"],["奶茶米","#D9B98A"],["霧灰","#8B93A7"],["墨黑","#2E2A26"],
+ ["雪白","#F7F8FC"],["海洋青","#2E8C9E"],["玫瑰紅","#C94F6D"],["薰衣草","#B18CFF"],
+ ["焦糖","#B97F4E"],["青蘋果","#A3C585"],["深海藍","#2C39A8"],["桃子粉","#FFB59E"]];
+var GEN_PATTERNS=["素面","圓點","條紋","星星","愛心","格紋","閃粉","花朵"];
+var GEN_CAT_CFG=[
+ {cat:"hair",bases:["hair-bob","hair-twin","hair-spiky","hair-long","hair-bun","hair-short"],
+  styles:["鮑伯頭","雙馬尾","刺蝟頭","長髮","丸子頭","短髮"],icons:["💇","🎀","⚡","💜","🍊","🍵"]},
+ {cat:"clothes",bases:["clothes-hoodie","clothes-dress","clothes-sweater","clothes-jacket","clothes-sailor","clothes-star"],
+  styles:["帽T","洋裝","毛衣","外套","水手領上衣","睡衣"],icons:["👕","👗","🧶","🧥","⚓","⭐"]},
+ {cat:"accessory",bases:["acc-cap","acc-glasses","acc-catear","acc-scarf","acc-flower"],
+  styles:["棒球帽","圓框眼鏡","貓耳髮箍","圍巾","髮夾"],icons:["🧢","👓","🐱","🧣","🌸"]},
+ {cat:"pet",bases:["pet-cat","pet-dog","pet-rabbit","pet-bird","pet-fox"],
+  styles:["貓","柴犬","白兔","藍鳥","狐狸"],icons:["🐈","🐕","🐇","🐦","🦊"]},
+ {cat:"scene",bases:["scene-g"],styles:["山坡","小徑","湖畔","庭院","市集","車站","書房","海邊","森林","雪原","田野","屋頂"],
+  icons:["⛰️","🌿","🏞️","🏡","🎪","🚉","📚","🏖️","🌲","❄️","🌾","🌇"]},
+ {cat:"cardbg",bases:["cardbg-g"],styles:["山景","夕陽","星空","櫻花","雪景","斜紋","波浪","格紋","雲朵","楓葉","月亮","彩虹"],
+  icons:["⛰️","🌇","🌌","🌸","❄️","🌿","🌊","🧩","☁️","🍁","🌙","🌈"]},
+ {cat:"bg",bases:["bg-g"],styles:["天空","山景","湖面","草原","夜空","晚霞","雲海","竹林","花田","港灣","雪山","楓林"],
+  icons:["☁️","⛰️","🏞️","🌿","🌌","🌇","☁️","🎋","🌸","⚓","❄️","🍁"]},
+ {cat:"decor",bases:["decor-g"],styles:["松樹","路燈","招牌","花盆","旗幟","噴泉","長椅","風車","燈籠","雕像","滑梯","郵筒"],
+  icons:["🌲","💡","🪧","🪴","🚩","⛲","🪑","🌀","🏮","🗿","🛝","📮"]},
+ {cat:"frame",bases:["frame-g"],styles:["金邊","銀邊","木紋","花邊","星星","楓葉","波浪","寶石","藤蔓","彩虹","雪花","月亮"],
+  icons:["🖼️","🖼️","🪵","🌸","⭐","🍁","🌊","💎","🌿","🌈","❄️","🌙"]},
+ {cat:"badge",bases:["badge-g"],styles:["專注","楓葉","星星","月亮","太陽","花朵","山峰","書本","咖啡","音符","閃電","愛心"],
+  icons:["🏅","🍁","⭐","🌙","☀️","🌸","⛰️","📚","☕","🎵","⚡","❤️"]}
+];
+function genParse(variant){
+  if(!variant||typeof variant!=="string"||variant.indexOf("~")<0) return null;
+  var p=variant.split("~");
+  if(p.length!==4) return null;
+  var ci=parseInt(p[1],10),ai=parseInt(p[2],10),pi=parseInt(p[3],10);
+  if(!(ci>=0&&ci<GEN_COLORS.length&&ai>=0&&ai<GEN_COLORS.length&&pi>=0&&pi<GEN_PATTERNS.length))
+    return null;
+  return {base:p[0],ci:ci,ai:ai,pi:pi,c1:GEN_COLORS[ci][1],c2:GEN_COLORS[ai][1],
+    c1Name:GEN_COLORS[ci][0],c2Name:GEN_COLORS[ai][0],pattern:GEN_PATTERNS[pi]};
+}
+function genBase(variant){ var g=genParse(variant); return g? g.base : variant; }
+function itemRarity(it){
+  if(it&&it.rarity) return it.rarity;
+  var price=Number(it&&it.price_coins)||0;
+  return price>=7? "史詩" : price>=5? "稀有" : "普通";
+}
+function genGradient(variant){
+  var g=genParse(variant);
+  if(!g) return null;
+  var pat="";
+  if(g.pi===1) pat="radial-gradient(circle at 18% 24%, "+g.c2+" 0 7px, transparent 8px),"
+    +"radial-gradient(circle at 82% 68%, "+g.c2+" 0 9px, transparent 10px),";
+  else if(g.pi===2) pat="repeating-linear-gradient(0deg, transparent 0 16px, "+g.c2+"55 16px 20px),";
+  else if(g.pi===5) pat="repeating-linear-gradient(45deg, transparent 0 18px, "+g.c2+"44 18px 24px),"
+    +"repeating-linear-gradient(-45deg, transparent 0 18px, "+g.c2+"33 18px 24px),";
+  else if(g.pi>0) pat="radial-gradient(circle at 84% 16%, "+g.c2+" 0 12px, transparent 13px),";
+  return pat+"linear-gradient(180deg,"+g.c1+","+g.c2+")";
+}
+var GEN_ITEMS=(function(){
+  var existing={hair:6,clothes:6,accessory:6,pet:6,scene:6,cardbg:7,bg:2,decor:2,frame:1,badge:1};
+  var out=[];
+  GEN_CAT_CFG.forEach(function(cfg,k){
+    var need=100-(existing[cfg.cat]||0), B=cfg.styles.length;
+    for(var n=0;n<need;n++){
+      var si=n%B, round=Math.floor(n/B);
+      var ci=(n*7+round*3+k*5)%20;
+      var ai=(n*11+round*7+k*3+5)%20; if(ai===ci) ai=(ai+7)%20;
+      var pi=(n*5+round+k)%8;
+      var base=cfg.bases.length>1? cfg.bases[si] : cfg.bases[0]+si;
+      var variant=base+"~"+ci+"~"+ai+"~"+pi;
+      var price=(n%17===16)? 8 : 2+((n*7+k*3)%5);
+      var name=(pi? GEN_PATTERNS[pi]:"")+GEN_COLORS[ci][0]+cfg.styles[si]
+        +"・"+GEN_COLORS[ai][0]+"點綴";
+      out.push({id:"gen-"+cfg.cat+"-"+n,name:name,
+        description:GEN_COLORS[ci][0]+"配"+GEN_COLORS[ai][0]+"，"+GEN_PATTERNS[pi]+"款官方"
+          +(GAME_CAT[cfg.cat]||cfg.cat),
+        category:cfg.cat,variant:variant,icon:cfg.icons[si],price_coins:price,
+        is_official:true,rarity:price>=7?"史詩":price>=5?"稀有":"普通"});
+    }
+  });
+  return out;
+})();
+var OFFICIAL_CATALOG=GAME_DEMO_ITEMS.concat(AVATAR_ITEMS).concat(GEN_ITEMS);
+
 var GAME_SRC={focus:"專注",order_reward:"訂單回饋",item_purchase:"買道具",
   item_payout:"道具分成",admin_adjust:"管理員調整"};
 var game={
   mode:"demo", loaded:false, loading:false,
   settings:{minutes_per_coin:60,daily_coin_cap:8,order_reward_pct:1,item_payout_pct:1,coin_twd_value:0.01},
   balance:0, bank:0, totalFocus:0, todayCoins:0,
-  ledger:[], items:GAME_DEMO_ITEMS.slice(), owned:{}, equipped:{},
+  ledger:[], items:OFFICIAL_CATALOG.slice(), owned:{}, equipped:{},
+  shopBrowse:{q:"",cat:"",rarity:"",page:0}, wardrobeBrowse:{q:"",rarity:"",page:0},
   myItems:[], payouts:[], adminItems:[], adminStats:null,
   plannedMin:25, running:false, paused:false, activeSec:0, lastTick:0,
   timer:null, sessionId:null, checkAt:0, checkDeadline:0, checking:false,
@@ -10266,7 +10387,7 @@ function gameApplyDemo(){
   game.myItems=d.myItems; game.payouts=d.payouts;
   game.designerSales=undefined; game.designerPayouts=undefined;
   if(d.settings) game.settings=d.settings;
-  game.items=GAME_DEMO_ITEMS.concat(AVATAR_ITEMS)
+  game.items=OFFICIAL_CATALOG
     .concat(d.myItems.filter(function(i){return i.status==="approved";}));
   avatarEnsureDefaults();
   var today=new Date().toDateString();
@@ -10320,7 +10441,9 @@ function gameRenderScene(){
   var wrap=$("parkWrap");
   if(wrap){
     var frame=game.equipped.frame? gameItemById(game.equipped.frame):null;
-    wrap.classList.toggle("frame-gold",!!frame);
+    wrap.classList.toggle("frame-gold",!!frame&&!genParse(frame.variant));
+    var fg=frame? genParse(frame.variant):null;
+    wrap.style.boxShadow=fg? "inset 0 0 0 6px "+fg.c1+",inset 0 0 0 9px "+fg.c2 : "";
   }
   try{ parkRefreshLook(); }catch(e){}
   gameRenderProgress();
@@ -10348,9 +10471,66 @@ function gameRenderLedger(){
       +'<span class="lg-time">'+escHtml(fmtDateTime(l.created_at))+'</span></div>';
   }).join("");
 }
+
+/* 目錄瀏覽：搜尋＋稀有度/分類篩選＋分頁（每頁 24 件，手機不卡） */
+var CAT_PAGE_SIZE=24;
+function catFilter(items,state,catKey){
+  var q=(state.q||"").trim().toLowerCase();
+  return items.filter(function(it){
+    if(catKey==="shop"&&state.cat){
+      if(state.cat==="player"){ if(it.is_official) return false; }
+      else if(it.category!==state.cat) return false;
+    }
+    if(state.rarity==="owned"){ if(!game.owned[it.id]&&it.price_coins) return false; }
+    else if(state.rarity&&itemRarity(it)!==state.rarity) return false;
+    if(q&&String(it.name||"").toLowerCase().indexOf(q)<0
+      &&String(it.description||"").toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+}
+function catPageSlice(items,state){
+  var pages=Math.max(1,Math.ceil(items.length/CAT_PAGE_SIZE));
+  if(state.page>=pages) state.page=pages-1;
+  if(state.page<0) state.page=0;
+  return {list:items.slice(state.page*CAT_PAGE_SIZE,(state.page+1)*CAT_PAGE_SIZE),
+    pages:pages,total:items.length};
+}
+function catRenderPager(el,state,pages,rerender){
+  if(!el) return;
+  el.innerHTML='<button type="button" data-cat-prev '+(state.page<=0?"disabled":"")+'>← 上一頁</button>'
+    +'<span class="cat-count">第 '+(state.page+1)+' / '+pages+' 頁</span>'
+    +'<button type="button" data-cat-next '+(state.page>=pages-1?"disabled":"")+'>下一頁 →</button>';
+  var prev=el.querySelector("[data-cat-prev]"),next=el.querySelector("[data-cat-next]");
+  if(prev) prev.addEventListener("click",function(){ state.page--; rerender(); });
+  if(next) next.addEventListener("click",function(){ state.page++; rerender(); });
+}
+function rarityTag(it){
+  var r=itemRarity(it);
+  return '<span class="rarity '+(r==="史詩"?"epic":r==="稀有"?"rare":"")+'">'+r+'</span>';
+}
+function shopVisual(it){
+  if(it.image_url)
+    return '<img class="shop-img" src="'+escHtml(it.image_url)+'" alt="'+escHtml(it.name)+'" loading="lazy" decoding="async">';
+  var g=genParse(it.variant), grad=genGradient(it.variant);
+  if(g&&grad){
+    var extra=it.category==="frame"
+      ? 'border:6px solid '+g.c1+';outline:3px solid '+g.c2+';'
+      : it.category==="badge" ? 'border-radius:50%;width:76px;height:76px;margin:0 auto;' : '';
+    return '<div class="shop-ico" aria-hidden="true" style="background:'+grad+';'+extra
+      +'border-radius:12px;padding:14px 0;text-shadow:0 1px 3px rgba(0,0,0,.35)">'
+      +escHtml(it.icon||"🍁")+'</div>';
+  }
+  return '<div class="shop-ico" aria-hidden="true">'+escHtml(it.icon||"⛰️")+'</div>';
+}
 function gameRenderShop(){
   var box=$("gameShop");
-  box.innerHTML=game.items.filter(function(it){return AVATAR_CATS.indexOf(it.category)<0;}).map(function(it){
+  var all=game.items.filter(function(it){return AVATAR_CATS.indexOf(it.category)<0;});
+  var filtered=catFilter(all,game.shopBrowse,"shop");
+  var pg=catPageSlice(filtered,game.shopBrowse);
+  var count=$("shopCount");
+  if(count) count.textContent="共 "+pg.total+" 件（官方每類 100 項）";
+  catRenderPager($("shopPager"),game.shopBrowse,pg.pages,gameRenderShop);
+  box.innerHTML=pg.list.map(function(it){
     var owned=!!game.owned[it.id];
     var equipped=game.equipped[it.category]===it.id;
     var btn = equipped
@@ -10358,17 +10538,15 @@ function gameRenderShop(){
       : owned
         ? '<button type="button" class="btn btn-blue btn-small" data-game-equip="'+escHtml(it.id)+'" data-on="1">裝備</button>'
         : '<button type="button" class="btn btn-blue btn-small" data-game-buy="'+escHtml(it.id)+'">用 '+it.price_coins+' 楓葉買</button>';
-    var visual=it.image_url
-      ? '<img class="shop-img" src="'+escHtml(it.image_url)+'" alt="'+escHtml(it.name)+'" loading="lazy" decoding="async">'
-      : '<div class="shop-ico" aria-hidden="true">'+escHtml(it.icon||"⛰️")+'</div>';
+    var visual=shopVisual(it);
     return '<div class="shop-card">'+visual
       +'<h4>'+escHtml(it.name)+'</h4>'
-      +'<span class="tag">'+escHtml(GAME_CAT[it.category]||it.category)+'</span>'
+      +'<span class="tag">'+escHtml(GAME_CAT[it.category]||it.category)+'</span> '+rarityTag(it)
       +(!it.is_official?'<div class="note">設計者：'+escHtml(it.designer_name||"玩家")+'</div>':"")
       +'<p>'+escHtml(it.description||"")+'</p>'
       +'<div class="shop-price">'+it.price_coins+' 楓葉'+(owned?" · 已擁有":"")+'</div>'
       +btn+'</div>';
-  }).join("") || '<p class="adm-empty">商店還沒有道具。</p>';
+  }).join("") || '<p class="adm-empty">找不到符合的道具，換個關鍵字或篩選看看。</p>';
   box.querySelectorAll("[data-game-buy]").forEach(function(b){
     b.addEventListener("click",function(){ gameBuy(b.getAttribute("data-game-buy"),b); });
   });
@@ -10429,7 +10607,18 @@ function gameRenderMyItems(){
     });
   });
 }
+var catToolsBound=false;
+function catBindTools(){
+  if(catToolsBound) return; catToolsBound=true;
+  var bind=function(id,ev,fn){ var el=$(id); if(el) el.addEventListener(ev,fn); };
+  bind("wardrobeSearch","input",function(){ game.wardrobeBrowse.q=this.value; game.wardrobeBrowse.page=0; gameRenderWardrobe(); });
+  bind("wardrobeRarity","change",function(){ game.wardrobeBrowse.rarity=this.value; game.wardrobeBrowse.page=0; gameRenderWardrobe(); });
+  bind("shopSearch","input",function(){ game.shopBrowse.q=this.value; game.shopBrowse.page=0; gameRenderShop(); });
+  bind("shopCat","change",function(){ game.shopBrowse.cat=this.value; game.shopBrowse.page=0; gameRenderShop(); });
+  bind("shopRarity","change",function(){ game.shopBrowse.rarity=this.value; game.shopBrowse.page=0; gameRenderShop(); });
+}
 function gameRenderAll(){
+  try{ catBindTools(); }catch(e){}
   gameRenderWallet(); gameRenderShop(); gameRenderLedger(); gameRenderMyItems();
   try{ gameRenderWardrobe(); }catch(e){}
   gameSyncControls();
@@ -10488,15 +10677,23 @@ var AV_CLOTHES={
 };
 function avatarSvg(eq){
   eq=eq||avatarEquipMap();
-  var hair=AV_HAIR[eq.hair]||AV_HAIR["hair-bob"];
-  var clo=AV_CLOTHES[eq.clothes]||AV_CLOTHES["clothes-hoodie"];
+  var gh=genParse(eq.hair),gc=genParse(eq.clothes),ga=genParse(eq.accessory);
+  var hairBase=AV_HAIR[genBase(eq.hair)]||AV_HAIR["hair-bob"];
+  var hair={c:gh?gh.c1:hairBase.c,back:hairBase.back};
+  var cloBase=AV_CLOTHES[genBase(eq.clothes)]||AV_CLOTHES["clothes-hoodie"];
+  var clo={c:gc?gc.c1:cloBase.c,dress:cloBase.dress,extra:cloBase.extra};
+  var accBase=genBase(eq.accessory);
+  var accC=ga?ga.c1:"#FF6B5E",accC2=ga?ga.c2:"#D94F43";
   var acc="";
-  if(eq.accessory==="acc-cap") acc='<path d="M36 40 Q38 20 60 20 Q82 20 84 40 Z" fill="#FF6B5E"/><path d="M60 40 L96 40 Q98 48 88 48 L60 46 Z" fill="#D94F43"/>';
-  else if(eq.accessory==="acc-glasses") acc='<circle cx="49" cy="52" r="9" fill="none" stroke="#20212E" stroke-width="3"/><circle cx="71" cy="52" r="9" fill="none" stroke="#20212E" stroke-width="3"/><path d="M58 52 H62" stroke="#20212E" stroke-width="3"/>';
-  else if(eq.accessory==="acc-catear") acc='<path d="M38 34 L34 14 L52 26 Z" fill="#20212E"/><path d="M82 34 L86 14 L68 26 Z" fill="#20212E"/><path d="M40 29 L38 19 L48 25 Z" fill="#F7A8C4"/><path d="M80 29 L82 19 L72 25 Z" fill="#F7A8C4"/>';
-  else if(eq.accessory==="acc-flower") acc='<g transform="translate(84,38)"><circle cx="0" cy="-6" r="5" fill="#F27BA7"/><circle cx="6" cy="0" r="5" fill="#F27BA7"/><circle cx="0" cy="6" r="5" fill="#F27BA7"/><circle cx="-6" cy="0" r="5" fill="#F27BA7"/><circle r="3.4" fill="#F2B705"/></g>';
-  var scarf = eq.accessory==="acc-scarf"
-    ? '<rect x="42" y="66" width="36" height="11" rx="5.5" fill="#F2B705"/><rect x="66" y="74" width="10" height="20" rx="4" fill="#E0A400"/>' : "";
+  if(accBase==="acc-cap") acc='<path d="M36 40 Q38 20 60 20 Q82 20 84 40 Z" fill="'+accC+'"/><path d="M60 40 L96 40 Q98 48 88 48 L60 46 Z" fill="'+accC2+'"/>';
+  else if(accBase==="acc-glasses") acc='<circle cx="49" cy="52" r="9" fill="none" stroke="'+(ga?accC:"#20212E")+'" stroke-width="3"/><circle cx="71" cy="52" r="9" fill="none" stroke="'+(ga?accC:"#20212E")+'" stroke-width="3"/><path d="M58 52 H62" stroke="'+(ga?accC:"#20212E")+'" stroke-width="3"/>';
+  else if(accBase==="acc-catear") acc='<path d="M38 34 L34 14 L52 26 Z" fill="'+(ga?accC:"#20212E")+'"/><path d="M82 34 L86 14 L68 26 Z" fill="'+(ga?accC:"#20212E")+'"/><path d="M40 29 L38 19 L48 25 Z" fill="'+(ga?accC2:"#F7A8C4")+'"/><path d="M80 29 L82 19 L72 25 Z" fill="'+(ga?accC2:"#F7A8C4")+'"/>';
+  else if(accBase==="acc-flower") acc='<g transform="translate(84,38)"><circle cx="0" cy="-6" r="5" fill="'+(ga?accC:"#F27BA7")+'"/><circle cx="6" cy="0" r="5" fill="'+(ga?accC:"#F27BA7")+'"/><circle cx="0" cy="6" r="5" fill="'+(ga?accC:"#F27BA7")+'"/><circle cx="-6" cy="0" r="5" fill="'+(ga?accC:"#F27BA7")+'"/><circle r="3.4" fill="'+(ga?accC2:"#F2B705")+'"/></g>';
+  var scarf = accBase==="acc-scarf"
+    ? '<rect x="42" y="66" width="36" height="11" rx="5.5" fill="'+(ga?accC:"#F2B705")+'"/><rect x="66" y="74" width="10" height="20" rx="4" fill="'+(ga?accC2:"#E0A400")+'"/>' : "";
+  var patSvg="";
+  if(gc&&gc.pi>0) patSvg='<circle cx="50" cy="88" r="3" fill="'+gc.c2+'"/><circle cx="68" cy="98" r="3" fill="'+gc.c2+'"/><circle cx="58" cy="106" r="2.4" fill="'+gc.c2+'"/>';
+  if(gh&&gh.pi>0) patSvg+='<circle cx="46" cy="34" r="2.6" fill="'+gh.c2+'"/><circle cx="72" cy="30" r="2.6" fill="'+gh.c2+'"/>';
   var body = clo.dress
     ? '<path d="M46 70 L74 70 L86 114 L34 114 Z" fill="'+clo.c+'"/>'
     : '<path d="M42 70 Q60 64 78 70 L80 112 L40 112 Z" fill="'+clo.c+'"/>';
@@ -10512,10 +10709,11 @@ function avatarSvg(eq){
     + '<circle cx="50" cy="52" r="3" fill="#20212E"/><circle cx="70" cy="52" r="3" fill="#20212E"/>'
     + '<ellipse cx="43" cy="60" rx="5" ry="3" fill="#F7A8C4" opacity=".8"/><ellipse cx="77" cy="60" rx="5" ry="3" fill="#F7A8C4" opacity=".8"/>'
     + '<path d="M55 61 Q60 65 65 61" fill="none" stroke="#20212E" stroke-width="2.6" stroke-linecap="round"/>'
-    + scarf + acc
+    + patSvg + scarf + acc
     + '</g></svg>';
 }
 function petSvg(variant){
+  variant=genBase(variant);
   if(!variant || variant==="pet-none") return "";
   var inner="";
   if(variant==="pet-cat") inner='<path d="M14 26 L10 10 L26 18 Z M46 26 L50 10 L34 18 Z" fill="#E8862E"/><ellipse cx="30" cy="38" rx="19" ry="15" fill="#F2A24B"/><circle cx="23" cy="36" r="2.6" fill="#20212E"/><circle cx="37" cy="36" r="2.6" fill="#20212E"/><path d="M27 43 Q30 46 33 43" fill="none" stroke="#20212E" stroke-width="2.2" stroke-linecap="round"/><path d="M48 44 Q58 40 56 30" fill="none" stroke="#E8862E" stroke-width="6" stroke-linecap="round"/>';
@@ -10542,9 +10740,12 @@ function playerCardHtml(){
   var bg=avatarVariant("cardbg")||"cardbg-plain";
   var name=(typeof displayName==="function" && currentUser)? displayName() : "專注旅人";
   var bgItem=game.equipped.cardbg? gameItemById(game.equipped.cardbg) : null;
-  var bgStyle=(bgItem&&!bgItem.variant&&bgItem.image_url)
+  var bgGrad=genGradient(bg);
+  var bgStyle=bgGrad
+    ? ' style="background:'+bgGrad+'"'
+    : (bgItem&&!bgItem.variant&&bgItem.image_url)
     ? ' style="background-image:url(&quot;'+escHtml(bgItem.image_url)+'&quot;);background-size:cover;background-position:center"' : "";
-  return '<div class="player-card '+escHtml(bg)+'"'+bgStyle+'>'
+  return '<div class="player-card '+(bgGrad?"cardbg-plain":escHtml(bg))+'"'+bgStyle+'>'
     +'<div class="pc-avatar">'+pixelAvatarImg()+'</div>'
     +'<div><div class="pc-name">'+escHtml(name)+'</div>'
     +'<div class="pc-meta">楓葉 '+game.balance+' 片 · 累積專注 '+game.totalFocus+' 分鐘</div>'
@@ -10559,13 +10760,16 @@ function wardrobeVisual(it){
   if(it.image_url) return '<img src="'+escHtml(it.image_url)+'" alt="'+escHtml(it.name)+'" loading="lazy" decoding="async">';
   if(it.category==="pet") return (it.variant&&it.variant!=="pet-none"? pixelPetImg(it.variant):petSvg(it.variant))||'<span style="font-size:2.4rem">'+escHtml(it.icon||"🐾")+'</span>';
   if(it.category==="scene"){
-    var g={"scene-meadow":"linear-gradient(180deg,#BFE0FF,#BFE6C8)","scene-room":"linear-gradient(180deg,#F6E3C8,#C98F5A)",
+    var g=genGradient(it.variant)||{"scene-meadow":"linear-gradient(180deg,#BFE0FF,#BFE6C8)","scene-room":"linear-gradient(180deg,#F6E3C8,#C98F5A)",
       "scene-sunset":"linear-gradient(180deg,#FF9E7D,#FFE3B8)","scene-star":"linear-gradient(180deg,#171A3A,#454B82)",
       "scene-sakura":"linear-gradient(180deg,#FFE3EE,#FFF0F5)","scene-snow":"linear-gradient(180deg,#CFE6F7,#fff)"}[it.variant]||"#EAF4FF";
     return '<div style="width:100%;height:100%;background:'+g+';display:grid;place-items:center;font-size:2rem">'+escHtml(it.icon||"⛰️")+'</div>';
   }
-  if(it.category==="cardbg")
-    return '<div class="player-card '+escHtml(it.variant||"cardbg-plain")+'" style="width:92%;padding:8px 10px"><div class="pc-avatar" style="width:40px;height:50px">'+avatarSvg()+'</div><div class="pc-name" style="font-size:.9rem">人物卡</div></div>';
+  if(it.category==="cardbg"){
+    var cg=genGradient(it.variant);
+    return '<div class="player-card '+(cg?"cardbg-plain":escHtml(it.variant||"cardbg-plain"))+'" style="width:92%;padding:8px 10px'
+      +(cg?';background:'+cg:'')+'"><div class="pc-avatar" style="width:40px;height:50px">'+avatarSvg()+'</div><div class="pc-name" style="font-size:.9rem">人物卡</div></div>';
+  }
   var eq=avatarEquipMap();
   if(it.variant) eq[it.category]=it.variant;
   return pixelAvatarImg(eq);
@@ -10580,12 +10784,17 @@ function gameRenderWardrobe(){
   tabs.querySelectorAll("[data-wardrobe-cat]").forEach(function(b){
     b.addEventListener("click",function(){
       game.wardrobeCat=b.getAttribute("data-wardrobe-cat");
-      game.preview={}; gameRenderAll();
+      game.wardrobeBrowse.page=0; game.preview={}; gameRenderAll();
     });
   });
   var cat=game.wardrobeCat;
-  var items=game.items.filter(function(it){return it.category===cat;});
-  grid.innerHTML=items.map(function(it){
+  var all=game.items.filter(function(it){return it.category===cat;});
+  var items=catFilter(all,game.wardrobeBrowse,"wardrobe");
+  var pg=catPageSlice(items,game.wardrobeBrowse);
+  var wcount=$("wardrobeCount");
+  if(wcount) wcount.textContent=GAME_CAT[cat]+"共 "+pg.total+" 件（官方 100 項）";
+  catRenderPager($("wardrobePager"),game.wardrobeBrowse,pg.pages,gameRenderWardrobe);
+  grid.innerHTML=pg.list.map(function(it){
     var owned=!!game.owned[it.id]||!it.price_coins;
     var equipped=game.equipped[cat]===it.id;
     var previewing=it.variant && game.preview[cat]===it.variant;
@@ -10597,10 +10806,11 @@ function gameRenderWardrobe(){
     return '<div class="wardrobe-card'+(previewing?" previewing":"")+'" data-wardrobe-preview="'+escHtml(it.id)+'" role="button" tabindex="0" aria-label="預覽 '+escHtml(it.name)+'">'
       +'<div class="w-visual">'+wardrobeVisual(it)+'</div>'
       +'<h4>'+escHtml(it.name)+'</h4>'
+      +rarityTag(it)
       +'<div class="w-price">'+(it.price_coins? it.price_coins+" 楓葉" : "免費")+(owned&&it.price_coins?" · 已擁有":"")+'</div>'
       +(!it.is_official?'<div class="note">設計者：'+escHtml(it.designer_name||"玩家")+'</div>':"")
       +btn+'</div>';
-  }).join("")||'<p class="adm-empty">這個分類還沒有道具。</p>';
+  }).join("")||'<p class="adm-empty">找不到符合的道具，換個關鍵字或篩選看看。</p>';
   grid.querySelectorAll("[data-wardrobe-preview]").forEach(function(card){
     var preview=function(){
       var it=gameItemById(card.getAttribute("data-wardrobe-preview"));
@@ -10629,7 +10839,7 @@ function avatarSave(){
   AVATAR_CATS.forEach(function(cat){
     var it=game.equipped[cat]? gameItemById(game.equipped[cat]) : null;
     row[cat+"_variant"]=(it&&it.variant)||AVATAR_DEFAULTS[cat];
-    row[cat+"_item_id"]=(it&&String(it.id).indexOf("av-")!==0&&String(it.id).indexOf("demo-")!==0)? it.id : null;
+    row[cat+"_item_id"]=(it&&!/^(av-|demo-|gen-)/.test(String(it.id)))? it.id : null;
   });
   try{ sb.from("user_avatar").upsert(row).then(function(){},function(){}); }catch(e){}
 }
@@ -10736,10 +10946,17 @@ function parkTryMove(e,dx,dy){
 }
 function parkTheme(){
   var bg=game.equipped.bg? gameItemById(game.equipped.bg):null;
+  if(bg&&genParse(bg.variant)) return bg.variant;
   if(bg && /星空/.test(bg.name)) return "star";
   if(bg && /夕陽/.test(bg.name)) return "sunset";
   var v=avatarVariant("scene")||"scene-meadow";
+  if(genParse(v)) return v;
   return v.replace("scene-","");
+}
+function genParkPal(theme){
+  var g=genParse(theme); if(!g) return null;
+  return {grass:[g.c1,parkShade(g.c1,.9),parkShade(g.c1,1.14),parkShade(g.c1,.76)],
+    path:parkShade(g.c2,1.22),pathD:parkShade(g.c2,.88),water:g.c2,sky:g.c2};
 }
 var PARK_PAL={
   meadow:{grass:["#79B96A","#6DAE5E","#86C476","#5F9E52"],path:"#E4CF9E",pathD:"#CDB37E",water:"#7FC8E8",sky:"#BFE0FF"},
@@ -10756,7 +10973,7 @@ function parkSeedRand(seed){
 function parkGroundCanvas(){
   var theme=parkTheme();
   if(park.ground && park.groundKey===theme) return park.ground;
-  var pal=PARK_PAL[theme]||PARK_PAL.meadow;
+  var pal=PARK_PAL[theme]||genParkPal(theme)||PARK_PAL.meadow;
   var c=document.createElement("canvas"); c.width=PARK_W; c.height=PARK_H;
   var g=c.getContext("2d"), rnd=parkSeedRand(20261219);
   g.fillStyle=pal.grass[0]; g.fillRect(0,0,PARK_W,PARK_H);
@@ -10857,8 +11074,11 @@ function parkCharSprite(eq,pose,frame,face){
   var c=document.createElement("canvas"); c.width=54; c.height=66;
   var g=c.getContext("2d");
   function px(x,y,w,h,col){ g.fillStyle=col; g.fillRect(x*3,y*3,w*3,h*3); }
-  var hair=PARK_HAIR_C[eq.hair]||"#8A5A3B", hairD=parkShade(hair,.72);
-  var cloth=PARK_CLOTH_C[eq.clothes]||"#3B4BD8", clothD=parkShade(cloth,.74);
+  var gh=genParse(eq.hair),gc=genParse(eq.clothes),ga=genParse(eq.accessory);
+  eq={hair:genBase(eq.hair),clothes:genBase(eq.clothes),accessory:genBase(eq.accessory)};
+  var hair=gh?gh.c1:(PARK_HAIR_C[eq.hair]||"#8A5A3B"), hairD=parkShade(hair,.72);
+  var cloth=gc?gc.c1:(PARK_CLOTH_C[eq.clothes]||"#3B4BD8"), clothD=parkShade(cloth,.74);
+  var accC=ga?ga.c1:null,accC2=ga?ga.c2:null;
   var skin="#FFDFC4", skinD="#E8B98F", pants="#3E4478", shoe="#7A3B2E";
   var bob=(pose==="walk"&&frame===1)?-1:0;
   /* 腿 */
@@ -10918,28 +11138,35 @@ function parkCharSprite(eq,pose,frame,face){
       px(4,1+bob,10,3,hair); px(4,4+bob,2,3,hair); px(12,4+bob,2,3,hair);
       px(6,3+bob,6,1,hairD);
     }
-    if(eq.hair==="hair-twin"){ px(3,3+bob,2,2,"#FF6B5E"); px(13,3+bob,2,2,"#FF6B5E"); }
+    if(eq.hair==="hair-twin"){ var rib=gh?gh.c2:"#FF6B5E"; px(3,3+bob,2,2,rib); px(13,3+bob,2,2,rib); }
     px(6,6+bob,1,2,"#26222E"); px(11,6+bob,1,2,"#26222E");
     px(5,8+bob,2,1,"#F7A8C4"); px(11,8+bob,2,1,"#F7A8C4");
     px(8,8+bob,2,1,"#B45A4A");
   }
   /* 配飾 */
   if(eq.accessory==="acc-cap"&&face!=="up"){
-    px(4,0+bob,10,3,"#FF6B5E"); px(4,2+bob,10,1,"#D94F43"); px(12,3+bob,5,1,"#D94F43");
-  }else if(eq.accessory==="acc-cap"){ px(4,0+bob,10,3,"#FF6B5E"); }
+    px(4,0+bob,10,3,accC||"#FF6B5E"); px(4,2+bob,10,1,accC2||"#D94F43"); px(12,3+bob,5,1,accC2||"#D94F43");
+  }else if(eq.accessory==="acc-cap"){ px(4,0+bob,10,3,accC||"#FF6B5E"); }
   if(eq.accessory==="acc-glasses"&&face!=="up"){
-    px(5,5+bob,3,1,"#26222E"); px(10,5+bob,3,1,"#26222E");
-    px(5,7+bob,3,1,"#26222E"); px(10,7+bob,3,1,"#26222E");
-    px(8,6+bob,2,1,"#26222E");
+    var gl=accC||"#26222E";
+    px(5,5+bob,3,1,gl); px(10,5+bob,3,1,gl);
+    px(5,7+bob,3,1,gl); px(10,7+bob,3,1,gl);
+    px(8,6+bob,2,1,gl);
   }
   if(eq.accessory==="acc-catear"){
-    px(3,-2+bob,3,3,"#26222E"); px(12,-2+bob,3,3,"#26222E");
-    px(4,-1+bob,1,1,"#F7A8C4"); px(13,-1+bob,1,1,"#F7A8C4");
+    px(3,-2+bob,3,3,accC||"#26222E"); px(12,-2+bob,3,3,accC||"#26222E");
+    px(4,-1+bob,1,1,accC2||"#F7A8C4"); px(13,-1+bob,1,1,accC2||"#F7A8C4");
   }
-  if(eq.accessory==="acc-scarf"){ px(4,9+bob,10,2,"#F2B705"); px(11,11+bob,2,4,"#E0A400"); }
+  if(eq.accessory==="acc-scarf"){ px(4,9+bob,10,2,accC||"#F2B705"); px(11,11+bob,2,4,accC2||"#E0A400"); }
   if(eq.accessory==="acc-flower"&&face!=="up"){
-    px(13,3+bob,2,2,"#F27BA7"); px(13,4+bob,1,1,"#F2B705");
+    px(13,3+bob,2,2,accC||"#F27BA7"); px(13,4+bob,1,1,accC2||"#F2B705");
   }
+  if(gc&&gc.pi>0){
+    if(gc.pi===2){ px(5,12+bob,8,1,gc.c2); px(5,14+bob,8,1,gc.c2); }
+    else if(gc.pi===5){ px(6,11+bob,1,4,gc.c2); px(9,11+bob,1,4,gc.c2); px(12,11+bob,1,4,gc.c2); }
+    else{ px(6,12+bob,1,1,gc.c2); px(10,13+bob,1,1,gc.c2); px(8,14+bob,1,1,gc.c2); px(11,11+bob,1,1,gc.c2); }
+  }
+  if(gh&&gh.pi>0&&face!=="up"){ px(5,2+bob,1,1,gh.c2); px(12,2+bob,1,1,gh.c2); }
   park.spriteCache[key]=c;
   return c;
 }
@@ -10949,7 +11176,8 @@ var PARK_PET_C={"pet-cat":["#F2A24B","#E8862E"],"pet-dog":["#E8B06B","#8A5A3B"],
 function parkPetSprite(variant,frame){
   var key="pet|"+variant+"|"+frame;
   if(park.spriteCache[key]) return park.spriteCache[key];
-  var cols=PARK_PET_C[variant]||PARK_PET_C["pet-cat"];
+  var gp=genParse(variant); variant=genBase(variant);
+  var cols=gp? [gp.c1,gp.c2] : (PARK_PET_C[variant]||PARK_PET_C["pet-cat"]);
   var c=document.createElement("canvas"); c.width=42; c.height=36;
   var g=c.getContext("2d");
   function px(x,y,w,h,col){ g.fillStyle=col; g.fillRect(x*3,y*3,w*3,h*3); }
@@ -10964,6 +11192,7 @@ function parkPetSprite(variant,frame){
   px(4,7+hop,1,1,"#26222E"); px(8,7+hop,1,1,"#26222E");
   px(6,8+hop,1,1,variant==="pet-rabbit"?"#F27BA7":"#26222E");
   px(3,11,2,1,cols[1]); px(8,11,2,1,cols[1]);
+  if(gp&&gp.pi>0){ px(4,6+hop,1,1,cols[1]); px(8,9+hop,1,1,cols[1]); }
   park.spriteCache[key]=c;
   return c;
 }
@@ -11332,6 +11561,9 @@ function parkRender(){
   var decor=game.equipped.decor? gameItemById(game.equipped.decor):null;
   if(decor){
     draw.push({y:1695,fn:function(){
+      var dg=genParse(decor.variant);
+      if(dg){ g.fillStyle=dg.c1; g.beginPath(); g.ellipse(165,1698,34,12,0,0,7); g.fill();
+        g.fillStyle=dg.c2; g.beginPath(); g.ellipse(165,1694,24,8,0,0,7); g.fill(); }
       g.font="40px sans-serif"; g.textAlign="center";
       g.fillText(decor.icon||"🌲",165,1695);
     }});
@@ -11621,7 +11853,7 @@ function parkApplyRemote(d){
     color:/^#[0-9a-fA-F]{6}$/.test(d.badge.color||"")? d.badge.color : "#8A8FA3"
   } : null;
   var eq=(d.eq&&typeof d.eq==="object")? d.eq : {};
-  var variant=function(v,def){ return /^[a-z]+-[a-z]+$/.test(v||"")? v : def; };
+  var variant=function(v,def){ return /^[a-z]+-[a-z0-9]+(~\d+~\d+~\d+)?$/.test(v||"")? v : def; };
   r.eq={hair:variant(eq.hair,"hair-bob"),clothes:variant(eq.clothes,"clothes-hoodie"),
     accessory:variant(eq.accessory,"acc-none"),pet:variant(eq.pet,"pet-cat")};
   r.seen=Date.now();
@@ -12016,7 +12248,7 @@ function roApplySettings(){
    楓葉結算規則不變：坐椅專注累積分鐘、滿 60 分鐘 1 片、每日上限 8、防掛機；
    番茄鐘只是節奏工具，休息階段不累積專注分鐘。釣魚純收藏，不發楓葉。 */
 var lofi={
-  prefs:{channel:"study",volume:70,amb:"dusk",particles:true},
+  prefs:{channel:"study",volume:70,amb:"dusk",particles:true,track:0,shuffle:false},
   audio:{ctx:null,master:null,playing:false,timer:null,step:0,nextTime:0,
     noiseBuf:null,envNodes:[],vinylNodes:[]},
   pomo:{phase:"idle",breakMin:5,breakLeft:0,breakTimer:null,cycles:0,lastBreakTick:0},
@@ -12033,6 +12265,72 @@ var LOFI_CHANNELS={
 };
 var LOFI_MELODY=[null,null,12,null,null,16,null,null,null,19,null,null,16,null,12,null,
   null,null,14,null,null,12,null,null,null,9,null,null,12,null,null,null];
+
+/* ---------- Lofi 曲庫 100 首（參數化生成，全部原創合成） ----------
+   每首 = 頻道（讀書34/雨天33/夜晚33）× 和弦進行(8) × 調性 × 速度 × 音色
+   × 鼓點密度 × 旋律種子；曲名原創組合，不用任何真實歌曲。 */
+var LOFI_PROGRESSIONS=[
+ [[0,"maj7"],[9,"min7"],[5,"maj7"],[7,"dom7"]],
+ [[0,"maj7"],[5,"maj7"],[9,"min7"],[7,"dom7"]],
+ [[9,"min7"],[5,"maj7"],[0,"maj9"],[7,"dom7"]],
+ [[2,"min7"],[7,"dom7"],[0,"maj7"],[9,"min7"]],
+ [[5,"maj9"],[7,"dom7"],[9,"min7"],[0,"maj7"]],
+ [[0,"maj7"],[10,"dom7"],[5,"maj7"],[7,"sus"]],
+ [[9,"min9"],[2,"min7"],[5,"maj7"],[7,"dom7"]],
+ [[4,"min7"],[9,"min7"],[2,"min7"],[7,"dom7"]]
+];
+var LOFI_QUALITY={maj7:[0,4,7,11],min7:[0,3,7,10],dom7:[0,4,7,10],
+  maj9:[0,4,7,14],min9:[0,3,7,14],sus:[0,5,7,10]};
+var LOFI_TRACKS=(function(){
+  var A=["雨後","窗邊","山腳","楓葉","咖啡","書桌","月台","河畔","屋頂","巷口",
+    "燈塔","海邊","森林","雪夜","黃昏","清晨","星空","櫻花","老街","閣樓"];
+  var B=["咖啡廳","的午後","慢步","微光","來信"];
+  var scale=[0,2,4,7,9,12,14,16,19];
+  var out=[];
+  for(var i=0;i<100;i++){
+    var channel=i<34? "study" : i<67? "rain" : "night";
+    var seed=1234+i*777, melody=[];
+    var rnd=function(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; };
+    for(var j=0;j<32;j++) melody.push(rnd()<0.45? null : scale[Math.floor(rnd()*scale.length)]);
+    out.push({
+      id:i,name:A[i%20]+B[Math.floor(i/20)%5],channel:channel,
+      tempo:LOFI_CHANNELS[channel].tempo+((i*7)%13)-6,
+      transpose:((i*5)%12)-5,prog:i%8,
+      padWave:i%4===1? "sine":"triangle",melWave:i%4===3? "sine":"triangle",
+      density:0.55+((i*13)%40)/100,drum:i%3,swing:0.08+((i*3)%10)/100,
+      bars:24+(i%5)*4,melody:melody
+    });
+  }
+  return out;
+})();
+function lofiTrack(){
+  var i=Math.floor(Number(lofi.prefs.track)||0);
+  i=((i%100)+100)%100; lofi.prefs.track=i;
+  return LOFI_TRACKS[i];
+}
+function lofiApplyTrack(){
+  var t=lofiTrack();
+  lofi.prefs.channel=t.channel; lofiSavePrefs();
+  var a=lofi.audio;
+  if(a.playing&&a.ctx){
+    a.step=0; a.nextTime=a.ctx.currentTime+0.08;
+    lofiStartEnv(); lofiScheduler();
+  }
+  lofiSyncMusicUI();
+}
+function lofiSetTrack(i){
+  lofi.prefs.track=((Math.floor(Number(i)||0)%100)+100)%100;
+  lofiApplyTrack();
+}
+function lofiNextTrack(dir){
+  dir=dir||1;
+  if(lofi.prefs.shuffle&&dir>0){
+    var n=lofi.prefs.track;
+    while(n===lofi.prefs.track) n=Math.floor(Math.random()*100);
+    lofiSetTrack(n); return;
+  }
+  lofiSetTrack(lofi.prefs.track+dir);
+}
 var LOFI_FISH=[
   {id:"crucian",name:"楓葉鯽魚",icon:"🐟",w:40},
   {id:"silver",name:"小銀魚",icon:"🐠",w:28},
@@ -12049,6 +12347,9 @@ function lofiLoadPrefs(){
       if(isFinite(v)) lofi.prefs.volume=Math.max(0,Math.min(100,Math.round(v)));
       if(["day","dusk","night"].indexOf(d.amb)>=0) lofi.prefs.amb=d.amb;
       if(typeof d.particles==="boolean") lofi.prefs.particles=d.particles;
+      var ti=Math.floor(Number(d.track));
+      if(isFinite(ti)&&ti>=0&&ti<100) lofi.prefs.track=ti;
+      if(typeof d.shuffle==="boolean") lofi.prefs.shuffle=d.shuffle;
       else if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)
         lofi.prefs.particles=false;
     }
@@ -12230,7 +12531,7 @@ function lofiNoiseSrc(){
   src.buffer=a.noiseBuf; src.loop=true;
   return src;
 }
-function lofiPad(midis,when,dur){
+function lofiPad(midis,when,dur,wave){
   var a=lofi.audio;
   var filter=a.ctx.createBiquadFilter();
   filter.type="lowpass"; filter.frequency.value=950; filter.Q.value=0.4;
@@ -12242,7 +12543,7 @@ function lofiPad(midis,when,dur){
   filter.connect(g); g.connect(a.master);
   midis.forEach(function(m){
     var o=a.ctx.createOscillator();
-    o.type="triangle"; o.frequency.value=lofiMidi(m);
+    o.type=wave||"triangle"; o.frequency.value=lofiMidi(m);
     o.detune.value=(Math.random()*8-4);
     o.connect(filter); o.start(when); o.stop(when+dur+0.05);
   });
@@ -12275,23 +12576,26 @@ function lofiNoiseHit(when,dur,vol,filterType,freq){
   src.start(when,Math.random()*1.5); src.stop(when+dur+0.05);
 }
 function lofiScheduleStep(step,when){
-  var ch=LOFI_CHANNELS[lofi.prefs.channel];
-  var stepDur=60/ch.tempo/2, barDur=stepDur*8;
-  var chord=ch.chords[Math.floor(step/8)%ch.chords.length];
+  var t=lofiTrack(), ch=LOFI_CHANNELS[t.channel];
+  var stepDur=60/t.tempo/2, barDur=stepDur*8;
+  var prog=LOFI_PROGRESSIONS[t.prog][Math.floor(step/8)%4];
+  var root=48+t.transpose+prog[0];
+  var chord=LOFI_QUALITY[prog[1]].map(function(iv){return root+iv;});
   var s8=step%8;
   if(s8===0){
-    lofiPad(chord,when,barDur*1.05);
-    lofiTone(chord[0]-12,when,barDur*0.55,0.16,"sine");
+    lofiPad(chord,when,barDur*1.05,t.padWave);
+    lofiTone(root-12,when,barDur*0.55,0.16,"sine");
   }
-  if(s8===4) lofiTone(chord[0]-5,when,stepDur*2.6,0.10,"sine");
-  var mel=LOFI_MELODY[step%32];
-  if(mel!==null&&mel!==undefined&&Math.random()<0.82)
-    lofiTone(chord[0]+12+mel,when,stepDur*2.2,0.075,"triangle");
-  if(s8===0||s8===4) lofiKick(when);
-  if(s8===7&&Math.random()<0.35) lofiKick(when);
-  if(s8===2||s8===6) lofiNoiseHit(when,0.14,0.10,"bandpass",1700);
-  if(s8%2===1) lofiNoiseHit(when,0.045,0.028,"highpass",6500);
-  if(ch.env==="keyboard"&&Math.random()<0.30)
+  if(s8===4) lofiTone(root-5,when,stepDur*2.6,0.10,"sine");
+  var mel=t.melody[step%32];
+  if(mel!==null&&mel!==undefined&&Math.random()<t.density+0.25)
+    lofiTone(root+12+mel,when,stepDur*2.2,0.075,t.melWave);
+  if(t.drum>0&&(s8===0||s8===4)) lofiKick(when);
+  if(t.drum===2&&s8===7&&Math.random()<0.4) lofiKick(when);
+  if(t.drum===0&&s8===0) lofiKick(when);
+  if(s8===2||s8===6) lofiNoiseHit(when,0.14,t.drum===0?0.05:0.10,"bandpass",1700);
+  if(s8%2===1&&t.drum>0) lofiNoiseHit(when,0.045,0.028,"highpass",6500);
+  if(ch.env==="keyboard"&&Math.random()<0.18+t.density*0.2)
     lofiNoiseHit(when+Math.random()*stepDur*0.6,0.03,0.045,"bandpass",2600);
   if(Math.random()<0.07) /* 黑膠偶發小雜點 */
     lofiNoiseHit(when+Math.random()*stepDur,0.012,0.05,"highpass",3800);
@@ -12299,10 +12603,19 @@ function lofiScheduleStep(step,when){
 function lofiScheduler(){
   var a=lofi.audio;
   if(!a.playing||!a.ctx) return;
-  var ch=LOFI_CHANNELS[lofi.prefs.channel];
-  var stepDur=60/ch.tempo/2;
   while(a.nextTime<a.ctx.currentTime+0.28){
-    var swing=(a.step%2===1)? stepDur*0.13 : 0;
+    var t=lofiTrack();
+    if(a.step>=t.bars*8){ /* 一首播完自動下一首（隨機模式隨機跳） */
+      var nt=lofi.prefs.shuffle? Math.floor(Math.random()*100) : (t.id+1)%100;
+      if(nt===t.id) nt=(nt+1)%100;
+      lofi.prefs.track=nt; lofi.prefs.channel=LOFI_TRACKS[nt].channel;
+      lofiSavePrefs(); a.step=0;
+      a.nextTime=Math.max(a.nextTime,a.ctx.currentTime+0.05);
+      lofiStartEnv(); lofiSyncMusicUI();
+      continue;
+    }
+    var stepDur=60/t.tempo/2;
+    var swing=(a.step%2===1)? stepDur*t.swing : 0;
     lofiScheduleStep(a.step,a.nextTime+swing);
     a.nextTime+=stepDur; a.step++;
   }
@@ -12370,13 +12683,10 @@ function lofiMusicToggle(){
 }
 function lofiSetChannel(key){
   if(!LOFI_CHANNELS[key]) return;
-  lofi.prefs.channel=key; lofiSavePrefs();
-  if(lofi.audio.playing&&lofi.audio.ctx){
-    lofi.audio.step=0;
-    lofi.audio.nextTime=lofi.audio.ctx.currentTime+0.08;
-    lofiStartEnv(); lofiScheduler();
+  if(lofiTrack().channel!==key){
+    for(var i=0;i<100;i++) if(LOFI_TRACKS[i].channel===key){ lofi.prefs.track=i; break; }
   }
-  lofiSyncMusicUI();
+  lofiApplyTrack();
 }
 function lofiSetVolume(v){
   lofi.prefs.volume=Math.max(0,Math.min(100,Math.round(Number(v)||0)));
@@ -12393,10 +12703,16 @@ function lofiSyncMusicUI(){
     btn.setAttribute("aria-pressed",lofi.audio.playing?"true":"false");
     btn.setAttribute("aria-label",lofi.audio.playing? "暫停音樂" : "播放音樂");
   }
+  var track=lofiTrack();
   var now=$("lofiMusicNow");
-  if(now) now.textContent=(lofi.audio.playing? "♪ 播放中 · " : "♪ ")+ch.name+"電台";
+  if(now) now.textContent=(lofi.audio.playing? "♪ 播放中 · " : "♪ ")+track.name;
   var sub=$("lofiMusicSub");
-  if(sub) sub.textContent=ch.desc+" · 原創合成音樂";
+  if(sub) sub.textContent="第 "+(track.id+1)+" / 100 首 · "+ch.name+"頻道 · "
+    +track.tempo+" BPM · "+ch.desc+" · 原創合成";
+  var sel=$("lofiTrackSel");
+  if(sel&&Number(sel.value)!==track.id) sel.value=String(track.id);
+  var sh=$("lofiShuffleBtn");
+  if(sh) sh.setAttribute("aria-pressed",lofi.prefs.shuffle?"true":"false");
   document.querySelectorAll("[data-lofi-channel]").forEach(function(b){
     b.setAttribute("aria-pressed",
       b.getAttribute("data-lofi-channel")===lofi.prefs.channel?"true":"false");
@@ -12696,21 +13012,50 @@ function lofiInitUI(wrap){
   musicBody.appendChild(roEl('<div>'
     +'<div class="lofi-music-now" id="lofiMusicNow">♪ 讀書電台</div>'
     +'<div class="lofi-music-sub" id="lofiMusicSub"></div>'
+    +'<div class="lofi-transport">'
+    +'<button type="button" class="lofi-step" id="lofiPrevBtn" aria-label="上一首">⏮</button>'
     +'<button type="button" class="lofi-play" id="lofiPlayBtn" aria-pressed="false" aria-label="播放音樂">▶</button>'
+    +'<button type="button" class="lofi-step" id="lofiNextBtn" aria-label="下一首">⏭</button>'
+    +'<button type="button" class="lofi-step" id="lofiShuffleBtn" aria-pressed="false" aria-label="隨機播放">🔀</button></div>'
+    +'<select class="lofi-tracksel" id="lofiTrackSel" aria-label="選歌（曲庫 100 首）"></select>'
     +'<div class="lofi-seg" role="group" aria-label="音樂頻道">'
     +'<button type="button" data-lofi-channel="study" aria-pressed="true">📚 讀書</button>'
     +'<button type="button" data-lofi-channel="rain" aria-pressed="false">🌧 雨天</button>'
     +'<button type="button" data-lofi-channel="night" aria-pressed="false">🌙 夜晚</button></div>'
     +'<label class="lofi-vol">音量 <input type="range" id="lofiVolume" min="0" max="100" step="1" '
     +'aria-label="音樂音量"> <span id="lofiVolLabel">70%</span></label>'
-    +'<p class="note" style="margin:8px 0 14px">音樂與環境音（鍵盤聲／雨聲／海浪）都是程式即時合成的原創聲音，'
-    +'不用任何版權音樂。離開專注分頁會自動停播。</p>'
+    +'<p class="note" style="margin:8px 0 14px">曲庫 100 首（讀書 34／雨天 33／夜晚 33），'
+    +'每首和弦進行、調性、速度與旋律都不同，播完自動下一首。音樂與環境音（鍵盤聲／雨聲／海浪）'
+    +'都是程式即時合成的原創聲音，不用任何版權音樂。離開專注分頁會自動停播。</p>'
     +'<div class="lofi-seg" role="group" aria-label="場景氛圍">'
     +'<button type="button" data-lofi-amb="day" aria-pressed="false">☀ 白天</button>'
     +'<button type="button" data-lofi-amb="dusk" aria-pressed="true">🌇 黃昏</button>'
     +'<button type="button" data-lofi-amb="night" aria-pressed="false">🌙 夜晚</button></div>'
     +'</div>'));
   $("lofiPlayBtn").addEventListener("click",lofiMusicToggle);
+  $("lofiPrevBtn").addEventListener("click",function(){ lofiNextTrack(-1); });
+  $("lofiNextBtn").addEventListener("click",function(){ lofiNextTrack(1); });
+  $("lofiShuffleBtn").addEventListener("click",function(){
+    lofi.prefs.shuffle=!lofi.prefs.shuffle; lofiSavePrefs(); lofiSyncMusicUI();
+    toast(lofi.prefs.shuffle? "隨機播放開" : "隨機播放關");
+  });
+  (function(){
+    var sel=$("lofiTrackSel");
+    ["study","rain","night"].forEach(function(key){
+      var grp=document.createElement("optgroup");
+      grp.label=LOFI_CHANNELS[key].name+"頻道";
+      LOFI_TRACKS.forEach(function(t){
+        if(t.channel!==key) return;
+        var opt=document.createElement("option");
+        opt.value=String(t.id);
+        opt.textContent=(t.id+1)+". "+t.name+"（"+t.tempo+" BPM）";
+        grp.appendChild(opt);
+      });
+      sel.appendChild(grp);
+    });
+    sel.value=String(lofiTrack().id);
+    sel.addEventListener("change",function(){ lofiSetTrack(Number(this.value)); });
+  })();
   musicBody.querySelectorAll("[data-lofi-channel]").forEach(function(b){
     b.addEventListener("click",function(){ lofiSetChannel(b.getAttribute("data-lofi-channel")); });
   });
@@ -12848,7 +13193,7 @@ function roInit(){
   help.textContent="操作：WASD／方向鍵或點地面移動，手機用虛擬搖桿；走近椅子按 E 或「坐下辦公」，坐著才能開始專注，站起來自動結算。番茄鐘（25/5、50/10、自訂）只是節奏工具，休息不累積專注分鐘；專注累積滿 60 分鐘得 1 片楓葉，未滿的分鐘保留。休息時可以去池塘邊點水面釣魚（純收藏），或到楓葉咖啡廳露台坐坐。防掛機：隨機確認沒回應就暫停，切換分頁也會暫停。";
   focusBody.appendChild(help);
   var wardWin=roMakeWin("wardrobe","👕 衣櫃",true); wrap.appendChild(wardWin);
-  move("wardrobe",[$("wardrobeTabs"),$("wardrobeGrid"),$("wardrobeNote")]);
+  move("wardrobe",[$("wardrobeTabs"),$("wardrobeTools"),$("wardrobeGrid"),$("wardrobePager"),$("wardrobeNote")]);
   var shopWin=roMakeWin("shop","🛒 道具商店",true); wrap.appendChild(shopWin);
   var shopBody=shopWin.querySelector(".ro-win-body");
   var tabs=roEl('<div class="ro-tabs" role="group" aria-label="商店分頁">'
@@ -12858,7 +13203,9 @@ function roInit(){
   var buyPane=document.createElement("div"); buyPane.id="roShopBuy";
   var designPane=document.createElement("div"); designPane.id="roShopDesign"; designPane.hidden=true;
   shopBody.appendChild(buyPane); shopBody.appendChild(designPane);
+  if($("shopTools")) buyPane.appendChild($("shopTools"));
   if($("gameShop")) buyPane.appendChild($("gameShop"));
+  if($("shopPager")) buyPane.appendChild($("shopPager"));
   if($("gameItemForm")) designPane.appendChild($("gameItemForm"));
   if($("gameMyItems")) designPane.appendChild($("gameMyItems"));
   tabs.querySelectorAll("[data-shop-tab]").forEach(function(b){
@@ -13062,10 +13409,21 @@ function enterFocus(){
       }
       return it;
     });
-    /* 衣櫃官方目錄併入：資料庫已有同 variant 時以資料庫版為準（可購買） */
-    var dbVariants={};
-    game.items.forEach(function(it){ if(it.variant) dbVariants[it.variant]=true; });
-    game.items=game.items.concat(AVATAR_ITEMS.filter(function(it){return !dbVariants[it.variant];}));
+    /* 官方目錄（每類 100 項）併入：資料庫已有同 variant 時以資料庫版為準（可購買），
+       顯示名稱/說明/圖示用目錄版；資料庫還沒有的先顯示，購買會提示開通中 */
+    var catalogByVariant={};
+    OFFICIAL_CATALOG.forEach(function(it){ if(it.variant) catalogByVariant[it.variant]=it; });
+    var dbVariants={},dbNames={};
+    game.items.forEach(function(it){
+      if(it.variant) dbVariants[it.variant]=true;
+      if(it.is_official&&it.name) dbNames[it.name]=true;
+      var cat=it.variant? catalogByVariant[it.variant] : null;
+      if(cat&&it.is_official){
+        it.name=cat.name; it.description=cat.description; it.icon=cat.icon; it.rarity=cat.rarity;
+      }
+    });
+    game.items=game.items.concat(OFFICIAL_CATALOG.filter(function(it){
+      return !dbVariants[it.variant]&&!dbNames[it.name]; }));
     game.owned={}; game.equipped={};
     (rs[4].data||[]).forEach(function(ui){
       game.owned[ui.item_id]=true;
@@ -13256,7 +13614,7 @@ function gameBuy(id,btn){
   var it=gameItemById(id); if(!it) return;
   if(game.owned[id]){ toast("你已經擁有「"+it.name+"」了"); return; }
   if(!it.price_coins){ gameEquip(id,true,btn); return; }
-  if(game.mode==="real" && String(it.id).indexOf("av-")===0){
+  if(game.mode==="real" && /^(av-|demo-|gen-)/.test(String(it.id))){
     toast("這件道具開通中，開通後就能用楓葉買"); return;
   }
   if(game.balance<it.price_coins){
@@ -13299,7 +13657,7 @@ function gameEquip(id,on,btn){
     avatarSave();
   };
   if(game.mode==="real" && sb && currentUser && game.owned[id]
-     && String(id).indexOf("av-")!==0 && String(id).indexOf("demo-")!==0){
+     && !/^(av-|demo-|gen-)/.test(String(id))){
     btn.disabled=true;
     sb.rpc("equip_game_item",{p_item:id,p_equip:on}).then(function(res){
       btn.disabled=false;

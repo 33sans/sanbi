@@ -187,6 +187,38 @@
   .my-order-req{color:var(--sub);font-size:.9rem;margin-top:2px}
   .my-order-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .my-order-guide{color:var(--ink);font-weight:700;font-size:.92rem;margin-top:4px}
+  /* 委託進度時間軸：建立→平台保管→繪製→交稿確認→撥款，買家繪師共用 */
+  .order-timeline-wrap{margin-top:10px;background:var(--bg);border:1.5px solid var(--line);
+    border-radius:12px;padding:12px 10px 9px}
+  .order-timeline{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;
+    margin:0;padding:0;position:relative}
+  .order-timeline li{position:relative;text-align:center;padding:0 2px;color:var(--sub)}
+  .order-timeline li::before{content:"";position:absolute;top:13px;left:-50%;width:100%;
+    border-top:3px solid var(--line);z-index:0}
+  .order-timeline li:first-child::before{display:none}
+  .order-timeline li.done::before{border-top-color:var(--mint)}
+  .order-timeline li.current::before{border-top-color:var(--mint)}
+  .ot-dot{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;
+    width:28px;height:28px;border-radius:50%;border:2px solid var(--line);
+    background:var(--paper);font-size:.8rem;font-weight:900}
+  .order-timeline li.done{color:var(--mint-d)}
+  .order-timeline li.done .ot-dot{background:var(--mint);border-color:var(--mint-d);color:#0C2B22}
+  .order-timeline li.current{color:var(--ink)}
+  .order-timeline li.current .ot-dot{background:var(--yellow);border-color:var(--ink);color:#20212E;
+    box-shadow:2px 2px 0 var(--ink)}
+  .ot-label{display:block;margin-top:5px;font-size:.8rem;font-weight:800;line-height:1.35}
+  .order-timeline li.current .ot-label{font-size:.85rem}
+  .ot-note{margin:9px 2px 0;font-size:.86rem;color:var(--sub);line-height:1.55;text-align:center}
+  .ot-note b{color:var(--ink)}
+  .order-timeline-wrap.is-disputed{border-color:var(--coral)}
+  .order-timeline-wrap.is-cancelled{opacity:.75}
+  @media (max-width:480px){
+    .order-timeline-wrap{padding:10px 4px 8px}
+    .ot-label{font-size:.72rem}
+    .order-timeline li.current .ot-label{font-size:.76rem}
+    .ot-dot{width:25px;height:25px}
+    .order-timeline li::before{top:12px}
+  }
   .apply-gate{background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
     box-shadow:var(--shadow);padding:36px 30px;text-align:center;margin-bottom:22px}
   .apply-gate h3{font-size:1.35rem;margin-bottom:8px}
@@ -1126,7 +1158,7 @@
   .sched-settings label{display:flex;flex-direction:column;gap:6px;font-size:.9rem;font-weight:700}
   .sched-settings input{width:110px;padding:9px 10px;border:2px solid var(--ink);border-radius:10px;font:inherit;background:var(--paper);color:var(--ink)}
   .queue-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;border:2px solid var(--ink);border-radius:12px;padding:12px 14px;margin-top:10px}
-  .queue-row .q-main{flex:1;min-width:160px}
+  .queue-row .q-main{flex:1 1 320px;min-width:min(320px,100%)}
   .queue-row select,.queue-row input[type=date]{padding:8px;border:2px solid var(--ink);border-radius:9px;font:inherit;background:var(--paper);color:var(--ink)}
 
   /* ===== 訊息雙模式＋LINE 風聊天＋緊湊日程＋手機優化（2026-12-18） ===== */
@@ -5163,6 +5195,66 @@ $("gotoMyOrdersBtn").addEventListener("click",function(){ showView("my-orders");
    爭議中（保留紀錄）需要買家回來處理，選單徽章與「我的委託」最上方
    「需要你處理」同步提醒；讀不到就隱藏徽章，不顯示假數字。 */
 var BUYER_ATTN_STATUSES=["delivered","disputed","pending_payment"];
+/* 委託進度時間軸：把全款保管這件事畫出來，買家不用私訊問「畫到哪了、
+   錢在哪」，繪師也不用逐筆解釋。只依訂單 status 呈現，不編造階段：
+   爭議中不假裝知道卡在哪一步、已取消就停在建立、未知狀態不顯示。
+   progress／due_date 有資料才顯示（step4 SQL 未跑時查詢自動退回基本欄位）。 */
+var ORDER_TIMELINE_STEPS=["建立委託","平台保管","繪師繪製","交稿確認","確認撥款"];
+function orderTimelineEl(o,perspective){
+var cur={pending_payment:1,paid:2,in_progress:2,delivered:3,completed:5}[o.status];
+var cancelled=o.status==="cancelled", disputed=o.status==="disputed";
+if(cur===undefined && !cancelled && !disputed) return null;
+var wrap=document.createElement("div");
+wrap.className="order-timeline-wrap"+(cancelled?" is-cancelled":disputed?" is-disputed":"");
+var ol=document.createElement("ol"); ol.className="order-timeline";
+var nowText=disputed? "爭議中，進度暫停" : cancelled? "已取消，流程結束"
+: cur>=5? "已完成，平台已撥款" : "目前在「"+ORDER_TIMELINE_STEPS[cur]+"」";
+ol.setAttribute("aria-label","委託進度："+nowText);
+ORDER_TIMELINE_STEPS.forEach(function(label,i){
+var li=document.createElement("li");
+var state=disputed? "todo" : cancelled? (i===0? "done":"todo")
+: i<cur? "done" : i===cur? "current" : "todo";
+li.className=state;
+if(state==="current") li.setAttribute("aria-current","step");
+var dot=document.createElement("span"); dot.className="ot-dot"; dot.setAttribute("aria-hidden","true");
+dot.textContent=state==="done"? "✓" : String(i+1);
+var lab=document.createElement("span"); lab.className="ot-label"; lab.textContent=label;
+var sr=document.createElement("span"); sr.className="visually-hidden";
+sr.textContent=state==="done"? "（已完成）" : state==="current"? "（進行中）" : "（尚未）";
+li.appendChild(dot); li.appendChild(lab); li.appendChild(sr); ol.appendChild(li);
+});
+wrap.appendChild(ol);
+var artist=perspective==="artist", note="";
+if(o.status==="pending_payment") note=artist
+? "等買家付款、款項交平台保管後再開工。"
+: "款項尚未交平台保管；等平台指示付款，不要直接匯給繪師。";
+else if(o.status==="paid"||o.status==="in_progress") note=artist
+? "款項已交平台保管；交稿並經買家確認後，平台才撥款。"
+: "款項已交平台保管；繪師交稿、你確認後，平台才撥款。";
+else if(o.status==="delivered") note=artist
+? "已交稿，等買家確認；買家確認後平台撥款。"
+: "款項仍由平台保管；你確認交稿後，平台才撥款給繪師。";
+else if(o.status==="completed") note=artist
+? "買家已確認交稿，平台已撥款。"
+: "已確認交稿，平台已撥款給繪師。";
+else if(cancelled) note="這筆已取消，不會扣款，流程到此結束。";
+else if(disputed) note="爭議處理中，進度暫停；先在聊天保留紀錄，平台會依站內紀錄協助處理。";
+var extra=[];
+if((o.status==="paid"||o.status==="in_progress") && o.progress
+&& typeof PROGRESS_LABEL!=="undefined" && PROGRESS_LABEL[o.progress]
+&& o.progress!=="delivered" && o.progress!=="completed")
+extra.push("繪製進度："+PROGRESS_LABEL[o.progress]);
+if(o.due_date && ["paid","in_progress","delivered"].indexOf(o.status)>=0){
+var m=String(o.due_date).match(/^(\d{4})-(\d{2})-(\d{2})/);
+if(m) extra.push("預計交稿日 "+(+m[1])+"/"+(+m[2])+"/"+(+m[3]));
+}
+if(note||extra.length){
+var p=document.createElement("p"); p.className="ot-note";
+p.textContent=note+(extra.length? (note?" ":"")+extra.join("・") : "");
+wrap.appendChild(p);
+}
+return wrap;
+}
 function buyerOrderGuide(o){
 switch(o.status){
 case "pending_payment": return "下一步：等平台指示付款，款項交平台保管後繪師才開工。請不要直接匯款給繪師；還沒付款前，你可以取消這筆委託。";
@@ -5206,11 +5298,20 @@ if(!status||!list) return;
 if(!sb || !currentUser){ status.textContent="登入後就能看你的委託單。"; return; }
 status.textContent="載入委託單中…"; list.innerHTML="";
 var me=currentUser.id;
+var myOrderCols="id,artist_id,commission_type,status,buyer_paid_twd,price_twd,requirement,created_at";
 sb.from("orders")
-.select("id,artist_id,commission_type,status,buyer_paid_twd,price_twd,requirement,created_at")
+.select(myOrderCols+",progress,due_date")
 .eq("buyer_id",me).order("created_at",{ascending:false}).limit(100)
 .then(function(res){
-if(res.error) throw res.error;
+if(res.error){
+/* step4 SQL 未跑：progress/due_date 欄位不存在，退回基本欄位，
+   時間軸照樣顯示，只是沒有繪製進度與預計交稿日 */
+return sb.from("orders").select(myOrderCols)
+.eq("buyer_id",me).order("created_at",{ascending:false}).limit(100)
+.then(function(r2){ if(r2.error) throw r2.error; return r2; });
+}
+return res;
+}).then(function(res){
 var orders=res.data||[];
 if(!orders.length) return {orders:orders,nick:{},reviews:{},reviewsOk:true};
 var ids=orders.map(function(o){return o.artist_id;});
@@ -5288,6 +5389,7 @@ line.textContent=(ORDER_STATUS_LABEL[o.status]||o.status)
 +"・最終金額 "+NT(amount||0)
 +(o.created_at? "・建立於 "+fmtDateTime(o.created_at) : "");
 main.appendChild(line);
+var tl=orderTimelineEl(o,"buyer"); if(tl) main.appendChild(tl);
 if(o.requirement){
 var req=document.createElement("div"); req.className="my-order-req";
 req.textContent=o.requirement; main.appendChild(req);
@@ -7342,6 +7444,7 @@ if(guideText){
 var guide=document.createElement("div"); guide.className="sched-line";
 guide.textContent=guideText; main.appendChild(guide);
 }
+var tl=orderTimelineEl(o,"artist"); if(tl) main.appendChild(tl);
 row.appendChild(main);
 if(ai>=0){
 var due=document.createElement("input"); due.type="date"; due.name="due-date"; due.autocomplete="off";
@@ -7356,6 +7459,9 @@ var save=function(){
 var patch={progress:prog.value,due_date:due.value||null,updated_at:new Date().toISOString()};
 sb.from("orders").update(patch).eq("id",o.id).then(function(res){
 if(res.error){ toast(zhError(res.error)); return; }
+o.progress=patch.progress; o.due_date=patch.due_date;
+var ntl=orderTimelineEl(o,"artist");
+if(tl && ntl){ tl.replaceWith(ntl); tl=ntl; }
 toast("排單已更新");
 }).catch(function(err){ toast(zhError(err)); });
 };

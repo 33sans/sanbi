@@ -873,6 +873,11 @@
   .adm-tag.special{background:var(--coral);color:#fff}
   @media (prefers-color-scheme:dark){.adm-tag.rejected{color:var(--coral)}}
   .adm-meta{color:var(--sub);font-size:.9rem;margin-top:4px;display:flex;flex-wrap:wrap;gap:2px 16px}
+  .adm-ready{margin-top:8px;font-size:.9rem;display:flex;flex-wrap:wrap;gap:2px 14px;overflow-wrap:anywhere}
+  .adm-ready .adm-ready-score{font-weight:900}
+  .adm-ready .miss{color:var(--coral);font-weight:900}
+  .adm-ready-summary{color:var(--sub);font-size:.93rem;margin:-4px 0 12px;overflow-wrap:anywhere}
+  .adm-ready-summary strong{color:var(--ink)}
   .adm-intro{color:var(--sub);font-size:.93rem;margin-top:6px;word-break:break-word}
   .adm-detail{margin-top:16px;background:var(--paper);border:2px solid var(--ink);border-radius:12px;padding:20px}
   .adm-detail h4{margin:0 0 12px;font-size:1.05rem;font-weight:900}
@@ -2531,6 +2536,7 @@
 <h3>繪師審核</h3>
 <div class="adm-filters" id="adminFilters" role="group" aria-label="依審核狀態篩選"></div>
 </div>
+<p class="adm-ready-summary" id="adminReadySummary" hidden></p>
 <div class="adm-list" id="adminArtistList"></div>
 </div>
 <div class="adm-sec" id="adminRolesSec" role="tabpanel" aria-labelledby="admTab-roles" data-adm-panel="roles" hidden>
@@ -8759,6 +8765,9 @@ updateStyleCount("applyStyles");
 /* ---------- 管理員後台（role='admin'；真正保護靠 RLS 管理員政策） ---------- */
 var adminArtists=[], adminMembers=[], adminFilter="pending", adminOpenId=null;
 var adminOrders=[], adminOrderFilter="all", adminOrderQuery="", adminOrdersLoaded=false;
+/* 繪師準備度作品統計：null=尚未載入/讀不到（不假裝 0 張）；
+   truncated=回傳剛好 1000 列可能被截斷，張數只是下限 */
+var adminWorksByArtist=null, adminWorksTruncated=false;
 var adminDetailCache={}, adminBusy=false, adminLoading=false, adminProfileFor=null;
 var ADMIN_STATUS={pending:"待審核",approved:"已開通",rejected:"未通過",suspended:"停權中"};
 var ADMIN_ID_STATUS={not_submitted:"身分證未上傳",pending:"身分證待審核",
@@ -8913,7 +8922,10 @@ function loadAdmin(){
     /* query builder 只有 then 沒有 catch，包成真 Promise 才能跟其他兩邊一樣解耦 */
     Promise.resolve(sb.from("orders")
       .select("id,buyer_id,artist_id,commission_type,status,price_twd,is_subsidized,commission_rate,buyer_paid_twd,artist_payout_twd,requirement,created_at")
-      .order("created_at",{ascending:false}).limit(200))
+      .order("created_at",{ascending:false}).limit(200)),
+    /* 準備度只需要每位繪師作品張數與有無封面；PostgREST 上限 1000 列，
+       明確 limit(1000)，剛好 1000 列視為可能截斷、張數只當下限 */
+    Promise.resolve(sb.from("artworks").select("artist_id,is_cover").limit(1000))
   ].map(function(p){ return p.catch(function(e){ return {data:null,error:e}; }); })
   ).then(function(results){
     /* 兩邊查詢解耦：一邊失敗仍顯示另一邊，並明講哪邊失敗，不假裝沒資料 */
@@ -8924,6 +8936,19 @@ function loadAdmin(){
     adminMembers.forEach(function(m){ nickById[m.id]=m.nickname; });
     if(results[2] && results[2].error) fails.push("訂單列表（"+zhError(results[2].error)+"）");
     else if(results[2]){ adminOrders=results[2].data||[]; adminOrdersLoaded=true; }
+    if(results[3] && results[3].error){
+      fails.push("繪師作品數（"+zhError(results[3].error)+"）");
+      adminWorksByArtist=null; adminWorksTruncated=false;
+    }else if(results[3]){
+      var workRows=results[3].data||[];
+      adminWorksTruncated=workRows.length>=1000;
+      adminWorksByArtist={};
+      workRows.forEach(function(w){
+        var rec=adminWorksByArtist[w.artist_id]
+          || (adminWorksByArtist[w.artist_id]={n:0,cover:false});
+        rec.n++; if(w.is_cover) rec.cover=true;
+      });
+    }
     if(results[0].error) fails.push("繪師審核列表（"+zhError(results[0].error)+"）");
     else adminArtists=(results[0].data||[]).map(function(a){
       a.nickname=nickById[a.user_id]||"（未命名繪師）";
@@ -9087,7 +9112,82 @@ function adminStatusTag(a){
   return '<span class="adm-tag '+escHtml(a.status)+'">'
     +escHtml(ADMIN_STATUS[a.status]||a.status)+"</span>";
 }
+/* 管理員版開店準備度：與繪師後台清單同一口徑（作品建議 3 張），
+   但只計介紹/風格/作品/封面/開放委託 5 項（審核與身分證列上已有）。
+   作品讀不到回傳 null，不給假分數；截斷時張數是下限、不據此判不足。 */
+function adminReadiness(a){
+  var hasIntro=!!(a.intro && String(a.intro).trim());
+  var styleN=(a.styles&&a.styles.length)||0;
+  var items=[
+    {ok:hasIntro,label:hasIntro? "介紹：有" : "缺介紹"},
+    {ok:styleN>0,label:styleN>0? "風格："+styleN+" 種" : "缺風格"}
+  ];
+  if(adminWorksByArtist===null){
+    items.push({ok:null,label:"作品數暫時讀不到"});
+    items.push({ok:null,label:"封面：暫時讀不到"});
+  }else{
+    var rec=adminWorksByArtist[a.user_id]||{n:0,cover:false};
+    if(adminWorksTruncated){
+      /* 張數只是下限：已達 3 張可確定達標，未達不能斷定不足 */
+      items.push(rec.n>=3
+        ? {ok:true,label:"作品：至少 "+rec.n+" 張"}
+        : {ok:null,label:"作品：至少 "+rec.n+" 張（作品總數過多、僅計前 1000 張）"});
+      items.push(rec.cover
+        ? {ok:true,label:"封面：已設"}
+        : {ok:null,label:"封面：前 1000 張中未見"});
+    }else{
+      items.push(rec.n>=3
+        ? {ok:true,label:"作品："+rec.n+" 張"}
+        : {ok:false,label:"作品："+rec.n+" 張（缺 "+(3-rec.n)+" 張）"});
+      items.push(rec.cover
+        ? {ok:true,label:"封面：已設"}
+        : {ok:false,label:"缺封面"});
+    }
+  }
+  items.push({ok:!!a.accepting,label:a.accepting? "開放委託" : "缺開放委託（暫停中）"});
+  var known=items.filter(function(i){return i.ok!==null;});
+  return {items:items,
+    score:known.filter(function(i){return i.ok;}).length,
+    total:known.length,
+    full:known.length===5 && known.every(function(i){return i.ok;})};
+}
+function adminReadinessHtml(a){
+  var r=adminReadiness(a);
+  var head=r.total===5
+    ? "準備度 "+r.score+"／5"+(r.full? "（齊全）" : "")
+    : (adminWorksByArtist===null
+      ? "準備度（作品數暫時讀不到，先看其他項）"
+      : "準備度（作品數僅計前 1000 張，無法確定完整分數）");
+  return '<p class="adm-ready"><span class="adm-ready-score">'+head+"</span>"
+    +r.items.map(function(i){
+      return '<span'+(i.ok===false? ' class="miss"' : "")+">"
+        +(i.ok===true? "✓ " : i.ok===false? "✗ " : "？ ")
+        +escHtml(i.label)+"</span>";
+    }).join("")+"</p>";
+}
+function renderAdminReadySummary(){
+  var el=$("adminReadySummary"); if(!el) return;
+  var pending=adminArtists.filter(function(a){return a.status==="pending";});
+  if(!pending.length){ el.hidden=true; el.textContent=""; return; }
+  el.hidden=false;
+  if(adminWorksByArtist===null){
+    el.textContent="待審核 "+pending.length+" 位；作品數暫時讀不到，準備度彙總先不顯示，請按「重新整理」再試。";
+    return;
+  }
+  var full=0, unknown=0;
+  pending.forEach(function(a){
+    var r=adminReadiness(a);
+    if(r.full) full++;
+    else if(r.total<5 && !r.items.some(function(i){return i.ok===false;})) unknown++;
+  });
+  var lacking=pending.length-full-unknown;
+  el.innerHTML="待審核 <strong>"+pending.length+"</strong> 位：準備齊全（5／5）<strong>"
+    +full+"</strong> 位，還缺東西 <strong>"+lacking+"</strong> 位"
+    +(unknown? "，作品數僅計前 1000 張、無法確定 <strong>"+unknown+"</strong> 位" : "")
+    +"。先核準備齊全的，缺東西的提醒補齊再核。";
+}
 function renderAdminList(){
+  renderAdminReadySummary();
   var list=adminArtists.filter(function(a){
     return adminFilter==="all" || a.status===adminFilter;
   });
@@ -9114,6 +9214,7 @@ function renderAdminList(){
       +"</span><span>申請時間："+fmtDateTime(a.created_at)
       +"</span><span>"+escHtml(ADMIN_ID_STATUS[a.id_verification_status]
         ||a.id_verification_status)+"</span></p>"
+      +adminReadinessHtml(a)
       +"</div>"
       +'<button type="button" class="btn btn-ink btn-small" data-adm-toggle="'
       +escHtml(a.user_id)+'" aria-expanded="'+open+'">'

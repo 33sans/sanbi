@@ -5428,6 +5428,35 @@ if(btn) btn.hidden=!show;
 if(note) note.hidden=!show;
 }catch(e){}
 }
+/* 對話列表最後一句預覽：先 bulk 抓最近 300 則，抓滿時沒預覽的對話
+   逐間補查最新 1 則，避免單一熱門對話把其他對話擠成「還沒有訊息」 */
+function fetchConvPreviews(convs){
+return sb.from("messages")
+.select("conversation_id,sender_id,body,image_path,created_at")
+.in("conversation_id",convs.map(function(c){return c.id;}))
+.order("created_at",{ascending:false}).limit(300)
+.then(function(r){
+if(r.error) return {map:{},failed:true};
+var rows=r.data||[], map={};
+rows.forEach(function(m){ if(!map[m.conversation_id]) map[m.conversation_id]=m; });
+if(rows.length<300) return {map:map,failed:false};
+var missing=convs.filter(function(c){ return !map[c.id]; });
+if(!missing.length) return {map:map,failed:false};
+return Promise.all(missing.map(function(c){
+return sb.from("messages")
+.select("conversation_id,sender_id,body,image_path,created_at")
+.eq("conversation_id",c.id)
+.order("created_at",{ascending:false}).limit(1)
+.then(function(rr){
+if(rr.error) return false;
+if(rr.data && rr.data[0]) map[c.id]=rr.data[0];
+return true;
+},function(){ return false; });
+})).then(function(oks){
+return {map:map,failed:oks.indexOf(false)>=0};
+});
+},function(){ return {map:{},failed:true}; });
+}
 function loadDockList(){
 var box=$("dockList"); if(!box) return;
 if(!sb || !currentUser){ box.innerHTML='<p class="conv-status">登入後就能看對話。</p>'; return; }
@@ -5438,6 +5467,7 @@ sb.from("conversations").select("id,buyer_id,artist_id,last_message_at")
 .order("last_message_at",{ascending:false}).limit(50)
 .then(function(res){
 if(res.error) throw res.error;
+if(!currentUser || currentUser.id!==me) return null;
 var convs=res.data||[];
 if(!convs.length){
 box.innerHTML='<p class="conv-status">還沒有對話。去找繪師點「委託他」，就能開始聊。</p>';
@@ -5448,17 +5478,15 @@ var safe=function(p){ return p.then(function(r){ return r.error? null : (r.data|
 function(){ return null; }); };
 return Promise.all([
 safe(sb.from("public_profiles").select("id,nickname").in("id",otherIds)),
-safe(sb.from("messages").select("conversation_id,sender_id,body,image_path,created_at")
-.in("conversation_id",convs.map(function(c){return c.id;}))
-.order("created_at",{ascending:false}).limit(300)),
+fetchConvPreviews(convs),
 safe(sb.from("messages").select("conversation_id")
 .in("conversation_id",convs.map(function(c){return c.id;}))
 .neq("sender_id",me).is("read_at",null).limit(1000))
 ]).then(function(results){
 if(!dock.listOpen) return;
-var nick={}, last={}, unreadBy={};
+if(!currentUser || currentUser.id!==me) return;
+var nick={}, last=results[1].map, unreadBy={};
 (results[0]||[]).forEach(function(n){ nick[n.id]=n.nickname; });
-(results[1]||[]).forEach(function(m){ if(!last[m.conversation_id]) last[m.conversation_id]=m; });
 if(results[2]) results[2].forEach(function(m){
 unreadBy[m.conversation_id]=(unreadBy[m.conversation_id]||0)+1; });
 box.innerHTML="";
@@ -5467,7 +5495,8 @@ var iAmBuyer=c.buyer_id===me;
 var otherId=iAmBuyer? c.artist_id : c.buyer_id;
 var name=nick[otherId]||(iAmBuyer? "繪師" : "買家");
 var m=last[c.id];
-var preview=m? (m.body || "［圖片］") : "還沒有訊息，點進去打個招呼吧";
+var preview=m? (m.body || "［圖片］")
+: (results[1].failed? "點進去看對話" : "還沒有訊息，點進去打個招呼吧");
 if(m && m.sender_id===me) preview="你："+preview;
 cacheConvOther(c,otherId,name,iAmBuyer);
 var unreadN=unreadBy[c.id]||0;
@@ -5508,6 +5537,7 @@ box.appendChild(item);
 });
 });
 }).catch(function(){
+if(currentUser && currentUser.id===me)
 box.innerHTML='<p class="conv-status">聊天功能開通中，請稍後再試。其他功能不受影響。</p>';
 });
 }
@@ -5811,10 +5841,12 @@ var me=currentUser.id;
 sb.from("conversations").select("id,buyer_id,artist_id,last_message_at")
 .eq("id",convId).maybeSingle().then(function(res){
 if(res.error || !res.data) return;
+if(!currentUser || currentUser.id!==me) return;
 var c=res.data, iAmBuyer=c.buyer_id===me;
 var otherId=iAmBuyer? c.artist_id : c.buyer_id;
 sb.from("public_profiles").select("id,nickname").eq("id",otherId).maybeSingle()
 .then(function(r){
+if(!currentUser || currentUser.id!==me) return;
 var name=(r && !r.error && r.data && r.data.nickname) || (iAmBuyer? "繪師" : "買家");
 cacheConvOther(c,otherId,name,iAmBuyer);
 openConversationPreferred(c,otherId,name,iAmBuyer);
@@ -5866,13 +5898,16 @@ browserNotify(name,msg,convId);
 };
 if(hit && hit.otherId===msg.sender_id){ announce(hit.name); }
 else if(sb){
-var senderId=msg.sender_id;
+var senderId=msg.sender_id, meId=currentUser.id;
 sb.from("public_profiles").select("id,nickname").eq("id",senderId).maybeSingle()
 .then(function(r){
+if(!currentUser || currentUser.id!==meId) return;
 var name=(r && !r.error && r.data && r.data.nickname) || "對方";
-if(!hit) preloadConvOthers(currentUser.id);
+if(!hit) preloadConvOthers(meId);
 announce(name);
-}).catch(function(){ announce("對方"); });
+}).catch(function(){
+if(currentUser && currentUser.id===meId) announce("對方");
+});
 }else announce("對方");
 if(!$("messages").hidden) loadConversations();
 try{ if(dock.listOpen) loadDockList(); }catch(e2){}
@@ -5991,7 +6026,7 @@ $(prefix+"Input").focus();
 }
 function clearAttach(ctrl,prefix){
 if(ctrl.pendingUrl) URL.revokeObjectURL(ctrl.pendingUrl);
-ctrl.pendingFile=null; ctrl.pendingUrl=null;
+ctrl.pendingFile=null; ctrl.pendingUrl=null; ctrl.uploadedFor=null;
 $(prefix+"AttachPreview").hidden=true;
 $(prefix+"AttachImg").removeAttribute("src");
 }
@@ -6071,10 +6106,12 @@ ctrl.channel=sb.channel("sanbi-"+prefix+"-"+convId+"-"+Date.now())
   var row=$(prefix+"Msgs").querySelector('[data-msg-id="'+m.id+'"] .msg-read');
   if(row) row.textContent="已讀";
 }).subscribe();
+/* 抓最新 501 則再反轉顯示：舊寫法 ascending limit 500 在長對話只會看到最舊
+   500 則、最新確認永遠看不到；多抓 1 則判斷是否還有更早紀錄要誠實提示 */
 var loadMsgs=function(cols){
 return sb.from("messages").select(cols)
 .eq("conversation_id",convId)
-.order("created_at",{ascending:true}).limit(500);
+.order("created_at",{ascending:false}).limit(501);
 };
 /* read_at 需 step5 SQL；未跑時退回不含 read_at 的查詢，聊天照常 */
 return loadMsgs("id,conversation_id,sender_id,body,image_path,created_at,read_at")
@@ -6086,7 +6123,17 @@ return res;
 if(res.error) throw res.error;
 if(ctrl.convId!==convId) return;
 box.innerHTML="";
-(res.data||[]).forEach(function(m){ appendRealBubble(ctrl,prefix,m); });
+var rows=(res.data||[]).slice();
+var hasEarlier=rows.length>500;
+if(hasEarlier) rows=rows.slice(0,500);
+rows.reverse();
+if(hasEarlier){
+var more=document.createElement("p");
+more.className="conv-status";
+more.textContent="只顯示最近 500 則訊息，更早的紀錄不在這個畫面。";
+box.appendChild(more);
+}
+rows.forEach(function(m){ appendRealBubble(ctrl,prefix,m); });
 ctrl.ready=true;
 ctrl.queue.forEach(function(m){ appendRealBubble(ctrl,prefix,m); });
 ctrl.queue=[];
@@ -6113,6 +6160,9 @@ var text=input.value.trim();
 var file=ctrl.pendingFile;
 if(!text && !file){ input.focus(); return; }
 if(text.length>2000){ toast("訊息太長了，請控制在 2000 字以內"); return; }
+/* 綁定送出當下的對話與帳號：附圖上傳期間切換對話/換帳號，
+   訊息不能跑進新對話、也不能以新帳號身分送出 */
+var convId=ctrl.convId, uid=currentUser.id;
 var sendBtn=$(prefix+"Send"), attachBtn=$(prefix+"AttachBtn");
 ctrl.sending=true;
 sendBtn.disabled=true; attachBtn.disabled=true;
@@ -6120,25 +6170,39 @@ sendBtn.textContent="傳送中…";
 var imagePath=null;
 var job=Promise.resolve();
 if(file){
+/* 上次上傳成功但訊息寫入失敗時沿用同一路徑重試：chat-images 不開放
+   刪除（保全爭議證據），重複上傳只會多留沒人引用的圖 */
+if(ctrl.uploadedFor && ctrl.uploadedFor.file===file
+   && ctrl.uploadedFor.convId===convId){
+imagePath=ctrl.uploadedFor.path;
+}else{
 var safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"-").slice(-60) || ("img."+fileExt(file.name));
-imagePath=ctrl.convId+"/"+Date.now()+"-"+safe;
+imagePath=convId+"/"+Date.now()+"-"+safe;
 job=sb.storage.from("chat-images")
 .upload(imagePath,file,{contentType:file.type,upsert:false})
-.then(function(res){ if(res.error) throw res.error; });
+.then(function(res){ if(res.error) throw res.error;
+ctrl.uploadedFor={file:file,convId:convId,path:imagePath}; });
+}
 }
 job.then(function(){
+if(!currentUser || currentUser.id!==uid){
+var err=new Error("account changed"); err.accountChanged=true; throw err;
+}
 return sb.from("messages").insert({
-conversation_id:ctrl.convId, sender_id:currentUser.id,
+conversation_id:convId, sender_id:uid,
 body:text||null, image_path:imagePath
 }).select("id,conversation_id,sender_id,body,image_path,created_at").single();
 }).then(function(res){
 if(res.error) throw res.error;
-appendRealBubble(ctrl,prefix,res.data); /* 與 Realtime 推播去重 */
-input.value=""; input.style.height="";
-clearAttach(ctrl,prefix);
-input.focus();
+/* 已切到別間對話時不把泡泡塞進眼前畫面，訊息在原對話看得到 */
+if(ctrl.convId===convId) appendRealBubble(ctrl,prefix,res.data);
+if(input.value.trim()===text){ input.value=""; input.style.height=""; }
+if(file && ctrl.pendingFile===file) clearAttach(ctrl,prefix);
+else if(!file) ctrl.uploadedFor=null;
+if(ctrl.convId===convId) input.focus();
 }).catch(function(err){
-toast("訊息送出失敗："+zhError(err));
+if(err && err.accountChanged) toast("帳號已切換，訊息未送出");
+else toast("訊息送出失敗："+zhError(err));
 }).then(function(){
 ctrl.sending=false;
 sendBtn.disabled=false; attachBtn.disabled=false;
@@ -6293,6 +6357,7 @@ sb.from("conversations").select("id,buyer_id,artist_id,last_message_at")
 .order("last_message_at",{ascending:false}).limit(50)
 .then(function(res){
 if(res.error) throw res.error;
+if(!currentUser || currentUser.id!==me) return null;
 var convs=res.data||[];
 if(!convs.length){
 list.innerHTML="";
@@ -6303,20 +6368,16 @@ return null;
 var otherIds=convs.map(function(c){ return c.buyer_id===me? c.artist_id : c.buyer_id; });
 var nickJob=sb.from("public_profiles").select("id,nickname").in("id",otherIds)
 .then(function(r){ return r.error? [] : (r.data||[]); },function(){ return []; });
-var lastJob=sb.from("messages")
-.select("conversation_id,sender_id,body,image_path,created_at")
-.in("conversation_id",convs.map(function(c){return c.id;}))
-.order("created_at",{ascending:false}).limit(300)
-.then(function(r){ return r.error? [] : (r.data||[]); },function(){ return []; });
+var lastJob=fetchConvPreviews(convs);
 var unreadJob=sb.from("messages").select("conversation_id")
 .in("conversation_id",convs.map(function(c){return c.id;}))
 .neq("sender_id",me).is("read_at",null).limit(1000)
 .then(function(r){ return r.error? null : (r.data||[]); },function(){ return null; });
 return Promise.all([nickJob,lastJob,unreadJob]).then(function(results){
+if(!currentUser || currentUser.id!==me) return;
 var nick={};
 results[0].forEach(function(n){ nick[n.id]=n.nickname; });
-var last={};
-results[1].forEach(function(m){ if(!last[m.conversation_id]) last[m.conversation_id]=m; });
+var last=results[1].map;
 var unreadBy={};
 if(results[2]){
 results[2].forEach(function(m){ unreadBy[m.conversation_id]=(unreadBy[m.conversation_id]||0)+1; });
@@ -6329,7 +6390,8 @@ var iAmBuyer=c.buyer_id===me;
 var otherId=iAmBuyer? c.artist_id : c.buyer_id;
 var name=nick[otherId]||(iAmBuyer? "繪師" : "買家");
 var m=last[c.id];
-var preview=m? (m.body || "［圖片］") : "還沒有訊息，點進去打個招呼吧";
+var preview=m? (m.body || "［圖片］")
+: (results[1].failed? "點進去看對話" : "還沒有訊息，點進去打個招呼吧");
 if(m && m.sender_id===me) preview="你："+preview;
 cacheConvOther(c,otherId,name,iAmBuyer);
 var unreadN=unreadBy[c.id]||0;
@@ -6372,6 +6434,7 @@ list.appendChild(item);
 });
 });
 }).catch(function(err){
+if(!currentUser || currentUser.id!==me) return;
 list.innerHTML="";
 status.hidden=false;
 status.textContent="聊天功能開通中，請稍後再試。其他功能不受影響。";
@@ -6433,7 +6496,28 @@ if(file) attachFile(msgChat,"mchat",file);
 $("mchatAttachRemove").addEventListener("click",function(){
 clearAttach(msgChat,"mchat");
 });
+var chatAuthSeen=false, lastChatUid=null;
 function onAuthChanged(){
+var uidNow=currentUser? currentUser.id : null;
+if(chatAuthSeen && uidNow!==lastChatUid){
+/* 換帳號/登出：舊帳號的浮動視窗、私訊畫面、草稿與附圖不能留給下一個人
+   （直接 A 切 B 不經登出時，舊版只在登出才關 dock） */
+try{ closeAllDock(); }catch(e){}
+closeChatSub(orderChat); closeChatSub(msgChat);
+msgChat.convId=null; msgChat.conv=null;
+orderChat.convId=null; orderChat.artistUserId=null; orderChat.sentMine=0;
+try{ clearAttach(orderChat,"chat"); clearAttach(msgChat,"mchat"); }catch(e){}
+try{
+$("chatInput").value=""; $("mchatInput").value="";
+$("mchatMsgs").innerHTML=""; $("convList").innerHTML="";
+var dl=$("dockList"); if(dl) dl.innerHTML="";
+$("mchatWrap").hidden=true; $("mchatEmpty").hidden=false;
+$("msgLayout").classList.remove("chat-open");
+$("messages").classList.remove("chat-open");
+}catch(e){}
+chats={};
+}
+chatAuthSeen=true; lastChatUid=uidNow;
 if(!currentUser){ closeChatSub(orderChat); closeChatSub(msgChat); stopNotify(); try{ closeAllDock(); }catch(e){} }
 else{ try{ startNotify(); }catch(e){} }
 try{ updateDockVisibility(); }catch(e){}

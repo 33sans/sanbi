@@ -6516,6 +6516,9 @@ $("msgLayout").classList.remove("chat-open");
 $("messages").classList.remove("chat-open");
 }catch(e){}
 chats={};
+/* 換帳號/登出：專注計時、session、待坐下自動開始都不能留給下一個人
+   （結算/購買/裝備進行中換帳號，舊結果也不能寫到新帳號畫面，見 game* 守衛） */
+try{ if(typeof gameResetForAccountChange==="function") gameResetForAccountChange(); }catch(e){}
 }
 chatAuthSeen=true; lastChatUid=uidNow;
 if(!currentUser){ closeChatSub(orderChat); closeChatSub(msgChat); stopNotify(); try{ closeAllDock(); }catch(e){} }
@@ -10429,7 +10432,8 @@ var game={
   shopBrowse:{q:"",cat:"",rarity:"",page:0}, wardrobeBrowse:{q:"",rarity:"",page:0},
   myItems:[], payouts:[], adminItems:[], adminStats:null,
   plannedMin:25, running:false, paused:false, activeSec:0, lastTick:0,
-  timer:null, sessionId:null, checkAt:0, checkDeadline:0, checking:false,
+  timer:null, sessionId:null, sessionUid:null, checkAt:0, checkDeadline:0, checking:false,
+  startingFor:null, finishing:false, finishingFor:null, buying:{}, equipping:{},
   itemImgData:"", itemImgFile:null, wardrobeCat:"hair", preview:{} };
 
 function gameDemoKey(){ return "sanbi-game-demo-v1"; }
@@ -10716,6 +10720,8 @@ function gameSyncControls(){
   $("focusCustomMin").disabled=game.running||inBreak;
   var cb=$("focusCustomBreakMin"); if(cb) cb.disabled=game.running||inBreak;
   $("focusStartBtn").hidden=game.running;
+  $("focusStartBtn").disabled=!!game.startingFor
+    && game.startingFor===(currentUser? currentUser.id : "demo");
   $("focusPauseBtn").hidden=!game.running;
   $("focusPauseBtn").textContent=game.paused? "繼續專注":"暫停";
   $("focusGiveUpBtn").hidden=!game.running;
@@ -13451,6 +13457,8 @@ function parkInit(){
 /* ----- 載入真資料（step8 未跑就降級示範） ----- */
 function enterFocus(){
   try{ parkEnter(); }catch(e){}
+  if(game.sessionUid && game.sessionUid!==(currentUser? currentUser.id : null))
+    gameResetForAccountChange();
   gameRenderAll();
   if(game.loading) return;
   if(!sb || !currentUser){ gameApplyDemo(); gameRenderAll(); return; }
@@ -13558,6 +13566,33 @@ function enterFocus(){
   });
 }
 /* ----- 專注計時 ----- */
+function gameUidNow(){ return currentUser? currentUser.id : null; }
+/* 換帳號/登出時清掉上一人的專注狀態：計時、session、待坐下自動開始、
+   結算文案都不能留給下一個人。進行中的 RPC 不取消（已送出、屬原帳號），
+   但各 game* 回呼都比對 uid，舊結果不寫新帳號畫面、不 toast 新帳號。
+   buying/equipping 以 uid+道具 為鍵，不在這裡清，避免誤放行同帳號連按。 */
+function gameResetForAccountChange(){
+  var wasActive=game.running||game.startingFor||game.finishing||game.checking;
+  if(game.timer){ clearInterval(game.timer); game.timer=null; }
+  game.running=false; game.paused=false; game.checking=false;
+  game.startingFor=null; game.finishing=false; game.finishingFor=null;
+  game.settleRetry=false; game.sessionId=null; game.sessionUid=null; game.activeSec=0;
+  try{
+    park.pendingFocus=false;
+    if(park.player){
+      park.player.pendingSeat=null; park.player.target=null;
+      if(wasActive && park.player.sitting){ park.player.sitting=null; parkSyncSitBtn(); }
+    }
+  }catch(e){}
+  try{
+    if(typeof lofi!=="undefined" && lofi.pomo && lofi.pomo.phase==="focus"){
+      lofi.pomo.phase="idle";
+      if(typeof lofiRenderTimer==="function") lofiRenderTimer();
+    }
+  }catch(e){}
+  try{ $("focusResult").textContent=""; }catch(e){}
+  try{ gameSyncControls(); }catch(e){}
+}
 function gameScheduleCheck(){
   var total=game.plannedMin*60;
   var lo=Math.min(120,total*0.3), hi=Math.min(300,total*0.7);
@@ -13566,7 +13601,9 @@ function gameScheduleCheck(){
 }
 function gameStartTimer(){
   if(game.running) return;
-  if(game.finishing){ toast("結算中，等一下再開始"); return; }
+  if(game.finishing && game.finishingFor===gameUidNow()){ toast("結算中，等一下再開始"); return; }
+  var uid=gameUidNow(), startKey=uid||"demo";
+  if(game.startingFor===startKey) return; /* 連按只送一次 start */
   var custom=document.querySelector('#focusDurs button[data-min="custom"][aria-pressed="true"]');
   if(custom){
     var v=parseInt($("focusCustomMin").value,10);
@@ -13574,9 +13611,9 @@ function gameStartTimer(){
     game.plannedMin=v;
   }
   game.activeSec=0; game.paused=false; game.checking=false;
-  game.sessionId=null; $("focusResult").textContent="";
-  try{ lofiOnFocusStart(game.plannedMin); }catch(e){}
+  game.sessionId=null; game.sessionUid=uid; $("focusResult").textContent="";
   var begin=function(){
+    try{ lofiOnFocusStart(game.plannedMin); }catch(e){}
     game.running=true; game.lastTick=Date.now();
     gameScheduleCheck();
     if(game.timer) clearInterval(game.timer);
@@ -13585,15 +13622,24 @@ function gameStartTimer(){
     toast("專注開始，在公園裡好好辦公");
   };
   if(game.mode==="real" && sb && currentUser){
+    game.startingFor=startKey; gameSyncControls();
     sb.rpc("start_focus_session",{p_planned_minutes:game.plannedMin})
       .then(function(res){
-        if(res.error){ toast(zhError(res.error)); return; }
+        if(game.startingFor===startKey) game.startingFor=null;
+        /* 進行中換了帳號：session 屬原帳號，新帳號不繼承、不被 toast */
+        if(gameUidNow()!==uid){ try{ gameSyncControls(); }catch(e){} return; }
+        if(res.error){ game.sessionUid=null; toast(zhError(res.error)); gameSyncControls(); return; }
         game.sessionId=res.data; begin();
-      }).catch(function(err){ toast(zhError(err)); });
+      }).catch(function(err){
+        if(game.startingFor===startKey) game.startingFor=null;
+        if(gameUidNow()!==uid) return;
+        game.sessionUid=null; toast(zhError(err)); gameSyncControls();
+      });
   }else begin();
 }
 function gameTick(){
   if(!game.running) return;
+  if(game.sessionUid && gameUidNow()!==game.sessionUid){ gameResetForAccountChange(); return; }
   var now=Date.now();
   if(!game.paused && !game.checking && !document.hidden){
     game.activeSec+=(now-game.lastTick)/1000;
@@ -13633,7 +13679,10 @@ function gameFinish(completed){
   }catch(e){}
   if(game.timer){ clearInterval(game.timer); game.timer=null; }
   var minutes=Math.floor(game.activeSec/60);
+  var uid=gameUidNow(), sessId=game.sessionId;
   var done=function(coins,bank,balance){
+    /* 結算進行中換了帳號：原帳號照常入帳，新帳號畫面不顯示舊結果 */
+    if(gameUidNow()!==uid) return;
     game.bank=bank; game.balance=balance;
     /* 示範模式 gameApplyDemo 已從本機資料帶入含本次的 totalFocus，不能再加一次 */
     if(game.mode==="real") game.totalFocus+=minutes;
@@ -13648,10 +13697,12 @@ function gameFinish(completed){
     gameSyncControls(); gameRenderWallet();
     if(game.mode==="real") enterFocus();
   };
-  if(game.mode==="real" && sb && currentUser && game.sessionId){
-    game.finishing=true; gameSyncControls();
+  if(game.mode==="real" && sb && currentUser && sessId){
+    game.finishing=true; game.finishingFor=uid; gameSyncControls();
     var settleFail=function(err){
-      game.finishing=false;
+      if(game.finishingFor===uid){ game.finishing=false; game.finishingFor=null; }
+      /* 失敗在換帳號後才回來：不要把新帳號塞回暫停重試舊 session */
+      if(gameUidNow()!==uid) return;
       /* 結算失敗不能把這次專注丟掉：資料庫工作階段還在 running，
          直接開新的一次會被擋、分鐘也沒了。恢復成暫停中，
          按「放棄並結算」重試，或按繼續專注接著累積。 */
@@ -13664,11 +13715,11 @@ function gameFinish(completed){
       toast("結算失敗："+zhError(err)+"（分鐘保留，可重試）");
       gameSyncControls();
     };
-    sb.rpc("finish_focus_session",{p_session:game.sessionId,
+    sb.rpc("finish_focus_session",{p_session:sessId,
       p_active_seconds:Math.floor(game.activeSec),p_completed:!!completed})
       .then(function(res){
         if(res.error){ settleFail(res.error); return; }
-        game.finishing=false;
+        if(game.finishingFor===uid){ game.finishing=false; game.finishingFor=null; }
         var d=res.data||{};
         done(d.coins||0,d.bank_minutes||0,d.balance||0);
       }).catch(settleFail);
@@ -13705,13 +13756,23 @@ function gameBuy(id,btn){
     toast("楓葉不夠，還差 "+(it.price_coins-game.balance)+" 片，先去專注吧"); return;
   }
   if(game.mode==="real" && sb && currentUser){
-    btn.disabled=true;
+    var uid=gameUidNow(), buyKey=uid+":"+id;
+    if(game.buying[buyKey]) return; /* 連按/重渲染後再按，只送一次 */
+    game.buying[buyKey]=true;
+    if(btn) btn.disabled=true;
     sb.rpc("buy_game_item",{p_item:id}).then(function(res){
-      btn.disabled=false;
+      delete game.buying[buyKey];
+      if(btn) btn.disabled=false;
+      if(gameUidNow()!==uid) return; /* 原帳號照常扣款擁有，新帳號不被 toast */
       if(res.error){ toast(zhError(res.error)); return; }
       toast("買到「"+it.name+"」，去裝備吧");
       enterFocus();
-    }).catch(function(err){ btn.disabled=false; toast(zhError(err)); });
+    }).catch(function(err){
+      delete game.buying[buyKey];
+      if(btn) btn.disabled=false;
+      if(gameUidNow()!==uid) return;
+      toast(zhError(err));
+    });
     return;
   }
   var d=gameDemoLoad();
@@ -13742,12 +13803,22 @@ function gameEquip(id,on,btn){
   };
   if(game.mode==="real" && sb && currentUser && game.owned[id]
      && !/^(av-|demo-|gen-)/.test(String(id))){
-    btn.disabled=true;
+    var uid=gameUidNow(), equipKey=uid+":"+id;
+    if(game.equipping[equipKey]) return;
+    game.equipping[equipKey]=true;
+    if(btn) btn.disabled=true;
     sb.rpc("equip_game_item",{p_item:id,p_equip:on}).then(function(res){
-      btn.disabled=false;
+      delete game.equipping[equipKey];
+      if(btn) btn.disabled=false;
+      if(gameUidNow()!==uid) return; /* 不套到新帳號、不寫新帳號 user_avatar */
       if(res.error){ toast(zhError(res.error)); return; }
       apply();
-    }).catch(function(err){ btn.disabled=false; toast(zhError(err)); });
+    }).catch(function(err){
+      delete game.equipping[equipKey];
+      if(btn) btn.disabled=false;
+      if(gameUidNow()!==uid) return;
+      toast(zhError(err));
+    });
     return;
   }
   var d=gameDemoLoad();

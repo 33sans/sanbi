@@ -393,6 +393,8 @@
     border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
   .watch-btn[aria-pressed="true"]{background:var(--paper);color:var(--sub)}
   .watch-open{font-weight:900;color:var(--mint-d)}
+  .fav-new{font-weight:900;color:#fff;background:var(--coral);border:1.5px solid var(--ink);
+    border-radius:999px;padding:2px 10px;font-size:.82rem;white-space:nowrap}
   /* 一分鐘配對：回答四題就推薦三位，不用逐篇翻文、私訊問價問排單 */
   .match-box{border:2px solid var(--ink);border-radius:var(--radius);background:var(--paper);
     padding:16px 18px;margin-bottom:18px;box-shadow:var(--shadow)}
@@ -4351,10 +4353,13 @@ try{ renderHomeReturn(); }catch(e){}
 function toggleFavArtist(a){
 if(!a) return;
 var key=favKeyOf(a), i=favIds.indexOf(key);
-if(i>=0){ favIds.splice(i,1); toast("已取消收藏 "+(a.name||"繪師")); }
+if(i>=0){ favIds.splice(i,1); delete favWorks[key]; saveFavWorks();
+toast("已取消收藏 "+(a.name||"繪師")); }
 else{
 favIds.unshift(key);
-toast("已收藏 "+(a.name||"繪師")+"，下次回來在「找繪師」最上方就能找到他");
+if(a.real&&!favWorks[key]){ favWorks[key]={seen:null,latest:null,notified:null,hasNew:false,baseline:true}; saveFavWorks(); }
+toast("已收藏 "+(a.name||"繪師")+"，下次回來在「找繪師」最上方就能找到他，他上新作品也會標示");
+try{ checkFavNewWorks(true); }catch(e){}
 }
 try{ localStorage.setItem(FAV_KEY,JSON.stringify(favIds)); }catch(e){}
 syncFavUi();
@@ -4379,11 +4384,12 @@ if(a) found.push(a); else missing++;
 });
 strip.hidden=false;
 strip.innerHTML='<h3>♥ 我收藏的繪師（'+favIds.length+'）</h3>'
-+'<p class="fav-note">收藏存在這台裝置，下次回來直接從這裡找人。先看他還接不接單，再決定委託。</p>'
++'<p class="fav-note">收藏存在這台裝置，下次回來直接從這裡找人。真繪師上新作品時這裡會標「有新作品」（回到三筆才看得到）；先看他還接不接單，再決定委託。</p>'
 +found.map(function(a){
 return '<div class="fav-row" data-fav-row="'+escHtml(favKeyOf(a))+'">'
 +'<span class="fav-name">'+escHtml(a.name)+'</span>'
-+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
+ +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
++(favHasNewWork(a)?'<span class="fav-new">🖼️ 有新作品</span>':'')
 +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
 +fromPriceHtml(a)
 +'<span class="fav-spacer"></span>'
@@ -4398,6 +4404,97 @@ if(row){ bindWorks(row,a); bindCommission(row,a); bindFav(row,a); bindCmp(row,a)
 });
 }
 
+
+/* ---------- 收藏繪師新作品提醒（收藏升級成追蹤） ----------
+   FB 社團追蹤繪師只能靠演算法推播，錯過就沉下去；三筆收藏的
+   真繪師一上新作品，首頁回訪卡與收藏清單直接標「有新作品」，
+   點看作品後消掉。只比對最新作品 id，紀錄存這台裝置、不是推播，
+   回到三筆才看得到，介面明講；查不到不假裝沒有新作。 */
+var FAV_WORKS_KEY="sanbi_fav_works_v1";
+function loadFavWorks(){
+try{
+var raw=JSON.parse(localStorage.getItem(FAV_WORKS_KEY)||"{}");
+if(!raw||typeof raw!=="object"||Array.isArray(raw)) return {};
+var out={};
+Object.keys(raw).slice(0,200).forEach(function(k){
+var v=raw[k];
+if(typeof k!=="string"||!k||k.length>80||!v||typeof v!=="object") return;
+out[k]={
+seen:(typeof v.seen==="string"&&v.seen.length<=80)?v.seen:null,
+latest:(typeof v.latest==="string"&&v.latest.length<=80)?v.latest:null,
+notified:(typeof v.notified==="string"&&v.notified.length<=80)?v.notified:null,
+hasNew:!!v.hasNew, baseline:!!v.baseline};
+});
+return out;
+}catch(e){ return {}; }
+}
+var favWorks=loadFavWorks();
+var favWorksCheckedAt=0, favWorksChecking=false;
+function saveFavWorks(){ try{ localStorage.setItem(FAV_WORKS_KEY,JSON.stringify(favWorks)); }catch(e){} }
+function favHasNewWork(a){
+if(!a||!a.real||typeof favWorks==="undefined"||!favWorks) return false;
+var r=favWorks[a.userId];
+return !!(r&&r.hasNew&&r.latest&&r.latest!==r.seen);
+}
+function favNewWorkArtists(){
+return favIds.map(function(id){
+return ARTISTS.filter(function(x){ return favKeyOf(x)===id; })[0]||null;
+}).filter(function(a){ return a&&favHasNewWork(a); });
+}
+function markFavWorksSeen(a){
+if(!a||!a.real||favIds.indexOf(a.userId)<0) return;
+var r=favWorks[a.userId]||{seen:null,latest:null,notified:null,hasNew:false,baseline:true};
+if(r.latest) r.seen=r.latest;
+r.hasNew=false;
+favWorks[a.userId]=r;
+saveFavWorks();
+try{ renderFavStrip(); }catch(e){}
+try{ renderHomeReturn(); }catch(e){}
+}
+function checkFavNewWorks(force){
+try{
+if(typeof sb==="undefined"||!sb||favWorksChecking) return;
+if(!force&&Date.now()-favWorksCheckedAt<60000) return;
+var targets=favIds.map(function(id){
+return ARTISTS.filter(function(x){ return favKeyOf(x)===id&&x.real; })[0]||null;
+}).filter(Boolean);
+if(!targets.length) return;
+favWorksChecking=true; favWorksCheckedAt=Date.now();
+var ids=targets.map(function(a){ return a.userId; });
+Promise.resolve(sb.from("artworks").select("id,artist_id,created_at")
+.in("artist_id",ids).order("created_at",{ascending:false}).limit(500))
+.then(function(res){
+favWorksChecking=false;
+if(res.error) return;
+var latestBy={};
+(res.data||[]).forEach(function(w){
+if(w&&w.artist_id&&!latestBy[w.artist_id]) latestBy[w.artist_id]=String(w.id||"")||null;
+});
+var fresh=[];
+targets.forEach(function(a){
+var latest=latestBy[a.userId]||null;
+var r=favWorks[a.userId];
+if(!r||r.baseline){
+favWorks[a.userId]={seen:latest,latest:latest,
+notified:r?r.notified:null,hasNew:false,baseline:false};
+return;
+}
+r.latest=latest;
+if(latest&&latest!==r.seen){
+if(!r.hasNew||r.notified!==latest) fresh.push(a.name||"繪師");
+r.hasNew=true; r.notified=latest;
+}else{
+r.hasNew=false;
+}
+favWorks[a.userId]=r;
+});
+saveFavWorks();
+if(fresh.length) toast("🖼️ "+fresh.join("、")+" 有新作品，去收藏清單點「看作品」看看");
+try{ renderFavStrip(); }catch(e){}
+try{ renderHomeReturn(); }catch(e){}
+},function(){ favWorksChecking=false; });
+}catch(e){ favWorksChecking=false; }
+}
 
 
 /* ---------- 開單提醒（暫停接單不用自己盯） ----------
@@ -4626,11 +4723,15 @@ cards.push({h:"🧾 我的委託",p:body,btn:btn,go:go});
 }
 if(favIds.length){
 var names=favFound.slice(0,3).map(function(a){ return a.name; }).join("、");
-var favBody=favFound.length
+var newWorks=favNewWorkArtists();
+var favBody=(newWorks.length
+? "🖼️ "+newWorks.map(function(a){ return a.name; }).join("、")+" 有新作品，先去看作品再決定委託。"
+: "")
++(favFound.length
 ? "收藏 "+favIds.length+" 位，其中 "+favOpen+" 位現在可委託"
 +(names? "："+names+(favFound.length>3? " 等":"")+"。":"。")
-: "收藏 "+favIds.length+" 位，資料還在載入或繪師暫停公開，紀錄都還留著。";
-cards.push({h:"♥ 收藏的繪師",p:favBody,btn:"看我的收藏",go:"artists",fav:true});
+: "收藏 "+favIds.length+" 位，資料還在載入或繪師暫停公開，紀錄都還留著。");
+cards.push({h:"♥ 收藏的繪師",p:favBody,btn:newWorks.length?"去看新作品":"看我的收藏",go:"artists",fav:true});
 }
 if(watchList.length){
 var watchOpen=[],watchWait=0;
@@ -5242,6 +5343,7 @@ if(curHash.indexOf("#artist/")!==0) portfolioReturnHash=curHash||"#home";
 portfolioPrevTitle=document.title;
 }
 portfolioArtist=a; portfolioTrigger=trigger||null;
+try{ markFavWorksSeen(a); }catch(e){}
 var seq=++portfolioSeq;
 /* 網址同步成這位繪師的專屬連結，複製網址列就能分享 */
 try{
@@ -8126,6 +8228,7 @@ art:ARTISTS[0].art
 ARTISTS=ARTISTS.filter(function(x){return !x.real;}).concat(realOnes);
 renderArtists();
 try{ checkWatchReopened(); syncWatchUi(); }catch(e){}
+try{ checkFavNewWorks(); }catch(e){}
 try{ renderMatch(); }catch(e){}
 try{ renderHomeGroups(); }catch(e){}
 try{ renderHomeReturn(); }catch(e){}

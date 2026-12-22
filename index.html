@@ -368,6 +368,38 @@
   .fav-row .fav-name{font-weight:900;overflow-wrap:anywhere}
   .fav-row .fav-spacer{flex:1}
   .rank-fav{margin-top:6px;margin-left:8px}
+  /* 繪師比較籃：價格/評價/排單/交稿並排，一次看完不用逐位私訊問 */
+  .cmp-btn{min-height:44px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);
+    border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
+  .cmp-btn[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+  .cmp-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:65;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
+    max-width:min(720px,calc(100vw - 120px));background:var(--paper);color:var(--ink);
+    border:2px solid var(--ink);border-radius:999px;padding:8px 10px 8px 18px;box-shadow:var(--shadow)}
+  .cmp-bar[hidden]{display:none}
+  .cmp-bar .cmp-names{font-weight:800;overflow-wrap:anywhere}
+  .cmp-bar .btn{min-height:44px}
+  .cmp-clear{min-height:44px;border:none;background:none;color:var(--sub);font:inherit;
+    font-weight:800;cursor:pointer;padding:8px 6px}
+  .modal-card.compare-card{max-width:980px;max-height:calc(100dvh - 40px);overflow-y:auto;padding:22px}
+  .compare-scroll{overflow-x:auto;margin-top:14px}
+  .compare-table{width:100%;min-width:560px;border-collapse:separate;border-spacing:0;
+    border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--paper)}
+  .compare-table th,.compare-table td{padding:12px 14px;text-align:left;vertical-align:top}
+  .compare-table thead th{border-bottom:2px solid var(--ink);font-size:1.05rem}
+  .compare-table tbody th{color:var(--sub);font-size:.88rem;white-space:nowrap;width:104px}
+  .compare-table tbody tr+tr th,.compare-table tbody tr+tr td{border-top:1.5px solid var(--line)}
+  .compare-table td.best{background:color-mix(in srgb,var(--yellow) 26%,var(--paper))}
+  .cmp-best{display:inline-block;background:var(--yellow);color:#20212E;border-radius:999px;
+    padding:1px 9px;font-size:.76rem;font-weight:900;margin-left:6px;white-space:nowrap}
+  .cmp-locked{color:var(--sub)}
+  .cmp-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .cmp-remove{min-height:44px;border:none;background:none;color:var(--coral);font:inherit;
+    font-weight:800;cursor:pointer;padding:6px 2px}
+  @media (max-width:560px){
+    .cmp-bar{left:12px;right:84px;transform:none;max-width:none;border-radius:18px;padding:10px 12px}
+    .compare-card{padding:16px}
+  }
 
   /* 價格與規則：整合表＋短條列 */
   .price-table{width:100%;border-collapse:separate;border-spacing:0;background:var(--paper);
@@ -1896,7 +1928,7 @@
 <div class="wrap">
 <div class="sec-head">
 <h2>找繪師</h2>
-<p>只能委託繪師已解鎖的品項；價格與解鎖規則見<a href="#pricing" data-go="pricing">價格與規則</a>。</p>
+<p>只能委託繪師已解鎖的品項；價格與解鎖規則見<a href="#pricing" data-go="pricing">價格與規則</a>。猶豫不決？把 2–3 位繪師按「⚖️ 比較」放進比較籃，品項價格、評價、排單與交稿速度並排一次看完。</p>
 </div>
 <div class="fav-strip" id="favStrip" hidden></div>
 <div class="filters">
@@ -3228,6 +3260,7 @@
 <div class="portfolio-foot">
 <span id="portfolioPrice"></span>
 <button type="button" class="fav-btn" id="portfolioFav" aria-pressed="false">♡ 收藏</button>
+<button type="button" class="cmp-btn" id="portfolioCmp" aria-pressed="false">⚖️ 比較</button>
 <button type="button" class="btn btn-ink" id="portfolioShare">分享繪師</button>
 <button type="button" class="btn btn-blue" id="portfolioCommission">委託他</button>
 </div>
@@ -3241,6 +3274,23 @@
 <div class="modal-actions">
 <button type="button" class="btn btn-ink" id="lightboxClose">關閉</button>
 </div>
+</div>
+</div>
+
+<div class="cmp-bar" id="cmpBar" hidden>
+<span class="cmp-names" id="cmpBarText" role="status" aria-live="polite"></span>
+<button type="button" class="btn btn-blue" id="cmpOpen" aria-haspopup="dialog">開始比較</button>
+<button type="button" class="cmp-clear" id="cmpClear">清空</button>
+</div>
+
+<div class="modal-overlay" id="compareModal" hidden>
+<div class="modal-card compare-card" role="dialog" aria-modal="true" aria-labelledby="compareTitle">
+<div class="portfolio-head">
+<h3 id="compareTitle">⚖️ 繪師比較</h3>
+<button type="button" class="portfolio-close" id="compareClose" aria-label="關閉比較">✕</button>
+</div>
+<p>品項起價已含 95 折標示（有標示者）；未解鎖品項不能委託。排單與交稿為目前資料推估，實際以聊天室約定為準。手機上表格可左右滑動。</p>
+<div id="compareBody"></div>
 </div>
 </div>
 
@@ -4252,16 +4302,228 @@ return '<div class="fav-row" data-fav-row="'+escHtml(favKeyOf(a))+'">'
 +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
 +fromPriceHtml(a)
 +'<span class="fav-spacer"></span>'
-+worksBtn(a)+commissionBtn(a)+favBtnHtml(a)
++worksBtn(a)+commissionBtn(a)+favBtnHtml(a)+cmpBtnHtml(a)
 +'</div>';
 }).join("")
 +(missing?'<p class="fav-note">另有 '+missing+' 位收藏的繪師目前不在列表裡（可能暫停公開，或資料還在載入），收藏紀錄還留著。</p>':"");
 var rows=strip.querySelectorAll("[data-fav-row]");
 found.forEach(function(a,i){
 var row=rows[i];
-if(row){ bindWorks(row,a); bindCommission(row,a); bindFav(row,a); }
+if(row){ bindWorks(row,a); bindCommission(row,a); bindFav(row,a); bindCmp(row,a); }
 });
 }
+
+
+/* ---------- 繪師比較籃（買家決策加速） ----------
+   FB 社團要逐篇翻文、私訊問價問排單；這裡把 2–3 位繪師並排，
+   品項起價（含95折標示）/評價/累計單/排單/交稿/風格一次看完，
+   標出價格最低、評價最高、排單最少、交稿最快（只比有資料且接單中者，
+   資料未載入誠實顯示開通中、不假裝）。比較籃只存 id 在這台裝置。 */
+var CMP_KEY="sanbi_cmp_artists";
+var CMP_MAX=3;
+var cmpTrigger=null;
+function loadCmpIds(){
+try{
+var raw=JSON.parse(localStorage.getItem(CMP_KEY)||"[]");
+if(!Array.isArray(raw)) return [];
+var seen={}, out=[];
+raw.forEach(function(id){
+if(typeof id==="string" && id && id.length<=80 && !seen[id] && out.length<CMP_MAX){ seen[id]=1; out.push(id); }
+});
+return out;
+}catch(e){ return []; }
+}
+var cmpIds=loadCmpIds();
+function cmpKeyOf(a){ return a? (a.real? a.userId : a.id) : ""; }
+function isCmpArtist(a){ return !!a && cmpIds.indexOf(cmpKeyOf(a))>=0; }
+function cmpArtists(){
+return cmpIds.map(function(id){
+return ARTISTS.filter(function(x){ return cmpKeyOf(x)===id; })[0]||null;
+}).filter(Boolean);
+}
+function cmpBtnHtml(a,extraCls){
+var on=isCmpArtist(a);
+return '<button type="button" class="cmp-btn'+(extraCls?" "+extraCls:"")
++'" data-cmp="'+escHtml(cmpKeyOf(a))+'" aria-pressed="'+(on?"true":"false")
++'" aria-label="'+(on?"移出比較籃":"加入比較籃")+'繪師'+escHtml(a.name||"")+'">'
++(on?"⚖️ 比較中":"⚖️ 比較")+'</button>';
+}
+function paintCmpBtn(btn,on,name){
+btn.setAttribute("aria-pressed", on?"true":"false");
+btn.textContent=on?"⚖️ 比較中":"⚖️ 比較";
+if(name) btn.setAttribute("aria-label",(on?"移出比較籃":"加入比較籃")+"繪師"+name);
+}
+function saveCmpIds(){ try{ localStorage.setItem(CMP_KEY,JSON.stringify(cmpIds)); }catch(e){} }
+function syncCmpUi(){
+document.querySelectorAll("[data-cmp]").forEach(function(btn){
+paintCmpBtn(btn, cmpIds.indexOf(btn.getAttribute("data-cmp"))>=0);
+});
+var pc=$("portfolioCmp");
+if(pc && typeof portfolioArtist!=="undefined" && portfolioArtist)
+paintCmpBtn(pc, isCmpArtist(portfolioArtist), portfolioArtist.name||"");
+var bar=$("cmpBar"); if(!bar) return;
+if(!cmpIds.length){ bar.hidden=true; return; }
+var found=cmpArtists(), missing=cmpIds.length-found.length;
+bar.hidden=false;
+$("cmpBarText").textContent="⚖️ 比較籃 "+cmpIds.length+"/"+CMP_MAX+"："
++found.map(function(a){ return a.name; }).join("、")
++(missing? (found.length?"、":"")+"另 "+missing+" 位載入中":"")
++(cmpIds.length<2? "（再加一位就能並排比較）":"");
+var open=$("cmpOpen");
+if(open) open.disabled=found.length<2;
+}
+function toggleCmpArtist(a){
+if(!a) return;
+var key=cmpKeyOf(a), i=cmpIds.indexOf(key);
+if(i>=0){ cmpIds.splice(i,1); toast("已把 "+(a.name||"繪師")+" 移出比較籃"); }
+else if(cmpIds.length>=CMP_MAX){ toast("比較籃最多放 "+CMP_MAX+" 位，先移出一位再加入"); return; }
+else{
+cmpIds.push(key);
+toast(cmpIds.length<2
+? "已加入比較籃，再挑一位就能並排比較價格、評價與排單"
+: "已加入比較籃，按下方「開始比較」並排看");
+}
+saveCmpIds(); syncCmpUi();
+var modal=$("compareModal");
+if(modal && !modal.hidden) renderCompare();
+}
+function bindCmp(el,a){
+var btn=el.querySelector("[data-cmp]");
+if(btn) btn.addEventListener("click",function(){ toggleCmpArtist(a); });
+}
+function cmpSched(a){
+try{
+var info=artistSchedInfo(a);
+if(a.real && !info.loaded) return null;
+return info;
+}catch(e){ return null; }
+}
+function cmpBest(list,fn){
+var best=null;
+list.forEach(function(a){
+if(a.status==="closed") return;
+var v=fn(a);
+if(v===null || v===undefined || !isFinite(v)) return;
+if(best===null || v<best) best=v;
+});
+return best;
+}
+function renderCompare(){
+var body=$("compareBody"); if(!body) return;
+var list=cmpArtists();
+if(!list.length){ body.innerHTML='<p class="portfolio-empty">比較籃是空的，去找繪師按「⚖️ 比較」加入。</p>'; return; }
+var priceBest={};
+PACKAGES.forEach(function(pk){
+priceBest[pk.id]=cmpBest(list,function(a){ return isUnlocked(a,pk)? displayPrice(a,pk) : null; });
+});
+var ratingBest=cmpBest(list,function(a){ return a.rating>0? -a.rating : null; });
+var queueBest=cmpBest(list,function(a){ var i=cmpSched(a); return i? i.queue : null; });
+var avgBest=cmpBest(list,function(a){ var i=cmpSched(a); return i? i.avg : null; });
+function cell(best,html,label){
+return '<td'+(best?' class="best"':"")+'>'+html
++(best&&label? '<span class="cmp-best">'+label+'</span>':"")+'</td>';
+}
+var html=(list.length<2? '<p class="portfolio-empty">再加入一位繪師，就能並排比較。</p>':"")
++'<div class="compare-scroll"><table class="compare-table"><thead><tr><th scope="col">比較項目</th>'
++list.map(function(a){
+return '<th scope="col">'+escHtml(a.name)+" "+artistBadgeHtml(a)
++(a.real?' <span class="real-badge">真繪師</span>':' <span class="demo">示範繪師</span>')
++'<br><button type="button" class="cmp-remove" data-cmp-remove="'+escHtml(cmpKeyOf(a))
++'" aria-label="把'+escHtml(a.name||"繪師")+'移出比較籃">移出比較籃</button></th>';
+}).join("")+'</tr></thead><tbody>';
+html+='<tr><th scope="row">接單狀態</th>'+list.map(function(a){
+return '<td><span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span><br>'
++escHtml(stageLabel(a))+(a.lowTraffic?' <span class="disc-note">95折</span>':"")+'</td>';
+}).join("")+'</tr>';
+PACKAGES.forEach(function(pk){
+html+='<tr><th scope="row">'+pk.name+'起價</th>'+list.map(function(a){
+if(!isUnlocked(a,pk))
+return '<td class="cmp-locked">未解鎖 · 累計滿 '+pk.need+' 單開放</td>';
+var price=displayPrice(a,pk);
+return cell(a.status!=="closed" && priceBest[pk.id]===price,
+"<b>"+NT(price)+"</b> 起"+(a.lowTraffic?' <span class="disc-note">95折後</span>':""),"價格最低");
+}).join("")+'</tr>';
+});
+html+='<tr><th scope="row">評價</th>'+list.map(function(a){
+if(!(a.rating>0)) return '<td><b>新繪師</b>（尚無評價）</td>';
+return cell(a.status!=="closed" && ratingBest===-a.rating,"<b>★ "+a.rating.toFixed(1)+"</b>","評價最高");
+}).join("")+'</tr>';
+html+='<tr><th scope="row">累計完成</th>'+list.map(function(a){
+return '<td><b>'+a.done+'</b> 單</td>';
+}).join("")+'</tr>';
+html+='<tr><th scope="row">排單</th>'+list.map(function(a){
+var info=cmpSched(a);
+if(!info) return '<td class="cmp-locked">日程開通中，先在聊天室確認</td>';
+return cell(a.status!=="closed" && queueBest===info.queue,
+"排單中 <b>"+info.queue+"</b> 單","排單最少");
+}).join("")+'</tr>';
+html+='<tr><th scope="row">交稿速度</th>'+list.map(function(a){
+var info=cmpSched(a);
+if(!info) return '<td class="cmp-locked">日程開通中，先在聊天室確認</td>';
+var due="";
+try{ var d=estimateDue(info); due="<br>現在委託預計 "+(d.getMonth()+1)+"/"+d.getDate()+" 交稿（推估）"; }catch(e){}
+return cell(a.status!=="closed" && avgBest===info.avg,
+"平均約 <b>"+info.avg+"</b> 天"+due+(info.demo?"（示範日程）":""),"交稿最快");
+}).join("")+'</tr>';
+html+='<tr><th scope="row">風格</th>'+list.map(function(a){
+return '<td>'+escHtml((a.styles||a.tags||[]).join("、"))+'</td>';
+}).join("")+'</tr>';
+html+='<tr><th scope="row">下一步</th>'+list.map(function(a){
+return '<td><div class="cmp-actions" data-cmp-actions="'+escHtml(cmpKeyOf(a))+'">'
++worksBtn(a)+favBtnHtml(a)+commissionBtn(a)+'</div></td>';
+}).join("")+'</tr>';
+html+='</tbody></table></div>';
+body.innerHTML=html;
+body.querySelectorAll("[data-cmp-remove]").forEach(function(btn){
+btn.addEventListener("click",function(){
+var a=list.filter(function(x){ return cmpKeyOf(x)===btn.getAttribute("data-cmp-remove"); })[0];
+if(a) toggleCmpArtist(a);
+});
+});
+list.forEach(function(a){
+var box=body.querySelector('[data-cmp-actions="'+cmpKeyOf(a)+'"]');
+if(!box) return;
+var works=box.querySelector("[data-works]");
+if(works) works.addEventListener("click",function(){
+closeCompare(true); openArtistPortfolio(a,cmpTrigger);
+});
+bindFav(box,a);
+var comm=box.querySelector("[data-commission]");
+if(comm && !comm.disabled) comm.addEventListener("click",function(){
+closeCompare(true);
+selectArtist(a.id); showTab("order");
+toast("已帶入繪師 "+a.name+"，在聊天室跟他說說需求吧");
+});
+});
+}
+function openCompare(trigger){
+var modal=$("compareModal"); if(!modal) return;
+cmpTrigger=trigger||null;
+renderCompare();
+modal.hidden=false;
+$("compareClose").focus();
+}
+function closeCompare(skipFocus){
+var modal=$("compareModal"); if(!modal||modal.hidden) return;
+modal.hidden=true;
+if(!skipFocus && cmpTrigger && document.contains(cmpTrigger)) cmpTrigger.focus();
+cmpTrigger=null;
+}
+(function(){
+var open=$("cmpOpen"), clear=$("cmpClear"), modal=$("compareModal");
+if(open) open.addEventListener("click",function(){ openCompare(open); });
+if(clear) clear.addEventListener("click",function(){
+cmpIds=[]; saveCmpIds(); syncCmpUi(); toast("比較籃已清空");
+});
+if(modal){
+$("compareClose").addEventListener("click",function(){ closeCompare(); });
+modal.addEventListener("click",function(e){ if(e.target===modal) closeCompare(); });
+document.addEventListener("keydown",function(e){
+if(e.key==="Escape" && !modal.hidden) closeCompare();
+});
+}
+try{ syncCmpUi(); }catch(e){}
+})();
 
 /* ---------- 繪師專屬分享連結（#artist/<id>） ----------
    繪師把連結貼到 FB，買家點進來直接看到這位繪師的作品集，
@@ -4446,6 +4708,8 @@ $("portfolioTitle").textContent=(a.name||"繪師")+"的作品集";
 $("portfolioPrice").innerHTML=fromPriceHtml(a);
 var pf=$("portfolioFav");
 if(pf) paintFavBtn(pf, isFavArtist(a), a.name||"");
+var pc=$("portfolioCmp");
+if(pc) paintCmpBtn(pc, isCmpArtist(a), a.name||"");
 var comm=$("portfolioCommission");
 comm.disabled=(a.status==="closed");
 comm.textContent=(a.status==="closed"?"暫停接單":"委託他");
@@ -4574,6 +4838,10 @@ if(portfolioArtist) shareArtistLink(portfolioArtist);
 var favBtn=$("portfolioFav");
 if(favBtn) favBtn.addEventListener("click",function(){
 if(portfolioArtist) toggleFavArtist(portfolioArtist);
+});
+var cmpBtn=$("portfolioCmp");
+if(cmpBtn) cmpBtn.addEventListener("click",function(){
+if(portfolioArtist) toggleCmpArtist(portfolioArtist);
 });
 modal.addEventListener("click",function(e){ if(e.target===modal) closeArtistPortfolio(); });
 $("portfolioCommission").addEventListener("click",function(){
@@ -4723,10 +4991,11 @@ card.innerHTML=
 +'<div class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</div>'
 +scheduleLineHtml(a)
 +'<div class="artist-foot">'+fromPriceHtml(a)+filterPkgPriceHtml(a)
-+favBtnHtml(a)+worksBtn(a)+commissionBtn(a)+'</div></div>';
++favBtnHtml(a)+cmpBtnHtml(a)+worksBtn(a)+commissionBtn(a)+'</div></div>';
 bindCommission(card,a);
 bindWorks(card,a);
 bindFav(card,a);
+bindCmp(card,a);
 return card;
 }
 /* 預算＋排序：FB 社團要逐篇問價、問排單；這裡選品項與預算就只剩委託得起、
@@ -4833,6 +5102,7 @@ if(countEl) countEl.textContent=(list.length
 ? (favOnly? "我的收藏顯示 "+list.length+" 位繪師" : "目前顯示 "+list.length+" 位繪師")
 : "目前沒有符合的繪師")+(cond.length? "（"+cond.join("・")+"）" : "");
 try{ syncFavUi(); }catch(e){}
+try{ syncCmpUi(); }catch(e){}
 var grid=$("artistGrid"); grid.innerHTML="";
 if(!list.length){
 grid.innerHTML='<div class="empty"><p>'+(favOnly && !favIds.length

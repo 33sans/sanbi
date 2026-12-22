@@ -393,6 +393,24 @@
     border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
   .watch-btn[aria-pressed="true"]{background:var(--paper);color:var(--sub)}
   .watch-open{font-weight:900;color:var(--mint-d)}
+  /* 一分鐘配對：回答四題就推薦三位，不用逐篇翻文、私訊問價問排單 */
+  .match-box{border:2px solid var(--ink);border-radius:var(--radius);background:var(--paper);
+    padding:16px 18px;margin-bottom:18px;box-shadow:var(--shadow)}
+  .match-box h3{margin:0 0 4px;font-size:1.08rem}
+  .match-box .match-note{color:var(--sub);font-size:.92rem;margin:0 0 10px}
+  .match-q{margin:12px 0 0}
+  .match-q>b{display:block;margin-bottom:8px}
+  .match-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .match-chips .chip{margin-left:0;min-height:44px;cursor:pointer;font:inherit}
+  .match-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .match-actions .btn{min-height:44px}
+  .match-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;
+    border-top:1.5px dashed var(--line)}
+  .match-rank{font-size:1.25rem}
+  .match-main{flex:1;min-width:200px}
+  .match-name{font-weight:900;overflow-wrap:anywhere}
+  .match-why{color:var(--sub);font-size:.9rem;margin:2px 0 0;overflow-wrap:anywhere}
+  .match-over{color:var(--coral);font-weight:800}
   .cmp-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:65;
     display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
     max-width:min(720px,calc(100vw - 120px));background:var(--paper);color:var(--ink);
@@ -1912,6 +1930,7 @@
 <div class="home-cta">
 <button type="button" class="btn btn-blue" data-go="artists">找繪師委託</button>
 <button type="button" class="btn btn-ink" data-go="pricing">看價格與規則</button>
+<button type="button" class="btn" id="homeMatchBtn">🎯 一分鐘幫我選繪師</button>
 </div>
 </div>
 <div class="canvas-frame">
@@ -1988,8 +2007,9 @@
 <div class="wrap">
 <div class="sec-head">
 <h2>找繪師</h2>
-<p>只能委託繪師已解鎖的品項；價格與解鎖規則見<a href="#pricing" data-go="pricing">價格與規則</a>。猶豫不決？把 2–3 位繪師按「⚖️ 比較」放進比較籃，品項價格、評價、排單與交稿速度並排一次看完。</p>
+<p>只能委託繪師已解鎖的品項；價格與解鎖規則見<a href="#pricing" data-go="pricing">價格與規則</a>。不知道選誰？先用「🎯 一分鐘幫我選繪師」回答四題拿到三位推薦；猶豫不決再把 2–3 位繪師按「⚖️ 比較」放進比較籃，品項價格、評價、排單與交稿速度並排一次看完。</p>
 </div>
+<div class="match-box" id="matchBox"></div>
 <div class="fav-strip" id="watchStrip" hidden></div>
 <div class="fav-strip" id="favStrip" hidden></div>
 <div class="filters">
@@ -4862,6 +4882,198 @@ if(e.key==="Escape" && !modal.hidden) closeCompare();
 }
 try{ syncCmpUi(); }catch(e){}
 })();
+
+
+/* ---------- 一分鐘幫我選繪師（配對嚮導） ----------
+   FB 社團選人只能逐篇翻貼文、私訊逐一問價問排單；三筆價格、評價、
+   排單本來就公開，回答四題（品項/預算/風格/最重視什麼）直接推薦
+   三位接單中、已解鎖該品項的繪師並講明理由，一鍵看作品或委託他。
+   答案存這台裝置，下次回來推薦還在；不編造數據，日程未載入就明講。 */
+var MATCH_KEY="sanbi-match-v1";
+var MATCH_STYLES=["Q版","日系","萌系","厚塗","水彩","像素","獸耳","少女漫","少年漫","奇幻/魔法","Vtuber","貼圖/表情包"];
+var MATCH_BUDGETS=[0,200,300,500,800,1000,1500,3000];
+var MATCH_PRIORITIES=[
+{id:"balanced",label:"綜合最好"},{id:"price",label:"價格優先"},
+{id:"rating",label:"評價優先"},{id:"queue",label:"排單少優先"},{id:"fast",label:"交稿快優先"}];
+function matchSanitize(d){
+var out={pkg:"icon",budget:0,styles:[],priority:"balanced",done:false,open:false};
+if(!d||typeof d!=="object"||Array.isArray(d)) return out;
+if(PACKAGES.some(function(pk){ return pk.id===d.pkg; })) out.pkg=d.pkg;
+if(MATCH_BUDGETS.indexOf(Number(d.budget))>=0) out.budget=Number(d.budget);
+if(Array.isArray(d.styles)) out.styles=d.styles.filter(function(st,i,arr){
+return MATCH_STYLES.indexOf(st)>=0 && arr.indexOf(st)===i; }).slice(0,3);
+if(MATCH_PRIORITIES.some(function(x){ return x.id===d.priority; })) out.priority=d.priority;
+out.done=d.done===true; out.open=d.open===true;
+return out;
+}
+function matchLoad(){
+try{ return matchSanitize(JSON.parse(localStorage.getItem(MATCH_KEY)||"null")); }
+catch(e){ return matchSanitize(null); }
+}
+var matchState=matchLoad();
+function matchSave(){
+try{ localStorage.setItem(MATCH_KEY,JSON.stringify(matchState)); }catch(e){}
+}
+function matchPkg(){
+return PACKAGES.filter(function(pk){ return pk.id===matchState.pkg; })[0]||PACKAGES[0];
+}
+function matchScore(a,pkg){
+var price=displayPrice(a,pkg), score=0, why=[];
+var hit=matchState.styles.filter(function(st){ return (a.styles||[]).indexOf(st)>=0; });
+score+=hit.length*30;
+if(hit.length) why.push("風格符合："+hit.join("、"));
+if(matchState.budget){
+if(price<=matchState.budget){ score+=25; why.push(pkg.name+" "+NT(price)+" 起，在預算內"); }
+else score-=Math.min(40,(price-matchState.budget)/25);
+}else why.push(pkg.name+" "+NT(price)+" 起");
+if(a.lowTraffic){ score+=6; why.push("95折（平台出折扣）"); }
+if(a.real) score+=8;
+try{ if(artistPerms(a).priority) score+=4; }catch(e){}
+var info=null;
+try{ var si=artistSchedInfo(a); if(!(a.real&&!si.loaded)) info=si; }catch(e){}
+var pr=matchState.priority;
+if(pr==="price") score-=Math.min(30,price/60);
+else if(pr==="rating") score+=(a.rating>0? a.rating*10 : 34)+Math.min(10,(a.done||0)/10);
+else if(pr==="queue") score+=info? -Math.min(30,info.queue*5) : 0;
+else if(pr==="fast") score+=info? -Math.min(30,info.avg*2.5) : 0;
+else score+=(a.rating>0? a.rating*4 : 14)-Math.min(16,price/120)
++(info? -Math.min(12,info.queue*2)-Math.min(8,info.avg) : 0);
+if(a.rating>0) why.push("評價 ★ "+a.rating.toFixed(1)+"・完成 "+(a.done||0)+" 單");
+else why.push("新繪師，正在累積第一批評價");
+if(info) why.push("排單 "+info.queue+" 單・約 "+info.avg+" 天交稿");
+else why.push("日程開通中，委託前先聊聊確認時間");
+return {a:a,price:price,score:score,why:why.slice(0,4),
+over:!!matchState.budget&&price>matchState.budget};
+}
+function matchRecommend(){
+var pkg=matchPkg();
+return ARTISTS.filter(function(a){
+return a.status!=="closed" && isUnlocked(a,pkg);
+}).map(function(a){ return matchScore(a,pkg); })
+.sort(function(x,y){
+return (x.over?1:0)-(y.over?1:0) || y.score-x.score
+|| (y.a.done||0)-(x.a.done||0) || x.price-y.price;
+}).slice(0,3);
+}
+function matchChip(group,value,label,on){
+return '<button type="button" class="chip" data-match-'+group+'="'+escHtml(String(value))
++'" aria-pressed="'+(on?"true":"false")+'">'+escHtml(label)+'</button>';
+}
+function renderMatch(){
+var box=$("matchBox"); if(!box) return;
+var pkg=matchPkg();
+if(!matchState.open && !matchState.done){
+box.innerHTML='<h3>🎯 一分鐘幫我選繪師</h3>'
++'<p class="match-note">回答四題——想委託什麼、預算多少、喜歡什麼風格、最重視什麼——'
++'直接推薦三位現在接單中、能接這個品項的繪師，價格與排單都講清楚，不用逐一私訊問。</p>'
++'<div class="match-actions"><button type="button" class="btn btn-blue" id="matchStart">開始配對</button></div>';
+$("matchStart").addEventListener("click",function(){
+matchState.open=true; matchSave(); renderMatch();
+var first=box.querySelector("[data-match-pkg]"); if(first) first.focus();
+});
+return;
+}
+if(matchState.open){
+var prLabel=function(id){ return MATCH_PRIORITIES.filter(function(x){ return x.id===id; })[0].label; };
+box.innerHTML='<h3>🎯 一分鐘幫我選繪師</h3>'
++'<p class="match-note">選好按「看我的三位推薦」。風格最多選 3 個，不選也可以。</p>'
++'<div class="match-q"><b>1. 想委託什麼？</b><div class="match-chips">'
++PACKAGES.map(function(pk){ return matchChip("pkg",pk.id,pk.name,matchState.pkg===pk.id); }).join("")
++'</div></div>'
++'<div class="match-q"><b>2. 預算上限？（'+escHtml(pkg.name)+'起價）</b><div class="match-chips">'
++MATCH_BUDGETS.map(function(b){
+return matchChip("budget",b,b? NT(b)+" 內":"不限",matchState.budget===b); }).join("")
++'</div></div>'
++'<div class="match-q"><b>3. 喜歡什麼風格？（最多 3 個，已選 '+matchState.styles.length+'/3）</b><div class="match-chips">'
++MATCH_STYLES.map(function(st){
+return matchChip("style",st,st,matchState.styles.indexOf(st)>=0); }).join("")
++'</div></div>'
++'<div class="match-q"><b>4. 最重視什麼？</b><div class="match-chips">'
++MATCH_PRIORITIES.map(function(x){
+return matchChip("priority",x.id,x.label,matchState.priority===x.id); }).join("")
++'</div></div>'
++'<div class="match-actions">'
++'<button type="button" class="btn btn-blue" id="matchGo">看我的三位推薦</button>'
++(matchState.done? '<button type="button" class="btn btn-ink" id="matchBack">回到推薦結果</button>' : "")
++'</div>';
+box.querySelectorAll("[data-match-pkg]").forEach(function(b){
+b.addEventListener("click",function(){ matchState.pkg=b.getAttribute("data-match-pkg"); matchSave(); renderMatch(); });
+});
+box.querySelectorAll("[data-match-budget]").forEach(function(b){
+b.addEventListener("click",function(){ matchState.budget=Number(b.getAttribute("data-match-budget")); matchSave(); renderMatch(); });
+});
+box.querySelectorAll("[data-match-style]").forEach(function(b){
+b.addEventListener("click",function(){
+var st=b.getAttribute("data-match-style"), i=matchState.styles.indexOf(st);
+if(i>=0) matchState.styles.splice(i,1);
+else if(matchState.styles.length>=3){ toast("風格最多選 3 個，先取消一個再選"); return; }
+else matchState.styles.push(st);
+matchSave(); renderMatch();
+});
+});
+box.querySelectorAll("[data-match-priority]").forEach(function(b){
+b.addEventListener("click",function(){ matchState.priority=b.getAttribute("data-match-priority"); matchSave(); renderMatch(); });
+});
+$("matchGo").addEventListener("click",function(){
+matchState.open=false; matchState.done=true; matchSave(); renderMatch();
+var h=box.querySelector("h3"); if(h){ h.setAttribute("tabindex","-1"); h.focus(); }
+});
+var back=$("matchBack");
+if(back) back.addEventListener("click",function(){
+matchState.open=false; matchSave(); renderMatch(); });
+return;
+}
+/* 推薦結果 */
+var recs=matchRecommend();
+var cond=pkg.name+(matchState.budget? "・預算 "+NT(matchState.budget)+" 內" : "・預算不限")
++(matchState.styles.length? "・"+matchState.styles.join("、") : "")
++"・"+MATCH_PRIORITIES.filter(function(x){ return x.id===matchState.priority; })[0].label;
+var medals=["🥇","🥈","🥉"];
+box.innerHTML='<h3>🎯 為你推薦的三位繪師</h3>'
++'<p class="match-note">依你的條件（'+escHtml(cond)+'）從接單中、已解鎖'+escHtml(pkg.name)
++'的繪師裡挑的。起價先講好，委託時全款交平台保管、確認交稿才撥款。</p>'
++(recs.length? recs.map(function(r,i){
+var a=r.a;
+return '<div class="match-row" data-match-row="'+escHtml(favKeyOf(a))+'">'
++'<span class="match-rank" aria-hidden="true">'+medals[i]+'</span>'
++'<div class="match-main"><span class="match-name">'+escHtml(a.name)+'</span> '
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
++' <span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
++'<p class="match-why">'+escHtml(r.why.join("・"))
++(r.over? '・<span class="match-over">'+escHtml(pkg.name)+' '+NT(r.price)+' 起，超出預算 '+NT(r.price-matchState.budget)+'，是目前最接近的選擇</span>' : "")
++'</p></div>'
++favBtnHtml(a)+cmpBtnHtml(a)+worksBtn(a)+commissionBtn(a)
++'</div>';
+}).join("")
+: '<p class="match-note">目前沒有接單中、已解鎖'+escHtml(pkg.name)+'的繪師。換個品項再配對看看，或去下方列表逛逛。</p>')
++'<div class="match-actions">'
++'<button type="button" class="btn btn-ink" id="matchEdit">修改條件</button>'
++'<button type="button" class="btn" id="matchReset">重新配對</button></div>';
+recs.forEach(function(r){
+var row=box.querySelector('[data-match-row="'+CSS.escape(favKeyOf(r.a))+'"]');
+if(!row) return;
+bindWorks(row,r.a); bindFav(row,r.a); bindCmp(row,r.a);
+var comm=row.querySelector("[data-commission]");
+if(comm) comm.addEventListener("click",function(){
+selectArtist(r.a.id);
+if(isUnlocked(r.a,pkg)) selectPackage(pkg.id);
+showTab("order");
+toast("已帶入繪師 "+r.a.name+"（"+pkg.name+"），在聊天室跟他說需求吧");
+});
+});
+$("matchEdit").addEventListener("click",function(){
+matchState.open=true; matchSave(); renderMatch(); });
+$("matchReset").addEventListener("click",function(){
+matchState=matchSanitize(null); matchState.open=true; matchSave(); renderMatch(); });
+}
+try{ renderMatch(); }catch(e){}
+var homeMatchBtn=$("homeMatchBtn");
+if(homeMatchBtn) homeMatchBtn.addEventListener("click",function(){
+if(!matchState.done) matchState.open=true;
+matchSave(); renderMatch(); showTab("artists");
+var box=$("matchBox");
+if(box) box.scrollIntoView({behavior:"smooth",block:"start"});
+});
 
 /* ---------- 繪師專屬分享連結（#artist/<id>） ----------
    繪師把連結貼到 FB，買家點進來直接看到這位繪師的作品集，
@@ -7914,6 +8126,7 @@ art:ARTISTS[0].art
 ARTISTS=ARTISTS.filter(function(x){return !x.real;}).concat(realOnes);
 renderArtists();
 try{ checkWatchReopened(); syncWatchUi(); }catch(e){}
+try{ renderMatch(); }catch(e){}
 try{ renderHomeGroups(); }catch(e){}
 try{ renderHomeReturn(); }catch(e){}
 try{ if(curArtist() && curArtist().real) updateOrder(); }catch(e){}

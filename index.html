@@ -711,6 +711,11 @@
   .dock-win .attach-btn{width:44px;height:44px}
   .dock-win .chat-composer textarea{min-height:44px;padding:9px 12px}
   .dock-win .chat-attach-preview{padding:10px 12px 0}
+  /* 浮動視窗需求小幫手：買家在最常開的聊天窗也能一次講清楚 */
+  .dock-win .req-help{padding:10px 10px 0}
+  .dock-win .req-help-toggle{min-height:44px;font-size:.92rem}
+  .dock-win .req-grid{grid-template-columns:1fr}
+  .dock-win:has(.req-help-panel:not([hidden])) .chat-msgs{min-height:64px}
   #dockSide{display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:14px}
   #dockHeads{display:flex;flex-direction:column;gap:10px}
   .dock-head-bubble{position:relative;width:52px;height:52px;border-radius:50%;border:2px solid var(--ink);
@@ -6098,6 +6103,8 @@ var REQ_DEADLINES=["","不急，依繪師排單就好","希望兩週內","希望
 var reqHelpers={};
 function reqDraftKey(prefix){
 try{
+var hh=reqHelpers[prefix];
+if(hh && hh.convId) return "sanbi-req-conv-"+hh.convId;
 if(prefix==="chat"){ var a=curArtist(); return a? "sanbi-req-artist-"+(a.userId||a.id) : null; }
 if(typeof msgChat!=="undefined" && msgChat.convId) return "sanbi-req-conv-"+msgChat.convId;
 return "sanbi-req-mchat";
@@ -6145,6 +6152,8 @@ h.preview.textContent=reqText(prefix);
 if(prefix==="chat"){
 var a=curArtist(), p=curPkg();
 h.context.textContent=a? ("委託 "+a.name+"・"+(p?p.name:"")+"・"+(ord.usage==="commercial"?"商用":"個人使用")+"・修改 "+ord.rev+" 次（跟上方選擇同步）") : "";
+}else if(h.name){
+h.context.textContent="委託 "+h.name+"：填好帶入下方聊天框，檢查後再送出。";
 }
 }
 function reqSave(prefix){
@@ -6188,7 +6197,7 @@ h.panel.hidden=true; h.toggle.setAttribute("aria-expanded","false");
 reqRefresh(prefix);
 });
 }
-function buildReqHelper(prefix,beforeEl){
+function buildReqHelper(prefix,beforeEl,opts){
 if(!beforeEl || !beforeEl.parentNode || reqHelpers[prefix]) return;
 var wrap=document.createElement("div"); wrap.className="req-help"; wrap.id=prefix+"ReqHelp";
 var toggle=document.createElement("button"); toggle.type="button";
@@ -6204,7 +6213,8 @@ panel.appendChild(intro);
 var context=document.createElement("p"); context.className="req-help-context";
 context.id=prefix+"ReqContext"; panel.appendChild(context);
 var grid=document.createElement("div"); grid.className="req-grid";
-var h={wrap:wrap,toggle:toggle,panel:panel,context:context,inputs:{},key:null};
+var h={wrap:wrap,toggle:toggle,panel:panel,context:context,inputs:{},key:null,
+convId:(opts&&opts.convId)||null,name:(opts&&opts.name)||""};
 function addSelect(id,label,options){
 var field=document.createElement("div"); field.className="req-field";
 var lab=document.createElement("label"); lab.setAttribute("for",id); lab.textContent=label;
@@ -6253,7 +6263,7 @@ beforeEl.parentNode.insertBefore(wrap,beforeEl);
 reqHelpers[prefix]=h;
 toggle.addEventListener("click",function(){
 var open=panel.hidden;
-if(open) reqLoad(prefix);
+if(open) reqLoad(prefix,true); /* 強制重讀草稿：浮動窗與訊息頁共用同一份，跨介面編輯要同步 */
 panel.hidden=!open;
 toggle.setAttribute("aria-expanded",open?"true":"false");
 if(open){ var first=h.inputs.look; if(first) first.focus({preventScroll:true}); }
@@ -7131,6 +7141,7 @@ if(box) requestAnimationFrame(function(){ box.scrollTop=box.scrollHeight; });
 }
 function closeDockWin(convId){
 var w=dock.wins[convId]; if(!w) return;
+try{ if(typeof reqHelpers!=="undefined") delete reqHelpers[w.prefix]; }catch(e){}
 try{ closeChatSub(w.ctrl); }catch(e){}
 try{ clearAttach(w.ctrl,w.prefix); }catch(e){}
 if(w.el) w.el.remove();
@@ -7225,6 +7236,11 @@ form.appendChild(file); form.appendChild(attachBtn); form.appendChild(label);
 form.appendChild(input); form.appendChild(send);
 win.appendChild(head); win.appendChild(msgs);
 win.appendChild(attachPrev); win.appendChild(form);
+/* 買家浮動視窗也給需求小幫手（與訊息頁共用同一份對話草稿）；
+   繪師側不顯示，避免「我想委託」文案用錯身分 */
+if(iAmBuyer){
+try{ buildReqHelper(prefix,attachPrev,{convId:conv.id,name:name}); }catch(e){}
+}
 /* 最小化頭像圓鈕 */
 var bubble=document.createElement("button");
 bubble.type="button"; bubble.className="dock-head-bubble"; bubble.hidden=true;

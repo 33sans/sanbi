@@ -548,6 +548,37 @@
   .chat-chips button{border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);
     border-radius:999px;padding:8px 16px;font-size:.85rem;font-weight:700;min-height:44px}
   .chat-chips button:hover{border-color:var(--blue);color:var(--blue)}
+  /* 需求小幫手：聊天前一次整理好，少來回問 */
+  .req-help{padding:12px 16px 0;background:var(--paper);flex:0 1 auto;min-height:0;
+    display:flex;flex-direction:column}
+  .chat-panel:has(.req-help-panel:not([hidden])) .chat-msgs{min-height:84px}
+  .chat-panel:has(.req-help-panel:not([hidden])) .chat-chips{display:none}
+  .req-help-toggle{width:100%;min-height:48px;border:2px dashed var(--blue);border-radius:14px;
+    background:color-mix(in srgb,var(--blue) 8%,var(--paper));color:var(--ink);
+    font:inherit;font-weight:900;padding:10px 14px;text-align:left}
+  .req-help-toggle:hover{border-style:solid}
+  .req-help-panel{margin-top:10px;border:2px solid var(--ink);border-radius:14px;padding:14px;
+    background:color-mix(in srgb,var(--yellow) 12%,var(--paper));
+    overflow-y:auto;overscroll-behavior:contain;min-height:0}
+  .req-help-panel[hidden]{display:none}
+  .req-help-intro{color:var(--sub);font-size:.9rem;line-height:1.65;margin:0 0 10px}
+  .req-help-context{font-weight:900;margin:0 0 10px;overflow-wrap:anywhere}
+  .req-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+  .req-field{display:grid;gap:5px;align-content:start}
+  .req-field.wide{grid-column:1/-1}
+  .req-field label{font-weight:900;font-size:.9rem}
+  .req-field textarea,.req-field select{font:inherit;font-size:16px;width:100%;min-width:0;
+    border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);
+    padding:10px 12px;min-height:44px;line-height:1.5}
+  .req-field textarea{resize:vertical}
+  .req-field textarea:focus,.req-field select:focus{border-color:var(--blue);outline:none}
+  .req-progress{margin:12px 0 8px;font-size:.92rem;line-height:1.65;overflow-wrap:anywhere}
+  .req-progress b{color:var(--blue)}
+  .req-preview{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.93rem;
+    line-height:1.65;background:var(--paper);border:1.5px dashed var(--line);border-radius:10px;padding:12px}
+  .req-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .req-actions .btn{min-height:48px}
+  @media (max-width:600px){.req-grid{grid-template-columns:1fr}.req-help{padding:10px 10px 0}}
   .chat-attach-preview{display:flex;align-items:center;gap:12px;padding:12px 16px 0;background:var(--paper)}
   .chat-attach-preview img{width:56px;height:56px;object-fit:cover;border-radius:10px;
     border:2px solid var(--ink);flex:none}
@@ -5266,6 +5297,7 @@ $("finalSummary").innerHTML=
 +'<div class="row"><span>用途授權</span><span>'+(ord.usage==="commercial"?"商用（授權費用下單前確認）":"個人使用")+'</span></div>'
 +'<div class="row"><span>修改次數</span><span>'+ord.rev+' 次'+(ord.rev>2?"（含加購 "+(ord.rev-2)+" 次）":"（已包含）")+'</span></div>';
 renderOrderSchedule(a);
+try{ if(typeof reqHelperSyncOrder==="function") reqHelperSyncOrder(); }catch(e){}
 renderEscrowStatus();
 try{ renderCreateOrder(a); }catch(e){}
 }
@@ -5419,6 +5451,214 @@ this.value="";
 if(file) attachFile(orderChat,"chat",file);
 });
 $("chatAttachRemove").addEventListener("click",clearPendingImg);
+
+$("chatAttachRemove").addEventListener("click",clearPendingImg);
+
+/* ---------- 需求小幫手（買家一次講清楚，繪師少來回問） ----------
+   FB 私訊最常漏講外觀/氛圍/交稿時間/禁忌，來回問好幾輪才敢下單。
+   這裡在聊天框上方整理成一則完整需求：只帶入聊天框、不自動送出，
+   買家檢查後自己按送出；需求仍走聊天室，下單頁三原則不變。
+   草稿只存這台裝置（依繪師/對話分開），換帳號/登出時清除。 */
+var REQ_FIELDS=[
+{k:"look",label:"角色與外觀",ph:"髮型、髮色、服裝、表情、標誌性配件…",wide:true},
+{k:"mood",label:"氛圍與構圖",ph:"背景、色調、姿勢、想要的感覺…",wide:true},
+{k:"ref",label:"參考圖說明",ph:"附上的圖哪部分照參考、哪部分想改…（沒附圖可寫「無」）"},
+{k:"avoid",label:"不要出現的",ph:"禁忌、不要的顏色或元素…（沒有可寫「無」）"},
+{k:"extra",label:"其他補充",ph:"尺寸、檔案格式、想先問繪師的…",wide:true}
+];
+var REQ_DEADLINES=["","不急，依繪師排單就好","希望兩週內","希望一個月內","有特定日期（寫在其他補充）"];
+var reqHelpers={};
+function reqDraftKey(prefix){
+try{
+if(prefix==="chat"){ var a=curArtist(); return a? "sanbi-req-artist-"+(a.userId||a.id) : null; }
+if(typeof msgChat!=="undefined" && msgChat.convId) return "sanbi-req-conv-"+msgChat.convId;
+return "sanbi-req-mchat";
+}catch(e){ return null; }
+}
+function reqValues(h){
+var v={};
+REQ_FIELDS.forEach(function(f){ v[f.k]=h.inputs[f.k].value.trim(); });
+v.deadline=h.deadline.value;
+if(h.item) v.item=h.item.value;
+if(h.usage) v.usage=h.usage.value;
+return v;
+}
+function reqMissing(v){
+var miss=[];
+REQ_FIELDS.forEach(function(f){ if(!v[f.k]) miss.push(f.label); });
+if(!v.deadline) miss.push("希望交稿時間");
+return miss;
+}
+function reqText(prefix){
+var h=reqHelpers[prefix]; if(!h) return "";
+var v=reqValues(h), lines=[];
+if(prefix==="chat"){
+var a=curArtist(), p=curPkg();
+lines.push("你好，我想委託"+(p?p.name:"")+"，需求整理如下：");
+lines.push("・用途："+(ord.usage==="commercial"?"商用（授權費用下單前確認）":"個人使用"));
+lines.push("・修改次數："+ord.rev+" 次");
+}else{
+lines.push("你好，我想委託"+(v.item||"")+"，需求整理如下：");
+if(v.usage) lines.push("・用途："+v.usage);
+}
+REQ_FIELDS.slice(0,2).forEach(function(f){ if(v[f.k]) lines.push("・"+f.label+"："+v[f.k]); });
+if(v.deadline) lines.push("・希望交稿時間："+v.deadline);
+REQ_FIELDS.slice(2).forEach(function(f){ if(v[f.k]) lines.push("・"+f.label+"："+v[f.k]); });
+lines.push("再麻煩你確認這樣能不能畫、最終金額與排單時間，謝謝！");
+return lines.join("\n");
+}
+function reqRefresh(prefix){
+var h=reqHelpers[prefix]; if(!h) return;
+var v=reqValues(h), miss=reqMissing(v), done=6-miss.length;
+h.progress.innerHTML="<b>已填 "+done+"／6</b>"+(miss.length
+? "，還缺："+escHtml(miss.join("、"))+"（缺的也可以之後在聊天補）"
+: "，六項都齊了，帶入聊天框檢查後就能送出。");
+h.preview.textContent=reqText(prefix);
+if(prefix==="chat"){
+var a=curArtist(), p=curPkg();
+h.context.textContent=a? ("委託 "+a.name+"・"+(p?p.name:"")+"・"+(ord.usage==="commercial"?"商用":"個人使用")+"・修改 "+ord.rev+" 次（跟上方選擇同步）") : "";
+}
+}
+function reqSave(prefix){
+var h=reqHelpers[prefix]; if(!h) return;
+var key=reqDraftKey(prefix); if(!key) return;
+try{ localStorage.setItem(key,JSON.stringify(reqValues(h))); }catch(e){}
+h.key=key;
+}
+function reqLoad(prefix,force){
+var h=reqHelpers[prefix]; if(!h) return;
+var key=reqDraftKey(prefix);
+if(!force && h.key===key){ reqRefresh(prefix); return; }
+h.key=key;
+var v={};
+try{ v=JSON.parse(localStorage.getItem(key)||"{}")||{}; }catch(e){ v={}; }
+if(typeof v!=="object" || Array.isArray(v)) v={};
+REQ_FIELDS.forEach(function(f){
+h.inputs[f.k].value=(typeof v[f.k]==="string")? v[f.k].slice(0,600) : "";
+});
+h.deadline.value=REQ_DEADLINES.indexOf(v.deadline)>=0? v.deadline : "";
+if(h.item) h.item.value=["頭貼","Q版頭貼","半身","全身"].indexOf(v.item)>=0? v.item : "頭貼";
+if(h.usage) h.usage.value=["個人使用","商用（授權費用下單前確認）","還沒決定"].indexOf(v.usage)>=0? v.usage : "個人使用";
+reqRefresh(prefix);
+}
+function reqHelperSyncOrder(){ reqLoad("chat"); }
+function reqHelperSyncMchat(){ reqLoad("mchat"); }
+function reqHelperAccountChange(){
+try{
+var kill=[];
+for(var i=0;i<localStorage.length;i++){
+var k=localStorage.key(i);
+if(k && k.indexOf("sanbi-req-")===0) kill.push(k);
+}
+kill.forEach(function(k){ localStorage.removeItem(k); });
+}catch(e){}
+Object.keys(reqHelpers).forEach(function(prefix){
+var h=reqHelpers[prefix]; h.key=null;
+REQ_FIELDS.forEach(function(f){ h.inputs[f.k].value=""; });
+h.deadline.value="";
+h.panel.hidden=true; h.toggle.setAttribute("aria-expanded","false");
+reqRefresh(prefix);
+});
+}
+function buildReqHelper(prefix,beforeEl){
+if(!beforeEl || !beforeEl.parentNode || reqHelpers[prefix]) return;
+var wrap=document.createElement("div"); wrap.className="req-help"; wrap.id=prefix+"ReqHelp";
+var toggle=document.createElement("button"); toggle.type="button";
+toggle.className="req-help-toggle"; toggle.id=prefix+"ReqToggle";
+toggle.setAttribute("aria-expanded","false");
+toggle.setAttribute("aria-controls",prefix+"ReqPanel");
+toggle.textContent="✏️ 需求小幫手：一次講清楚，少來回問";
+var panel=document.createElement("div"); panel.className="req-help-panel";
+panel.id=prefix+"ReqPanel"; panel.hidden=true;
+var intro=document.createElement("p"); intro.className="req-help-intro";
+intro.textContent="照下面填，繪師一次就看懂，不用在私訊裡來回補。填好按「帶入聊天框」，檢查後再自己送出——不會自動傳給繪師。草稿只存在這台裝置。";
+panel.appendChild(intro);
+var context=document.createElement("p"); context.className="req-help-context";
+context.id=prefix+"ReqContext"; panel.appendChild(context);
+var grid=document.createElement("div"); grid.className="req-grid";
+var h={wrap:wrap,toggle:toggle,panel:panel,context:context,inputs:{},key:null};
+function addSelect(id,label,options){
+var field=document.createElement("div"); field.className="req-field";
+var lab=document.createElement("label"); lab.setAttribute("for",id); lab.textContent=label;
+var sel=document.createElement("select"); sel.id=id; sel.name=id;
+options.forEach(function(o){
+var op=document.createElement("option"); op.value=o;
+op.textContent=o||"還沒決定（跟繪師討論）"; sel.appendChild(op);
+});
+field.appendChild(lab); field.appendChild(sel); grid.appendChild(field);
+return sel;
+}
+if(prefix!=="chat"){
+h.item=addSelect(prefix+"ReqItem","想委託的品項",["頭貼","Q版頭貼","半身","全身"]);
+h.usage=addSelect(prefix+"ReqUsage","用途",["個人使用","商用（授權費用下單前確認）","還沒決定"]);
+}
+REQ_FIELDS.forEach(function(f){
+var field=document.createElement("div");
+field.className="req-field"+(f.wide?" wide":"");
+var lab=document.createElement("label");
+lab.setAttribute("for",prefix+"Req_"+f.k); lab.textContent=f.label;
+var ta=document.createElement("textarea");
+ta.id=prefix+"Req_"+f.k; ta.name=prefix+"-req-"+f.k;
+ta.rows=2; ta.maxLength=600; ta.placeholder=f.ph; ta.autocomplete="off";
+field.appendChild(lab); field.appendChild(ta); grid.appendChild(field);
+h.inputs[f.k]=ta;
+});
+h.deadline=addSelect(prefix+"ReqDeadline","希望交稿時間",REQ_DEADLINES);
+panel.appendChild(grid);
+var progress=document.createElement("p"); progress.className="req-progress";
+progress.id=prefix+"ReqProgress"; progress.setAttribute("role","status");
+progress.setAttribute("aria-live","polite"); panel.appendChild(progress);
+h.progress=progress;
+var preview=document.createElement("pre"); preview.className="req-preview";
+preview.id=prefix+"ReqPreview"; preview.setAttribute("aria-label","整理好的需求預覽");
+panel.appendChild(preview); h.preview=preview;
+var actions=document.createElement("div"); actions.className="req-actions";
+var insert=document.createElement("button"); insert.type="button";
+insert.className="btn btn-blue"; insert.id=prefix+"ReqInsert";
+insert.textContent="帶入聊天框";
+var clear=document.createElement("button"); clear.type="button";
+clear.className="btn btn-ink btn-small"; clear.id=prefix+"ReqClear";
+clear.textContent="清空重填";
+actions.appendChild(insert); actions.appendChild(clear); panel.appendChild(actions);
+wrap.appendChild(toggle); wrap.appendChild(panel);
+beforeEl.parentNode.insertBefore(wrap,beforeEl);
+reqHelpers[prefix]=h;
+toggle.addEventListener("click",function(){
+var open=panel.hidden;
+if(open) reqLoad(prefix);
+panel.hidden=!open;
+toggle.setAttribute("aria-expanded",open?"true":"false");
+if(open){ var first=h.inputs.look; if(first) first.focus({preventScroll:true}); }
+});
+function onInput(){ reqSave(prefix); reqRefresh(prefix); }
+REQ_FIELDS.forEach(function(f){ h.inputs[f.k].addEventListener("input",onInput); });
+h.deadline.addEventListener("change",onInput);
+if(h.item) h.item.addEventListener("change",onInput);
+if(h.usage) h.usage.addEventListener("change",onInput);
+clear.addEventListener("click",function(){
+REQ_FIELDS.forEach(function(f){ h.inputs[f.k].value=""; });
+h.deadline.value="";
+reqSave(prefix); reqRefresh(prefix);
+toast("需求小幫手已清空");
+});
+insert.addEventListener("click",function(){
+var v=reqValues(h);
+var filled=REQ_FIELDS.some(function(f){ return !!v[f.k]; }) || !!v.deadline;
+if(!filled){ toast("先填至少一項，繪師才知道你想要什麼"); h.inputs.look.focus(); return; }
+var input=$(prefix+"Input"); if(!input) return;
+var text=reqText(prefix);
+var next=input.value.trim()? input.value.replace(/\s+$/,"")+"\n\n"+text : text;
+if(next.length>2000){ toast("整理好的需求太長了，縮短一點再帶入（聊天框上限 2000 字）"); return; }
+input.value=next;
+input.dispatchEvent(new Event("input",{bubbles:true}));
+panel.hidden=true; toggle.setAttribute("aria-expanded","false");
+input.focus();
+toast("已帶入聊天框，檢查一下再按送出");
+});
+reqLoad(prefix,true);
+}
+try{ buildReqHelper("chat",$("chatChips")); }catch(e){}
+try{ buildReqHelper("mchat",$("mchatAttachPreview")); }catch(e){}
 
 /* 託管模擬：付全款 → 交預覽 → 確認交件 → 平台匯款 */
 var STAGE_PREVIEW=["等待繪師交預覽","預覽圖（浮水印）","已確認交件，待匯款","完成圖 · 原檔已交付"];
@@ -7134,6 +7374,7 @@ status.textContent="聊天功能開通中，請稍後再試。其他功能不受
 function openMsgConversation(conv,otherId,name,iAmBuyer){
 msgChat.conv=conv;
 cacheConvOther(conv,otherId,name,iAmBuyer);
+try{ if(typeof reqHelperSyncMchat==="function") reqHelperSyncMchat(); }catch(e){}
 try{ markConversationRead(conv.id); }catch(e){}
 $("mchatEmpty").hidden=true;
 $("mchatWrap").hidden=false;
@@ -7207,6 +7448,7 @@ $("msgLayout").classList.remove("chat-open");
 $("messages").classList.remove("chat-open");
 }catch(e){}
 chats={};
+try{ if(typeof reqHelperAccountChange==="function") reqHelperAccountChange(); }catch(e){}
 /* 換帳號/登出：專注計時、session、待坐下自動開始都不能留給下一個人
    （結算/購買/裝備進行中換帳號，舊結果也不能寫到新帳號畫面，見 game* 守衛） */
 try{ if(typeof gameResetForAccountChange==="function") gameResetForAccountChange(); }catch(e){}

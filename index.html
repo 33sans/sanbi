@@ -1672,6 +1672,33 @@
   .lofi-stat{background:#FFFDF4;border:1.5px solid #CDB37E;border-radius:10px;padding:6px 12px;min-width:86px}
   .lofi-stat .k{font-size:.72rem;font-weight:800;color:#6B4A2F}
   .lofi-stat .v{font-size:1.15rem;font-weight:900;color:#2B2118}
+  .lofi-goal{margin-top:12px;text-align:left;background:#FFFDF4;border:1.5px solid #CDB37E;
+    border-radius:12px;padding:10px 12px}
+  .lofi-goal-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    font-weight:900;color:#2B2118;font-size:.9rem}
+  .lofi-goal-head .pct{color:#B97F4E}
+  .lofi-goal-bar{height:14px;border:1.5px solid #6B4A2F;border-radius:999px;background:#F3E7C8;
+    overflow:hidden;margin:8px 0}
+  .lofi-goal-fill{height:100%;width:0;background:linear-gradient(90deg,#57B894,#FFD94D);
+    border-radius:999px;transition:width .4s ease}
+  .lofi-goal.done .lofi-goal-fill{background:linear-gradient(90deg,#FFD94D,#F2B705)}
+  .lofi-goal-msg{font-size:.82rem;font-weight:700;color:#6B4A2F}
+  .lofi-goal-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .lofi-goal-btns button{border:1.5px solid #6B4A2F;background:#FFF8E1;border-radius:999px;
+    padding:6px 14px;font-weight:900;min-height:44px;cursor:pointer;color:#2B2118}
+  .lofi-goal-btns button[aria-pressed="true"]{background:#FFD94D}
+  .lofi-ach{margin-top:12px;text-align:left}
+  .lofi-ach-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    font-weight:900;color:#2B2118;font-size:.9rem}
+  .lofi-ach-next{font-size:.82rem;font-weight:700;color:#6B4A2F;margin:4px 0 8px}
+  .lofi-ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+  .lofi-ach-item{background:#FFFDF4;border:1.5px solid #CDB37E;border-radius:10px;
+    padding:7px 4px;text-align:center}
+  .lofi-ach-item .ic{font-size:1.35rem;line-height:1.2}
+  .lofi-ach-item .nm{font-size:.72rem;font-weight:900;color:#2B2118;overflow-wrap:anywhere}
+  .lofi-ach-item .ds{font-size:.66rem;font-weight:700;color:#6B4A2F;overflow-wrap:anywhere}
+  .lofi-ach-item.locked{opacity:.45;filter:grayscale(1)}
+  .lofi-ach-item.unlocked{border-color:#B97F4E;background:#FFF3D6}
   .lofi-break-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
   .lofi-break-btns button{border:2px solid #6B4A2F;background:#FFD94D;border-radius:999px;
     padding:8px 18px;font-weight:900;min-height:44px;cursor:pointer;color:#2B2118}
@@ -12615,7 +12642,7 @@ var lofi={
   audio:{ctx:null,master:null,playing:false,timer:null,step:0,nextTime:0,
     noiseBuf:null,envNodes:[],vinylNodes:[]},
   pomo:{phase:"idle",breakMin:5,breakLeft:0,breakTimer:null,cycles:0,lastBreakTick:0},
-  todos:[], stats:{days:{}}, fishBook:{},
+  todos:[], stats:{days:{},goal:50}, fishBook:{}, achSeen:null,
   fish:{state:"idle",bobber:null,timers:[]}
 };
 var LOFI_CHANNELS={
@@ -12734,7 +12761,21 @@ function lofiLoadPrefs(){
           lofi.stats.days[k]=Math.floor(n);
       });
     }
-  }catch(e){ lofi.stats={days:{}}; }
+    if(s&&LOFI_GOALS.indexOf(Number(s.goal))>=0) lofi.stats.goal=Number(s.goal);
+  }catch(e){ lofi.stats={days:{},goal:50}; }
+  try{
+    var rawAch=localStorage.getItem("sanbi-lofi-ach-v1");
+    if(rawAch===null){ lofi.achSeen=null; }
+    else{
+      var arrAch=JSON.parse(rawAch);
+      lofi.achSeen=Array.isArray(arrAch)? arrAch.filter(function(x){return typeof x==="string";}) : null;
+    }
+  }catch(e){ lofi.achSeen=null; }
+  if(lofi.achSeen===null){
+    /* 第一次啟用成就：已達成的先默默記下，不一次跳一排慶祝 */
+    lofi.achSeen=lofiAchUnlockedIds();
+    lofiSaveAchSeen();
+  }
   try{
     var f=JSON.parse(localStorage.getItem("sanbi-lofi-fish-v1")||"{}");
     if(f&&typeof f==="object"&&!Array.isArray(f)){
@@ -12756,13 +12797,83 @@ function lofiDayKey(d){
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")
     +"-"+String(d.getDate()).padStart(2,"0");
 }
+var LOFI_GOALS=[25,50,100,180];
+/* 成就徽章：純紀念、不發楓葉，楓葉規則（60 分鐘 1 片、每日上限 8）不變 */
+var LOFI_ACH=[
+  {id:"sprout",icon:"🌱",name:"初試專注",desc:"累計 25 分",metric:"total",target:25},
+  {id:"leaf",icon:"🍁",name:"第一片楓",desc:"累計 100 分",metric:"total",target:100},
+  {id:"tree",icon:"🌳",name:"成林",desc:"累計 500 分",metric:"total",target:500},
+  {id:"mountain",icon:"🏔️",name:"一筆成山",desc:"累計 1000 分",metric:"total",target:1000},
+  {id:"star",icon:"⭐",name:"星夜守望",desc:"累計 3000 分",metric:"total",target:3000},
+  {id:"fire",icon:"🔥",name:"三日之火",desc:"連續 3 天",metric:"streakBest",target:3},
+  {id:"week",icon:"📅",name:"一週不斷",desc:"連續 7 天",metric:"streakBest",target:7},
+  {id:"moon",icon:"🌙",name:"半月之約",desc:"連續 14 天",metric:"streakBest",target:14},
+  {id:"crown",icon:"👑",name:"三十日王",desc:"連續 30 天",metric:"streakBest",target:30},
+  {id:"sun",icon:"☀️",name:"百分鐘日",desc:"單日 100 分",metric:"maxDay",target:100},
+  {id:"rocket",icon:"🚀",name:"全速前進",desc:"單日 240 分",metric:"maxDay",target:240},
+  {id:"calendar",icon:"🗓️",name:"週週累積",desc:"七天累計 300 分",metric:"weekBest",target:300}
+];
+function lofiSaveStats(){
+  try{ localStorage.setItem("sanbi-lofi-stats-v1",JSON.stringify(lofi.stats)); }catch(e){}
+}
+function lofiSaveAchSeen(){
+  try{ localStorage.setItem("sanbi-lofi-ach-v1",JSON.stringify(lofi.achSeen||[])); }catch(e){}
+}
+function lofiAchMetrics(){
+  var days=lofi.stats.days||{}, keys=Object.keys(days).sort();
+  var total=0,maxDay=0,weekBest=0,streakBest=0,run=0,prev=null;
+  keys.forEach(function(k){
+    var n=Number(days[k])||0; total+=n; if(n>maxDay) maxDay=n;
+    var parts=k.split("-");
+    var d=new Date(Number(parts[0]),Number(parts[1])-1,Number(parts[2]));
+    if(prev&&Math.round((d-prev)/86400000)===1) run++; else run=1;
+    if(run>streakBest) streakBest=run;
+    prev=d;
+    var sum=0;
+    for(var i=0;i<7;i++){
+      var dd=new Date(d.getFullYear(),d.getMonth(),d.getDate()-i);
+      sum+=Number(days[lofiDayKey(dd)])||0;
+    }
+    if(sum>weekBest) weekBest=sum;
+  });
+  return {total:total,maxDay:maxDay,weekBest:weekBest,streakBest:streakBest};
+}
+function lofiAchUnlockedIds(){
+  var m=lofiAchMetrics();
+  return LOFI_ACH.filter(function(a){ return m[a.metric]>=a.target; })
+    .map(function(a){ return a.id; });
+}
+function lofiSetGoal(min){
+  min=Number(min);
+  if(LOFI_GOALS.indexOf(min)<0) return;
+  lofi.stats.goal=min; lofiSaveStats(); lofiRenderStats();
+}
 function lofiRecordFocus(minutes){
   minutes=Math.floor(Number(minutes)||0);
   if(minutes<=0) return;
+  if(!Array.isArray(lofi.achSeen)){ lofi.achSeen=lofiAchUnlockedIds(); lofiSaveAchSeen(); }
+  var goal=LOFI_GOALS.indexOf(Number(lofi.stats.goal))>=0? Number(lofi.stats.goal) : 50;
+  var beforeToday=lofi.stats.days[lofiDayKey(new Date())]||0;
   var k=lofiDayKey(new Date());
   lofi.stats.days[k]=(lofi.stats.days[k]||0)+minutes;
-  try{ localStorage.setItem("sanbi-lofi-stats-v1",JSON.stringify(lofi.stats)); }catch(e){}
+  lofiSaveStats();
   lofiRenderStats();
+  var msgs=[];
+  if(beforeToday<goal&&lofi.stats.days[k]>=goal)
+    msgs.push("🎉 今日專注目標 "+goal+" 分鐘達成！");
+  if(!Array.isArray(lofi.achSeen)) lofi.achSeen=[];
+  var fresh=LOFI_ACH.filter(function(a){
+    return lofiAchUnlockedIds().indexOf(a.id)>=0&&lofi.achSeen.indexOf(a.id)<0;
+  });
+  if(fresh.length){
+    fresh.forEach(function(a){ lofi.achSeen.push(a.id); });
+    lofiSaveAchSeen(); lofiRenderStats();
+    msgs.push("🏅 解鎖成就："+fresh.map(function(a){return a.icon+" "+a.name;}).join("、"));
+  }
+  if(msgs.length){
+    try{ toast(msgs.join(" ")); }catch(e){}
+    try{ roChatAdd("系統："+msgs.join(" ")+"（成就純紀念，不發楓葉）","sys"); }catch(e){}
+  }
 }
 function lofiStatsCalc(){
   var now=new Date(), today=lofi.stats.days[lofiDayKey(now)]||0;
@@ -12780,12 +12891,55 @@ function lofiStatsCalc(){
 }
 function lofiRenderStats(){
   var s=lofiStatsCalc();
+  var goal=LOFI_GOALS.indexOf(Number(lofi.stats.goal))>=0? Number(lofi.stats.goal) : 50;
+  var pct=Math.min(100,Math.floor(s.today/goal*100));
   var line=$("lofiStatsLine");
-  if(line) line.textContent="今日專注 "+s.today+" 分 · 連續 "+s.streak+" 天（本機紀錄）";
+  if(line) line.textContent="今日專注 "+s.today+"／"+goal+" 分 · 連續 "+s.streak+" 天（本機紀錄）";
   var t=$("lofiStatToday"),w=$("lofiStatWeek"),st=$("lofiStatStreak");
   if(t) t.textContent=s.today+" 分";
   if(w) w.textContent=s.week+" 分";
   if(st) st.textContent=s.streak+" 天";
+  var goalBox=$("lofiGoal");
+  if(goalBox){
+    goalBox.classList.toggle("done",s.today>=goal);
+    var fill=$("lofiGoalFill"),gp=$("lofiGoalPct"),gm=$("lofiGoalMsg"),gt=$("lofiGoalTitle");
+    if(fill) fill.style.width=pct+"%";
+    if(gp) gp.textContent=pct+"%";
+    if(gt) gt.textContent="🎯 今日目標 "+goal+" 分鐘";
+    if(gm) gm.textContent=s.today>=goal
+      ? "已達成 "+s.today+" 分鐘，今天的你很穩。明天再來把連續天數接下去。"
+      : "已專注 "+s.today+" 分鐘，還差 "+(goal-s.today)+" 分鐘達標。";
+    goalBox.querySelectorAll("[data-lofi-goal]").forEach(function(b){
+      b.setAttribute("aria-pressed",Number(b.getAttribute("data-lofi-goal"))===goal? "true":"false");
+    });
+    var bar=$("lofiGoalBar");
+    if(bar){ bar.setAttribute("aria-valuenow",String(Math.min(s.today,goal)));
+      bar.setAttribute("aria-valuemax",String(goal)); }
+  }
+  var achBox=$("lofiAch");
+  if(achBox){
+    var m=lofiAchMetrics(), unlocked=0, next=null, nextRatio=-1;
+    LOFI_ACH.forEach(function(a){
+      var got=m[a.metric]>=a.target;
+      if(got) unlocked++;
+      else{
+        var ratio=m[a.metric]/a.target;
+        if(ratio>nextRatio){ nextRatio=ratio; next=a; }
+      }
+      var el=achBox.querySelector('[data-ach="'+a.id+'"]');
+      if(el){
+        el.classList.toggle("unlocked",got);
+        el.classList.toggle("locked",!got);
+        el.setAttribute("aria-label",a.name+"："+a.desc+(got? "（已解鎖）":"（尚未解鎖，目前 "+m[a.metric]+"）"));
+      }
+    });
+    var cnt=$("lofiAchCount");
+    if(cnt) cnt.textContent=unlocked+"／"+LOFI_ACH.length;
+    var nx=$("lofiAchNext");
+    if(nx) nx.textContent=next
+      ? "下一個成就："+next.icon+" "+next.name+"（"+next.desc+"，目前 "+m[next.metric]+"）"
+      : "全部成就都解鎖了，你是三筆專注小鎮的傳說。";
+  }
 }
 /* ----- 番茄鐘（節奏工具；休息不累積專注分鐘） ----- */
 function lofiBreakMinFor(plannedMin){
@@ -13360,6 +13514,32 @@ function lofiInitUI(wrap){
       +'<div class="lofi-stat"><div class="k">本週專注</div><div class="v" id="lofiStatWeek">0 分</div></div>'
       +'<div class="lofi-stat"><div class="k">連續天數</div><div class="v" id="lofiStatStreak">0 天</div></div>'
       +'</div>'
+      +'<div class="lofi-goal" id="lofiGoal">'
+      +'<div class="lofi-goal-head"><span id="lofiGoalTitle">🎯 今日目標 50 分鐘</span>'
+      +'<span class="pct" id="lofiGoalPct">0%</span></div>'
+      +'<div class="lofi-goal-bar" id="lofiGoalBar" role="progressbar" aria-label="今日專注目標進度" '
+      +'aria-valuemin="0" aria-valuemax="50" aria-valuenow="0">'
+      +'<div class="lofi-goal-fill" id="lofiGoalFill"></div></div>'
+      +'<div class="lofi-goal-msg" id="lofiGoalMsg"></div>'
+      +'<div class="lofi-goal-btns" role="group" aria-label="設定每日專注目標">'
+      +'<button type="button" data-lofi-goal="25" aria-pressed="false">25 分</button>'
+      +'<button type="button" data-lofi-goal="50" aria-pressed="true">50 分</button>'
+      +'<button type="button" data-lofi-goal="100" aria-pressed="false">100 分</button>'
+      +'<button type="button" data-lofi-goal="180" aria-pressed="false">180 分</button></div>'
+      +'</div>'
+      +'<div class="lofi-ach" id="lofiAch">'
+      +'<div class="lofi-ach-head"><span>🏅 專注成就</span><span id="lofiAchCount">0／12</span></div>'
+      +'<div class="lofi-ach-next" id="lofiAchNext"></div>'
+      +'<div class="lofi-ach-grid">'
+      +LOFI_ACH.map(function(a){
+          return '<div class="lofi-ach-item locked" data-ach="'+a.id+'">'
+            +'<div class="ic" aria-hidden="true">'+a.icon+'</div>'
+            +'<div class="nm">'+a.name+'</div><div class="ds">'+a.desc+'</div></div>';
+        }).join("")
+      +'</div>'
+      +'<p class="note" style="margin-top:8px;text-align:left">成就純紀念、不發楓葉；'
+      +'目標與成就都存在這台裝置，換裝置不會同步。</p>'
+      +'</div>'
       +'<p class="note" style="margin-top:10px;text-align:left">番茄鐘只是節奏工具：專注階段坐椅累積分鐘，'
       +'滿 60 分鐘得 1 片楓葉（每日上限 8 片）；<b>休息階段不累積專注分鐘</b>。'
       +'統計是這台裝置的本機紀錄。</p>'
@@ -13368,6 +13548,9 @@ function lofiInitUI(wrap){
     focusBody.insertBefore(pomo,focusBody.firstChild);
     $("lofiSkipBreakBtn").addEventListener("click",function(){ lofiEndBreak(true); });
     $("lofiEndBreakBtn").addEventListener("click",function(){ lofiEndBreak(false); });
+    focusBody.querySelectorAll("[data-lofi-goal]").forEach(function(b){
+      b.addEventListener("click",function(){ lofiSetGoal(b.getAttribute("data-lofi-goal")); });
+    });
   }
   /* 音樂窗 */
   var musicWin=roMakeWin("music","🎵 Lofi 音樂"); wrap.appendChild(musicWin);

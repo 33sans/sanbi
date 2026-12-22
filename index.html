@@ -331,6 +331,8 @@
   .boost-banner{display:none;background:color-mix(in srgb,var(--mint) 16%,var(--paper));
     border:1.5px dashed var(--mint-d);border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:.93rem}
   .boost-banner.show{display:block}
+  .filters .chip{margin-left:0;min-height:44px}
+  .filters #boostToggle{margin-left:auto}
   .filter-count{margin:-8px 0 14px}
   .empty .btn{margin-top:14px}
   .artist-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
@@ -1285,7 +1287,7 @@
     .filters select,.filters input[type="search"]{min-height:48px;width:100%}
     .filters .filter-search{flex:1 1 100%}
     .filters .filter-search input[type="search"]{min-width:0;flex:1}
-    .filters .chip{flex:1 1 100%;margin-left:0;min-height:48px}
+    .filters .chip{flex:1 1 28%;margin-left:0;min-height:48px;padding:8px 6px}
     .artist-foot .btn{flex:none}
     .price-table{table-layout:fixed}
     .price-table th,.price-table td{padding:12px 7px;word-break:break-word}
@@ -1896,6 +1898,19 @@
 <select id="filterStage" name="stage" aria-label="依階段篩選">
 <option>全部</option><option>頭貼階段</option><option>Q版已解鎖</option><option>半身已解鎖</option><option>全身已解鎖</option><option>特約繪師</option>
 </select></label>
+<label>想委託
+<select id="filterPkg" name="pkg" aria-label="依想委託的品項篩選">
+<option value="">不限品項</option><option value="icon">頭貼</option><option value="chibi">Q版頭貼</option><option value="half">半身</option><option value="full">全身</option>
+</select></label>
+<label>預算上限
+<select id="filterBudget" name="budget" aria-label="依預算上限篩選">
+<option value="">不限</option><option value="200">NT$200</option><option value="300">NT$300</option><option value="500">NT$500</option><option value="800">NT$800</option><option value="1000">NT$1,000</option><option value="1500">NT$1,500</option><option value="2000">NT$2,000</option><option value="3000">NT$3,000</option>
+</select></label>
+<label>排序
+<select id="filterSort" name="sort" aria-label="繪師排序方式">
+<option value="rec">推薦</option><option value="price">價格低到高</option><option value="rating">評價高到低</option><option value="done">完成單多</option><option value="queue">排單少</option><option value="fast">交稿快</option>
+</select></label>
+<button type="button" class="chip" id="openOnlyToggle" aria-pressed="false">只看接單中</button>
 <button type="button" class="chip" id="boostToggle" aria-pressed="false">95折專區</button>
 <button type="button" class="chip" id="favToggle" aria-pressed="false">♥ 我的收藏</button>
 </div>
@@ -4695,34 +4710,116 @@ card.innerHTML=
 +progressHtml
 +'<div class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</div>'
 +scheduleLineHtml(a)
-+'<div class="artist-foot">'+fromPriceHtml(a)
++'<div class="artist-foot">'+fromPriceHtml(a)+filterPkgPriceHtml(a)
 +favBtnHtml(a)+worksBtn(a)+commissionBtn(a)+'</div></div>';
 bindCommission(card,a);
 bindWorks(card,a);
 bindFav(card,a);
 return card;
 }
+/* 預算＋排序：FB 社團要逐篇問價、問排單；這裡選品項與預算就只剩委託得起、
+   已解鎖該品項的人，再依價格/評價/排單/交稿速度排。選擇存本機，下次回來還在。 */
+var openOnly=false, filterPkgId="";
+var FIND_PREF_KEY="sanbi-find-prefs-v1";
+function findPkgById(id){
+for(var i=0;i<PACKAGES.length;i++) if(PACKAGES[i].id===id) return PACKAGES[i];
+return null;
+}
+function filterPkgPriceHtml(a){
+var pkg=findPkgById(filterPkgId);
+if(!pkg || pkg.id==="icon") return "";
+return '<span class="from-price">'+pkg.name+' <b>'+NT(displayPrice(a,pkg))+'</b> 起'
++(a.lowTraffic?' <span class="disc-note">95折後</span>':"")+"</span>";
+}
+function artistQueueSortInfo(a){
+try{
+var info=artistSchedInfo(a);
+if(a.real && !info.loaded) return {queue:1e9,avg:1e9};
+return {queue:(typeof info.queue==="number"?info.queue:1e9),
+avg:(typeof info.avg==="number"?info.avg:1e9)};
+}catch(e){ return {queue:1e9,avg:1e9}; }
+}
+function saveFindPrefs(){
+try{
+localStorage.setItem(FIND_PREF_KEY,JSON.stringify({
+pkg:$("filterPkg")?$("filterPkg").value:"",
+budget:$("filterBudget")?$("filterBudget").value:"",
+sort:$("filterSort")?$("filterSort").value:"rec",
+openOnly:!!openOnly}));
+}catch(e){}
+}
+function restoreFindPrefs(){
+try{
+var raw=localStorage.getItem(FIND_PREF_KEY);
+var d=raw? JSON.parse(raw) : null;
+if(!d || typeof d!=="object" || Array.isArray(d)) return;
+if(findPkgById(d.pkg) && $("filterPkg")) $("filterPkg").value=d.pkg;
+if(["200","300","500","800","1000","1500","2000","3000"].indexOf(String(d.budget))>=0 && $("filterBudget"))
+$("filterBudget").value=String(d.budget);
+if(["rec","price","rating","done","queue","fast"].indexOf(d.sort)>=0 && $("filterSort"))
+$("filterSort").value=d.sort;
+openOnly=d.openOnly===true;
+var t=$("openOnlyToggle");
+if(t) t.setAttribute("aria-pressed",openOnly?"true":"false");
+}catch(e){}
+}
 function renderArtists(){
 var style=$("filterStyle").value, stage=$("filterStage").value;
+var pkgEl=$("filterPkg"), budgetEl=$("filterBudget"), sortEl=$("filterSort");
+filterPkgId=pkgEl? pkgEl.value : "";
+var pkg=findPkgById(filterPkgId);
+var budget=budgetEl? parseInt(budgetEl.value,10) : NaN;
+if(!isFinite(budget) || budget<=0) budget=0;
+var sortMode=sortEl? sortEl.value : "rec";
 var searchEl=$("filterSearch"), q=searchEl?searchEl.value.trim().toLowerCase():"";
 var list=ARTISTS.filter(function(a){
 var stageMatch = stage==="全部"
 || (stage==="特約繪師" ? !!a.special : (!a.special && stageOf(a).stageName===stage));
 var searchMatch = !q || [a.name||""].concat(a.styles||[],a.tags||[],[a.intro||""]).join(" ").toLowerCase().indexOf(q)>=0;
 var favMatch = !favOnly || isFavArtist(a);
-return (style==="全部"||a.styles.indexOf(style)>=0) && stageMatch && searchMatch && favMatch;
+var pkgMatch = !pkg || isUnlocked(a,pkg);
+var budgetMatch = !budget || displayPrice(a,pkg||PACKAGES[0])<=budget;
+var openMatch = !openOnly || a.status!=="closed";
+return (style==="全部"||a.styles.indexOf(style)>=0) && stageMatch && searchMatch && favMatch
+&& pkgMatch && budgetMatch && openMatch;
 });
 list=list.slice().sort(function(x,y){
+if(boostOn){
+var bx=(x.lowTraffic?0:1)-(y.lowTraffic?0:1);
+if(bx) return bx;
+if(sortMode==="rec") return x.done-y.done;
+}
+if(sortMode!=="rec"){
+var pricePkg=pkg||PACKAGES[0], d=0;
+if(sortMode==="price") d=displayPrice(x,pricePkg)-displayPrice(y,pricePkg);
+else if(sortMode==="rating") d=(y.rating||0)-(x.rating||0) || y.done-x.done;
+else if(sortMode==="done") d=y.done-x.done || (y.rating||0)-(x.rating||0);
+else if(sortMode==="queue"){
+var qx=artistQueueSortInfo(x), qy=artistQueueSortInfo(y);
+d=(x.status==="closed"?1:0)-(y.status==="closed"?1:0) || qx.queue-qy.queue || qx.avg-qy.avg;
+}else if(sortMode==="fast"){
+var fx=artistQueueSortInfo(x), fy=artistQueueSortInfo(y);
+d=(x.status==="closed"?1:0)-(y.status==="closed"?1:0) || fx.avg-fy.avg || fx.queue-fy.queue;
+}
+if(d) return d;
+var px2=artistPerms(x).priority?0:1, py2=artistPerms(y).priority?0:1;
+return px2-py2 || (y.real?1:0)-(x.real?1:0) || y.done-x.done;
+}
 var px=artistPerms(x).priority?0:1, py=artistPerms(y).priority?0:1;
 if(px!==py) return px-py;
-if(boostOn) return (x.lowTraffic?0:1)-(y.lowTraffic?0:1) || x.done-y.done;
 /* 預設：能真委託的真繪師排在示範繪師前面，買家不用翻過示範才找得到真人 */
 return (y.real?1:0)-(x.real?1:0);
 });
 var countEl=$("filterResultCount");
-if(countEl) countEl.textContent=list.length
+var cond=[];
+if(pkg) cond.push("可接"+pkg.name);
+if(budget) cond.push((pkg?pkg.name:"頭貼")+"預算 "+NT(budget)+" 內");
+if(openOnly) cond.push("接單中");
+var sortLabel={price:"價格低到高",rating:"評價高到低",done:"完成單多",queue:"排單少",fast:"交稿快"}[sortMode];
+if(sortLabel) cond.push(sortLabel);
+if(countEl) countEl.textContent=(list.length
 ? (favOnly? "我的收藏顯示 "+list.length+" 位繪師" : "目前顯示 "+list.length+" 位繪師")
-: "目前沒有符合的繪師";
+: "目前沒有符合的繪師")+(cond.length? "（"+cond.join("・")+"）" : "");
 try{ syncFavUi(); }catch(e){}
 var grid=$("artistGrid"); grid.innerHTML="";
 if(!list.length){
@@ -4734,6 +4831,11 @@ grid.innerHTML='<div class="empty"><p>'+(favOnly && !favIds.length
 +'<button type="button" class="btn btn-ink btn-small" id="clearFilters">清除篩選，看全部繪師</button></div>';
 $("clearFilters").addEventListener("click",function(){
 $("filterStyle").value="全部"; $("filterStage").value="全部"; if($("filterSearch")) $("filterSearch").value="";
+if($("filterPkg")) $("filterPkg").value="";
+if($("filterBudget")) $("filterBudget").value="";
+if($("filterSort")) $("filterSort").value="rec";
+openOnly=false; if($("openOnlyToggle")) $("openOnlyToggle").setAttribute("aria-pressed","false");
+saveFindPrefs();
 boostOn=false; $("boostToggle").setAttribute("aria-pressed","false");
 favOnly=false;
 $("boostBanner").classList.remove("show");
@@ -4745,6 +4847,17 @@ list.forEach(function(a){ grid.appendChild(buildArtistCard(a)); });
 }
 $("filterStyle").addEventListener("change",renderArtists);
 $("filterStage").addEventListener("change",renderArtists);
+["filterPkg","filterBudget","filterSort"].forEach(function(id){
+var el=$(id);
+if(el) el.addEventListener("change",function(){ saveFindPrefs(); renderArtists(); });
+});
+$("openOnlyToggle").addEventListener("click",function(){
+openOnly=!openOnly;
+this.setAttribute("aria-pressed",openOnly?"true":"false");
+saveFindPrefs();
+renderArtists();
+});
+restoreFindPrefs();
 var searchTimer=null;
 $("filterSearch").addEventListener("input",function(){
 clearTimeout(searchTimer); searchTimer=setTimeout(renderArtists,150);

@@ -1057,6 +1057,11 @@
   .dash-share-row input{flex:1 1 240px;min-width:0;min-height:48px;padding:10px 14px;
     border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit}
   .dash-share-row .btn{min-height:48px}
+  .dash-promo{margin-top:16px;border-top:2px dashed var(--line);padding-top:14px}
+  .dash-promo h4{margin:0 0 4px;font-size:1rem}
+  .dash-promo canvas{display:block;width:100%;max-width:560px;height:auto;border:2px solid var(--line);border-radius:14px;margin-top:10px;background:#FFF6E9}
+  .dash-promo-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .dash-promo-row .btn{min-height:48px}
   .portfolio-foot .btn{min-height:44px}
   .dash-reviews{margin-top:20px}
   .dash-reviews h3{margin:0 0 4px}
@@ -7893,7 +7898,168 @@ return '<div class="dash-ready-row '+it.st+'">'
 /* 分享我的委託頁：FB 接委託的繪師把專屬連結貼到 FB，
    買家點進來直接看他的作品集，不用先在找繪師裡搜尋。
    審核通過才有公開連結；未通過誠實說明，不給假連結。 */
-function dashShareHtml(){
+
+/* ---------- 繪師招客工具包（圖卡＋FB 貼文文案） ----------
+   繪師在 FB 社團招客原本要自己做圖、自己打價錢排單；
+   這裡一鍵產生 1200×630 招客圖卡與貼文文案，價錢/品項/接單狀態
+   直接用站上真資料，買家點專屬連結進來就是作品集。 */
+function promoArtistData(completed){
+var me=(currentUser && typeof findArtistByShareId==="function")
+? findArtistByShareId(currentUser.id) : null;
+if(me) return me;
+var p=dashProfile||{};
+return {name:(typeof displayName==="function"? displayName() : "繪師"),
+styles:(p.styles&&p.styles.length)? p.styles : [],
+done:(typeof completed==="number"? completed : 0), rating:0,
+status:p.accepting? "open" : "closed",
+statusText:p.accepting? "接單中" : "暫停接單",
+special:!!p.is_special, factor:1, lowTraffic:false,
+customPrices:(typeof dashCustomPrices==="function"? dashCustomPrices() : null),
+coverUrl:null};
+}
+function promoPriceLines(a){
+return PACKAGES.filter(function(pk){ return isUnlocked(a,pk); })
+.map(function(pk){ return pk.name+" "+NT(displayPrice(a,pk))+" 起"
++(a.lowTraffic? "（95折後）" : ""); });
+}
+function promoPostText(a){
+var url=artistShareUrlById(currentUser.id);
+var lines=["【接委託】我是繪師「"+(a.name||"繪師")+"」，在三筆 SANBI 開放委託！"];
+if(a.styles&&a.styles.length) lines.push("風格："+a.styles.slice(0,6).join("／"));
+lines.push("品項與起價："+promoPriceLines(a).join("・"));
+lines.push("目前狀態："+(a.statusText||(a.status==="closed"?"暫停接單":"接單中"))
++(a.rating>0? "・評價 ★ "+Number(a.rating).toFixed(1) : "")
++(a.done>0? "・已完成 "+a.done+" 單" : ""));
+lines.push("價格先講好、全款先交平台保管、確認交稿才撥款，不用私訊來回問價。");
+lines.push("看作品集與委託我："+url);
+lines.push("#接委託 #繪師委託 #三筆SANBI");
+return lines.join("\n");
+}
+function promoFitFont(ctx,text,maxW,weight,size){
+var sz=size;
+ctx.font=weight+" "+sz+"px 'Noto Sans TC',sans-serif";
+while(ctx.measureText(text).width>maxW && sz>18){
+sz-=4; ctx.font=weight+" "+sz+"px 'Noto Sans TC',sans-serif";
+}
+return sz;
+}
+function drawPromoCard(canvas,a,coverImg){
+var ctx=canvas.getContext("2d"); if(!ctx) return;
+var W=1200,H=630;
+ctx.fillStyle="#FFF6E9"; ctx.fillRect(0,0,W,H);
+ctx.fillStyle="#1D2A4A"; ctx.fillRect(0,0,W,14);
+ctx.fillStyle="#F2762E"; ctx.fillRect(0,H-14,W,14);
+/* 右側作品區：有封面用封面，沒有就山形圖騰 */
+var ix=790,iy=64,iw=346,ih=420;
+ctx.save();
+ctx.beginPath();
+if(ctx.roundRect) ctx.roundRect(ix,iy,iw,ih,24); else ctx.rect(ix,iy,iw,ih);
+ctx.clip();
+if(coverImg){
+var sc=Math.max(iw/coverImg.width,ih/coverImg.height);
+var dw=coverImg.width*sc, dh=coverImg.height*sc;
+ctx.drawImage(coverImg,ix+(iw-dw)/2,iy+(ih-dh)/2,dw,dh);
+}else{
+ctx.fillStyle="#FDEBD2"; ctx.fillRect(ix,iy,iw,ih);
+ctx.strokeStyle="#1D2A4A"; ctx.lineWidth=16; ctx.lineJoin="round";
+ctx.beginPath();
+ctx.moveTo(ix+36,iy+ih-70); ctx.lineTo(ix+150,iy+120); ctx.lineTo(ix+228,iy+250);
+ctx.lineTo(ix+282,iy+170); ctx.lineTo(ix+iw-30,iy+ih-70); ctx.stroke();
+ctx.fillStyle="#F2762E";
+ctx.beginPath(); ctx.arc(ix+282,iy+104,26,0,Math.PI*2); ctx.fill();
+}
+ctx.restore();
+ctx.strokeStyle="#1D2A4A"; ctx.lineWidth=4;
+ctx.beginPath();
+if(ctx.roundRect) ctx.roundRect(ix,iy,iw,ih,24); else ctx.rect(ix,iy,iw,ih);
+ctx.stroke();
+/* 左側文字 */
+ctx.textBaseline="alphabetic"; ctx.textAlign="left";
+ctx.fillStyle="#F2762E";
+ctx.font="900 34px 'Noto Sans TC',sans-serif";
+ctx.fillText("三筆 SANBI・接委託中",64,92);
+ctx.fillStyle="#1D2A4A";
+promoFitFont(ctx,a.name||"繪師",690,"900",92);
+ctx.fillText(a.name||"繪師",64,196);
+var y=252;
+if(a.styles&&a.styles.length){
+ctx.fillStyle="#5A6480";
+var st=a.styles.slice(0,5).join("／");
+promoFitFont(ctx,st,690,"700",36);
+ctx.fillText(st,64,y); y+=62;
+}
+ctx.fillStyle="#1D2A4A";
+promoPriceLines(a).slice(0,4).forEach(function(line){
+promoFitFont(ctx,line,690,"900",44);
+ctx.fillText(line,64,y); y+=58;
+});
+var status=(a.statusText||(a.status==="closed"?"暫停接單":"接單中"))
++(a.rating>0? "・★ "+Number(a.rating).toFixed(1) : "")
++(a.done>0? "・已完成 "+a.done+" 單" : "");
+ctx.fillStyle=a.status==="closed"? "#8A8FA3" : "#17808A";
+promoFitFont(ctx,"● "+status,690,"900",38);
+ctx.fillText("● "+status,64,Math.max(y+8,512));
+ctx.fillStyle="#5A6480";
+ctx.font="700 27px 'Noto Sans TC',sans-serif";
+ctx.fillText("價格先講好・全款保管・確認交稿才撥款",64,566);
+var url=artistShareUrlById(currentUser? currentUser.id : "");
+ctx.fillStyle="#2F6FED";
+promoFitFont(ctx,url,1072,"700",27);
+ctx.fillText(url,64,604);
+}
+function promoCanvasBlob(canvas){
+return new Promise(function(resolve){
+try{ canvas.toBlob(function(b){ resolve(b||null); },"image/png"); }
+catch(e){ resolve(null); }
+});
+}
+function downloadPromoCard(canvas,a){
+promoCanvasBlob(canvas).then(function(blob){
+if(!blob){ /* 封面跨來源污染畫布時，退回無封面版再下載 */
+drawPromoCard(canvas,a,null);
+return promoCanvasBlob(canvas);
+}
+return blob;
+}).then(function(blob){
+if(!blob){ toast("圖卡產生失敗，請截圖上方預覽圖使用"); return; }
+var u=URL.createObjectURL(blob);
+var link=document.createElement("a");
+link.href=u; link.download="sanbi-promo-card.png";
+document.body.appendChild(link); link.click();
+document.body.removeChild(link);
+setTimeout(function(){ URL.revokeObjectURL(u); },4000);
+toast("招客圖卡已下載，貼到 FB 再附上專屬連結就能招客");
+});
+}
+function sharePromoCard(canvas,a){
+promoCanvasBlob(canvas).then(function(blob){
+if(!blob){ drawPromoCard(canvas,a,null); return promoCanvasBlob(canvas); }
+return blob;
+}).then(function(blob){
+if(!blob){ toast("圖卡產生失敗，請改用下載圖卡"); return; }
+var file=null;
+try{ file=new File([blob],"sanbi-promo-card.png",{type:"image/png"}); }catch(e){}
+var payload={title:(a.name||"繪師")+"｜三筆 SANBI 接委託",
+text:promoPostText(a),url:artistShareUrlById(currentUser.id)};
+if(file && navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+payload.files=[file];
+navigator.share(payload).catch(function(err){
+if(err && err.name==="AbortError") return;
+downloadPromoCard(canvas,a);
+});
+return;
+}
+if(navigator.share){
+navigator.share(payload).catch(function(err){
+if(err && err.name==="AbortError") return;
+downloadPromoCard(canvas,a);
+});
+return;
+}
+downloadPromoCard(canvas,a);
+});
+}
+function dashShareHtml(completed){
 var p=dashProfile;
 if(!p || p.status!=="approved" || !currentUser)
 return '<div class="panel dash-share"><h3>分享我的委託頁</h3>'
@@ -7905,7 +8071,15 @@ return '<div class="panel dash-share"><h3>分享我的委託頁</h3>'
 +'<input type="text" id="dashShareUrl" readonly value="'+escHtml(url)+'" aria-label="我的委託頁專屬連結">'
 +'<button type="button" class="btn btn-blue" data-share-copy>複製連結</button>'
 +'<button type="button" class="btn btn-ink" data-share-preview>預覽</button>'
-+'</div></div>';
++'</div>'
++'<div class="dash-promo"><h4>招客工具包</h4>'
++'<p class="sched-line">不用自己做圖打文案：圖卡自動帶你的名字、風格、品項起價與接單狀態，下載後貼到 FB，再附上專屬連結就能招客。改了價格或接單狀態後重新下載就是最新版。</p>'
++'<canvas id="dashPromoCanvas" width="1200" height="630" role="img" aria-label="招客圖卡預覽"></canvas>'
++'<div class="dash-promo-row">'
++'<button type="button" class="btn btn-blue" data-promo-download>下載招客圖卡</button>'
++'<button type="button" class="btn btn-ink" data-promo-share>分享圖卡＋文案</button>'
++'<button type="button" class="btn btn-ink" data-promo-copy>複製 FB 貼文文案</button>'
++'</div></div></div>';
 }
 /* 買家給你的評價：概覽原本只有平均分，看不到留言。
    評價公開顯示在作品集，這裡讓繪師自己也看得到最近幾則。 */
@@ -7978,7 +8152,7 @@ var ladderHtml=p.is_special
 : '・<b>已達最高階</b>')+'</p>';
 box.innerHTML=dashAttentionHtml(orders,nick||{})
 +dashReadinessHtml(extra? extra.works : null)
-+dashShareHtml()
++dashShareHtml(completed)
 +'<div class="dash-stats">'
 +'<div class="dash-stat"><div class="k">審核狀態</div><div class="v">'
 +escHtml(ARTIST_STATUS_LABEL[p.status]||p.status)+'</div>'
@@ -8008,6 +8182,38 @@ var url=shareInput? shareInput.value : artistShareUrlById(currentUser.id);
 copyShareText(url,"連結已複製，貼到 FB 就能讓買家直接看到你的作品集")
 .then(function(ok){ if(!ok && shareInput){ shareInput.focus(); shareInput.select(); } });
 });
+var promoCanvas=box.querySelector("#dashPromoCanvas");
+if(promoCanvas && currentUser){
+var promoUid=currentUser.id;
+var promoArtist=promoArtistData(completed);
+try{ drawPromoCard(promoCanvas,promoArtist,null); }catch(e){}
+if(promoArtist.coverUrl){
+var promoImg=new Image();
+promoImg.crossOrigin="anonymous";
+promoImg.onload=function(){
+if(!currentUser || currentUser.id!==promoUid) return;
+if(!document.body.contains(promoCanvas)) return;
+try{ drawPromoCard(promoCanvas,promoArtist,promoImg); }catch(e){}
+};
+promoImg.src=promoArtist.coverUrl;
+}
+var promoGuard=function(){
+return currentUser && currentUser.id===promoUid;
+};
+var promoDl=box.querySelector("[data-promo-download]");
+if(promoDl) promoDl.addEventListener("click",function(){
+if(promoGuard()) downloadPromoCard(promoCanvas,promoArtist);
+});
+var promoSh=box.querySelector("[data-promo-share]");
+if(promoSh) promoSh.addEventListener("click",function(){
+if(promoGuard()) sharePromoCard(promoCanvas,promoArtist);
+});
+var promoCp=box.querySelector("[data-promo-copy]");
+if(promoCp) promoCp.addEventListener("click",function(){
+if(promoGuard()) copyShareText(promoPostText(promoArtist),
+"FB 貼文文案已複製，貼上再附招客圖卡就能發文");
+});
+}
 var sharePreviewBtn=box.querySelector("[data-share-preview]");
 if(sharePreviewBtn) sharePreviewBtn.addEventListener("click",function(){
 var me=findArtistByShareId(currentUser.id);

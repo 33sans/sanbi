@@ -388,6 +388,11 @@
   .cmp-btn{min-height:44px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);
     border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
   .cmp-btn[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+  /* 開單提醒：暫停接單不用自己盯，重新開放時首頁與找繪師會提醒 */
+  .watch-btn{min-height:44px;border:2px solid var(--ink);background:var(--yellow);color:#20212E;
+    border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
+  .watch-btn[aria-pressed="true"]{background:var(--paper);color:var(--sub)}
+  .watch-open{font-weight:900;color:var(--mint-d)}
   .cmp-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:65;
     display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
     max-width:min(720px,calc(100vw - 120px));background:var(--paper);color:var(--ink);
@@ -1985,6 +1990,7 @@
 <h2>找繪師</h2>
 <p>只能委託繪師已解鎖的品項；價格與解鎖規則見<a href="#pricing" data-go="pricing">價格與規則</a>。猶豫不決？把 2–3 位繪師按「⚖️ 比較」放進比較籃，品項價格、評價、排單與交稿速度並排一次看完。</p>
 </div>
+<div class="fav-strip" id="watchStrip" hidden></div>
 <div class="fav-strip" id="favStrip" hidden></div>
 <div class="filters">
 <label class="filter-search">搜尋
@@ -3317,6 +3323,7 @@
 <button type="button" class="fav-btn" id="portfolioFav" aria-pressed="false">♡ 收藏</button>
 <button type="button" class="cmp-btn" id="portfolioCmp" aria-pressed="false">⚖️ 比較</button>
 <button type="button" class="btn btn-ink" id="portfolioShare">分享繪師</button>
+<button type="button" class="watch-btn" id="portfolioWatch" aria-pressed="false" hidden>🔔 開單提醒我</button>
 <button type="button" class="btn btn-blue" id="portfolioCommission">委託他</button>
 </div>
 </div>
@@ -4261,8 +4268,8 @@ toast("已帶入繪師 "+a.name+"，在聊天室跟他說說需求吧");
 }
 }
 function commissionBtn(a){
-return '<button type="button" class="btn '+(a.status==="closed"?"btn-ink":"btn-blue")+'" data-commission="'+escHtml(a.id)+'"'
-+(a.status==="closed"?" disabled":"")+'>'+(a.status==="closed"?"暫停接單":"委託他")+'</button>';
+if(a.status==="closed") return watchBtnHtml(a);
+return '<button type="button" class="btn btn-blue" data-commission="'+escHtml(a.id)+'">委託他</button>';
 }
 function worksBtn(a,extraCls){
 return '<button type="button" class="btn btn-ink btn-small works-btn'+(extraCls?" "+extraCls:"")
@@ -4372,6 +4379,134 @@ if(row){ bindWorks(row,a); bindCommission(row,a); bindFav(row,a); bindCmp(row,a)
 }
 
 
+
+/* ---------- 開單提醒（暫停接單不用自己盯） ----------
+   FB 社團繪師暫停接單，買家只能自己反覆回去看有沒有開；
+   三筆把想委託的人記下來（這台裝置），他重新開放委託時，
+   首頁回訪面板與找繪師最上方直接提醒，一鍵委託。
+   誠實邊界：提醒存在這台裝置、回到三筆才看得到，不是推播；
+   換裝置不會同步，介面明講。只存 id 與公開暱稱，不存個資。 */
+var WATCH_KEY="sanbi_open_watch";
+function loadWatchList(){
+try{
+var raw=JSON.parse(localStorage.getItem(WATCH_KEY)||"[]");
+if(!Array.isArray(raw)) return [];
+var seen={}, out=[];
+raw.forEach(function(w){
+if(w&&typeof w==="object"&&typeof w.id==="string"&&w.id&&w.id.length<=80&&!seen[w.id]){
+seen[w.id]=1;
+out.push({id:w.id,name:(typeof w.name==="string"?w.name.slice(0,40):""),
+notified:!!w.notified});
+}
+});
+return out.slice(0,100);
+}catch(e){ return []; }
+}
+var watchList=loadWatchList();
+function saveWatchList(){ try{ localStorage.setItem(WATCH_KEY,JSON.stringify(watchList)); }catch(e){} }
+function watchKeyOf(a){ return a? (a.real? a.userId : a.id) : ""; }
+function isWatchArtist(a){ return !!a && watchList.some(function(w){ return w.id===watchKeyOf(a); }); }
+function watchArtistOf(w){
+return ARTISTS.filter(function(x){ return watchKeyOf(x)===w.id; })[0]||null;
+}
+function watchBtnHtml(a){
+var on=isWatchArtist(a);
+return '<button type="button" class="watch-btn" data-watch="'+escHtml(watchKeyOf(a))+'"'
++' aria-pressed="'+(on?"true":"false")+'" aria-label="'
++(on?"取消開單提醒":"繪師暫停接單，重新開放時提醒我")+'：'+escHtml(a.name||"")+'">'
++(on?"🔔 已設提醒":"🔔 開單提醒我")+'</button>';
+}
+function paintWatchBtn(btn,on){
+btn.setAttribute("aria-pressed", on?"true":"false");
+btn.textContent=on?"🔔 已設提醒":"🔔 開單提醒我";
+}
+function syncWatchUi(){
+document.querySelectorAll("[data-watch]").forEach(function(btn){
+paintWatchBtn(btn, watchList.some(function(w){ return w.id===btn.getAttribute("data-watch"); }));
+});
+var pw=$("portfolioWatch");
+if(pw&&typeof portfolioArtist!=="undefined"&&portfolioArtist){
+pw.hidden=(portfolioArtist.status!=="closed");
+paintWatchBtn(pw,isWatchArtist(portfolioArtist));
+}
+renderWatchStrip();
+try{ renderHomeReturn(); }catch(e){}
+}
+function toggleWatchArtist(a){
+if(!a) return;
+var key=watchKeyOf(a), i=-1;
+watchList.forEach(function(w,j){ if(w.id===key) i=j; });
+if(i>=0){ watchList.splice(i,1); toast("已取消 "+(a.name||"繪師")+" 的開單提醒"); }
+else{
+watchList.unshift({id:key,name:String(a.name||"").slice(0,40),notified:false});
+toast("已設開單提醒："+(a.name||"繪師")+" 重新開放委託時，你回到三筆首頁或找繪師就會看到（存在這台裝置）");
+}
+saveWatchList(); syncWatchUi();
+}
+function renderWatchStrip(){
+var strip=$("watchStrip"); if(!strip) return;
+if(!watchList.length){ strip.hidden=true; strip.innerHTML=""; return; }
+var reopened=0;
+var rows=watchList.map(function(w){
+var a=watchArtistOf(w);
+if(!a){
+return '<div class="fav-row"><span class="fav-name">'+escHtml(w.name||"繪師")+'</span>'
++'<span class="fav-note">資料還在載入，或繪師暫停公開，提醒紀錄還留著。</span>'
++'<span class="fav-spacer"></span>'
++'<button type="button" class="watch-btn" data-watch="'+escHtml(w.id)+'" aria-pressed="true">🔔 已設提醒</button></div>';
+}
+if(a.status!=="closed"){
+reopened++;
+return '<div class="fav-row" data-watch-row="'+escHtml(w.id)+'">'
++'<span class="fav-name">'+escHtml(a.name)+'</span>'
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
++'<span class="watch-open">🎉 已重新開放委託</span>'+fromPriceHtml(a)
++'<span class="fav-spacer"></span>'+worksBtn(a)+commissionBtn(a)
++'<button type="button" class="watch-btn" data-watch="'+escHtml(w.id)+'" aria-pressed="true">🔔 已設提醒</button></div>';
+}
+return '<div class="fav-row" data-watch-row="'+escHtml(w.id)+'">'
++'<span class="fav-name">'+escHtml(a.name)+'</span>'
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
++'<span class="status closed">● 暫停接單</span>'+fromPriceHtml(a)
++'<span class="fav-spacer"></span>'+worksBtn(a)+watchBtnHtml(a)+'</div>';
+}).join("");
+strip.hidden=false;
+strip.innerHTML='<h3>🔔 我的開單提醒（'+watchList.length+'）</h3>'
++'<p class="fav-note">'
++(reopened? reopened+" 位已經重新開放委託，趁排單還少先委託他。"
+:"他們重新開放委託時，這裡和首頁會提醒你，不用自己一直回來盯。")
++'提醒存在這台裝置，回到三筆才看得到。</p>'+rows;
+strip.querySelectorAll("[data-watch-row]").forEach(function(row){
+var a=ARTISTS.filter(function(x){ return watchKeyOf(x)===row.getAttribute("data-watch-row"); })[0];
+if(a){ bindWorks(row,a); bindCommission(row,a); }
+});
+}
+/* 繪師重新開放時提醒一次；又暫停就重置，下次開放再提醒 */
+function checkWatchReopened(){
+var changed=false, fresh=[];
+watchList.forEach(function(w){
+var a=watchArtistOf(w); if(!a) return;
+if(a.status!=="closed"&&!w.notified){ w.notified=true; changed=true; fresh.push(a.name||w.name||"繪師"); }
+else if(a.status==="closed"&&w.notified){ w.notified=false; changed=true; }
+});
+if(changed) saveWatchList();
+if(fresh.length) toast("🔔 "+fresh.join("、")+" 已重新開放委託，去找繪師就能委託他");
+renderWatchStrip();
+try{ renderHomeReturn(); }catch(e){}
+}
+document.addEventListener("click",function(e){
+var btn=e.target&&e.target.closest? e.target.closest("[data-watch]") : null;
+if(!btn) return;
+var key=btn.getAttribute("data-watch");
+var a=ARTISTS.filter(function(x){ return watchKeyOf(x)===key; })[0];
+if(a){ toggleWatchArtist(a); return; }
+/* 繪師不在列表裡時也能取消提醒 */
+var i=-1; watchList.forEach(function(w,j){ if(w.id===key) i=j; });
+if(i>=0){ var nm=watchList[i].name; watchList.splice(i,1); saveWatchList(); syncWatchUi();
+toast("已取消 "+(nm||"繪師")+" 的開單提醒"); }
+});
+try{ renderWatchStrip(); }catch(e){}
+
 /* ---------- 首頁回訪面板（每天回來的理由） ----------
    FB 社團回來只能滑貼文流；三筆首頁直接告訴你：委託走到哪、
    收藏的繪師還接不接單、今日專注差多少。沒登入、沒收藏、
@@ -4439,7 +4574,7 @@ var a=ARTISTS.filter(function(x){ return favKeyOf(x)===id; })[0];
 if(a){ favFound.push(a); if(a.status!=="closed") favOpen++; }
 });
 var logged=!!currentUser;
-if(!logged&&!favIds.length&&!focus.has){ sec.hidden=true; grid.innerHTML=""; return; }
+if(!logged&&!favIds.length&&!watchList.length&&!focus.has){ sec.hidden=true; grid.innerHTML=""; return; }
 var title=$("homeReturnTitle");
 if(title) title.textContent=logged? "回來了，"+displayName() : "回來了";
 var cards=[];
@@ -4476,6 +4611,18 @@ var favBody=favFound.length
 +(names? "："+names+(favFound.length>3? " 等":"")+"。":"。")
 : "收藏 "+favIds.length+" 位，資料還在載入或繪師暫停公開，紀錄都還留著。";
 cards.push({h:"♥ 收藏的繪師",p:favBody,btn:"看我的收藏",go:"artists",fav:true});
+}
+if(watchList.length){
+var watchOpen=[],watchWait=0;
+watchList.forEach(function(w){
+var a=watchArtistOf(w);
+if(a&&a.status!=="closed") watchOpen.push(a.name); else watchWait++;
+});
+cards.push({h:"🔔 開單提醒",
+p:watchOpen.length
+? watchOpen.join("、")+" 已重新開放委託，趁排單還少先去委託他。"
+: "你盯著 "+watchWait+" 位暫停接單的繪師，他們一開放委託這裡就會提醒你，不用自己一直回來看。",
+btn:watchOpen.length? "去委託他":"看我的提醒",go:"artists"});
 }
 var pct=Math.min(100,Math.floor(focus.today/focus.goal*100));
 cards.push({h:"🍁 今日專注",
@@ -4901,6 +5048,8 @@ var pf=$("portfolioFav");
 if(pf) paintFavBtn(pf, isFavArtist(a), a.name||"");
 var pc=$("portfolioCmp");
 if(pc) paintCmpBtn(pc, isCmpArtist(a), a.name||"");
+var pw=$("portfolioWatch");
+if(pw){ pw.hidden=(a.status!=="closed"); paintWatchBtn(pw,isWatchArtist(a)); }
 var comm=$("portfolioCommission");
 comm.disabled=(a.status==="closed");
 comm.textContent=(a.status==="closed"?"暫停接單":"委託他");
@@ -5029,6 +5178,10 @@ if(portfolioArtist) shareArtistLink(portfolioArtist);
 var favBtn=$("portfolioFav");
 if(favBtn) favBtn.addEventListener("click",function(){
 if(portfolioArtist) toggleFavArtist(portfolioArtist);
+});
+var watchBtn=$("portfolioWatch");
+if(watchBtn) watchBtn.addEventListener("click",function(){
+if(portfolioArtist) toggleWatchArtist(portfolioArtist);
 });
 var cmpBtn=$("portfolioCmp");
 if(cmpBtn) cmpBtn.addEventListener("click",function(){
@@ -7760,6 +7913,7 @@ art:ARTISTS[0].art
 });
 ARTISTS=ARTISTS.filter(function(x){return !x.real;}).concat(realOnes);
 renderArtists();
+try{ checkWatchReopened(); syncWatchUi(); }catch(e){}
 try{ renderHomeGroups(); }catch(e){}
 try{ renderHomeReturn(); }catch(e){}
 try{ if(curArtist() && curArtist().real) updateOrder(); }catch(e){}

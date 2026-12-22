@@ -368,6 +368,22 @@
   .fav-row .fav-name{font-weight:900;overflow-wrap:anywhere}
   .fav-row .fav-spacer{flex:1}
   .rank-fav{margin-top:6px;margin-left:8px}
+  /* 首頁回訪面板：委託待辦/收藏接單/今日專注一頁看完，每天回來有下一步 */
+  .home-return{padding:26px 0 4px}
+  .home-return[hidden]{display:none}
+  .home-return-box{border:2px solid var(--ink);border-radius:var(--radius);
+    background:var(--paper);padding:18px;box-shadow:var(--shadow)}
+  .home-return-box h2{margin:0 0 4px;font-size:1.25rem}
+  .home-return-sub{margin:0 0 14px;color:var(--sub);font-size:.92rem}
+  .home-return-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .home-return-card{border:1.5px solid var(--line);border-radius:var(--radius);
+    padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+  .home-return-card h3{margin:0;font-size:1rem}
+  .home-return-card p{margin:0;color:var(--sub);font-size:.92rem;overflow-wrap:anywhere}
+  .home-return-card .btn{margin-top:auto;align-self:flex-start;min-height:44px}
+  .home-return-bar{height:10px;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+  .home-return-bar i{display:block;height:100%;background:var(--mint)}
+  @media (max-width:760px){.home-return-grid{grid-template-columns:1fr}}
   /* 繪師比較籃：價格/評價/排單/交稿並排，一次看完不用逐位私訊問 */
   .cmp-btn{min-height:44px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);
     border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
@@ -1906,6 +1922,14 @@
 </div>
 </div>
 </div>
+</section>
+
+<section class="home-return" id="homeReturn" aria-label="你的三筆進度" hidden>
+<div class="wrap"><div class="home-return-box">
+<h2 id="homeReturnTitle">回來了</h2>
+<p class="home-return-sub">委託進度、收藏的繪師、今日專注，一頁看完下一步。</p>
+<div class="home-return-grid" id="homeReturnGrid"></div>
+</div></div>
 </section>
 
 <section class="home-sec" aria-label="口碑和單量都站得住的繪師">
@@ -4111,7 +4135,9 @@ function loadPublicRoleBadges(){
   });
   rolesState.badges=map;
   try{ renderArtists(); }catch(e){}
+try{ renderHomeReturn(); }catch(e){}
   try{ renderHomeGroups(); }catch(e){}
+try{ renderHomeReturn(); }catch(e){}
  }).catch(function(){});
 }
 /* 登入後載入自己的身分組權限（step12 未跑就用推導＋本機指派） */
@@ -4293,6 +4319,7 @@ var pf=$("portfolioFav");
 if(pf && typeof portfolioArtist!=="undefined" && portfolioArtist)
 paintFavBtn(pf, isFavArtist(portfolioArtist), portfolioArtist.name||"");
 renderFavStrip();
+try{ renderHomeReturn(); }catch(e){}
 }
 function toggleFavArtist(a){
 if(!a) return;
@@ -4344,6 +4371,139 @@ if(row){ bindWorks(row,a); bindCommission(row,a); bindFav(row,a); bindCmp(row,a)
 });
 }
 
+
+/* ---------- 首頁回訪面板（每天回來的理由） ----------
+   FB 社團回來只能滑貼文流；三筆首頁直接告訴你：委託走到哪、
+   收藏的繪師還接不接單、今日專注差多少。沒登入、沒收藏、
+   沒專注紀錄的新訪客不顯示，首頁維持原本的招客版面。
+   訂單數字查不到就誠實說讀不到，不假裝 0 筆；換帳號立刻清舊數字。 */
+var homeReturnOrders={uid:null,state:"idle",counts:null,at:0};
+function homeFocusLocal(){
+var out={today:0,goal:50,streak:0,has:false};
+try{
+var d=JSON.parse(localStorage.getItem("sanbi-lofi-stats-v1")||"{}");
+if(!d||typeof d!=="object"||!d.days||typeof d.days!=="object") return out;
+var days={};
+Object.keys(d.days).forEach(function(k){
+var n=Number(d.days[k]);
+if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&isFinite(n)&&n>0) days[k]=Math.floor(n);
+});
+if([25,50,100,180].indexOf(Number(d.goal))>=0) out.goal=Number(d.goal);
+var key=function(dt){ return dt.getFullYear()+"-"
++String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0"); };
+var now=new Date();
+out.today=days[key(now)]||0;
+var cur=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+if(!(days[key(cur)]>0)) cur.setDate(cur.getDate()-1);
+while(days[key(cur)]>0){ out.streak++; cur.setDate(cur.getDate()-1); }
+out.has=Object.keys(days).length>0;
+}catch(e){}
+return out;
+}
+function refreshHomeReturnOrders(){
+if(!sb||!currentUser) return;
+var me=currentUser.id;
+if(homeReturnOrders.uid===me&&(homeReturnOrders.state==="loading"
+||Date.now()-homeReturnOrders.at<60000)) return;
+homeReturnOrders={uid:me,state:"loading",counts:null,at:Date.now()};
+try{
+sb.from("orders").select("status").eq("buyer_id",me).limit(100)
+.then(function(res){
+if(!currentUser||currentUser.id!==me) return;
+if(res.error){ homeReturnOrders={uid:me,state:"error",counts:null,at:Date.now()}; }
+else{
+var c={total:0,pending_payment:0,paid:0,in_progress:0,delivered:0,disputed:0,completed:0};
+(res.data||[]).forEach(function(o){
+c.total++; if(c.hasOwnProperty(o.status)) c[o.status]++;
+});
+homeReturnOrders={uid:me,state:"ok",counts:c,at:Date.now()};
+}
+renderHomeReturn();
+}).catch(function(){
+if(!currentUser||currentUser.id!==me) return;
+homeReturnOrders={uid:me,state:"error",counts:null,at:Date.now()};
+renderHomeReturn();
+});
+}catch(e){
+homeReturnOrders={uid:me,state:"error",counts:null,at:Date.now()};
+}
+}
+function renderHomeReturn(){
+var sec=$("homeReturn"),grid=$("homeReturnGrid");
+if(!sec||!grid) return;
+try{
+var focus=homeFocusLocal();
+var favFound=[],favOpen=0;
+favIds.forEach(function(id){
+var a=ARTISTS.filter(function(x){ return favKeyOf(x)===id; })[0];
+if(a){ favFound.push(a); if(a.status!=="closed") favOpen++; }
+});
+var logged=!!currentUser;
+if(!logged&&!favIds.length&&!focus.has){ sec.hidden=true; grid.innerHTML=""; return; }
+var title=$("homeReturnTitle");
+if(title) title.textContent=logged? "回來了，"+displayName() : "回來了";
+var cards=[];
+if(logged){
+var body,btn="看我的委託",go="my-orders";
+if(homeReturnOrders.uid!==currentUser.id||homeReturnOrders.state==="idle"
+||homeReturnOrders.state==="loading"){
+body="正在讀你的委託進度…"; refreshHomeReturnOrders();
+}else if(homeReturnOrders.state==="error"){
+body="委託單目前讀不到（可能還在開通中），點進去可以再試一次，不會假裝你沒有委託。";
+}else{
+var c=homeReturnOrders.counts,attn=c.delivered+c.disputed+c.pending_payment;
+if(!c.total){ body="還沒有委託單。挑一位繪師，價格先講好、全款交平台保管，交稿確認才撥款。";
+btn="找繪師委託"; go="artists"; }
+else if(attn){
+var parts=[];
+if(c.delivered) parts.push(c.delivered+" 筆已交稿等你確認");
+if(c.disputed) parts.push(c.disputed+" 筆爭議中");
+if(c.pending_payment) parts.push(c.pending_payment+" 筆待付款（不要直接匯給繪師）");
+body="需要你處理："+parts.join("、")+"。";
+}else if(c.paid+c.in_progress){
+body=(c.paid+c.in_progress)+" 筆進行中，款項由平台保管，繪師交稿、你確認後才撥款。";
+}else{
+body="共 "+c.total+" 筆委託"+(c.completed? "，已完成 "+c.completed+" 筆":"")
++"。想再委託同一位，收藏起來下次直接找人。";
+}
+}
+cards.push({h:"🧾 我的委託",p:body,btn:btn,go:go});
+}
+if(favIds.length){
+var names=favFound.slice(0,3).map(function(a){ return a.name; }).join("、");
+var favBody=favFound.length
+? "收藏 "+favIds.length+" 位，其中 "+favOpen+" 位現在可委託"
++(names? "："+names+(favFound.length>3? " 等":"")+"。":"。")
+: "收藏 "+favIds.length+" 位，資料還在載入或繪師暫停公開，紀錄都還留著。";
+cards.push({h:"♥ 收藏的繪師",p:favBody,btn:"看我的收藏",go:"artists",fav:true});
+}
+var pct=Math.min(100,Math.floor(focus.today/focus.goal*100));
+cards.push({h:"🍁 今日專注",
+p:focus.today>=focus.goal
+? "今日目標 "+focus.goal+" 分鐘已達成（"+focus.today+" 分）・連續 "+focus.streak+" 天。明天再來把連續接下去。"
+: "今日已專注 "+focus.today+"／"+focus.goal+" 分鐘，還差 "+(focus.goal-focus.today)
++" 分鐘達標・連續 "+focus.streak+" 天。坐下來聽 lofi，滿 60 分鐘得 1 片楓葉。",
+bar:pct,btn:"去專注小鎮",go:"focus"});
+grid.innerHTML=cards.map(function(card){
+return '<div class="home-return-card"><h3>'+escHtml(card.h)+'</h3><p>'
++escHtml(card.p)+'</p>'
++(card.bar!==undefined
+? '<div class="home-return-bar" role="progressbar" aria-label="今日專注目標進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+card.bar+'"><i style="width:'+card.bar+'%"></i></div>'
+: "")
++'<button type="button" class="btn btn-blue btn-small" data-home-go="'+escHtml(card.go)+'"'
++(card.fav?' data-home-fav="1"':"")+'>'+escHtml(card.btn)+'</button></div>';
+}).join("");
+grid.querySelectorAll("[data-home-go]").forEach(function(b){
+b.addEventListener("click",function(){
+if(b.getAttribute("data-home-fav")&&!favOnly){
+favOnly=true; if(typeof renderArtists==="function") renderArtists();
+}
+showView(b.getAttribute("data-home-go"));
+});
+});
+sec.hidden=false;
+}catch(e){ sec.hidden=true; }
+}
 
 /* ---------- 繪師比較籃（買家決策加速） ----------
    FB 社團要逐篇翻文、私訊問價問排單；這裡把 2–3 位繪師並排，
@@ -4976,6 +5136,7 @@ top.forEach(function(a,i){ $("homeTopGrid").appendChild(buildRankRow(a,i+1)); })
 rising.forEach(function(a){ $("homeRisingGrid").appendChild(buildStickerCard(a)); });
 }
 try{ renderHomeGroups(); }catch(e){}
+try{ renderHomeReturn(); }catch(e){}
 
 /* 示範日程資料須在首次渲染前定義（原定義在日程區段，太晚會讓 renderArtists throw 癱瘓全站） */
 var DEMO_SCHED={
@@ -7466,6 +7627,7 @@ if(!$("focus").hidden && typeof enterFocus==="function") enterFocus();
 if(!$("artist-dashboard").hidden) enterArtistDashboard();
 try{ updateOrder(); }catch(e){}
 if(typeof enterMyOrders==="function") enterMyOrders();
+try{ renderHomeReturn(); }catch(e){}
 }
 
 /* ----- 真繪師：找繪師列表併入資料庫已核准繪師 ----- */
@@ -7513,6 +7675,7 @@ if(ARTISTS.some(function(x){return x.real;})){
 ARTISTS=ARTISTS.filter(function(x){return !x.real;});
 renderArtists();
 try{ renderHomeGroups(); }catch(e){}
+try{ renderHomeReturn(); }catch(e){}
 }
 realArtistsLoading=false;
 resolvePendingArtistShare(false);
@@ -7598,6 +7761,7 @@ art:ARTISTS[0].art
 ARTISTS=ARTISTS.filter(function(x){return !x.real;}).concat(realOnes);
 renderArtists();
 try{ renderHomeGroups(); }catch(e){}
+try{ renderHomeReturn(); }catch(e){}
 try{ if(curArtist() && curArtist().real) updateOrder(); }catch(e){}
 realArtistsLoading=false;
 resolvePendingArtistShare(false);
@@ -8823,6 +8987,7 @@ if(a.real && a.userId===currentUser.id) a.customPrices=prices;
 }
 try{ renderArtists(); }catch(e){}
 try{ renderHomeGroups(); }catch(e){}
+try{ renderHomeReturn(); }catch(e){}
 try{ if(curArtist()) updateOrder(); }catch(e){}
 try{ loadDashOverview(); }catch(e){}
 }
@@ -13696,6 +13861,7 @@ function lofiRecordFocus(minutes){
   lofi.stats.days[k]=(lofi.stats.days[k]||0)+minutes;
   lofiSaveStats();
   lofiRenderStats();
+  try{ if(typeof renderHomeReturn==="function") renderHomeReturn(); }catch(e){}
   var msgs=[];
   if(beforeToday<goal&&lofi.stats.days[k]>=goal)
     msgs.push("🎉 今日專注目標 "+goal+" 分鐘達成！");
@@ -16270,6 +16436,7 @@ if(id==="settings") enterSettings();
 if(id==="focus" && typeof enterFocus==="function") enterFocus();
 else if(typeof parkLeave==="function") parkLeave();
 if(id==="artists" && typeof loadRealArtists==="function") loadRealArtists();
+if(id==="home" && typeof renderHomeReturn==="function"){ try{ renderHomeReturn(); }catch(e){} }
 if(panelFor(id).hidden) return; /* 已被守衛轉去別的畫面，hash 以轉去的那頁為準 */
 if(!(opts && opts.keepHash) && !authHashPending && location.hash!=="#"+id){
 try{

@@ -186,6 +186,19 @@
   .create-order-row .btn{min-height:48px}
   .my-order-req{color:var(--sub);font-size:.9rem;margin-top:2px}
   .my-order-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .my-order-actions .btn{min-height:44px}
+  /* 合作過的繪師：完成一單後不用翻聊天找人，一鍵再委託一次 */
+  .coop-strip{border:2px solid var(--ink);border-radius:var(--radius);background:var(--paper);
+    padding:16px 18px;margin-bottom:18px}
+  .coop-strip h3{margin:0 0 4px;font-size:1.05rem}
+  .coop-note{color:var(--sub);font-size:.9rem;margin:0 0 6px}
+  .coop-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;
+    border-top:1.5px dashed var(--line)}
+  .coop-main{flex:1 1 240px;min-width:min(240px,100%)}
+  .coop-name{font-weight:900;overflow-wrap:anywhere}
+  .coop-meta{color:var(--sub);font-size:.9rem;margin-top:2px;overflow-wrap:anywhere}
+  .coop-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .coop-actions .btn{min-height:44px}
   .my-order-guide{color:var(--ink);font-weight:700;font-size:.92rem;margin-top:4px}
   /* 委託進度時間軸：建立→平台保管→繪製→交稿確認→撥款，買家繪師共用 */
   .order-timeline-wrap{margin-top:10px;background:var(--bg);border:1.5px solid var(--line);
@@ -602,17 +615,18 @@
     background:color-mix(in srgb,var(--yellow) 12%,var(--paper));
     overflow-y:auto;overscroll-behavior:contain;min-height:0}
   .req-help-panel[hidden]{display:none}
+  .req-help[hidden]{display:none}
   .req-help-intro{color:var(--sub);font-size:.9rem;line-height:1.65;margin:0 0 10px}
   .req-help-context{font-weight:900;margin:0 0 10px;overflow-wrap:anywhere}
   .req-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
   .req-field{display:grid;gap:5px;align-content:start}
   .req-field.wide{grid-column:1/-1}
   .req-field label{font-weight:900;font-size:.9rem}
-  .req-field textarea,.req-field select{font:inherit;font-size:16px;width:100%;min-width:0;
+  .req-field textarea,.req-field select,.req-field input{font:inherit;font-size:16px;width:100%;min-width:0;
     border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);
     padding:10px 12px;min-height:44px;line-height:1.5}
   .req-field textarea{resize:vertical}
-  .req-field textarea:focus,.req-field select:focus{border-color:var(--blue);outline:none}
+  .req-field textarea:focus,.req-field select:focus,.req-field input:focus{border-color:var(--blue);outline:none}
   .req-progress{margin:12px 0 8px;font-size:.92rem;line-height:1.65;overflow-wrap:anywhere}
   .req-progress b{color:var(--blue)}
   .req-preview{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.93rem;
@@ -6298,6 +6312,220 @@ reqLoad(prefix,true);
 try{ buildReqHelper("chat",$("chatChips")); }catch(e){}
 try{ buildReqHelper("mchat",$("mchatAttachPreview")); }catch(e){}
 
+/* ---------- 回覆小幫手（繪師一次確認接單，買家不用猜） ----------
+   與買家需求小幫手成對：FB 私訊談完最常漏講最終金額/排單/修改次數，
+   買家不敢下單、繪師還要來回補。這裡在聊天框上方整理成一則確認回覆：
+   只帶入聊天框、不自動送出，繪師檢查後自己按送出；金額只寫最終金額，
+   下單仍經「委託他」、款項先交平台保管。草稿只存這台裝置（依對話分開，
+   浮動窗與訊息頁共用），換帳號/登出時清除。 */
+var REPLY_STATUS=["可以接","可以接，但想先確認幾件事","目前排單滿了，暫時無法接"];
+var replyHelpers={};
+function replyDraftKey(prefix){
+try{
+var hh=replyHelpers[prefix];
+if(hh && hh.convId) return "sanbi-reply-conv-"+hh.convId;
+if(typeof msgChat!=="undefined" && msgChat.convId) return "sanbi-reply-conv-"+msgChat.convId;
+return "sanbi-reply-mchat";
+}catch(e){ return null; }
+}
+function replyValues(h){
+return {status:h.status.value,item:h.item.value,amount:h.amount.value.trim(),
+eta:h.eta.value.trim(),rev:h.rev.value,note:h.note.value.trim()};
+}
+function replyAmountNum(v){
+var n=parseInt(String(v.amount||"").replace(/[,\s]/g,""),10);
+return (isFinite(n)&&n>0)? n : 0;
+}
+function replyMissing(v){
+var miss=[];
+if(v.status!==REPLY_STATUS[2]){
+if(!replyAmountNum(v)) miss.push("最終金額");
+if(!v.eta) miss.push("排單與預計交稿");
+}
+if(v.status!==REPLY_STATUS[0] && !v.note) miss.push(v.status===REPLY_STATUS[2]?"無法接的原因或重新開放時間":"想先確認的事");
+return miss;
+}
+function replyText(prefix){
+var h=replyHelpers[prefix]; if(!h) return "";
+var v=replyValues(h), lines=[];
+if(v.status===REPLY_STATUS[2]){
+lines.push("謝謝你來問委託！不好意思，我目前排單滿了，暫時無法接這張"+v.item+"。");
+if(v.note) lines.push("・"+v.note);
+if(v.eta) lines.push("・預計重新開放："+v.eta);
+lines.push("等我重新開放接單，歡迎再來找我，謝謝你的喜歡！");
+return lines.join("\n");
+}
+lines.push(v.status===REPLY_STATUS[1]
+? "謝謝你的需求整理！這張"+v.item+"我可以接，不過想先跟你確認幾件事："
+: "謝謝你的需求整理！我確認可以接這張"+v.item+"，整理如下：");
+if(replyAmountNum(v)) lines.push("・最終金額：NT$"+replyAmountNum(v).toLocaleString("zh-TW")+"（下單時只會顯示這個金額；款項先交平台保管，確認交稿後才撥款給我）");
+if(v.eta) lines.push("・排單與預計交稿："+v.eta);
+lines.push("・修改次數："+v.rev);
+if(v.note) lines.push("・"+(v.status===REPLY_STATUS[1]?"想先確認":"補充")+"："+v.note);
+lines.push(v.status===REPLY_STATUS[1]
+? "確認沒問題後，再請你到我的頁面點「委託他」建立委託，我們就在這裡繼續聊細節，謝謝！"
+: "沒問題的話，請到我的頁面點「委託他」建立委託，我們就在這裡繼續確認細節，謝謝！");
+return lines.join("\n");
+}
+function replyRefresh(prefix){
+var h=replyHelpers[prefix]; if(!h) return;
+var v=replyValues(h), miss=replyMissing(v);
+var total=v.status===REPLY_STATUS[2]? 1 : (v.status===REPLY_STATUS[1]? 3 : 2);
+h.progress.innerHTML="<b>確認重點已填 "+(total-miss.length)+"／"+total+"</b>"+(miss.length
+? "，還缺："+escHtml(miss.join("、"))
+: "，都齊了，帶入聊天框檢查後就能送出。");
+h.preview.textContent=replyText(prefix);
+if(h.name) h.context.textContent="回覆 "+h.name+"：填好帶入下方聊天框，檢查後再送出。";
+}
+function replySave(prefix){
+var h=replyHelpers[prefix]; if(!h) return;
+var key=replyDraftKey(prefix); if(!key) return;
+try{ localStorage.setItem(key,JSON.stringify(replyValues(h))); }catch(e){}
+h.key=key;
+}
+function replyLoad(prefix,force){
+var h=replyHelpers[prefix]; if(!h) return;
+var key=replyDraftKey(prefix);
+if(!force && h.key===key){ replyRefresh(prefix); return; }
+h.key=key;
+var v={};
+try{ v=JSON.parse(localStorage.getItem(key)||"{}")||{}; }catch(e){ v={}; }
+if(typeof v!=="object" || Array.isArray(v)) v={};
+h.status.value=REPLY_STATUS.indexOf(v.status)>=0? v.status : REPLY_STATUS[0];
+h.item.value=["頭貼","Q版頭貼","半身","全身"].indexOf(v.item)>=0? v.item : "頭貼";
+h.amount.value=(typeof v.amount==="string")? v.amount.slice(0,12) : "";
+h.eta.value=(typeof v.eta==="string")? v.eta.slice(0,200) : "";
+h.rev.value=["1 次","2 次","3 次","依品項說明"].indexOf(v.rev)>=0? v.rev : "2 次";
+h.note.value=(typeof v.note==="string")? v.note.slice(0,600) : "";
+replyRefresh(prefix);
+}
+function replyHelperSyncMchat(conv,name,iAmBuyer){
+var rh=replyHelpers["mchat"], qh=(typeof reqHelpers!=="undefined")? reqHelpers["mchat"] : null;
+if(qh) qh.wrap.hidden=!iAmBuyer;
+if(!rh) return;
+rh.convId=(conv&&conv.id)||null; rh.name=name||"";
+rh.wrap.hidden=!!iAmBuyer;
+if(!iAmBuyer) replyLoad("mchat",true);
+}
+function replyHelperAccountChange(){
+try{
+var kill=[];
+for(var i=0;i<localStorage.length;i++){
+var k=localStorage.key(i);
+if(k && k.indexOf("sanbi-reply-")===0) kill.push(k);
+}
+kill.forEach(function(k){ localStorage.removeItem(k); });
+}catch(e){}
+Object.keys(replyHelpers).forEach(function(prefix){
+var h=replyHelpers[prefix]; h.key=null;
+h.status.value=REPLY_STATUS[0]; h.amount.value=""; h.eta.value=""; h.note.value="";
+h.panel.hidden=true; h.toggle.setAttribute("aria-expanded","false");
+replyRefresh(prefix);
+});
+}
+function buildReplyHelper(prefix,beforeEl,opts){
+if(!beforeEl || !beforeEl.parentNode || replyHelpers[prefix]) return;
+var wrap=document.createElement("div"); wrap.className="req-help"; wrap.id=prefix+"ReplyHelp";
+var toggle=document.createElement("button"); toggle.type="button";
+toggle.className="req-help-toggle"; toggle.id=prefix+"ReplyToggle";
+toggle.setAttribute("aria-expanded","false");
+toggle.setAttribute("aria-controls",prefix+"ReplyPanel");
+toggle.textContent="🎨 回覆小幫手：一次確認接單、金額與排單";
+var panel=document.createElement("div"); panel.className="req-help-panel";
+panel.id=prefix+"ReplyPanel"; panel.hidden=true;
+var intro=document.createElement("p"); intro.className="req-help-intro";
+intro.textContent="買家最怕金額和交稿時間沒講清楚。照下面填，整理成一則確認回覆，買家看完就敢點「委託他」。填好按「帶入聊天框」，檢查後再自己送出——不會自動傳給買家。草稿只存在這台裝置。";
+panel.appendChild(intro);
+var context=document.createElement("p"); context.className="req-help-context";
+context.id=prefix+"ReplyContext"; panel.appendChild(context);
+var grid=document.createElement("div"); grid.className="req-grid";
+var h={wrap:wrap,toggle:toggle,panel:panel,context:context,key:null,
+convId:(opts&&opts.convId)||null,name:(opts&&opts.name)||""};
+function addSelect(id,label,options){
+var field=document.createElement("div"); field.className="req-field";
+var lab=document.createElement("label"); lab.setAttribute("for",id); lab.textContent=label;
+var sel=document.createElement("select"); sel.id=id; sel.name=id;
+options.forEach(function(o){
+var op=document.createElement("option"); op.value=o; op.textContent=o; sel.appendChild(op);
+});
+field.appendChild(lab); field.appendChild(sel); grid.appendChild(field);
+return sel;
+}
+function addText(id,label,ph,wide,rows){
+var field=document.createElement("div");
+field.className="req-field"+(wide?" wide":"");
+var lab=document.createElement("label"); lab.setAttribute("for",id); lab.textContent=label;
+var ta=document.createElement(rows? "textarea" : "input");
+ta.id=id; ta.name=id; ta.placeholder=ph; ta.autocomplete="off";
+if(rows){ ta.rows=rows; ta.maxLength=600; }
+else{ ta.type="text"; ta.inputMode="numeric"; ta.maxLength=12; }
+field.appendChild(lab); field.appendChild(ta); grid.appendChild(field);
+return ta;
+}
+h.status=addSelect(prefix+"ReplyStatus","接單確認",REPLY_STATUS);
+h.item=addSelect(prefix+"ReplyItem","品項",["頭貼","Q版頭貼","半身","全身"]);
+h.amount=addText(prefix+"ReplyAmount","最終金額（NT$）","例：500，只寫最終金額");
+h.rev=addSelect(prefix+"ReplyRev","修改次數",["1 次","2 次","3 次","依品項說明"]);
+h.rev.value="2 次";
+h.eta=addText(prefix+"ReplyEta","排單與預計交稿","例：排第 3 位，預計兩週內交稿",true,2);
+h.note=addText(prefix+"ReplyNote","補充／想先確認的事","需要買家補的圖、商用確認、無法接的原因…",true,2);
+panel.appendChild(grid);
+var progress=document.createElement("p"); progress.className="req-progress";
+progress.id=prefix+"ReplyProgress"; progress.setAttribute("role","status");
+progress.setAttribute("aria-live","polite"); panel.appendChild(progress);
+h.progress=progress;
+var preview=document.createElement("pre"); preview.className="req-preview";
+preview.id=prefix+"ReplyPreview"; preview.setAttribute("aria-label","整理好的回覆預覽");
+panel.appendChild(preview); h.preview=preview;
+var actions=document.createElement("div"); actions.className="req-actions";
+var insert=document.createElement("button"); insert.type="button";
+insert.className="btn btn-blue"; insert.id=prefix+"ReplyInsert";
+insert.textContent="帶入聊天框";
+var clear=document.createElement("button"); clear.type="button";
+clear.className="btn btn-ink btn-small"; clear.id=prefix+"ReplyClear";
+clear.textContent="清空重填";
+actions.appendChild(insert); actions.appendChild(clear); panel.appendChild(actions);
+wrap.appendChild(toggle); wrap.appendChild(panel);
+beforeEl.parentNode.insertBefore(wrap,beforeEl);
+replyHelpers[prefix]=h;
+toggle.addEventListener("click",function(){
+var open=panel.hidden;
+if(open) replyLoad(prefix,true);
+panel.hidden=!open;
+toggle.setAttribute("aria-expanded",open?"true":"false");
+if(open) h.amount.focus({preventScroll:true});
+});
+function onInput(){ replySave(prefix); replyRefresh(prefix); }
+[h.status,h.item,h.rev].forEach(function(el){ el.addEventListener("change",onInput); });
+[h.amount,h.eta,h.note].forEach(function(el){ el.addEventListener("input",onInput); });
+clear.addEventListener("click",function(){
+h.status.value=REPLY_STATUS[0]; h.amount.value=""; h.eta.value=""; h.note.value="";
+replySave(prefix); replyRefresh(prefix);
+toast("回覆小幫手已清空");
+});
+insert.addEventListener("click",function(){
+var v=replyValues(h), miss=replyMissing(v);
+if(miss.length){ toast("還缺："+miss.join("、")+"，填好買家才敢下單");
+if(!replyAmountNum(v)&&v.status!==REPLY_STATUS[2]) h.amount.focus();
+else if(!v.eta&&v.status!==REPLY_STATUS[2]) h.eta.focus();
+else h.note.focus();
+return; }
+var input=$(prefix+"Input"); if(!input) return;
+var text=replyText(prefix);
+var next=input.value.trim()? input.value.replace(/\s+$/,"")+"\n\n"+text : text;
+if(next.length>2000){ toast("整理好的回覆太長了，縮短一點再帶入（聊天框上限 2000 字）"); return; }
+input.value=next;
+input.dispatchEvent(new Event("input",{bubbles:true}));
+panel.hidden=true; toggle.setAttribute("aria-expanded","false");
+input.focus();
+toast("已帶入聊天框，檢查一下再按送出");
+});
+replyLoad(prefix,true);
+}
+try{ buildReplyHelper("mchat",$("mchatAttachPreview")); if(replyHelpers["mchat"]) replyHelpers["mchat"].wrap.hidden=true; }catch(e){}
+
+
+
 /* 託管模擬：付全款 → 交預覽 → 確認交件 → 平台匯款 */
 var STAGE_PREVIEW=["等待繪師交預覽","預覽圖（浮水印）","已確認交件，待匯款","完成圖 · 原檔已交付"];
 var STAGE_BTN=["模擬：買家付全款","模擬：繪師交預覽","模擬：買家確認交件","模擬：平台匯款給繪師"];
@@ -6592,6 +6820,115 @@ if(!gate||!main) return;
 gate.hidden=!!currentUser; main.hidden=!currentUser;
 if(currentUser) loadMyOrders();
 }
+/* ---------- 合作過的繪師＋再委託一次（回購閉環） ----------
+   FB 社團完成一單後想再找同一位繪師，只能翻私訊找人、重新問價問排單；
+   三筆把合作過的繪師整理在「我的委託」上方：合作次數、最近品項、
+   現在接不接單、評價狀態一頁看完，接單中一鍵再委託（自動帶入繪師與
+   上次品項，仍經「委託他」模式進下單頁、需求走聊天室、只顯示最終
+   金額）；暫停接單改用既有開單提醒；繪師不在列表就誠實說明、不假裝
+   可委託，只保留聊天。 */
+var REORDER_PKG_BY_TYPE={avatar:"icon",q_avatar:"chibi",half:"half",full:"full"};
+function artistByUserId(uid){
+return ARTISTS.filter(function(x){ return x.real && x.userId===uid; })[0]||null;
+}
+function reorderBtnFor(o,label){
+var a=artistByUserId(o.artist_id);
+if(!a) return null;
+if(a.status==="closed"){
+var wrap=document.createElement("span");
+wrap.innerHTML=watchBtnHtml(a);
+return wrap;
+}
+var btn=document.createElement("button"); btn.type="button";
+btn.className="btn btn-blue btn-small"; btn.textContent=label;
+btn.setAttribute("aria-label",label+"："+(a.name||"繪師"));
+btn.addEventListener("click",function(){
+selectArtist(a.id);
+var pkg=PACKAGES.filter(function(x){
+return x.id===REORDER_PKG_BY_TYPE[o.commission_type]; })[0];
+var brought=null;
+if(pkg && isUnlocked(a,pkg)){ selectPackage(pkg.id); brought=pkg; }
+showTab("order");
+toast(brought
+? "已帶入繪師 "+a.name+"（"+brought.name+"），在聊天室跟他說這次的需求吧"
+: "已帶入繪師 "+a.name+"，在聊天室跟他說這次的需求吧");
+});
+return btn;
+}
+function buildCoopStrip(orders,nick,myReviews,reviewsOk){
+var done=orders.filter(function(o){ return o.status==="completed"; });
+if(!done.length) return null;
+var groups=[],byArtist={};
+done.forEach(function(o){
+if(!byArtist[o.artist_id]){
+byArtist[o.artist_id]={artistId:o.artist_id,count:0,latest:o};
+groups.push(byArtist[o.artist_id]);
+}
+byArtist[o.artist_id].count++;
+});
+var box=document.createElement("div"); box.className="coop-strip";
+box.id="coopStrip";
+var h=document.createElement("h3");
+h.textContent="🤝 合作過的繪師（"+groups.length+" 位）";
+box.appendChild(h);
+var note=document.createElement("p"); note.className="coop-note";
+note.textContent="合作過的人不用重新找：先看他現在接不接單，接單中一鍵再委託一次（上次的品項會自動帶入），價格與排單在下單頁和聊天室確認。";
+box.appendChild(note);
+groups.forEach(function(g){
+var o=g.latest;
+var a=artistByUserId(g.artistId);
+var name=nick[g.artistId]||(a? a.name : "繪師");
+var row=document.createElement("div"); row.className="coop-row";
+row.setAttribute("data-coop-row",String(g.artistId));
+var main=document.createElement("div"); main.className="coop-main";
+var nm=document.createElement("span"); nm.className="coop-name";
+nm.textContent=name;
+main.appendChild(nm);
+if(a){
+var badge=document.createElement("span"); badge.className="real-badge";
+badge.textContent="真繪師"; main.appendChild(document.createTextNode(" "));
+main.appendChild(badge);
+var st=document.createElement("span");
+st.className="status "+a.status;
+st.textContent=" ● "+a.statusText;
+main.appendChild(st);
+}
+var meta=document.createElement("div"); meta.className="coop-meta";
+var reviewText;
+if(!reviewsOk) reviewText="評價狀態暫時讀不到";
+else if(myReviews[o.id]) reviewText="最近一筆已評價 "+starsText(myReviews[o.id].rating);
+else reviewText="最近一筆尚未評價";
+meta.textContent="合作 "+g.count+" 次・最近委託 "
++(PKG_BY_TYPE[o.commission_type]||o.commission_type||"委託")
++"・"+reviewText
++(a? "" : "・目前不在繪師列表裡，暫時不能直接再委託");
+main.appendChild(meta);
+row.appendChild(main);
+var actions=document.createElement("div"); actions.className="coop-actions";
+var reorder=reorderBtnFor(o,"再委託一次");
+if(reorder) actions.appendChild(reorder);
+if(a){
+var favWrap=document.createElement("span");
+favWrap.innerHTML=favBtnHtml(a);
+bindFav(favWrap,a);
+actions.appendChild(favWrap);
+var worksWrap=document.createElement("span");
+worksWrap.innerHTML=worksBtn(a);
+bindWorks(worksWrap,a);
+actions.appendChild(worksWrap);
+}
+var chatBtn=document.createElement("button"); chatBtn.type="button";
+chatBtn.className="btn btn-ink btn-small"; chatBtn.textContent="跟繪師聊聊";
+chatBtn.setAttribute("aria-label","跟"+name+"聊聊");
+chatBtn.addEventListener("click",function(){
+jumpToArtistChat(g.artistId,name);
+});
+actions.appendChild(chatBtn);
+row.appendChild(actions);
+box.appendChild(row);
+});
+return box;
+}
 function loadMyOrders(){
 var status=$("myOrdersStatus"),list=$("myOrdersList");
 if(!status||!list) return;
@@ -6673,6 +7010,8 @@ attnBox.appendChild(li);
 });
 list.appendChild(attnBox);
 }
+var coopStrip=buildCoopStrip(orders,nick,myReviews,reviewsOk);
+if(coopStrip) list.appendChild(coopStrip);
 var rank=function(o){ var i=BUYER_ATTN_STATUSES.indexOf(o.status);
 return i<0? BUYER_ATTN_STATUSES.length : i; };
 orders.slice().sort(function(x,y){ return rank(x)-rank(y); }).forEach(function(o){
@@ -6712,6 +7051,10 @@ chatBtn.addEventListener("click",function(){
 jumpToArtistChat(o.artist_id,nick[o.artist_id]||"繪師");
 });
 actions.appendChild(chatBtn);
+if(o.status==="completed" || o.status==="cancelled"){
+var reorderBtn=reorderBtnFor(o, o.status==="completed"? "再委託一次" : "重新委託");
+if(reorderBtn) actions.appendChild(reorderBtn);
+}
 if(o.status==="pending_payment"){
 var cancelBtn=document.createElement("button"); cancelBtn.type="button";
 cancelBtn.className="btn btn-danger btn-small"; cancelBtn.textContent="取消這筆委託";
@@ -7142,6 +7485,7 @@ if(box) requestAnimationFrame(function(){ box.scrollTop=box.scrollHeight; });
 function closeDockWin(convId){
 var w=dock.wins[convId]; if(!w) return;
 try{ if(typeof reqHelpers!=="undefined") delete reqHelpers[w.prefix]; }catch(e){}
+try{ if(typeof replyHelpers!=="undefined") delete replyHelpers[w.prefix]; }catch(e){}
 try{ closeChatSub(w.ctrl); }catch(e){}
 try{ clearAttach(w.ctrl,w.prefix); }catch(e){}
 if(w.el) w.el.remove();
@@ -7240,6 +7584,8 @@ win.appendChild(attachPrev); win.appendChild(form);
    繪師側不顯示，避免「我想委託」文案用錯身分 */
 if(iAmBuyer){
 try{ buildReqHelper(prefix,attachPrev,{convId:conv.id,name:name}); }catch(e){}
+}else{
+try{ buildReplyHelper(prefix,attachPrev,{convId:conv.id,name:name}); }catch(e){}
 }
 /* 最小化頭像圓鈕 */
 var bubble=document.createElement("button");
@@ -8019,6 +8365,7 @@ function openMsgConversation(conv,otherId,name,iAmBuyer){
 msgChat.conv=conv;
 cacheConvOther(conv,otherId,name,iAmBuyer);
 try{ if(typeof reqHelperSyncMchat==="function") reqHelperSyncMchat(); }catch(e){}
+try{ if(typeof replyHelperSyncMchat==="function") replyHelperSyncMchat(conv,name,iAmBuyer); }catch(e){}
 try{ markConversationRead(conv.id); }catch(e){}
 $("mchatEmpty").hidden=true;
 $("mchatWrap").hidden=false;
@@ -8093,6 +8440,7 @@ $("messages").classList.remove("chat-open");
 }catch(e){}
 chats={};
 try{ if(typeof reqHelperAccountChange==="function") reqHelperAccountChange(); }catch(e){}
+try{ if(typeof replyHelperAccountChange==="function") replyHelperAccountChange(); }catch(e){}
 /* 換帳號/登出：專注計時、session、待坐下自動開始都不能留給下一個人
    （結算/購買/裝備進行中換帳號，舊結果也不能寫到新帳號畫面，見 game* 守衛） */
 try{ if(typeof gameResetForAccountChange==="function") gameResetForAccountChange(); }catch(e){}

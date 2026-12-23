@@ -667,6 +667,8 @@
   /* 真繪師／真聊天／訊息列表 */
   .real-badge{font-size:.7rem;font-weight:900;color:#fff;background:var(--blue);
     border:1.5px solid var(--ink);border-radius:999px;padding:2px 8px;white-space:nowrap}
+  .verified-badge{font-size:.7rem;font-weight:900;color:#0C2B22;background:var(--mint);
+    border:1.5px solid var(--ink);border-radius:999px;padding:2px 8px;white-space:nowrap}
   .artist .thumb{overflow:hidden}
   img.cover-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
   .artist-intro{color:var(--sub);font-size:.88rem;line-height:1.55;margin-top:6px;
@@ -2120,6 +2122,7 @@
 <option value="rec">推薦</option><option value="price">價格低到高</option><option value="rating">評價高到低</option><option value="done">完成單多</option><option value="queue">排單少</option><option value="fast">交稿快</option>
 </select></label>
 <button type="button" class="chip" id="openOnlyToggle" aria-pressed="false">只看接單中</button>
+<button type="button" class="chip" id="verifiedToggle" aria-pressed="false">🛡️ 只看已驗證</button>
 <button type="button" class="chip" id="boostToggle" aria-pressed="false">95折專區</button>
 <button type="button" class="chip" id="favToggle" aria-pressed="false">♥ 我的收藏</button>
 </div>
@@ -4166,6 +4169,11 @@ function artistBadgeHtml(a){
  if(!a) return "";
  return roleBadgeHtml(a.userId||a.id,artistHints(a));
 }
+/* 已驗證徽章：只有真繪師且身分證驗證確定通過才顯示；未知/未通過/示範一律不宣稱 */
+function isIdVerified(a){ return !!(a&&a.real&&a.idVerified===true); }
+function verifiedBadgeHtml(a){
+ return isIdVerified(a)? '<span class="verified-badge" title="已通過平台上架審核，身分證已驗證；證件不公開">🛡️ 已驗證</span>' : "";
+}
 /* 某繪師的能力旗標：特約身分＋公開徽章旗標＋本機指派 */
 function artistPerms(a){
  var perms={};
@@ -5148,7 +5156,7 @@ var html=(list.length<2? '<p class="portfolio-empty">再加入一位繪師，就
 +'<div class="compare-scroll"><table class="compare-table"><thead><tr><th scope="col">比較項目</th>'
 +list.map(function(a){
 return '<th scope="col">'+escHtml(a.name)+" "+artistBadgeHtml(a)
-+(a.real?' <span class="real-badge">真繪師</span>':' <span class="demo">示範繪師</span>')
++(a.real?' <span class="real-badge">真繪師</span>':' <span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)
 +'<br><button type="button" class="cmp-remove" data-cmp-remove="'+escHtml(cmpKeyOf(a))
 +'" aria-label="把'+escHtml(a.name||"繪師")+'移出比較籃">移出比較籃</button></th>';
 }).join("")+'</tr></thead><tbody>';
@@ -5862,7 +5870,7 @@ var row=document.createElement("article"); row.className="rank-row";
 row.innerHTML=
 '<span class="rank-no" aria-label="第 '+rank+' 名">'+rank+'</span>'
 +'<div class="rank-thumb">'+avatarHtml(a)+'</div>'
-+'<div><div class="rank-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
++'<div><div class="rank-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)+'</div>'
 +'<p class="rank-sub">'+escHtml(stageLabel(a))+' · '+a.tags.map(escHtml).join("、")
 +' · <span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span><br>'
 +fromPriceHtml(a)+'</p>'+worksBtn(a,"rank-works")+favBtnHtml(a,"rank-fav")+'</div>'
@@ -5880,7 +5888,7 @@ card.innerHTML=
 (a.lowTraffic?'<span class="sticker-95">95折</span>':"")
 +'<div class="sticker-thumb">'+avatarHtml(a)+'</div>'
 +'<div class="sticker-body">'
-+'<div class="sticker-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
++'<div class="sticker-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)+'</div>'
 +'<div class="sticker-meta">'+ratingHtml(a)+'<span>累計 <b>'+a.done+'</b> 單</span><span>'+stageLabel(a)+'</span></div>'
 +'<div class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</div>'
 +'<div class="sticker-foot">'+fromPriceHtml(a)
@@ -5953,7 +5961,7 @@ card.innerHTML=
 +(a.lowTraffic?'<span class="tag boosted">95折</span>':"")
 +'</div><div class="artist-body">'
 +'<div class="artist-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)
-+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)+'</div>'
 +'<div class="artist-meta">'+ratingHtml(a)+'<span>累計 <b>'+a.done+'</b> 單</span></div>'
 +'<div class="tags">'+a.tags.map(function(t){return "<span>"+escHtml(t)+"</span>";}).join("")+'</div>'
 +(a.intro?'<p class="artist-intro">'+escHtml(a.intro)+'</p>':"")
@@ -5970,7 +5978,7 @@ return card;
 }
 /* 預算＋排序：FB 社團要逐篇問價、問排單；這裡選品項與預算就只剩委託得起、
    已解鎖該品項的人，再依價格/評價/排單/交稿速度排。選擇存本機，下次回來還在。 */
-var openOnly=false, filterPkgId="";
+var openOnly=false, verifiedOnly=false, filterPkgId="";
 var FIND_PREF_KEY="sanbi-find-prefs-v1";
 function findPkgById(id){
 for(var i=0;i<PACKAGES.length;i++) if(PACKAGES[i].id===id) return PACKAGES[i];
@@ -5996,7 +6004,7 @@ localStorage.setItem(FIND_PREF_KEY,JSON.stringify({
 pkg:$("filterPkg")?$("filterPkg").value:"",
 budget:$("filterBudget")?$("filterBudget").value:"",
 sort:$("filterSort")?$("filterSort").value:"rec",
-openOnly:!!openOnly}));
+openOnly:!!openOnly,verifiedOnly:!!verifiedOnly}));
 }catch(e){}
 }
 function restoreFindPrefs(){
@@ -6010,8 +6018,11 @@ $("filterBudget").value=String(d.budget);
 if(["rec","price","rating","done","queue","fast"].indexOf(d.sort)>=0 && $("filterSort"))
 $("filterSort").value=d.sort;
 openOnly=d.openOnly===true;
+verifiedOnly=d.verifiedOnly===true;
 var t=$("openOnlyToggle");
 if(t) t.setAttribute("aria-pressed",openOnly?"true":"false");
+var vt=$("verifiedToggle");
+if(vt) vt.setAttribute("aria-pressed",verifiedOnly?"true":"false");
 }catch(e){}
 }
 function renderArtists(){
@@ -6031,8 +6042,9 @@ var favMatch = !favOnly || isFavArtist(a);
 var pkgMatch = !pkg || isUnlocked(a,pkg);
 var budgetMatch = !budget || displayPrice(a,pkg||PACKAGES[0])<=budget;
 var openMatch = !openOnly || a.status!=="closed";
+var verifiedMatch = !verifiedOnly || isIdVerified(a);
 return (style==="全部"||a.styles.indexOf(style)>=0) && stageMatch && searchMatch && favMatch
-&& pkgMatch && budgetMatch && openMatch;
+&& pkgMatch && budgetMatch && openMatch && verifiedMatch;
 });
 list=list.slice().sort(function(x,y){
 if(boostOn){
@@ -6066,6 +6078,9 @@ var cond=[];
 if(pkg) cond.push("可接"+pkg.name);
 if(budget) cond.push((pkg?pkg.name:"頭貼")+"預算 "+NT(budget)+" 內");
 if(openOnly) cond.push("接單中");
+if(verifiedOnly) cond.push("已驗證");
+var vtEl=$("verifiedToggle");
+if(vtEl) vtEl.textContent="🛡️ 只看已驗證（"+ARTISTS.filter(isIdVerified).length+"）";
 var sortLabel={price:"價格低到高",rating:"評價高到低",done:"完成單多",queue:"排單少",fast:"交稿快"}[sortMode];
 if(sortLabel) cond.push(sortLabel);
 if(countEl) countEl.textContent=(list.length
@@ -6075,7 +6090,9 @@ try{ syncFavUi(); }catch(e){}
 try{ syncCmpUi(); }catch(e){}
 var grid=$("artistGrid"); grid.innerHTML="";
 if(!list.length){
-grid.innerHTML='<div class="empty"><p>'+(favOnly && !favIds.length
+grid.innerHTML='<div class="empty"><p>'+(verifiedOnly && !ARTISTS.some(isIdVerified)
+? "目前列表裡還沒有標示已驗證的繪師。驗證狀態載入不到時不會假裝已驗證；先清除篩選看全部，點進作品集的委託安心卡也能看每位繪師的審核狀態。"
+: favOnly && !favIds.length
 ? "還沒有收藏的繪師。看到喜歡的繪師，按卡片上的「♡ 收藏」，下次回來就不用重新找。"
 : favOnly
 ? "收藏的繪師目前不符合其他篩選，或暫時不在列表裡。清除篩選看看。"
@@ -6087,6 +6104,7 @@ if($("filterPkg")) $("filterPkg").value="";
 if($("filterBudget")) $("filterBudget").value="";
 if($("filterSort")) $("filterSort").value="rec";
 openOnly=false; if($("openOnlyToggle")) $("openOnlyToggle").setAttribute("aria-pressed","false");
+verifiedOnly=false; if($("verifiedToggle")) $("verifiedToggle").setAttribute("aria-pressed","false");
 saveFindPrefs();
 boostOn=false; $("boostToggle").setAttribute("aria-pressed","false");
 favOnly=false;
@@ -6108,6 +6126,14 @@ openOnly=!openOnly;
 this.setAttribute("aria-pressed",openOnly?"true":"false");
 saveFindPrefs();
 renderArtists();
+});
+$("verifiedToggle").addEventListener("click",function(){
+verifiedOnly=!verifiedOnly;
+this.setAttribute("aria-pressed",verifiedOnly?"true":"false");
+saveFindPrefs();
+renderArtists();
+if(verifiedOnly && !ARTISTS.some(isIdVerified))
+toast("目前還沒有標示已驗證的繪師，驗證狀態載入不到時不會假裝已驗證");
 });
 restoreFindPrefs();
 var searchTimer=null;

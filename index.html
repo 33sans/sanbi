@@ -2703,12 +2703,13 @@
 <div class="home-sec-head">
 <div>
 <span class="sec-hand">趕時間的話</span><h2>誰最快交稿，一眼看完</h2>
-<p>選品項和預算，接單中的繪師依排單與休假日推估交稿日排序，不用一個一個私訊問。推估僅供參考，實際以聊天確認為準；示範繪師為示範日程。</p>
+<p>選品項、預算和風格，接單中的繪師依排單與休假日推估交稿日排序，不用一個一個私訊問。推估僅供參考，實際以聊天確認為準；示範繪師為示範日程。</p>
 </div>
 <button type="button" class="btn btn-ink" id="homeFastAllBtn">依交稿日看全部</button>
 </div>
 <div class="fast-tabs" id="homeFastTabs" role="group" aria-label="依品項看最快交稿"></div>
 <div class="fast-tabs" id="homeFastBudgets" role="group" aria-label="依預算看最快交稿"></div>
+<div class="fast-tabs" id="homeFastStyles" role="group" aria-label="依風格看最快交稿"></div>
 <div class="fast-grid" id="homeFastGrid"></div>
 </div>
 </section>
@@ -6632,6 +6633,7 @@ return card;
    日程未載入、數字不合理者不進榜，不編日期。品項選擇存本機。 */
 var FAST_PKG_KEY="sanbi-fast-pkg-v1";
 var FAST_BUDGET_KEY="sanbi-fast-budget-v1";
+var FAST_STYLE_KEY="sanbi-fast-style-v1";
 var FAST_BUDGETS=[0,300,500,800,1000];
 var homeFastBudget=(function(){
 try{
@@ -6645,6 +6647,37 @@ var v=localStorage.getItem(FAST_PKG_KEY);
 return PACKAGES.some(function(pk){ return pk.id===v; })? v : "icon";
 }catch(e){ return "icon"; }
 })();
+var homeFastStyle=(function(){
+try{
+var v=localStorage.getItem(FAST_STYLE_KEY)||"";
+var all=[]; STYLE_GROUPS.forEach(function(g){ all=all.concat(g.styles); });
+return all.indexOf(v)>=0? v : "";
+}catch(e){ return ""; }
+})();
+function fastHasStyle(a,style){
+var st=(style===undefined? homeFastStyle : style);
+return !st || (Array.isArray(a.styles) && a.styles.indexOf(st)>=0);
+}
+/* 風格快捷只列目前真的有人可推估的熱門風格（依人數取前六），
+   不把四十種全攤在首頁；已選的風格就算不在前六也保留，免得選了卻消失。 */
+function fastStyleOptions(pkg){
+pkg=pkg||fastPkg();
+var counts={}, order={};
+STYLE_GROUPS.forEach(function(g){ g.styles.forEach(function(st){ order[st]=Object.keys(order).length; }); });
+ARTISTS.forEach(function(a){
+if(!fastEligible(a,pkg) || !fastWithinBudget(a,pkg) || !dueEstimateFor(a)) return;
+(Array.isArray(a.styles)? a.styles : []).forEach(function(st){
+if(order[st]!==undefined) counts[st]=(counts[st]||0)+1;
+});
+});
+var list=Object.keys(counts).sort(function(x,y){
+return counts[y]-counts[x] || order[x]-order[y];
+}).slice(0,6).map(function(st){ return {style:st,n:counts[st]}; });
+if(homeFastStyle && !list.some(function(x){ return x.style===homeFastStyle; })){
+list.push({style:homeFastStyle,n:counts[homeFastStyle]||0});
+}
+return list;
+}
 function fastPkg(){
 return PACKAGES.filter(function(pk){ return pk.id===homeFastPkgId; })[0]||PACKAGES[0];
 }
@@ -6657,7 +6690,7 @@ return !b || displayPrice(a,pkg)<=b;
 }
 function fastNowList(pkg){
 pkg=pkg||fastPkg();
-return ARTISTS.filter(function(a){ return fastEligible(a,pkg) && fastWithinBudget(a,pkg); })
+return ARTISTS.filter(function(a){ return fastEligible(a,pkg) && fastWithinBudget(a,pkg) && fastHasStyle(a); })
 .map(function(a){ return {a:a,est:dueEstimateFor(a)}; })
 .filter(function(x){ return !!x.est; })
 .sort(function(x,y){ return x.est.days-y.est.days
@@ -6710,6 +6743,28 @@ renderHomeFast();
 box.appendChild(btn);
 });
 }
+function renderHomeFastStyles(){
+var box=$("homeFastStyles"); if(!box) return;
+box.innerHTML="";
+var pkg=fastPkg();
+var lab=document.createElement("span"); lab.className="fast-budget-label"; lab.textContent="風格";
+box.appendChild(lab);
+var total=ARTISTS.filter(function(a){
+return fastEligible(a,pkg) && fastWithinBudget(a,pkg) && !!dueEstimateFor(a);
+}).length;
+[{style:"",n:total}].concat(fastStyleOptions(pkg)).forEach(function(opt){
+var btn=document.createElement("button");
+btn.type="button"; btn.className="fast-tab";
+btn.setAttribute("aria-pressed", opt.style===homeFastStyle? "true":"false");
+btn.innerHTML=(opt.style? escHtml(opt.style) : "不限風格")+' <small>'+opt.n+' 位</small>';
+btn.addEventListener("click",function(){
+homeFastStyle=opt.style;
+try{ localStorage.setItem(FAST_STYLE_KEY,opt.style); }catch(e){}
+renderHomeFast();
+});
+box.appendChild(btn);
+});
+}
 function bindFastCommission(card,a,pkg){
 var btn=card.querySelector("[data-commission]");
 if(!btn || btn.disabled) return;
@@ -6724,6 +6779,7 @@ function renderHomeFast(){
 var grid=$("homeFastGrid"); if(!grid) return;
 try{ renderHomeFastTabs(); }catch(e){}
 try{ renderHomeFastBudgets(); }catch(e){}
+try{ renderHomeFastStyles(); }catch(e){}
 grid.innerHTML="";
 var pkg=fastPkg();
 var list=fastNowList(pkg);
@@ -6738,7 +6794,20 @@ if(cheapest===null || pr<cheapest) cheapest=pr;
 }
 });
 }
-if(homeFastBudget && cheapest!==null){
+if(homeFastStyle){
+empty.textContent="目前沒有擅長「"+homeFastStyle+"」、能推估交稿日且已解鎖"+pkg.name+"的接單中繪師"
++(homeFastBudget? "（含預算 "+NT(homeFastBudget)+" 內的條件）":"")
++"。先不限風格看看，或到找繪師逛逛這個風格的全部繪師。";
+var clearStyleBtn=document.createElement("button");
+clearStyleBtn.type="button"; clearStyleBtn.className="btn btn-ink"; clearStyleBtn.textContent="不限風格看最快交稿";
+clearStyleBtn.addEventListener("click",function(){
+homeFastStyle="";
+try{ localStorage.setItem(FAST_STYLE_KEY,""); }catch(e){}
+renderHomeFast();
+});
+empty.appendChild(document.createElement("br"));
+empty.appendChild(clearStyleBtn);
+}else if(homeFastBudget && cheapest!==null){
 empty.textContent="目前沒有起價在 "+NT(homeFastBudget)+" 內、能推估交稿日且已解鎖"+pkg.name+"的接單中繪師；最接近的起價是 "+NT(cheapest)+" 起。把預算放寬一點，或先看看不限預算的榜單。";
 var clearBtn=document.createElement("button");
 clearBtn.type="button"; clearBtn.className="btn btn-ink"; clearBtn.textContent="不限預算看最快交稿";
@@ -6760,12 +6829,13 @@ list.forEach(function(x,i){
 var a=x.a, est=x.est;
 var card=document.createElement("article"); card.className="fast-card";
 card.innerHTML=
-'<span class="fast-rank">'+(i===0?""+escHtml(pkg.name)+(homeFastBudget?"・預算內":"")+"最快交稿":"第 "+(i+1)+" 快")+'</span>'
+'<span class="fast-rank">'+(i===0?(homeFastStyle?escHtml(homeFastStyle)+"・":"")+escHtml(pkg.name)+(homeFastBudget?"・預算內":"")+"最快交稿":"第 "+(i+1)+" 快")+'</span>'
 +'<div class="fast-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)
 +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)+'</div>'
 +'<div class="fast-due">預計 '+dueDateText(est)+' 交稿<small>約 '+est.days+' 天後・依目前排單推估'+(est.demo?"（示範日程）":"")+'</small></div>'
 +'<div class="fast-meta"><span>排單中 <b>'+est.queue+'</b> 單</span><span>平均約 <b>'+est.avg+'</b> 天一單</span>'
 +ratingHtml(a)+'<span>累計 <b>'+(a.done||0)+'</b> 單</span></div>'
++((Array.isArray(a.styles)&&a.styles.length)? '<div class="fast-meta"><span>擅長 '+a.styles.slice(0,4).map(escHtml).join("・")+'</span></div>' : "")
 +'<div class="fast-foot">'+fastPkgPriceHtml(a,pkg)+favBtnHtml(a)+worksBtn(a)+commissionBtn(a)+'</div>';
 bindFastCommission(card,a,pkg); bindWorks(card,a); bindFav(card,a);
 grid.appendChild(card);
@@ -6803,6 +6873,7 @@ b.addEventListener("click",function(){
 var sel=$("filterSort"); if(sel) sel.value="due";
 var pkgSel=$("filterPkg"); if(pkgSel) pkgSel.value=homeFastPkgId;
 var budgetSel=$("filterBudget"); if(budgetSel) budgetSel.value=homeFastBudget? String(homeFastBudget) : "";
+var styleSel=$("filterStyle"); if(styleSel) styleSel.value=homeFastStyle? homeFastStyle : "全部";
 try{ if(typeof saveFindPrefs==="function") saveFindPrefs(); }catch(e){}
 try{ if(typeof renderArtists==="function") renderArtists(); }catch(e){}
 showTab("artists");

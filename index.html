@@ -1222,6 +1222,13 @@
   .dash-ready-main{flex:1 1 220px;min-width:0}
   .dash-ready-main .t{font-weight:900}
   .dash-ready-main .d{color:var(--sub);font-size:.9rem;margin-top:2px;overflow-wrap:anywhere}
+  .dash-trust{margin-bottom:20px}
+  .dash-trust h3{margin:0 0 4px}
+  .dash-trust-list{margin:10px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+  .dash-trust-list li{color:var(--sub);font-size:.92rem;overflow-wrap:anywhere}
+  .dash-trust-list b{color:var(--ink)}
+  .dash-trust .btn{min-height:48px}
+  @media (max-width:700px){.dash-trust-list{grid-template-columns:1fr}}
   .dash-share{margin-bottom:20px}
   .dash-share h3{margin:0 0 4px}
   .dash-share-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
@@ -9819,7 +9826,7 @@ if(p.status==="approved") items.push({st:"done",t:"繪師審核通過",d:"買家
 else if(p.status==="pending") items.push({st:"wait",t:"繪師審核中",d:"通過後買家才找得到你；等待時先把下面幾項準備好。",btn:"整理作品集",act:"portfolio"});
 else if(p.status==="rejected") items.push({st:"todo",t:"繪師申請未通過",d:"補齊資料後重新送出，就會再進審核。",btn:"補資料重送",act:"apply"});
 else items.push({st:"todo",t:"帳號目前停權",d:"停權期間買家看不到你的卡片；有疑問請寫信給平台。",btn:"聯絡平台",act:"mail"});
-if(p.id_verification_status==="approved") items.push({st:"done",t:"身分驗證完成",d:"證件只用於審核、交易爭議與成年驗證，不會公開。"});
+if(p.id_verification_status==="approved") items.push({st:"done",t:"身分驗證完成",d:"買家看得到你的「🛡️ 已驗證」徽章；證件只用於審核、交易爭議與成年驗證，不會公開。"});
 else if(p.id_verification_status==="pending") items.push({st:"wait",t:"身分證審核中",d:"平台確認中，不用重複上傳。"});
 else items.push({st:"todo",t:"身分證尚未完成驗證",d:"上傳清楚、完整的證件照片，平台才能完成身分驗證。",btn:"上傳身分證",act:"apply"});
 var hasIntro=!!(p.intro && String(p.intro).trim());
@@ -9859,6 +9866,43 @@ return '<div class="dash-ready-row '+it.st+'">'
 +'</div>';
 }).join("")+'</div>';
 }
+/* 驗證激勵卡：已驗證徽章與「只看已驗證」篩選上線後，
+   繪師要看得到完成驗證換到什麼，才會願意上傳證件；
+   已驗證的也要知道徽章亮在哪、招客圖卡會自動帶上。
+   只依 dashProfile 真狀態講話，未通過不宣稱已驗證。 */
+function dashTrustHtml(){
+var p=dashProfile; if(!p) return "";
+var benefits='<ul class="dash-trust-list">'
++'<li>🛡️ <b>已驗證徽章</b>：找繪師卡片、首頁精選、比較籃都亮出來</li>'
++'<li>🔎 <b>只看已驗證</b>：買家一鍵篩選時，你會被找得到</li>'
++'<li>🪪 <b>委託安心卡</b>：作品集頁明講身分證已驗證，買家更敢下第一單</li>'
++'<li>📣 <b>招客圖卡＋FB 文案</b>：自動帶上已驗證，貼到社團也看得到</li>'
++'</ul>';
+var privacy='<p class="note" style="margin-top:10px">證件只用於審核、交易爭議與成年驗證，不會公開顯示；買家只看得到「已驗證」徽章。</p>';
+var notApproved=(p.status!=="approved")
+? '<p class="note" style="margin-top:8px">繪師審核通過後，徽章才會公開顯示在你的卡片上。</p>' : "";
+if(p.id_verification_status==="approved"){
+return '<div class="panel dash-trust"><h3>🛡️ 你的已驗證徽章已亮起</h3>'
++'<p class="sched-line">買家現在看得到你名字旁的 <span class="verified-badge">🛡️ 已驗證</span>，不用私訊解釋自己是本人。</p>'
++benefits+privacy+notApproved
++'<div class="dash-row" style="margin-top:12px"><button type="button" class="btn btn-blue" data-trust-preview>預覽買家看到的我的頁面</button></div>'
++'</div>';
+}
+if(p.id_verification_status==="pending"){
+return '<div class="panel dash-trust"><h3>🪪 身分證審核中，徽章快亮了</h3>'
++'<p class="sched-line">平台確認中，不用重複上傳。通過後下面這些會自動生效：</p>'
++benefits+privacy+notApproved+'</div>';
+}
+var rejected=p.id_verification_status==="rejected";
+return '<div class="panel dash-trust"><h3>'+(rejected? "🪪 身分證未通過，換一張就能亮徽章" : "🛡️ 完成身分驗證，買家先看到你")+'</h3>'
++'<p class="sched-line">'+(rejected
+? "上一張證件照片沒通過，換一張清楚、完整的再送一次。通過後你會拿到："
+: "在社團接委託，買家只能猜你是不是本人；在三筆完成驗證，你會拿到：")+'</p>'
++benefits+privacy+notApproved
++'<div class="dash-row" style="margin-top:12px"><button type="button" class="btn btn-blue" data-ready="apply">'
++(rejected? "重新上傳身分證" : "上傳身分證，完成驗證")+'</button></div>'
++'</div>';
+}
 /* 分享我的委託頁：FB 接委託的繪師把專屬連結貼到 FB，
    買家點進來直接看他的作品集，不用先在找繪師裡搜尋。
    審核通過才有公開連結；未通過誠實說明，不給假連結。 */
@@ -9878,6 +9922,7 @@ done:(typeof completed==="number"? completed : 0), rating:0,
 status:p.accepting? "open" : "closed",
 statusText:p.accepting? "接單中" : "暫停接單",
 special:!!p.is_special, factor:1, lowTraffic:false,
+real:true, idVerified:(p.id_verification_status==="approved"),
 customPrices:(typeof dashCustomPrices==="function"? dashCustomPrices() : null),
 coverUrl:null};
 }
@@ -9894,6 +9939,7 @@ lines.push("品項與起價："+promoPriceLines(a).join("・"));
 lines.push("目前狀態："+(a.statusText||(a.status==="closed"?"暫停接單":"接單中"))
 +(a.rating>0? "・評價 ★ "+Number(a.rating).toFixed(1) : "")
 +(a.done>0? "・已完成 "+a.done+" 單" : ""));
+if(isIdVerified(a)) lines.push("🛡️ 已通過三筆身分驗證（證件不公開），買家在站上看得到已驗證徽章。");
 lines.push("價格先講好、全款先交平台保管、確認交稿才撥款，不用私訊來回問價。");
 lines.push("看作品集與委託我："+url);
 lines.push("#接委託 #繪師委託 #三筆SANBI");
@@ -9958,6 +10004,7 @@ promoFitFont(ctx,line,690,"900",44);
 ctx.fillText(line,64,y); y+=58;
 });
 var status=(a.statusText||(a.status==="closed"?"暫停接單":"接單中"))
++(isIdVerified(a)? "・🛡️ 已驗證" : "")
 +(a.rating>0? "・★ "+Number(a.rating).toFixed(1) : "")
 +(a.done>0? "・已完成 "+a.done+" 單" : "");
 ctx.fillStyle=a.status==="closed"? "#8A8FA3" : "#17808A";
@@ -10116,6 +10163,7 @@ var ladderHtml=p.is_special
 : '・<b>已達最高階</b>')+'</p>';
 box.innerHTML=dashAttentionHtml(orders,nick||{})
 +dashReadinessHtml(extra? extra.works : null)
++dashTrustHtml()
 +dashShareHtml(completed)
 +'<div class="dash-stats">'
 +'<div class="dash-stat"><div class="k">審核狀態</div><div class="v">'
@@ -10178,6 +10226,13 @@ if(promoGuard()) copyShareText(promoPostText(promoArtist),
 "FB 貼文文案已複製，貼上再附招客圖卡就能發文");
 });
 }
+var trustPreviewBtn=box.querySelector("[data-trust-preview]");
+if(trustPreviewBtn) trustPreviewBtn.addEventListener("click",function(){
+var me=findArtistByShareId(currentUser.id);
+if(me){ openArtistPortfolio(me,trustPreviewBtn); return; }
+toast("你的公開卡片載入中，稍後再預覽");
+if(typeof loadRealArtists==="function") loadRealArtists(true);
+});
 var sharePreviewBtn=box.querySelector("[data-share-preview]");
 if(sharePreviewBtn) sharePreviewBtn.addEventListener("click",function(){
 var me=findArtistByShareId(currentUser.id);

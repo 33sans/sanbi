@@ -4181,6 +4181,16 @@ function isIdVerified(a){ return !!(a&&a.real&&a.idVerified===true); }
 function verifiedBadgeHtml(a){
  return isIdVerified(a)? '<span class="verified-badge" title="已通過平台上架審核，身分證已驗證；證件不公開">🛡️ 已驗證</span>' : "";
 }
+/* 已驗證優先：信任訊號放大到配對推薦與回訪提醒——同層級內已驗證者
+   先被看見，但不壓過「有新作品／已重新開放」、預算與接單/解鎖硬條件；
+   未驗證/未知/示範一律不宣稱。排序穩定，保持原相對順序。 */
+function verifiedTag(a){ return isIdVerified(a)? " 🛡️ 已驗證" : ""; }
+function verifiedFirst(list,hotFn){
+ return list.map(function(a,i){ return {a:a,i:i}; }).sort(function(x,y){
+  var hx=(hotFn&&hotFn(x.a))?1:0, hy=(hotFn&&hotFn(y.a))?1:0;
+  return hy-hx || (isIdVerified(y.a)?1:0)-(isIdVerified(x.a)?1:0) || x.i-y.i;
+ }).map(function(x){ return x.a; });
+}
 /* 某繪師的能力旗標：特約身分＋公開徽章旗標＋本機指派 */
 function artistPerms(a){
  var perms={};
@@ -4486,13 +4496,14 @@ favIds.forEach(function(id){
 var a=ARTISTS.filter(function(x){ return favKeyOf(x)===id; })[0];
 if(a) found.push(a); else missing++;
 });
+found=verifiedFirst(found,function(a){ return favHasNewWork(a); });
 strip.hidden=false;
 strip.innerHTML='<h3>♥ 我收藏的繪師（'+favIds.length+'）</h3>'
 +'<p class="fav-note">'+watchSyncNote()+'真繪師上新作品時這裡會標「有新作品」（回到三筆才看得到）；先看他還接不接單，再決定委託。</p>'
 +found.map(function(a){
 return '<div class="fav-row" data-fav-row="'+escHtml(favKeyOf(a))+'">'
 +'<span class="fav-name">'+escHtml(a.name)+'</span>'
- +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
+ +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)
 +(favHasNewWork(a)?'<span class="fav-new">🖼️ 有新作品</span>':'')
 +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
 +fromPriceHtml(a)
@@ -4542,9 +4553,9 @@ var r=favWorks[a.userId];
 return !!(r&&r.hasNew&&r.latest&&r.latest!==r.seen);
 }
 function favNewWorkArtists(){
-return favIds.map(function(id){
+return verifiedFirst(favIds.map(function(id){
 return ARTISTS.filter(function(x){ return favKeyOf(x)===id; })[0]||null;
-}).filter(function(a){ return a&&favHasNewWork(a); });
+}).filter(function(a){ return a&&favHasNewWork(a); }));
 }
 function markFavWorksSeen(a){
 if(!a||!a.real||favIds.indexOf(a.userId)<0) return;
@@ -4586,7 +4597,7 @@ return;
 }
 r.latest=latest;
 if(latest&&latest!==r.seen){
-if(!r.hasNew||r.notified!==latest) fresh.push(a.name||"繪師");
+if(!r.hasNew||r.notified!==latest) fresh.push(a);
 r.hasNew=true; r.notified=latest;
 }else{
 r.hasNew=false;
@@ -4594,7 +4605,7 @@ r.hasNew=false;
 favWorks[a.userId]=r;
 });
 saveFavWorks();
-if(fresh.length) toast("🖼️ "+fresh.join("、")+" 有新作品，去收藏清單點「看作品」看看");
+if(fresh.length) toast("🖼️ "+verifiedFirst(fresh).map(function(a){ return (a.name||"繪師")+verifiedTag(a); }).join("、")+" 有新作品，去收藏清單點「看作品」看看");
 try{ renderFavStrip(); }catch(e){}
 try{ renderHomeReturn(); }catch(e){}
 },function(){ favWorksChecking=false; });
@@ -4832,8 +4843,13 @@ function renderWatchStrip(){
 var strip=$("watchStrip"); if(!strip) return;
 if(!watchList.length){ strip.hidden=true; strip.innerHTML=""; return; }
 var reopened=0;
-var rows=watchList.map(function(w){
-var a=watchArtistOf(w);
+var watchEntries=watchList.map(function(w,i){ return {w:w,a:watchArtistOf(w),i:i}; })
+.sort(function(x,y){
+var hx=(x.a&&x.a.status!=="closed")?1:0, hy=(y.a&&y.a.status!=="closed")?1:0;
+return hy-hx || (isIdVerified(y.a)?1:0)-(isIdVerified(x.a)?1:0) || x.i-y.i;
+});
+var rows=watchEntries.map(function(en){
+var w=en.w, a=en.a;
 if(!a){
 return '<div class="fav-row"><span class="fav-name">'+escHtml(w.name||"繪師")+'</span>'
 +'<span class="fav-note">資料還在載入，或繪師暫停公開，提醒紀錄還留著。</span>'
@@ -4844,14 +4860,14 @@ if(a.status!=="closed"){
 reopened++;
 return '<div class="fav-row" data-watch-row="'+escHtml(w.id)+'">'
 +'<span class="fav-name">'+escHtml(a.name)+'</span>'
-+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)
 +'<span class="watch-open">🎉 已重新開放委託</span>'+fromPriceHtml(a)
 +'<span class="fav-spacer"></span>'+worksBtn(a)+commissionBtn(a)
 +'<button type="button" class="watch-btn" data-watch="'+escHtml(w.id)+'" aria-pressed="true">🔔 已設提醒</button></div>';
 }
 return '<div class="fav-row" data-watch-row="'+escHtml(w.id)+'">'
 +'<span class="fav-name">'+escHtml(a.name)+'</span>'
-+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)
 +'<span class="status closed">● 暫停接單</span>'+fromPriceHtml(a)
 +'<span class="fav-spacer"></span>'+worksBtn(a)+watchBtnHtml(a)+'</div>';
 }).join("");
@@ -4871,11 +4887,11 @@ function checkWatchReopened(){
 var changed=false, fresh=[];
 watchList.forEach(function(w){
 var a=watchArtistOf(w); if(!a) return;
-if(a.status!=="closed"&&!w.notified){ w.notified=true; changed=true; fresh.push(a.name||w.name||"繪師"); }
+if(a.status!=="closed"&&!w.notified){ w.notified=true; changed=true; fresh.push(a); }
 else if(a.status==="closed"&&w.notified){ w.notified=false; changed=true; }
 });
 if(changed) saveWatchList();
-if(fresh.length) toast("🔔 "+fresh.join("、")+" 已重新開放委託，去找繪師就能委託他");
+if(fresh.length) toast("🔔 "+verifiedFirst(fresh).map(function(a){ return (a.name||"繪師")+verifiedTag(a); }).join("、")+" 已重新開放委託，去找繪師就能委託他");
 renderWatchStrip();
 try{ renderHomeReturn(); }catch(e){}
 }
@@ -4998,10 +5014,10 @@ body="共 "+c.total+" 筆委託"+(c.completed? "，已完成 "+c.completed+" 筆
 cards.push({h:"🧾 我的委託",p:body,btn:btn,go:go});
 }
 if(favIds.length){
-var names=favFound.slice(0,3).map(function(a){ return a.name; }).join("、");
+var names=verifiedFirst(favFound).slice(0,3).map(function(a){ return a.name+verifiedTag(a); }).join("、");
 var newWorks=favNewWorkArtists();
 var favBody=(newWorks.length
-? "🖼️ "+newWorks.map(function(a){ return a.name; }).join("、")+" 有新作品，先去看作品再決定委託。"
+? "🖼️ "+newWorks.map(function(a){ return a.name+verifiedTag(a); }).join("、")+" 有新作品，先去看作品再決定委託。"
 : "")
 +(favFound.length
 ? "收藏 "+favIds.length+" 位，其中 "+favOpen+" 位現在可委託"
@@ -5013,11 +5029,11 @@ if(watchList.length){
 var watchOpen=[],watchWait=0;
 watchList.forEach(function(w){
 var a=watchArtistOf(w);
-if(a&&a.status!=="closed") watchOpen.push(a.name); else watchWait++;
+if(a&&a.status!=="closed") watchOpen.push(a); else watchWait++;
 });
 cards.push({h:"🔔 開單提醒",
 p:watchOpen.length
-? watchOpen.join("、")+" 已重新開放委託，趁排單還少先去委託他。"
+? verifiedFirst(watchOpen).map(function(a){ return a.name+verifiedTag(a); }).join("、")+" 已重新開放委託，趁排單還少先去委託他。"
 : "你盯著 "+watchWait+" 位暫停接單的繪師，他們一開放委託這裡就會提醒你，不用自己一直回來看。",
 btn:watchOpen.length? "去委託他":"看我的提醒",go:"artists"});
 }
@@ -5304,6 +5320,7 @@ if(matchState.budget){
 if(price<=matchState.budget){ score+=25; why.push(pkg.name+" "+NT(price)+" 起，在預算內"); }
 else score-=Math.min(40,(price-matchState.budget)/25);
 }else why.push(pkg.name+" "+NT(price)+" 起");
+if(isIdVerified(a)){ score+=6; why.push("🛡️ 已通過身分驗證"); }
 if(a.lowTraffic){ score+=6; why.push("95折（平台出折扣）"); }
 if(a.real) score+=8;
 try{ if(artistPerms(a).priority) score+=4; }catch(e){}
@@ -5330,6 +5347,7 @@ return a.status!=="closed" && isUnlocked(a,pkg);
 }).map(function(a){ return matchScore(a,pkg); })
 .sort(function(x,y){
 return (x.over?1:0)-(y.over?1:0) || y.score-x.score
+|| (isIdVerified(y.a)?1:0)-(isIdVerified(x.a)?1:0)
 || (y.a.done||0)-(x.a.done||0) || x.price-y.price;
 }).slice(0,3);
 }
@@ -5415,7 +5433,7 @@ var a=r.a;
 return '<div class="match-row" data-match-row="'+escHtml(favKeyOf(a))+'">'
 +'<span class="match-rank" aria-hidden="true">'+medals[i]+'</span>'
 +'<div class="match-main"><span class="match-name">'+escHtml(a.name)+'</span> '
-+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)
 +' <span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
 +'<p class="match-why">'+escHtml(r.why.join("・"))
 +(r.over? '・<span class="match-over">'+escHtml(pkg.name)+' '+NT(r.price)+' 起，超出預算 '+NT(r.price-matchState.budget)+'，是目前最接近的選擇</span>' : "")

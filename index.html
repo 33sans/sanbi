@@ -4380,7 +4380,9 @@ if(btn) btn.addEventListener("click",function(){ openArtistPortfolio(a,btn); });
    喜歡的繪師按 ♥ 收藏，存在這台裝置（localStorage，不需登入）；
    下次回來在找繪師最上方直接看到收藏清單與接單狀態，不用重新搜尋。
    真繪師以 user_id 為鍵、示範繪師以示範 id 為鍵，與分享連結同一把鍵。
-   收藏只存 id，不存個人資料；換裝置不會同步，介面明講。 */
+   收藏只存 id，不存個人資料。未登入存在這台裝置；登入後同步到
+   帳號（user_artist_watch 表，SQL 未跑時誠實降級回本機），換裝置
+   登入同一帳號就看得到，介面明講目前狀態。 */
 var FAV_KEY="sanbi_fav_artists";
 var favOnly=false;
 function loadFavIds(){
@@ -4395,6 +4397,10 @@ return out.slice(0,200);
 }catch(e){ return []; }
 }
 var favIds=loadFavIds();
+function saveFavIds(){
+try{ localStorage.setItem(FAV_KEY,JSON.stringify(favIds)); }catch(e){}
+try{ scheduleWatchSyncPush(); }catch(e){}
+}
 function favKeyOf(a){ return a? (a.real? a.userId : a.id) : ""; }
 function isFavArtist(a){ return !!a && favIds.indexOf(favKeyOf(a))>=0; }
 function favBtnHtml(a,extraCls){
@@ -4435,7 +4441,7 @@ if(a.real&&!favWorks[key]){ favWorks[key]={seen:null,latest:null,notified:null,h
 toast("已收藏 "+(a.name||"繪師")+"，下次回來在「找繪師」最上方就能找到他，他上新作品也會標示");
 try{ checkFavNewWorks(true); }catch(e){}
 }
-try{ localStorage.setItem(FAV_KEY,JSON.stringify(favIds)); }catch(e){}
+saveFavIds();
 syncFavUi();
 /* 只看收藏時取消收藏，該卡要即時離開列表；焦點還給收藏開關不迷路 */
 if(favOnly && typeof renderArtists==="function"){
@@ -4458,7 +4464,7 @@ if(a) found.push(a); else missing++;
 });
 strip.hidden=false;
 strip.innerHTML='<h3>♥ 我收藏的繪師（'+favIds.length+'）</h3>'
-+'<p class="fav-note">收藏存在這台裝置，下次回來直接從這裡找人。真繪師上新作品時這裡會標「有新作品」（回到三筆才看得到）；先看他還接不接單，再決定委託。</p>'
++'<p class="fav-note">'+watchSyncNote()+'真繪師上新作品時這裡會標「有新作品」（回到三筆才看得到）；先看他還接不接單，再決定委託。</p>'
 +found.map(function(a){
 return '<div class="fav-row" data-fav-row="'+escHtml(favKeyOf(a))+'">'
 +'<span class="fav-name">'+escHtml(a.name)+'</span>'
@@ -4504,7 +4510,8 @@ return out;
 }
 var favWorks=loadFavWorks();
 var favWorksCheckedAt=0, favWorksChecking=false;
-function saveFavWorks(){ try{ localStorage.setItem(FAV_WORKS_KEY,JSON.stringify(favWorks)); }catch(e){} }
+function saveFavWorks(){ try{ localStorage.setItem(FAV_WORKS_KEY,JSON.stringify(favWorks)); }catch(e){}
+try{ scheduleWatchSyncPush(); }catch(e){} }
 function favHasNewWork(a){
 if(!a||!a.real||typeof favWorks==="undefined"||!favWorks) return false;
 var r=favWorks[a.userId];
@@ -4571,12 +4578,174 @@ try{ renderHomeReturn(); }catch(e){}
 }
 
 
+
+/* ---------- 收藏／開單提醒跨裝置同步（登入後跟著帳號走） ----------
+   FB 社團收藏的繪師換手機就找不到；三筆登入後把收藏、開單提醒與
+   新作品紀錄同步到帳號（user_artist_watch，自己只能讀寫自己的列，
+   RLS 在合併 SQL 裡）。SQL 未跑、表還不存在時誠實降級：照樣存在
+   這台裝置，介面明講「同步尚未開通」，不假裝已同步。
+   合併規則：訪客時期在本機累積的，第一次登入併入帳號一起上傳；
+   本機資料已屬於另一個帳號時，換帳號以新帳號的雲端清單為準，
+   不把上一個人的收藏串給下一個人。登入後的增刪改自動推送。 */
+var WATCH_SYNC_UID_KEY="sanbi_watch_sync_uid";
+var watchSync={uid:null,state:"local",serverKeys:{},timer:null,pulling:false};
+function watchSyncNote(){
+if(typeof currentUser!=="undefined"&&currentUser){
+if(watchSync.state==="synced"&&watchSync.uid===currentUser.id)
+return "已同步到你的帳號，換裝置登入同一帳號就看得到。";
+if(watchSync.state==="loading") return "正在和你的帳號同步…";
+return "帳號同步尚未開通，先存在這台裝置，開通後登入會自動補上。";
+}
+return "存在這台裝置；登入後會同步到你的帳號，換裝置也看得到。";
+}
+function watchSyncRows(){
+var rows=[];
+favIds.forEach(function(id){
+var r=favWorks[id]||{};
+rows.push({kind:"fav",artist_key:id,artist_name:"",notified:false,
+seen_work_id:r.seen||null,latest_work_id:r.latest||null,
+notified_work_id:r.notified||null,has_new_work:!!r.hasNew,baseline:!!r.baseline});
+});
+if(typeof watchList!=="undefined"&&Array.isArray(watchList))
+watchList.forEach(function(w){
+rows.push({kind:"watch",artist_key:w.id,
+artist_name:String(w.name||"").slice(0,40),notified:!!w.notified,
+seen_work_id:null,latest_work_id:null,notified_work_id:null,
+has_new_work:false,baseline:false});
+});
+return rows;
+}
+function scheduleWatchSyncPush(){
+if(watchSync.state!=="synced"||!watchSync.uid) return;
+if(typeof currentUser==="undefined"||!currentUser||currentUser.id!==watchSync.uid) return;
+if(watchSync.timer) clearTimeout(watchSync.timer);
+watchSync.timer=setTimeout(pushWatchSync,600);
+}
+function pushWatchSync(){
+watchSync.timer=null;
+if(watchSync.state!=="synced"||!watchSync.uid) return;
+if(typeof sb==="undefined"||!sb||typeof currentUser==="undefined"
+||!currentUser||currentUser.id!==watchSync.uid) return;
+var uid=watchSync.uid;
+var rows=watchSyncRows().map(function(r){
+r.user_id=uid; r.updated_at=new Date().toISOString(); return r; });
+var nowKeys={};
+rows.forEach(function(r){ nowKeys[r.kind+"|"+r.artist_key]=1; });
+var gone=Object.keys(watchSync.serverKeys).filter(function(k){ return !nowKeys[k]; });
+var jobs=[];
+if(rows.length) jobs.push(Promise.resolve(
+sb.from("user_artist_watch").upsert(rows,{onConflict:"user_id,kind,artist_key"})));
+gone.forEach(function(k){
+var i=k.indexOf("|");
+jobs.push(Promise.resolve(sb.from("user_artist_watch").delete()
+.eq("user_id",uid).eq("kind",k.slice(0,i)).eq("artist_key",k.slice(i+1))));
+});
+if(!jobs.length){ watchSync.serverKeys=nowKeys; return; }
+Promise.all(jobs).then(function(results){
+if(!currentUser||currentUser.id!==uid) return;
+var bad=results.some(function(r){ return r&&r.error; });
+if(bad){ watchSync.state="unavailable"; }
+else watchSync.serverKeys=nowKeys;
+try{ syncFavUi(); }catch(e){}
+try{ if(typeof syncWatchUi==="function") syncWatchUi(); }catch(e){}
+}).catch(function(){
+if(currentUser&&currentUser.id===uid) watchSync.state="unavailable";
+});
+}
+function applyWatchSyncRows(rows,mergeLocal){
+var fav=[],works={},watch=[];
+(rows||[]).forEach(function(r){
+if(!r||typeof r.artist_key!=="string"||!r.artist_key||r.artist_key.length>80) return;
+if(r.kind==="fav"){
+if(fav.indexOf(r.artist_key)<0) fav.push(r.artist_key);
+works[r.artist_key]={
+seen:(typeof r.seen_work_id==="string"&&r.seen_work_id.length<=80)?r.seen_work_id:null,
+latest:(typeof r.latest_work_id==="string"&&r.latest_work_id.length<=80)?r.latest_work_id:null,
+notified:(typeof r.notified_work_id==="string"&&r.notified_work_id.length<=80)?r.notified_work_id:null,
+hasNew:!!r.has_new_work,baseline:!!r.baseline};
+}else if(r.kind==="watch"&&!watch.some(function(w){return w.id===r.artist_key;})){
+watch.push({id:r.artist_key,
+name:(typeof r.artist_name==="string"?r.artist_name.slice(0,40):""),
+notified:!!r.notified});
+}
+});
+if(mergeLocal){
+favIds.forEach(function(id){ if(fav.indexOf(id)<0) fav.push(id); });
+Object.keys(favWorks).forEach(function(id){
+if(fav.indexOf(id)<0) return;
+var local=favWorks[id], remote=works[id];
+if(!remote){ works[id]=local; return; }
+works[id]={seen:local.seen||remote.seen,latest:local.latest||remote.latest,
+notified:local.notified||remote.notified,
+hasNew:!!(local.hasNew||remote.hasNew),
+baseline:!!(local.baseline&&remote.baseline)};
+});
+if(typeof watchList!=="undefined"&&Array.isArray(watchList))
+watchList.forEach(function(w){
+var hit=watch.filter(function(x){return x.id===w.id;})[0];
+if(hit){ hit.notified=!!(hit.notified||w.notified); if(!hit.name) hit.name=w.name||""; }
+else watch.push({id:w.id,name:w.name||"",notified:!!w.notified});
+});
+}
+favIds=fav.slice(0,200); favWorks=works;
+if(typeof watchList!=="undefined") watchList=watch.slice(0,100);
+try{ localStorage.setItem(FAV_KEY,JSON.stringify(favIds)); }catch(e){}
+try{ localStorage.setItem(FAV_WORKS_KEY,JSON.stringify(favWorks)); }catch(e){}
+if(typeof WATCH_KEY!=="undefined")
+try{ localStorage.setItem(WATCH_KEY,JSON.stringify(watchList)); }catch(e){}
+}
+function pullWatchSync(){
+if(typeof sb==="undefined"||!sb||typeof currentUser==="undefined"||!currentUser){
+watchSync={uid:null,state:"local",serverKeys:{},timer:null,pulling:false};
+try{ syncFavUi(); }catch(e){}
+try{ if(typeof syncWatchUi==="function") syncWatchUi(); }catch(e){}
+return;
+}
+var uid=currentUser.id;
+if(watchSync.uid===uid&&(watchSync.state==="loading"||watchSync.state==="synced")) return;
+var prevUid=null;
+try{ prevUid=localStorage.getItem(WATCH_SYNC_UID_KEY); }catch(e){}
+watchSync={uid:uid,state:"loading",serverKeys:{},timer:null,pulling:true};
+try{ syncFavUi(); }catch(e){}
+Promise.resolve(sb.from("user_artist_watch")
+.select("kind,artist_key,artist_name,notified,seen_work_id,latest_work_id,notified_work_id,has_new_work,baseline")
+.eq("user_id",uid).limit(400))
+.then(function(res){
+if(!currentUser||currentUser.id!==uid) return;
+watchSync.pulling=false;
+if(res.error){
+watchSync.state="unavailable";
+try{ syncFavUi(); }catch(e){}
+try{ if(typeof syncWatchUi==="function") syncWatchUi(); }catch(e){}
+return;
+}
+var rows=res.data||[];
+var serverKeys={};
+rows.forEach(function(r){ serverKeys[r.kind+"|"+r.artist_key]=1; });
+/* 本機資料屬於別的帳號：以這個帳號的雲端清單為準，不串上一個人的 */
+applyWatchSyncRows(rows, !(prevUid&&prevUid!==uid));
+watchSync.state="synced"; watchSync.serverKeys=serverKeys;
+try{ localStorage.setItem(WATCH_SYNC_UID_KEY,uid); }catch(e){}
+try{ syncFavUi(); }catch(e){}
+try{ if(typeof syncWatchUi==="function") syncWatchUi(); }catch(e){}
+try{ checkFavNewWorks(true); }catch(e){}
+try{ if(typeof checkWatchReopened==="function") checkWatchReopened(); }catch(e){}
+scheduleWatchSyncPush();
+}).catch(function(){
+if(currentUser&&currentUser.id===uid){
+watchSync.pulling=false; watchSync.state="unavailable";
+try{ syncFavUi(); }catch(e){}
+}
+});
+}
+
 /* ---------- 開單提醒（暫停接單不用自己盯） ----------
    FB 社團繪師暫停接單，買家只能自己反覆回去看有沒有開；
    三筆把想委託的人記下來（這台裝置），他重新開放委託時，
    首頁回訪面板與找繪師最上方直接提醒，一鍵委託。
-   誠實邊界：提醒存在這台裝置、回到三筆才看得到，不是推播；
-   換裝置不會同步，介面明講。只存 id 與公開暱稱，不存個資。 */
+   誠實邊界：回到三筆才看得到，不是推播；未登入存在這台裝置，
+   登入後同步到帳號（見上方跨裝置同步），介面明講目前狀態。
+   只存 id 與公開暱稱，不存個資。 */
 var WATCH_KEY="sanbi_open_watch";
 function loadWatchList(){
 try{
@@ -4594,7 +4763,8 @@ return out.slice(0,100);
 }catch(e){ return []; }
 }
 var watchList=loadWatchList();
-function saveWatchList(){ try{ localStorage.setItem(WATCH_KEY,JSON.stringify(watchList)); }catch(e){} }
+function saveWatchList(){ try{ localStorage.setItem(WATCH_KEY,JSON.stringify(watchList)); }catch(e){}
+try{ scheduleWatchSyncPush(); }catch(e){} }
 function watchKeyOf(a){ return a? (a.real? a.userId : a.id) : ""; }
 function isWatchArtist(a){ return !!a && watchList.some(function(w){ return w.id===watchKeyOf(a); }); }
 function watchArtistOf(w){
@@ -4630,7 +4800,7 @@ watchList.forEach(function(w,j){ if(w.id===key) i=j; });
 if(i>=0){ watchList.splice(i,1); toast("已取消 "+(a.name||"繪師")+" 的開單提醒"); }
 else{
 watchList.unshift({id:key,name:String(a.name||"").slice(0,40),notified:false});
-toast("已設開單提醒："+(a.name||"繪師")+" 重新開放委託時，你回到三筆首頁或找繪師就會看到（存在這台裝置）");
+toast("已設開單提醒："+(a.name||"繪師")+" 重新開放委託時，你回到三筆首頁或找繪師就會看到");
 }
 saveWatchList(); syncWatchUi();
 }
@@ -4666,7 +4836,7 @@ strip.innerHTML='<h3>🔔 我的開單提醒（'+watchList.length+'）</h3>'
 +'<p class="fav-note">'
 +(reopened? reopened+" 位已經重新開放委託，趁排單還少先委託他。"
 :"他們重新開放委託時，這裡和首頁會提醒你，不用自己一直回來盯。")
-+'提醒存在這台裝置，回到三筆才看得到。</p>'+rows;
++watchSyncNote()+'回到三筆才看得到。</p>'+rows;
 strip.querySelectorAll("[data-watch-row]").forEach(function(row){
 var a=ARTISTS.filter(function(x){ return watchKeyOf(x)===row.getAttribute("data-watch-row"); })[0];
 if(a){ bindWorks(row,a); bindCommission(row,a); }
@@ -8637,6 +8807,7 @@ if(!$("artist-dashboard").hidden) enterArtistDashboard();
 try{ updateOrder(); }catch(e){}
 if(typeof enterMyOrders==="function") enterMyOrders();
 try{ renderHomeReturn(); }catch(e){}
+try{ if(typeof pullWatchSync==="function") pullWatchSync(); }catch(e){}
 }
 
 /* ----- 真繪師：找繪師列表併入資料庫已核准繪師 ----- */

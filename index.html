@@ -414,6 +414,7 @@
     border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
   .watch-btn[aria-pressed="true"]{background:var(--paper);color:var(--sub)}
   .watch-open{font-weight:900;color:var(--mint-d)}
+  .fav-due{font-weight:700;color:var(--sub);font-size:.92rem}
   .fav-new{font-weight:900;color:#fff;background:var(--coral);border:1.5px solid var(--ink);
     border-radius:999px;padding:2px 10px;font-size:.82rem;white-space:nowrap}
   /* 一分鐘配對：回答四題就推薦三位，不用逐篇翻文、私訊問價問排單 */
@@ -2126,7 +2127,7 @@
 </select></label>
 <label>排序
 <select id="filterSort" name="sort" aria-label="繪師排序方式">
-<option value="rec">推薦</option><option value="price">價格低到高</option><option value="rating">評價高到低</option><option value="done">完成單多</option><option value="queue">排單少</option><option value="fast">交稿快</option>
+<option value="rec">推薦</option><option value="price">價格低到高</option><option value="rating">評價高到低</option><option value="done">完成單多</option><option value="queue">排單少</option><option value="fast">交稿快</option><option value="due">預計交稿日早</option>
 </select></label>
 <button type="button" class="chip" id="openOnlyToggle" aria-pressed="false">只看接單中</button>
 <button type="button" class="chip" id="verifiedToggle" aria-pressed="false">🛡️ 只看已驗證</button>
@@ -4507,6 +4508,7 @@ return '<div class="fav-row" data-fav-row="'+escHtml(favKeyOf(a))+'">'
 +(favHasNewWork(a)?'<span class="fav-new">🖼️ 有新作品</span>':'')
 +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
 +fromPriceHtml(a)
++(dueEstimateText(a)? '<span class="fav-due">📅 '+escHtml(dueEstimateText(a))+'</span>' : '')
 +'<span class="fav-spacer"></span>'
 +worksBtn(a)+commissionBtn(a)+favBtnHtml(a)+cmpBtnHtml(a)
 +'</div>';
@@ -5278,6 +5280,33 @@ try{ syncCmpUi(); }catch(e){}
 })();
 
 
+/* ---------- 現在委託預計交稿日（全站同一口徑） ----------
+   FB 社團問「現在委託何時交稿」要私訊等回覆；三筆排單數、平均天數、
+   休假日本來就公開，直接推估出日期講在卡片/配對/安心卡上。
+   暫停接單、日程未載入、數字不合理一律回 null，不編日期。 */
+function dueEstimateFor(a){
+try{
+if(!a || a.status==="closed") return null;
+var info=artistSchedInfo(a);
+if(a.real && !info.loaded) return null;
+if(typeof info.queue!=="number" || !isFinite(info.queue) || info.queue<0 || info.queue>200) return null;
+if(typeof info.avg!=="number" || !isFinite(info.avg) || info.avg<1 || info.avg>90) return null;
+var due=estimateDue(info);
+var today=new Date(); today.setHours(0,0,0,0);
+var days=Math.round((new Date(due.getFullYear(),due.getMonth(),due.getDate())-today)/86400000);
+if(!(days>=0) || days>400) return null;
+return {date:due,days:days,queue:info.queue,avg:info.avg,demo:!!info.demo};
+}catch(e){ return null; }
+}
+function dueDateText(est){
+return est? (est.date.getMonth()+1)+"/"+est.date.getDate() : "";
+}
+function dueEstimateText(a){
+var est=dueEstimateFor(a);
+if(!est) return "";
+return "現在委託預計 "+dueDateText(est)+" 交稿（約 "+est.days+" 天後，依排單推估）";
+}
+
 /* ---------- 一分鐘幫我選繪師（配對嚮導） ----------
    FB 社團選人只能逐篇翻貼文、私訊逐一問價問排單；三筆價格、評價、
    排單本來就公開，回答四題（品項/預算/風格/最重視什麼）直接推薦
@@ -5312,32 +5341,36 @@ function matchPkg(){
 return PACKAGES.filter(function(pk){ return pk.id===matchState.pkg; })[0]||PACKAGES[0];
 }
 function matchScore(a,pkg){
-var price=displayPrice(a,pkg), score=0, why=[];
+var price=displayPrice(a,pkg), score=0;
+var styleWhy="", priceWhy="", trustWhy="", ratingWhy="", dueWhy="";
 var hit=matchState.styles.filter(function(st){ return (a.styles||[]).indexOf(st)>=0; });
 score+=hit.length*30;
-if(hit.length) why.push("風格符合："+hit.join("、"));
+if(hit.length) styleWhy="風格符合："+hit.join("、");
 if(matchState.budget){
-if(price<=matchState.budget){ score+=25; why.push(pkg.name+" "+NT(price)+" 起，在預算內"); }
+if(price<=matchState.budget){ score+=25; priceWhy=pkg.name+" "+NT(price)+" 起，在預算內"; }
 else score-=Math.min(40,(price-matchState.budget)/25);
-}else why.push(pkg.name+" "+NT(price)+" 起");
-if(isIdVerified(a)){ score+=6; why.push("🛡️ 已通過身分驗證"); }
-if(a.lowTraffic){ score+=6; why.push("95折（平台出折扣）"); }
+}else priceWhy=pkg.name+" "+NT(price)+" 起";
+if(isIdVerified(a)){ score+=6; trustWhy="🛡️ 已通過身分驗證"; }
+if(a.lowTraffic){ score+=6; trustWhy=trustWhy? trustWhy+"・95折（平台出折扣）" : "95折（平台出折扣）"; }
 if(a.real) score+=8;
 try{ if(artistPerms(a).priority) score+=4; }catch(e){}
 var info=null;
 try{ var si=artistSchedInfo(a); if(!(a.real&&!si.loaded)) info=si; }catch(e){}
+var est=dueEstimateFor(a);
 var pr=matchState.priority;
 if(pr==="price") score-=Math.min(30,price/60);
 else if(pr==="rating") score+=(a.rating>0? a.rating*10 : 34)+Math.min(10,(a.done||0)/10);
-else if(pr==="queue") score+=info? -Math.min(30,info.queue*5) : 0;
-else if(pr==="fast") score+=info? -Math.min(30,info.avg*2.5) : 0;
+else if(pr==="queue") score+=info? -Math.min(30,info.queue*5)-(est? Math.min(6,est.days/10) : 0) : 0;
+else if(pr==="fast") score+=est? -Math.min(36,est.days*1.2) : (info? -Math.min(30,info.avg*2.5) : 0);
 else score+=(a.rating>0? a.rating*4 : 14)-Math.min(16,price/120)
-+(info? -Math.min(12,info.queue*2)-Math.min(8,info.avg) : 0);
-if(a.rating>0) why.push("評價 ★ "+a.rating.toFixed(1)+"・完成 "+(a.done||0)+" 單");
-else why.push("新繪師，正在累積第一批評價");
-if(info) why.push("排單 "+info.queue+" 單・約 "+info.avg+" 天交稿");
-else why.push("日程開通中，委託前先聊聊確認時間");
-return {a:a,price:price,score:score,why:why.slice(0,4),
++(est? -Math.min(16,est.days/3) : (info? -Math.min(12,info.queue*2)-Math.min(8,info.avg) : 0));
+if(a.rating>0) ratingWhy="評價 ★ "+a.rating.toFixed(1)+"・完成 "+(a.done||0)+" 單";
+else ratingWhy="新繪師，正在累積第一批評價";
+if(est) dueWhy="排單 "+est.queue+" 單・現在委託預計 "+dueDateText(est)+" 交稿（約 "+est.days+" 天後，推估）";
+else if(info) dueWhy="排單 "+info.queue+" 單・約 "+info.avg+" 天交稿";
+else dueWhy="日程開通中，委託前先聊聊確認時間";
+var why=[styleWhy,priceWhy,dueWhy,trustWhy,ratingWhy].filter(Boolean);
+return {a:a,price:price,score:score,why:why.slice(0,5),dueDays:est? est.days : null,
 over:!!matchState.budget&&price>matchState.budget};
 }
 function matchRecommend(){
@@ -5348,6 +5381,7 @@ return a.status!=="closed" && isUnlocked(a,pkg);
 .sort(function(x,y){
 return (x.over?1:0)-(y.over?1:0) || y.score-x.score
 || (isIdVerified(y.a)?1:0)-(isIdVerified(x.a)?1:0)
+|| (x.dueDays===null?1e9:x.dueDays)-(y.dueDays===null?1e9:y.dueDays)
 || (y.a.done||0)-(x.a.done||0) || x.price-y.price;
 }).slice(0,3);
 }
@@ -5591,10 +5625,13 @@ schedTxt="目前暫停接單，可按下方「開單提醒我」，重新開放�
 }else{
 var info=null;
 try{ info=artistSchedInfo(a); }catch(e){}
-if(info && info.loaded && typeof info.queue==="number")
-schedTxt="接單中・目前排單 "+info.queue+" 單・約 "+info.avg+" 天交稿，預計交稿日下單前先講好。"
+if(info && info.loaded && typeof info.queue==="number"){
+var est=dueEstimateFor(a);
+schedTxt="接單中・目前排單 "+info.queue+" 單・約 "+info.avg+" 天交稿"
++(est? "，現在委託預計 "+dueDateText(est)+" 交稿（約 "+est.days+" 天後，依排單與休假推估，實際以聊天室約定為準）"
+: "，預計交稿日下單前先講好")+"。"
 +(info.demo?"（示範日程）":"");
-else
+}else
 schedTxt="接單中，排單與交稿時間可在聊天室跟繪師確認。";
 }
 items.push(["🗓️ 排單狀態",schedTxt]);
@@ -6040,7 +6077,7 @@ if(!d || typeof d!=="object" || Array.isArray(d)) return;
 if(findPkgById(d.pkg) && $("filterPkg")) $("filterPkg").value=d.pkg;
 if(["200","300","500","800","1000","1500","2000","3000"].indexOf(String(d.budget))>=0 && $("filterBudget"))
 $("filterBudget").value=String(d.budget);
-if(["rec","price","rating","done","queue","fast"].indexOf(d.sort)>=0 && $("filterSort"))
+if(["rec","price","rating","done","queue","fast","due"].indexOf(d.sort)>=0 && $("filterSort"))
 $("filterSort").value=d.sort;
 openOnly=d.openOnly===true;
 verifiedOnly=d.verifiedOnly===true;
@@ -6088,6 +6125,9 @@ d=(x.status==="closed"?1:0)-(y.status==="closed"?1:0) || qx.queue-qy.queue || qx
 }else if(sortMode==="fast"){
 var fx=artistQueueSortInfo(x), fy=artistQueueSortInfo(y);
 d=(x.status==="closed"?1:0)-(y.status==="closed"?1:0) || fx.avg-fy.avg || fx.queue-fy.queue;
+}else if(sortMode==="due"){
+var ex=dueEstimateFor(x), ey=dueEstimateFor(y);
+d=(ex?0:1)-(ey?0:1) || (ex&&ey? ex.days-ey.days || ex.queue-ey.queue : 0);
 }
 if(d) return d;
 var px2=artistPerms(x).priority?0:1, py2=artistPerms(y).priority?0:1;
@@ -6106,7 +6146,7 @@ if(openOnly) cond.push("接單中");
 if(verifiedOnly) cond.push("已驗證");
 var vtEl=$("verifiedToggle");
 if(vtEl) vtEl.textContent="🛡️ 只看已驗證（"+ARTISTS.filter(isIdVerified).length+"）";
-var sortLabel={price:"價格低到高",rating:"評價高到低",done:"完成單多",queue:"排單少",fast:"交稿快"}[sortMode];
+var sortLabel={price:"價格低到高",rating:"評價高到低",done:"完成單多",queue:"排單少",fast:"交稿快",due:"預計交稿日早"}[sortMode];
 if(sortLabel) cond.push(sortLabel);
 if(countEl) countEl.textContent=(list.length
 ? (favOnly? "我的收藏顯示 "+list.length+" 位繪師" : "目前顯示 "+list.length+" 位繪師")
@@ -9109,8 +9149,11 @@ function scheduleLineHtml(a){
 try{
 var info=artistSchedInfo(a);
 if(a.real && !info.loaded) return '<p class="sched-line">日程開通中</p>';
+var est=(a.status!=="closed")? dueEstimateFor(a) : null;
 return '<p class="sched-line">排單中 <b>'+info.queue+'</b> 單・約 <b>'+info.avg+'</b> 天交稿・'
-+nextAvailableText(info)+(info.demo?"（示範日程）":"")+"</p>";
++nextAvailableText(info)+(info.demo?"（示範日程）":"")
++(est? '<br>📅 現在委託預計 <b>'+dueDateText(est)+'</b> 交稿（約 '+est.days+' 天後，推估）' : "")
++"</p>";
 }catch(e){ return ""; }
 }
 function estimateDue(info){

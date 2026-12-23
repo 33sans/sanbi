@@ -405,6 +405,20 @@
   .home-return-bar{height:10px;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
   .home-return-bar i{display:block;height:100%;background:var(--mint)}
   @media (max-width:760px){.home-return-grid{grid-template-columns:1fr}}
+  /* 首頁即時榜：現在可委託、最快交稿，不用逐位私訊問排單 */
+  .fast-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .fast-card{border:2px solid var(--ink);border-radius:var(--radius);background:var(--paper);
+    padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0;box-shadow:var(--shadow)}
+  .fast-rank{align-self:flex-start;background:var(--yellow);color:#20212E;border:1.5px solid var(--ink);
+    border-radius:999px;padding:2px 12px;font-weight:900;font-size:.88rem}
+  .fast-name{font-weight:900;font-size:1.1rem;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;overflow-wrap:anywhere}
+  .fast-due{font-size:1.35rem;font-weight:900;line-height:1.25}
+  .fast-due small{display:block;font-size:.9rem;color:var(--sub);font-weight:700}
+  .fast-meta{color:var(--sub);font-size:.92rem;display:flex;flex-wrap:wrap;gap:4px 14px}
+  .fast-meta b{color:var(--ink)}
+  .fast-foot{margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+  .fast-empty{border:2px dashed var(--line);border-radius:var(--radius);padding:18px;color:var(--sub)}
+  @media (max-width:900px){.fast-grid{grid-template-columns:1fr}}
   /* 繪師比較籃：價格/評價/排單/交稿並排，一次看完不用逐位私訊問 */
   .cmp-btn{min-height:44px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);
     border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
@@ -2048,6 +2062,19 @@
 <p class="home-return-sub">委託進度、收藏的繪師、今日專注，一頁看完下一步。</p>
 <div class="home-return-grid" id="homeReturnGrid"></div>
 </div></div>
+</section>
+
+<section class="home-sec" aria-label="現在可委託、最快交稿的繪師">
+<div class="wrap">
+<div class="home-sec-head">
+<div>
+<h2>⚡ 現在可委託・最快交稿</h2>
+<p>接單中的繪師依目前排單與休假日推估交稿日排序，現在委託何時交稿，一眼看完不用私訊問。推估僅供參考，實際以聊天確認為準；示範繪師為示範日程。</p>
+</div>
+<button type="button" class="btn btn-ink" id="homeFastAllBtn">依交稿日看全部</button>
+</div>
+<div class="fast-grid" id="homeFastGrid"></div>
+</div>
 </section>
 
 <section class="home-sec" aria-label="口碑和單量都站得住的繪師">
@@ -5960,6 +5987,41 @@ bindWorks(card,a);
 bindFav(card,a);
 return card;
 }
+/* 首頁即時榜：接單中且推估得出交稿日者，依交稿日早排序（同日已驗證、評價高優先）。
+   暫停接單、日程未載入、數字不合理者不進榜，不編日期。 */
+function fastNowList(){
+return ARTISTS.filter(function(a){ return a.id!==COVER_ARTIST_ID && a.status!=="closed"; })
+.map(function(a){ return {a:a,est:dueEstimateFor(a)}; })
+.filter(function(x){ return !!x.est; })
+.sort(function(x,y){ return x.est.days-y.est.days
+|| (isIdVerified(y.a)?1:0)-(isIdVerified(x.a)?1:0)
+|| (y.a.rating||0)-(x.a.rating||0) || (y.a.done||0)-(x.a.done||0); })
+.slice(0,3);
+}
+function renderHomeFast(){
+var grid=$("homeFastGrid"); if(!grid) return;
+grid.innerHTML="";
+var list=fastNowList();
+if(!list.length){
+var empty=document.createElement("div"); empty.className="fast-empty";
+empty.textContent="目前沒有能推估交稿日的接單中繪師（日程載入後會自動更新），先到找繪師看看，或用一分鐘配對選人。";
+grid.appendChild(empty); return;
+}
+list.forEach(function(x,i){
+var a=x.a, est=x.est;
+var card=document.createElement("article"); card.className="fast-card";
+card.innerHTML=
+'<span class="fast-rank">'+(i===0?"⚡ 最快交稿":"第 "+(i+1)+" 快")+'</span>'
++'<div class="fast-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)+'</div>'
++'<div class="fast-due">預計 '+dueDateText(est)+' 交稿<small>約 '+est.days+' 天後・依目前排單推估'+(est.demo?"（示範日程）":"")+'</small></div>'
++'<div class="fast-meta"><span>排單中 <b>'+est.queue+'</b> 單</span><span>平均約 <b>'+est.avg+'</b> 天一單</span>'
++ratingHtml(a)+'<span>累計 <b>'+(a.done||0)+'</b> 單</span></div>'
++'<div class="fast-foot">'+fromPriceHtml(a)+favBtnHtml(a)+worksBtn(a)+commissionBtn(a)+'</div>';
+bindCommission(card,a); bindWorks(card,a); bindFav(card,a);
+grid.appendChild(card);
+});
+}
 function renderHomeGroups(){
 var pool=ARTISTS.filter(function(a){ return a.id!==COVER_ARTIST_ID; });
 /* 真繪師才能真聊天/真建單，首頁曝光真人優先於示範；同為真人再看優先曝光與單量/評分 */
@@ -5982,9 +6044,19 @@ var rising=risingReal.concat(risingFill).slice(0,3);
 $("homeTopGrid").innerHTML=""; $("homeRisingGrid").innerHTML="";
 top.forEach(function(a,i){ $("homeTopGrid").appendChild(buildRankRow(a,i+1)); });
 rising.forEach(function(a){ $("homeRisingGrid").appendChild(buildStickerCard(a)); });
+try{ renderHomeFast(); }catch(e){}
 }
 try{ renderHomeGroups(); }catch(e){}
 try{ renderHomeReturn(); }catch(e){}
+(function(){
+var b=$("homeFastAllBtn"); if(!b) return;
+b.addEventListener("click",function(){
+var sel=$("filterSort"); if(sel) sel.value="due";
+try{ if(typeof saveFindPrefs==="function") saveFindPrefs(); }catch(e){}
+try{ if(typeof renderArtists==="function") renderArtists(); }catch(e){}
+showTab("artists");
+});
+})();
 
 /* 示範日程資料須在首次渲染前定義（原定義在日程區段，太晚會讓 renderArtists throw 癱瘓全站） */
 var DEMO_SCHED={
@@ -5997,6 +6069,7 @@ luna:{queue:1,avg:5,off:[8],busy:[12]},
 moyan:{queue:6,avg:14,off:[25,26,27],busy:[2,3,4,5]},
 youzi:{queue:0,avg:9,off:[1,2,3,4,5,6,7],busy:[]}
 };
+try{ renderHomeFast(); }catch(e){}
 
 /* ---------- 找繪師 ---------- */
 var boostOn=false;

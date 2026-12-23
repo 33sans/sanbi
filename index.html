@@ -1926,6 +1926,16 @@
     border-radius:999px;transition:width .4s ease}
   .lofi-week-row.done .lofi-week-fill{background:linear-gradient(90deg,#FFD94D,#F2B705)}
   .lofi-week-review{font-size:.82rem;font-weight:700;color:#6B4A2F;margin-top:8px}
+  .lofi-week-celebrate{margin-top:10px;background:#FFF3D6;border:2px dashed #B97F4E;
+    border-radius:12px;padding:10px 12px;text-align:left}
+  .lofi-week-celebrate[hidden]{display:none}
+  .lofi-week-celebrate .ttl{font-weight:900;color:#2B2118;font-size:.95rem}
+  .lofi-week-celebrate .sub{font-size:.82rem;font-weight:700;color:#6B4A2F;margin-top:2px}
+  @media (prefers-reduced-motion:no-preference){
+    .lofi-week-celebrate{animation:lofiCelebrateIn .45s ease}
+    @keyframes lofiCelebrateIn{from{opacity:0;transform:translateY(6px)}
+      to{opacity:1;transform:none}}
+  }
   .lofi-share-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   .lofi-share-btns button{border:2px solid #6B4A2F;background:#FFD94D;border-radius:999px;
     padding:8px 16px;font-weight:900;min-height:44px;cursor:pointer;color:#2B2118}
@@ -12565,17 +12575,33 @@ function updateAdminBadges(){
   if(bg){ bg.textContent=pendingItems; bg.hidden=pendingItems===0; }
   var pendingOrders=adminOrders.filter(function(o){return o.status==="pending_payment";}).length;
   var disputedOrders=adminOrders.filter(function(o){return o.status==="disputed";}).length;
-  if(bo){ bo.textContent=pendingOrders+disputedOrders; bo.hidden=(pendingOrders+disputedOrders)===0; }
+  /* 盯單前置到總覽：需要留意（放太久/逾交稿日，爭議另列）與快到交稿日
+     在總覽第一眼就看到，不用進訂單分頁才發現卡單。口徑與盯單台相同
+     （adminOrderWatch），訂單未載入時不宣稱沒有卡單。 */
+  var stuckOrders=0, soonOrders=0, attnOrders=0;
+  if(adminOrdersLoaded && typeof adminOrderWatch==="function"){
+    var nowMs=Date.now();
+    adminOrders.forEach(function(o){
+      var w=adminOrderWatch(o,nowMs);
+      if(w.stuck && o.status!=="disputed") stuckOrders++;
+      if(w.soon) soonOrders++;
+      if(o.status==="pending_payment"||o.status==="disputed"||w.stuck) attnOrders++;
+    });
+  }else attnOrders=pendingOrders+disputedOrders;
+  if(bo){ bo.textContent=attnOrders; bo.hidden=attnOrders===0; }
   var box=$("adminTodo"); if(!box) return;
   var todos=[];
-  if(pendingOrders>0) todos.push({n:pendingOrders,t:"待付款委託單",d:"買家已建立委託單，等平台指示付款",go:"orders"});
   if(disputedOrders>0) todos.push({n:disputedOrders,t:"爭議中委託單",d:"有委託單進入爭議，先看訂單內容",go:"orders"});
+  if(stuckOrders>0) todos.push({n:stuckOrders,t:"需要留意的委託單",d:"放太久或已超過預計交稿日，點下去只看這些單",go:"orders",watch:"stuck"});
+  if(soonOrders>0) todos.push({n:soonOrders,t:"快到預計交稿日",d:"3 天內要交稿的單，點下去只看這些單",go:"orders",watch:"soon"});
+  if(pendingOrders>0) todos.push({n:pendingOrders,t:"待付款委託單",d:"買家已建立委託單，等平台指示付款",go:"orders"});
   if(pendingArtists>0) todos.push({n:pendingArtists,t:"待審核繪師",d:"審核申請與身分證，核准或退回",go:"artists"});
   if(idPending>0) todos.push({n:idPending,t:"身分證待審核",d:"在繪師詳情裡確認身分證",go:"artists"});
   if(pendingItems>0) todos.push({n:pendingItems,t:"待審道具",d:"使用者設計的道具等你核准上架",go:"game"});
   if(pendingPayouts>0) todos.push({n:pendingPayouts,t:"分成待結算",d:"道具設計者分成帳本",go:"game"});
   box.innerHTML="<h3>待處理</h3>"+(todos.length? todos.map(function(x){
-    return '<button type="button" class="adm-todo-item" data-adm-goto="'+x.go+'">'
+    return '<button type="button" class="adm-todo-item" data-adm-goto="'+x.go+'"'
+      +(x.watch? ' data-adm-watch="'+x.watch+'"' : "")+'>'
       +'<span><span class="t">'+x.t+'</span><br><span class="d">'+x.d+"</span></span>"
       +'<span class="n">'+x.n+'</span><span class="go">前往 →</span></button>';
   }).join("") : '<p class="adm-todo-none">目前沒有待處理事項。</p>');
@@ -12595,7 +12621,14 @@ if(adminTabsEl) adminTabsEl.addEventListener("keydown",function(e){
 var adminTodoEl=$("adminTodo");
 if(adminTodoEl) adminTodoEl.addEventListener("click",function(e){
   var b=e.target.closest? e.target.closest("[data-adm-goto]") : null;
-  if(b) switchAdminTab(b.getAttribute("data-adm-goto"),true);
+  if(!b) return;
+  var watch=b.getAttribute("data-adm-watch");
+  if(watch){
+    adminOrderWatchOnly=watch==="stuck";
+    adminOrderSoonOnly=watch==="soon";
+    try{ renderAdminOrders(); }catch(err){}
+  }
+  switchAdminTab(b.getAttribute("data-adm-goto"),true);
 });
 function isAdmin(){ return isAdminProfile() || hasPerm("admin_access"); }
 function denyAdmin(msg){
@@ -12773,7 +12806,7 @@ function adminOrderInFilter(o,f){
    爭議中＝需要留意；交稿日 3 天內（含今天）＝快到期。
    progress／due_date 讀不到（step4 SQL 未跑）就只用狀態與建立時間，
    不假裝知道繪製進度。盯單台唯讀，不在這裡改狀態。 */
-var adminOrderWatchOnly=false;
+var adminOrderWatchOnly=false, adminOrderSoonOnly=false;
 function adminOrderAgeDays(o,now){
   var t=o&&o.created_at? new Date(o.created_at).getTime() : NaN;
   if(isNaN(t)) return null;
@@ -12894,7 +12927,7 @@ function renderAdminOrders(){
         +'<div class="watch-actions">'
         +'<button type="button" class="chip" data-adm-order-watch="only" aria-pressed="'
         +(adminOrderWatchOnly)+'">只看需要留意的（'+stuckN+'）</button>'
-        +(adminOrderWatchOnly
+        +((adminOrderWatchOnly||adminOrderSoonOnly)
           ? '<button type="button" class="chip" data-adm-order-watch="all" aria-pressed="false">看全部訂單</button>'
           : "")
         +"</div>";
@@ -12911,6 +12944,8 @@ function renderAdminOrders(){
   var list=adminOrders.filter(function(o){
     if(adminOrderWatchOnly && !(watchById[o.id] && watchById[o.id].stuck))
       return false;
+    if(adminOrderSoonOnly && !(watchById[o.id] && watchById[o.id].soon))
+      return false;
     if(!adminOrderInFilter(o,adminOrderFilter)) return false;
     if(!q) return true;
     var hay=[nickById[o.buyer_id]||"",nickById[o.artist_id]||"",
@@ -12921,6 +12956,8 @@ function renderAdminOrders(){
     listBox.innerHTML='<p class="adm-empty">'
       +(adminOrderWatchOnly
         ? "目前沒有需要留意的訂單，保管中的單都還在合理時間內。"
+        : adminOrderSoonOnly
+        ? "目前沒有快到預計交稿日的訂單。"
         : "這個分類／搜尋目前沒有訂單，換個篩選看看。")
       +"</p>";
     return;
@@ -12986,8 +13023,9 @@ var adminOrderWatchEl=$("adminOrderWatch");
 if(adminOrderWatchEl) adminOrderWatchEl.addEventListener("click",function(e){
   var b=e.target.closest? e.target.closest("[data-adm-order-watch]") : null;
   if(!b) return;
-  adminOrderWatchOnly=b.getAttribute("data-adm-order-watch")==="only"
-    ? !adminOrderWatchOnly : false;
+  var watchAct=b.getAttribute("data-adm-order-watch");
+  adminOrderWatchOnly=watchAct==="only" ? !adminOrderWatchOnly : false;
+  if(watchAct!=="only" || adminOrderWatchOnly) adminOrderSoonOnly=false;
   renderAdminOrders();
 });
 var adminOrderSearchEl=$("adminOrderSearch");
@@ -16109,7 +16147,7 @@ var lofi={
   audio:{ctx:null,master:null,playing:false,timer:null,step:0,nextTime:0,
     noiseBuf:null,envNodes:[],vinylNodes:[]},
   pomo:{phase:"idle",breakMin:5,breakLeft:0,breakTimer:null,cycles:0,lastBreakTick:0},
-  todos:[], stats:{days:{},goal:50}, fishBook:{}, achSeen:null, weekSeen:null,
+  todos:[], stats:{days:{},goal:50}, fishBook:{}, achSeen:null, weekSeen:null, weekCelebrate:null,
   fish:{state:"idle",bobber:null,timers:[]}
 };
 var LOFI_CHANNELS={
@@ -16263,6 +16301,16 @@ function lofiLoadPrefs(){
     lofiSaveWeekSeen();
   }
   try{
+    var parsedCel=JSON.parse(localStorage.getItem("sanbi-lofi-week-celebrate-v1")||"null");
+    if(parsedCel&&typeof parsedCel==="object"&&typeof parsedCel.week==="string"
+      &&Array.isArray(parsedCel.ids)&&Array.isArray(parsedCel.dismissed)){
+      var celIds=["total","days","goalDays"];
+      lofi.weekCelebrate={week:parsedCel.week,
+        ids:parsedCel.ids.filter(function(x){return celIds.indexOf(x)>=0;}),
+        dismissed:parsedCel.dismissed.filter(function(x){return celIds.indexOf(x)>=0;})};
+    }else lofi.weekCelebrate=null;
+  }catch(e){ lofi.weekCelebrate=null; }
+  try{
     var f=JSON.parse(localStorage.getItem("sanbi-lofi-fish-v1")||"{}");
     if(f&&typeof f==="object"&&!Array.isArray(f)){
       Object.keys(f).forEach(function(k){
@@ -16368,7 +16416,9 @@ function lofiRecordFocus(minutes){
     });
     if(freshWeek.length){
       freshWeek.forEach(function(c){ lofi.weekSeen.done.push(c.id); });
-      lofiSaveWeekSeen(); lofiRenderStats();
+      lofiSaveWeekSeen();
+      try{ lofiQueueWeekCelebrate(freshWeek); }catch(e){}
+      lofiRenderStats();
       msgs.push("本週挑戰完成："
         +freshWeek.map(function(c){return c.icon+" "+c.name;}).join("、"));
     }
@@ -16432,6 +16482,89 @@ function lofiWeekSyncSeenSilent(){
       .map(function(c){return c.id;})};
   lofiSaveWeekSeen();
 }
+/* ----- 本週挑戰完成慶祝（完成當下就給分享入口） -----
+   以前完成只跳 toast，分享卡按鈕藏在挑戰區下方；現在完成當下
+   在挑戰區出現慶祝面板（產生圖卡／複製文案／下一個挑戰還差多少），
+   關掉後本週不再跳，之後新完成別的挑戰才再出現。純紀念、不發楓葉。 */
+function lofiSaveWeekCelebrate(){
+  try{ localStorage.setItem("sanbi-lofi-week-celebrate-v1",
+    JSON.stringify(lofi.weekCelebrate||{})); }catch(e){}
+}
+function lofiQueueWeekCelebrate(fresh){
+  var wkKey=lofiDayKey(lofiWeekStart(new Date(),0));
+  if(!lofi.weekCelebrate||lofi.weekCelebrate.week!==wkKey
+    ||!Array.isArray(lofi.weekCelebrate.ids)
+    ||!Array.isArray(lofi.weekCelebrate.dismissed))
+    lofi.weekCelebrate={week:wkKey,ids:[],dismissed:[]};
+  fresh.forEach(function(c){
+    if(lofi.weekCelebrate.ids.indexOf(c.id)<0) lofi.weekCelebrate.ids.push(c.id);
+    var di=lofi.weekCelebrate.dismissed.indexOf(c.id);
+    if(di>=0) lofi.weekCelebrate.dismissed.splice(di,1);
+  });
+  lofiSaveWeekCelebrate();
+}
+function lofiDismissWeekCelebrate(){
+  if(!lofi.weekCelebrate) return;
+  lofi.weekCelebrate.ids.forEach(function(id){
+    if(lofi.weekCelebrate.dismissed.indexOf(id)<0)
+      lofi.weekCelebrate.dismissed.push(id);
+  });
+  lofiSaveWeekCelebrate();
+  try{ lofiRenderWeekCelebrate(lofiWeekChallenges()); }catch(e){}
+}
+function lofiRenderWeekCelebrate(list){
+  var box=$("lofiWeekCelebrate"); if(!box) return;
+  list=list||lofiWeekChallenges();
+  var wkKey=lofiDayKey(lofiWeekStart(new Date(),0));
+  var cel=lofi.weekCelebrate;
+  var fresh=(cel&&cel.week===wkKey&&Array.isArray(cel.ids))
+    ? list.filter(function(c){ return c.done
+        &&cel.ids.indexOf(c.id)>=0
+        &&(!Array.isArray(cel.dismissed)||cel.dismissed.indexOf(c.id)<0); })
+    : [];
+  if(!fresh.length){ box.hidden=true; box.innerHTML=""; box.removeAttribute("data-sig"); return; }
+  var sig=wkKey+"|"+fresh.map(function(c){return c.id;}).join(",")
+    +"|"+list.map(function(c){return c.cur+"/"+c.target;}).join(",");
+  if(!box.hidden&&box.getAttribute("data-sig")===sig) return;
+  var focusId=(document.activeElement&&box.contains(document.activeElement))
+    ? document.activeElement.id : "";
+  var doneCount=list.filter(function(c){return c.done;}).length;
+  var allDone=doneCount===list.length;
+  var remaining=list.filter(function(c){return !c.done;})
+    .sort(function(a,b){ return (a.target-a.cur)-(b.target-b.cur); });
+  box.innerHTML="";
+  var ttl=document.createElement("div"); ttl.className="ttl";
+  ttl.textContent=allDone
+    ? "🏆 本週三個挑戰全完成了！"
+    : "🎉 本週挑戰完成："+fresh.map(function(c){return c.name;}).join("、")
+      +"（"+doneCount+"／"+list.length+"）";
+  box.appendChild(ttl);
+  var sub=document.createElement("div"); sub.className="sub";
+  sub.textContent=allDone
+    ? "這一週的專注紀錄值得貼出去炫耀一下。下週一挑戰重置，再來一輪。"
+    : "下一個挑戰「"+remaining[0].name+"」還差 "
+      +(remaining[0].target-remaining[0].cur)+" "+remaining[0].unit
+      +"，先把這次的紀錄做成圖卡分享吧。";
+  box.appendChild(sub);
+  var btns=document.createElement("div"); btns.className="lofi-share-btns";
+  var bShare=document.createElement("button"); bShare.type="button";
+  bShare.id="lofiWeekCelebrateShareBtn";
+  bShare.textContent="產生本週挑戰分享卡";
+  bShare.addEventListener("click",function(){ lofiWeekShareCard(); });
+  var bCopy=document.createElement("button"); bCopy.type="button";
+  bCopy.className="ghost"; bCopy.id="lofiWeekCelebrateCopyBtn";
+  bCopy.textContent="複製分享文案";
+  bCopy.addEventListener("click",function(){ lofiCopyShareText(); });
+  var bClose=document.createElement("button"); bClose.type="button";
+  bClose.className="ghost"; bClose.id="lofiWeekCelebrateCloseBtn";
+  bClose.textContent="先不用";
+  bClose.addEventListener("click",function(){ lofiDismissWeekCelebrate(); });
+  btns.appendChild(bShare); btns.appendChild(bCopy); btns.appendChild(bClose);
+  box.appendChild(btns);
+  box.setAttribute("data-sig",sig);
+  box.hidden=false;
+  if(focusId){ var fb=$(focusId); if(fb) fb.focus(); }
+}
 function lofiRenderWeek(){
   var box=$("lofiWeek"); if(!box) return;
   var w=lofiWeekData(0), last=lofiWeekData(-1), list=lofiWeekChallenges();
@@ -16469,6 +16602,7 @@ function lofiRenderWeek(){
       host.appendChild(row);
     });
   }
+  try{ lofiRenderWeekCelebrate(list); }catch(e){}
   var review=$("lofiWeekReview");
   if(review){
     if(doneCount===list.length){
@@ -17347,6 +17481,8 @@ function lofiInitUI(wrap){
       +'<div class="lofi-week-range" id="lofiWeekRange"></div>'
       +'<div id="lofiWeekList"></div>'
       +'<div class="lofi-week-review" id="lofiWeekReview"></div>'
+      +'<div class="lofi-week-celebrate" id="lofiWeekCelebrate" hidden '
+      +'aria-live="polite"></div>'
       +'<div class="lofi-share-btns">'
       +'<button type="button" id="lofiWeekShareBtn">產生本週挑戰分享卡</button>'
       +'</div>'

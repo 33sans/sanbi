@@ -951,6 +951,15 @@
   .portfolio-meta b{color:var(--ink)}
   .portfolio-intro{margin-top:10px;white-space:pre-wrap}
   .portfolio-tags{margin-top:10px}
+  /* 委託安心卡：委託前把審核/評價/排單/價格/保管一次講清 */
+  .trust-card{margin-top:16px;border:2px solid var(--ink);border-radius:12px;padding:14px;background:var(--bg)}
+  .trust-card h4{margin:0 0 10px;font-size:1rem}
+  .trust-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .trust-item{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--paper)}
+  .trust-item b{display:block;margin-bottom:4px}
+  .trust-item span{color:var(--sub);font-size:.9rem}
+  .trust-item.wide{grid-column:1/-1}
+  @media (max-width:560px){.trust-grid{grid-template-columns:1fr}}
   .portfolio-album{margin-top:20px}
   .portfolio-album h4{font-size:1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .portfolio-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}
@@ -5522,6 +5531,54 @@ if(typeof loadRealArtists==="function") loadRealArtists(true);
    示範繪師顯示示範圖並明講。查不到/沒作品都給明確狀態，不壞頁。 */
 var portfolioCache={}, portfolioSeq=0, portfolioArtist=null, portfolioTrigger=null;
 var portfolioReturnHash=null, portfolioPrevTitle=null;
+/* 委託安心卡：買家按「委託他」之前，平台審核、身分驗證、評價累積、
+   排單狀態、已解鎖品項起價、全款保管一次看完，不用私訊逐項問。
+   只講查得到的真資料：身分驗證讀不到就不宣稱、示範繪師明講示範、
+   排單未載入就請買家聊天確認，絕不編數字。 */
+function trustCardHtml(a){
+try{
+var items=[];
+if(a.real){
+items.push(["🪪 平台審核", a.idVerified===true
+? "已通過平台上架審核，身分證已驗證；證件只用於審核與交易爭議，不會公開。"
+: a.idVerified===false
+? "已通過平台上架審核；身分證驗證尚未完成，委託前可在聊天室跟繪師確認。"
+: "已通過平台上架審核。"]);
+}else{
+items.push(["🪪 示範繪師","這是示範資料，不接真委託；標示「真繪師」的卡片才是真人。"]);
+}
+items.push(["⭐ 評價累積", a.rating>0
+? "★ "+a.rating.toFixed(1)+"・累計完成 "+a.done+" 單，買家評價都留在這一頁，下單前看得到。"
+: a.done>0
+? "累計完成 "+a.done+" 單，尚無買家評價。"
+: "新繪師，尚無評價；完成委託後，評價會累積在這一頁。"]);
+var schedTxt;
+if(a.status==="closed"){
+schedTxt="目前暫停接單，可按下方「開單提醒我」，重新開放時在站內提醒你。";
+}else{
+var info=null;
+try{ info=artistSchedInfo(a); }catch(e){}
+if(info && info.loaded && typeof info.queue==="number")
+schedTxt="接單中・目前排單 "+info.queue+" 單・約 "+info.avg+" 天交稿，預計交稿日下單前先講好。"
++(info.demo?"（示範日程）":"");
+else
+schedTxt="接單中，排單與交稿時間可在聊天室跟繪師確認。";
+}
+items.push(["🗓️ 排單狀態",schedTxt]);
+var prices=PACKAGES.filter(function(pk){ return isUnlocked(a,pk); })
+.map(function(pk){ return pk.name+" "+NT(displayPrice(a,pk))+" 起"; }).join("・");
+items.push(["💰 價格先講好",prices+(a.lowTraffic?"（已套 95折）":"")
++"。最終金額在下單頁一次顯示，不用私訊問價。"]);
+items.push(["🛡️ 全款保管","委託款先全額交平台保管，確認交稿後才撥款給繪師；"
++"需求、修改與交稿都在站內聊天室留紀錄，有爭議平台看得到。"]);
+return '<section class="trust-card" aria-label="委託安心卡"><h4>🛡️ 委託安心卡</h4>'
++'<div class="trust-grid">'
++items.map(function(it,i){
+return '<div class="trust-item'+(i===items.length-1?" wide":"")+'"><b>'
++escHtml(it[0])+'</b><span>'+escHtml(it[1])+'</span></div>';
+}).join("")+'</div></section>';
+}catch(e){ return ""; }
+}
 function portfolioHeadHtml(a){
 return '<div class="portfolio-meta">'+ratingHtml(a)
 +'<span>累計 <b>'+a.done+'</b> 單</span><span>'+escHtml(stageLabel(a))+'</span>'
@@ -5529,7 +5586,8 @@ return '<div class="portfolio-meta">'+ratingHtml(a)
 +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
 +(a.intro?'<p class="portfolio-intro">'+escHtml(a.intro)+'</p>':"")
 +((a.tags&&a.tags.length)?'<div class="tags portfolio-tags">'
-+a.tags.map(function(t){return "<span>"+escHtml(t)+"</span>";}).join("")+'</div>':"");
++a.tags.map(function(t){return "<span>"+escHtml(t)+"</span>";}).join("")+'</div>':"")
++trustCardHtml(a);
 }
 function portfolioAlbumsHtml(albums){
 var withItems=albums.filter(function(al){return al.items.length;});
@@ -8880,9 +8938,14 @@ safe(sb.from("artist_queue")
 safe(sb.from("artist_schedule")
 .select("artist_id,day,status").in("artist_id",ids)
 .gte("day",isoDay(new Date())).lte("day",isoDay(addDays(new Date(),62)))),
-safe(sb.from("user_avatar_public").select("*").in("user_id",ids))
+safe(sb.from("user_avatar_public").select("*").in("user_id",ids)),
+/* 身分證驗證狀態只取布林用途（安心卡顯示）；讀不到就當未知，不宣稱已驗證 */
+safe(sb.from("artist_profiles").select("user_id,id_verification_status")
+.in("user_id",ids).eq("status","approved"))
 ]).then(function(results){
-var nick={}, cover={}, stats={}, queues={}, scheds={}, avatars={};
+var nick={}, cover={}, stats={}, queues={}, scheds={}, avatars={}, idVerified={};
+(results[6]||[]).forEach(function(r){
+idVerified[r.user_id]=(r.id_verification_status==="approved"); });
 (results[5]||[]).forEach(function(u){ avatars[u.user_id]=u; });
 (results[3]||[]).forEach(function(q){ queues[q.artist_id]=q; });
 (results[4]||[]).forEach(function(r){
@@ -8926,6 +8989,7 @@ return cp;
 })(),
 avgDays:r.avg_days||7, maxQueue:r.max_queue||5,
 queueCount:queues[r.user_id]? queues[r.user_id].active_orders : null,
+idVerified:(r.user_id in idVerified)? idVerified[r.user_id] : null,
 earliestDue:queues[r.user_id]? queues[r.user_id].earliest_due_date : null,
 schedule:scheds[r.user_id]||null,
 cardBg:(avatars[r.user_id]&&avatars[r.user_id].cardbg_variant)||null,

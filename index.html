@@ -1050,6 +1050,35 @@
   .adm-tag.suspended{background:var(--ink);color:var(--bg)}
   .adm-tag.special{background:var(--coral);color:#fff}
   @media (prefers-color-scheme:dark){.adm-tag.rejected{color:var(--coral)}}
+  /* 管理員訂單盯單台：五步縮影＋卡單提醒，保管中的單一眼盯得住 */
+  .adm-tag.stuck{background:var(--coral);color:#fff}
+  .adm-tag.soon{background:var(--yellow);color:#20212E}
+  .adm-order-watch{border:2px solid var(--ink);border-radius:12px;background:var(--paper);
+    padding:14px 16px;margin-bottom:14px}
+  .adm-order-watch h4{margin:0 0 6px;font-size:1.02rem;font-weight:900}
+  .adm-order-watch p{margin:0;color:var(--sub);font-size:.92rem;line-height:1.6;overflow-wrap:anywhere}
+  .adm-order-watch p b{color:var(--ink)}
+  .adm-order-watch .watch-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .adm-order-watch .chip{min-height:44px;margin-left:0;padding:7px 16px;font-size:.9rem;cursor:pointer;font:inherit}
+  .adm-order-watch .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+  .adm-mini-timeline{display:flex;align-items:center;gap:0;margin-top:10px;flex-wrap:wrap}
+  .adm-mini-timeline .mt-step{display:inline-flex;align-items:center;gap:5px;color:var(--sub);
+    font-size:.8rem;font-weight:800}
+  .adm-mini-timeline .mt-dot{display:inline-flex;align-items:center;justify-content:center;
+    width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:var(--paper);
+    font-size:.68rem;font-weight:900;flex:none}
+  .adm-mini-timeline .mt-step.done{color:var(--mint-d)}
+  .adm-mini-timeline .mt-step.done .mt-dot{background:var(--mint);border-color:var(--mint-d);color:#0C2B22}
+  .adm-mini-timeline .mt-step.current{color:var(--ink)}
+  .adm-mini-timeline .mt-step.current .mt-dot{background:var(--yellow);border-color:var(--ink);color:#20212E}
+  .adm-mini-timeline .mt-link{width:18px;border-top:3px solid var(--line);margin:0 5px;flex:none}
+  .adm-mini-timeline .mt-link.done{border-top-color:var(--mint)}
+  .adm-order-next{margin-top:8px;font-size:.9rem;font-weight:700;overflow-wrap:anywhere}
+  .adm-order-next .wait{color:var(--sub);font-weight:400}
+  @media (max-width:480px){
+    .adm-mini-timeline .mt-step{font-size:.74rem}
+    .adm-mini-timeline .mt-link{width:10px;margin:0 3px}
+  }
   .adm-meta{color:var(--sub);font-size:.9rem;margin-top:4px;display:flex;flex-wrap:wrap;gap:2px 16px}
   .adm-ready{margin-top:8px;font-size:.9rem;display:flex;flex-wrap:wrap;gap:2px 14px;overflow-wrap:anywhere}
   .adm-ready .adm-ready-score{font-weight:900}
@@ -2807,8 +2836,9 @@
 </div>
 <div class="adm-sec" role="tabpanel" id="admPanel-orders" aria-labelledby="admTab-orders" data-adm-panel="orders" hidden>
 <div class="adm-sec-head"><h3>委託訂單</h3><span class="note" id="adminOrderCount"></span></div>
-<p class="note" style="margin-bottom:12px">全站委託單都在這裡，方便盯每一筆的進度。金流尚未接通，這裡先唯讀：買家建立委託單後是「待付款」，付款方式確定後再開狀態流轉，不要在這裡改狀態。</p>
+<p class="note" style="margin-bottom:12px">全站委託單都在這裡，方便盯每一筆的進度。金流尚未接通，這裡先唯讀：買家建立委託單後是「待付款」，付款方式確定後再開狀態流轉，不要在這裡改狀態。下方盯單台會把放太久、快到交稿日的單先挑出來，保管中的單不用一筆一筆翻。</p>
 <div class="adm-stats" id="adminOrderStats" aria-label="訂單概覽"></div>
+<div class="adm-order-watch" id="adminOrderWatch" aria-label="訂單盯單台" hidden></div>
 <div class="adm-filters" id="adminOrderFilters" role="group" aria-label="依訂單狀態篩選" style="margin-bottom:10px"></div>
 <div class="field" style="margin-bottom:6px"><label for="adminOrderSearch">搜尋訂單</label>
 <input type="search" id="adminOrderSearch" name="admin-order-search" autocomplete="off" enterkeyhint="search" placeholder="買家／繪師暱稱、需求摘要或訂單編號前幾碼"></div>
@@ -11334,8 +11364,17 @@ function loadAdmin(){
       }),
     /* query builder 只有 then 沒有 catch，包成真 Promise 才能跟其他兩邊一樣解耦 */
     Promise.resolve(sb.from("orders")
-      .select("id,buyer_id,artist_id,commission_type,status,price_twd,is_subsidized,commission_rate,buyer_paid_twd,artist_payout_twd,requirement,created_at")
-      .order("created_at",{ascending:false}).limit(200)),
+      .select("id,buyer_id,artist_id,commission_type,status,price_twd,is_subsidized,commission_rate,buyer_paid_twd,artist_payout_twd,requirement,created_at,progress,due_date")
+      .order("created_at",{ascending:false}).limit(200))
+      .then(function(r){
+        /* step4 SQL 未跑時 progress／due_date 欄位不存在，退回基本查詢，
+           盯單台只用狀態與建立時間，不假裝知道繪製進度 */
+        if(r.error && /progress|due_date/.test(r.error.message||""))
+          return sb.from("orders")
+            .select("id,buyer_id,artist_id,commission_type,status,price_twd,is_subsidized,commission_rate,buyer_paid_twd,artist_payout_twd,requirement,created_at")
+            .order("created_at",{ascending:false}).limit(200);
+        return r;
+      }),
     /* 準備度只需要每位繪師作品張數與有無封面；PostgREST 上限 1000 列，
        明確 limit(1000)，剛好 1000 列視為可能截斷、張數只當下限 */
     Promise.resolve(sb.from("artworks").select("artist_id,is_cover").limit(1000))
@@ -11411,19 +11450,104 @@ function adminOrderInFilter(o,f){
   if(f==="active") return ["paid","in_progress","delivered"].indexOf(o.status)>=0;
   return o.status===f;
 }
+/* 管理員訂單盯單台：全款保管是三筆最強的承諾，保管中的單要盯得住。
+   每筆訂單加五步縮影（與買家/繪師時間軸同一口徑）＋「現在等誰」，
+   放太久或快到交稿日的先挑出來。只依訂單既有欄位判斷，不編造階段：
+   待付款超過 3 天、已交稿等確認超過 3 天、繪製中超過預計交稿日、
+   爭議中＝需要留意；交稿日 3 天內（含今天）＝快到期。
+   progress／due_date 讀不到（step4 SQL 未跑）就只用狀態與建立時間，
+   不假裝知道繪製進度。盯單台唯讀，不在這裡改狀態。 */
+var adminOrderWatchOnly=false;
+function adminOrderAgeDays(o,now){
+  var t=o&&o.created_at? new Date(o.created_at).getTime() : NaN;
+  if(isNaN(t)) return null;
+  return Math.floor(((now||Date.now())-t)/86400000);
+}
+function adminOrderDueInfo(o,now){
+  if(!o||!o.due_date) return null;
+  var m=String(o.due_date).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(!m) return null;
+  var due=new Date(+m[1],+m[2]-1,+m[3]);
+  var today=new Date(now||Date.now());
+  today=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  return {label:(+m[1])+"/"+(+m[2])+"/"+(+m[3]),
+    days:Math.round((due-today)/86400000)};
+}
+function adminOrderWatch(o,now){
+  var age=adminOrderAgeDays(o,now), due=adminOrderDueInfo(o,now);
+  var flags=[];
+  if(o.status==="disputed")
+    flags.push({level:"stuck",text:"爭議中，需要平台協助"});
+  else if(o.status==="pending_payment" && age!==null && age>=3)
+    flags.push({level:"stuck",text:"待付款已 "+age+" 天"});
+  else if(o.status==="delivered" && age!==null && age>=3)
+    flags.push({level:"stuck",text:"已交稿等買家確認，訂單建立已 "+age+" 天"});
+  else if((o.status==="paid"||o.status==="in_progress") && due && due.days<0)
+    flags.push({level:"stuck",text:"已超過預計交稿日 "+due.label+"（"+(-due.days)+" 天）"});
+  if((o.status==="paid"||o.status==="in_progress") && due
+      && due.days>=0 && due.days<=3)
+    flags.push({level:"soon",text:due.days===0
+      ? "今天是預計交稿日（"+due.label+"）"
+      : "預計交稿日 "+due.label+"，還剩 "+due.days+" 天"});
+  return {age:age,due:due,flags:flags,
+    stuck:flags.some(function(f){ return f.level==="stuck"; }),
+    soon:flags.some(function(f){ return f.level==="soon"; })};
+}
+function adminOrderNext(o){
+  switch(o.status){
+    case "pending_payment": return "等買家付款進平台保管（金流開通前先不要催匯款）";
+    case "paid": return "款項已保管，等繪師開工繪製";
+    case "in_progress": return "繪師繪製中，等交稿";
+    case "delivered": return "已交稿，等買家確認（確認後才撥款）";
+    case "completed": return "已完成，平台已撥款";
+    case "cancelled": return "已取消，流程結束";
+    case "disputed": return "爭議處理中，進度暫停";
+    default: return "";
+  }
+}
+function adminOrderMiniTimelineHtml(o){
+  var cur={pending_payment:1,paid:2,in_progress:2,delivered:3,completed:5}[o.status];
+  var cancelled=o.status==="cancelled", disputed=o.status==="disputed";
+  if(cur===undefined && !cancelled && !disputed) return "";
+  var nowText=disputed? "爭議中，進度暫停" : cancelled? "已取消，流程結束"
+    : cur>=5? "已完成，平台已撥款"
+    : "目前在「"+ORDER_TIMELINE_STEPS[cur]+"」";
+  var parts=['<div class="adm-mini-timeline" role="img" aria-label="委託進度：'
+    +escHtml(nowText)+'">'];
+  ORDER_TIMELINE_STEPS.forEach(function(label,i){
+    var state=disputed? "todo" : cancelled? (i===0? "done":"todo")
+      : i<cur? "done" : i===cur? "current" : "todo";
+    if(i>0) parts.push('<span class="mt-link'
+      +(state==="done"||state==="current"? " done":"")
+      +'" aria-hidden="true"></span>');
+    parts.push('<span class="mt-step '+state+'" aria-hidden="true">'
+      +'<span class="mt-dot">'+(state==="done"? "✓" : String(i+1))+"</span>"
+      +escHtml(label)+"</span>");
+  });
+  parts.push("</div>");
+  return parts.join("");
+}
 function renderAdminOrders(){
   var statsBox=$("adminOrderStats"), filtersBox=$("adminOrderFilters"),
-      listBox=$("adminOrderList"), countEl=$("adminOrderCount");
+      listBox=$("adminOrderList"), countEl=$("adminOrderCount"),
+      watchBox=$("adminOrderWatch");
   if(!statsBox||!filtersBox||!listBox) return;
   var nickById={};
   adminMembers.forEach(function(m){ nickById[m.id]=m.nickname; });
   adminArtists.forEach(function(a){ if(!nickById[a.user_id]) nickById[a.user_id]=a.nickname; });
   var n=function(f){ return adminOrders.filter(function(o){
     return adminOrderInFilter(o,f); }).length; };
+  var nowMs=Date.now();
+  var watchById={};
+  adminOrders.forEach(function(o){ watchById[o.id]=adminOrderWatch(o,nowMs); });
+  var stuckN=adminOrders.filter(function(o){
+    return watchById[o.id] && watchById[o.id].stuck; }).length;
+  var soonN=adminOrders.filter(function(o){
+    return watchById[o.id] && watchById[o.id].soon; }).length;
   var stats=[
     {k:"待付款",v:n("pending_payment"),hot:n("pending_payment")>0},
     {k:"進行中",v:n("active")},
-    {k:"已完成",v:n("completed")},
+    {k:"需要留意",v:stuckN,hot:stuckN>0},
     {k:"爭議中",v:n("disputed"),hot:n("disputed")>0}
   ];
   statsBox.innerHTML=stats.map(function(x){
@@ -11438,6 +11562,28 @@ function renderAdminOrders(){
   try{ updateAdminBadges(); }catch(e){}
   if(countEl) countEl.textContent=adminOrdersLoaded
     ? "共 "+adminOrders.length+" 筆（最新 200 筆，最新在上面）" : "";
+  if(watchBox){
+    if(!adminOrdersLoaded || !adminOrders.length){
+      watchBox.hidden=true; watchBox.innerHTML="";
+    }else{
+      watchBox.hidden=false;
+      var watchHead=stuckN>0
+        ? "👀 盯單台：有 "+stuckN+" 筆需要留意"
+        : "👀 盯單台：目前沒有卡住的單";
+      var watchBody=stuckN>0
+        ? "待付款放太久、已交稿等確認太久、超過預計交稿日或爭議中的單會先挑出來，點下方按鈕只看這些。"
+        : "待付款、繪製、交稿確認都還在合理時間內；有單放太久或超過預計交稿日，這裡會先提醒。";
+      if(soonN>0) watchBody+=" 另外有 "+soonN+" 筆快到預計交稿日（3 天內）。";
+      watchBox.innerHTML="<h4>"+escHtml(watchHead)+"</h4><p>"+escHtml(watchBody)+"</p>"
+        +'<div class="watch-actions">'
+        +'<button type="button" class="chip" data-adm-order-watch="only" aria-pressed="'
+        +(adminOrderWatchOnly)+'">只看需要留意的（'+stuckN+'）</button>'
+        +(adminOrderWatchOnly
+          ? '<button type="button" class="chip" data-adm-order-watch="all" aria-pressed="false">看全部訂單</button>'
+          : "")
+        +"</div>";
+    }
+  }
   if(!adminOrdersLoaded){
     listBox.innerHTML='<p class="adm-empty">載入訂單中…</p>'; return;
   }
@@ -11447,6 +11593,8 @@ function renderAdminOrders(){
   }
   var q=adminOrderQuery.trim().toLowerCase();
   var list=adminOrders.filter(function(o){
+    if(adminOrderWatchOnly && !(watchById[o.id] && watchById[o.id].stuck))
+      return false;
     if(!adminOrderInFilter(o,adminOrderFilter)) return false;
     if(!q) return true;
     var hay=[nickById[o.buyer_id]||"",nickById[o.artist_id]||"",
@@ -11454,9 +11602,19 @@ function renderAdminOrders(){
     return hay.indexOf(q)>=0;
   });
   if(!list.length){
-    listBox.innerHTML='<p class="adm-empty">這個分類／搜尋目前沒有訂單，換個篩選看看。</p>';
+    listBox.innerHTML='<p class="adm-empty">'
+      +(adminOrderWatchOnly
+        ? "目前沒有需要留意的訂單，保管中的單都還在合理時間內。"
+        : "這個分類／搜尋目前沒有訂單，換個篩選看看。")
+      +"</p>";
     return;
   }
+  /* 需要留意的排前面，其餘維持最新在上面 */
+  list=list.slice().sort(function(a,b){
+    var sa=watchById[a.id]&&watchById[a.id].stuck?0:1;
+    var sb2=watchById[b.id]&&watchById[b.id].stuck?0:1;
+    return sa-sb2;
+  });
   listBox.innerHTML=list.map(function(o){
     var buyer=nickById[o.buyer_id]||"（未命名買家）";
     var artist=nickById[o.artist_id]||"（未命名繪師）";
@@ -11464,6 +11622,15 @@ function renderAdminOrders(){
       ? o.buyer_paid_twd : o.price_twd;
     var rate=(o.commission_rate!==null && o.commission_rate!==undefined)
       ? Math.round(Number(o.commission_rate)*100)+"%" : "—";
+    var w=watchById[o.id]||{flags:[],age:null,due:null};
+    var flagTags=w.flags.map(function(f){
+      return ' <span class="adm-tag '+f.level+'">'+escHtml(f.text)+"</span>";
+    }).join("");
+    var next=adminOrderNext(o);
+    var prog=(o.progress && typeof PROGRESS_LABEL!=="undefined"
+      && PROGRESS_LABEL[o.progress]
+      && ["paid","in_progress"].indexOf(o.status)>=0)
+      ? PROGRESS_LABEL[o.progress] : "";
     return '<div class="adm-row"><div class="adm-row-main"><div class="adm-row-info">'
       +'<p class="adm-name">'+escHtml(PKG_BY_TYPE[o.commission_type]||o.commission_type)
       +"・"+escHtml(buyer)+" → "+escHtml(artist)
@@ -11472,7 +11639,16 @@ function renderAdminOrders(){
         (o.status==="disputed"||o.status==="cancelled")?" rejected":"")+'">'
       +escHtml(ORDER_STATUS_LABEL[o.status]||o.status)+"</span>"
       +(o.is_subsidized? ' <span class="adm-tag special">95折</span>' : "")
+      +flagTags
       +"</p>"
+      +adminOrderMiniTimelineHtml(o)
+      +(next? '<p class="adm-order-next">現在：'+escHtml(next)
+        +(prog? ' <span class="wait">・繪製進度：'+escHtml(prog)+"</span>" : "")
+        +(w.due && ["paid","in_progress","delivered"].indexOf(o.status)>=0
+          ? ' <span class="wait">・預計交稿日 '+escHtml(w.due.label)+"</span>" : "")
+        +(w.age!==null && ["pending_payment","paid","in_progress","delivered","disputed"].indexOf(o.status)>=0
+          ? ' <span class="wait">・建立已 '+w.age+" 天</span>" : "")
+        +"</p>" : "")
       +(o.requirement? '<p class="adm-intro">'+escHtml(o.requirement)+"</p>" : "")
       +'<p class="adm-meta"><span>買家實付：'+NT(paid||0)+"</span>"
       +"<span>繪師實收："+NT(o.artist_payout_twd||0)+"</span>"
@@ -11488,6 +11664,14 @@ if(adminOrderFiltersEl) adminOrderFiltersEl.addEventListener("click",function(e)
   var b=e.target.closest? e.target.closest("[data-adm-order-filter]") : null;
   if(!b) return;
   adminOrderFilter=b.getAttribute("data-adm-order-filter");
+  renderAdminOrders();
+});
+var adminOrderWatchEl=$("adminOrderWatch");
+if(adminOrderWatchEl) adminOrderWatchEl.addEventListener("click",function(e){
+  var b=e.target.closest? e.target.closest("[data-adm-order-watch]") : null;
+  if(!b) return;
+  adminOrderWatchOnly=b.getAttribute("data-adm-order-watch")==="only"
+    ? !adminOrderWatchOnly : false;
   renderAdminOrders();
 });
 var adminOrderSearchEl=$("adminOrderSearch");

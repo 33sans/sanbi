@@ -232,6 +232,14 @@
     .ot-dot{width:25px;height:25px}
     .order-timeline li::before{top:12px}
   }
+  /* 委託確認單：買家繪師共用，一鍵複製/下載，不用截圖翻私訊 */
+  .order-receipt{margin-top:10px;border:1.5px dashed var(--ink);border-radius:12px;
+    background:var(--bg);padding:12px 14px}
+  .order-receipt pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;
+    font-size:.9rem;line-height:1.65;margin:0 0 10px;color:var(--ink)}
+  .order-receipt-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .order-receipt-actions .btn{min-height:44px}
+  .order-receipt-note{color:var(--sub);font-size:.85rem;margin:8px 0 0}
   .apply-gate{background:var(--paper);border:2px solid var(--ink);border-radius:var(--radius);
     box-shadow:var(--shadow);padding:36px 30px;text-align:center;margin-bottom:22px}
   .apply-gate h3{font-size:1.35rem;margin-bottom:8px}
@@ -6821,6 +6829,118 @@ case "disputed": return "爭議中：先在聊天保留溝通紀錄，平台會�
 default: return "";
 }
 }
+/* 委託確認單：FB 社團談好委託只剩私訊截圖，金額/排單/保管方式散在
+   對話裡；三筆把每一筆委託整理成一張確認單——品項、最終金額、五步
+   保管進度、預計交稿日、需求與下一步，買家與繪師都能一鍵複製或
+   下載 .txt 留底/傳給對方。只依訂單既有欄位產生，不編造階段；買家版
+   只顯示最終金額，繪師版另列自己實收（面板提醒分享前先看）。 */
+var orderReceiptSeq=0;
+function orderReceiptText(o,opts){
+opts=opts||{};
+var artistSide=opts.perspective==="artist";
+var amount=(o.buyer_paid_twd!==null && o.buyer_paid_twd!==undefined)
+? o.buyer_paid_twd : o.price_twd;
+var statusLabel=(typeof ORDER_STATUS_LABEL!=="undefined" && ORDER_STATUS_LABEL[o.status])
+|| o.status || "—";
+var cur={pending_payment:1,paid:2,in_progress:2,delivered:3,completed:5}[o.status];
+var stepsLine="";
+if(o.status==="disputed") stepsLine="爭議中，進度暫停（平台依站內紀錄協助處理）";
+else if(o.status==="cancelled") stepsLine="已取消，流程結束";
+else if(cur!==undefined){
+stepsLine=ORDER_TIMELINE_STEPS.map(function(label,i){
+return (i<cur? "✓" : i===cur? "●" : "○")+label;
+}).join(" → ");
+}
+var custody={
+pending_payment:"款項尚未交平台保管；等平台指示付款，不要直接匯給繪師。",
+paid:"款項已交平台保管；繪師交稿、買家確認後，平台才撥款。",
+in_progress:"款項已交平台保管；繪師交稿、買家確認後，平台才撥款。",
+delivered:"款項仍由平台保管；買家確認交稿後，平台才撥款給繪師。",
+completed:"買家已確認交稿，平台已撥款給繪師。",
+cancelled:"這筆已取消，不會扣款。",
+disputed:"爭議處理中，先在聊天保留溝通紀錄。"
+}[o.status]||"";
+var next=artistSide? ({
+pending_payment:"下一步：先在聊天確認需求，等平台通知款項已交平台保管後再開工。",
+paid:"下一步：開始繪製，草稿與修改都在聊天室確認。",
+in_progress:"下一步：繼續繪製，交稿後等買家確認。",
+delivered:"下一步：等買家確認交稿，確認後平台撥款。",
+completed:"已完成，歡迎邀請買家留下評價、再委託。",
+cancelled:"流程結束，不用再處理。",
+disputed:"下一步：在聊天保留紀錄，等平台協助處理。"
+}[o.status]||"") : buyerOrderGuide(o);
+var base=/^https?:$/.test(location.protocol)
+? location.origin+location.pathname : "https://33sans.github.io/sanbi/";
+var lines=["【三筆 SANBI 委託確認單】",
+"品項："+(PKG_BY_TYPE[o.commission_type]||o.commission_type||"委託")];
+if(artistSide) lines.push("買家："+(opts.counterpartName||"買家"));
+else lines.push("繪師："+(opts.counterpartName||"繪師"));
+lines.push("最終金額："+NT(amount||0));
+if(artistSide && o.artist_payout_twd!==null && o.artist_payout_twd!==undefined)
+lines.push("繪師實收："+NT(o.artist_payout_twd||0));
+lines.push("狀態："+statusLabel);
+if(stepsLine) lines.push("進度："+stepsLine);
+if(o.progress && typeof PROGRESS_LABEL!=="undefined" && PROGRESS_LABEL[o.progress]
+&& ["paid","in_progress"].indexOf(o.status)>=0)
+lines.push("繪製進度："+PROGRESS_LABEL[o.progress]);
+if(o.due_date && ["paid","in_progress","delivered"].indexOf(o.status)>=0){
+var m=String(o.due_date).match(/^(\d{4})-(\d{2})-(\d{2})/);
+if(m) lines.push("預計交稿日："+(+m[1])+"/"+(+m[2])+"/"+(+m[3]));
+}
+if(o.created_at) lines.push("建立時間："+fmtDateTime(o.created_at));
+if(o.requirement) lines.push("需求："+o.requirement);
+if(custody) lines.push("保管方式："+custody);
+if(next) lines.push(next);
+lines.push("查看委託："+base+(artistSide? "#artist-dashboard" : "#my-orders"));
+lines.push("確認單產生時間："+fmtDateTime(new Date().toISOString()));
+return lines.join("\n");
+}
+function orderReceiptBtn(o,opts,main){
+var btn=document.createElement("button"); btn.type="button";
+btn.className="btn btn-blue btn-small"; btn.textContent="📄 委託確認單";
+btn.setAttribute("aria-expanded","false");
+var panel=document.createElement("div"); panel.className="order-receipt";
+panel.id="orderReceipt"+(++orderReceiptSeq); panel.hidden=true;
+btn.setAttribute("aria-controls",panel.id);
+var pre=document.createElement("pre"); panel.appendChild(pre);
+var actions=document.createElement("div"); actions.className="order-receipt-actions";
+var copyBtn=document.createElement("button"); copyBtn.type="button";
+copyBtn.className="btn btn-ink btn-small"; copyBtn.textContent="複製確認單";
+copyBtn.addEventListener("click",function(){
+var text=orderReceiptText(o,opts); pre.textContent=text;
+copyShareText(text,"委託確認單已複製，貼給對方或自己留底都可以");
+});
+actions.appendChild(copyBtn);
+var dlBtn=document.createElement("button"); dlBtn.type="button";
+dlBtn.className="btn btn-blue btn-small"; dlBtn.textContent="下載 .txt";
+dlBtn.addEventListener("click",function(){
+var text=orderReceiptText(o,opts); pre.textContent=text;
+try{
+var blob=new Blob([text],{type:"text/plain;charset=utf-8"});
+var url=URL.createObjectURL(blob);
+var a=document.createElement("a"); a.href=url;
+a.download="sanbi-委託確認單.txt";
+document.body.appendChild(a); a.click(); document.body.removeChild(a);
+setTimeout(function(){ URL.revokeObjectURL(url); },1000);
+toast("委託確認單已下載");
+}catch(e){ toast("下載失敗，請用「複製確認單」留底"); }
+});
+actions.appendChild(dlBtn);
+panel.appendChild(actions);
+var note=document.createElement("p"); note.className="order-receipt-note";
+note.textContent=opts.perspective==="artist"
+? "確認單含你的實收金額，傳給買家前先看一眼；內容依目前訂單狀態即時產生。"
+: "確認單只顯示最終金額與保管進度，內容依目前訂單狀態即時產生。";
+panel.appendChild(note);
+main.appendChild(panel);
+btn.addEventListener("click",function(){
+var show=panel.hidden;
+if(show) pre.textContent=orderReceiptText(o,opts);
+panel.hidden=!show;
+btn.setAttribute("aria-expanded",show? "true" : "false");
+});
+return btn;
+}
 function renderBuyerAttnBadge(n){
 var b=$("navMyOrdersBadge"); if(!b) return;
 var show=typeof n==="number" && n>0;
@@ -7077,6 +7197,8 @@ chatBtn.addEventListener("click",function(){
 jumpToArtistChat(o.artist_id,nick[o.artist_id]||"繪師");
 });
 actions.appendChild(chatBtn);
+actions.appendChild(orderReceiptBtn(o,
+{perspective:"buyer",counterpartName:nick[o.artist_id]||"繪師"},main));
 if(o.status==="completed" || o.status==="cancelled"){
 var reorderBtn=reorderBtnFor(o, o.status==="completed"? "再委託一次" : "重新委託");
 if(reorderBtn) actions.appendChild(reorderBtn);
@@ -9072,14 +9194,14 @@ var box=$("queueList"); if(!box) return;
 box.innerHTML='<p class="sched-line">載入訂單中…</p>';
 if(!sb || !currentUser){ box.innerHTML='<p class="sched-line">登入後就能看你的訂單。</p>'; return; }
 var me=currentUser.id;
-var cols="id,buyer_id,commission_type,status,progress,due_date,price_twd,artist_payout_twd,created_at";
+var cols="id,buyer_id,commission_type,status,progress,due_date,price_twd,artist_payout_twd,requirement,created_at";
 sb.from("orders").select(cols).eq("artist_id",me)
 .order("created_at",{ascending:true}).limit(100)
 .then(function(res){
 if(res.error){
 /* step4 SQL 未跑：progress/due_date 欄位不存在，退回基本欄位 */
 return sb.from("orders")
-.select("id,buyer_id,commission_type,status,price_twd,artist_payout_twd,created_at")
+.select("id,buyer_id,commission_type,status,price_twd,artist_payout_twd,requirement,created_at")
 .eq("artist_id",me).order("created_at",{ascending:true}).limit(100)
 .then(function(r2){ if(r2.error) throw r2.error; return r2.data||[]; });
 }
@@ -9133,6 +9255,14 @@ var guide=document.createElement("div"); guide.className="sched-line";
 guide.textContent=guideText; main.appendChild(guide);
 }
 var tl=orderTimelineEl(o,"artist"); if(tl) main.appendChild(tl);
+var receiptWrap=document.createElement("div");
+receiptWrap.className="my-order-actions"; receiptWrap.style.marginTop="8px";
+var receiptBtn=orderReceiptBtn(o,
+{perspective:"artist",counterpartName:nick[o.buyer_id]||"買家"},main);
+receiptWrap.appendChild(receiptBtn);
+main.appendChild(receiptWrap);
+var receiptPanel=main.querySelector("#"+receiptBtn.getAttribute("aria-controls"));
+if(receiptPanel) main.appendChild(receiptPanel);
 row.appendChild(main);
 if(ai>=0){
 var due=document.createElement("input"); due.type="date"; due.name="due-date"; due.autocomplete="off";

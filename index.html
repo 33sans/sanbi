@@ -423,6 +423,8 @@
     border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
   .fast-tab[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
   .fast-tab small{font-weight:700;opacity:.75}
+  .fast-budget-label{align-self:center;font-weight:900;color:var(--sub)}
+  .fast-empty .btn{margin-top:10px;min-height:44px}
   @media (max-width:900px){.fast-grid{grid-template-columns:1fr}}
   /* 繪師比較籃：價格/評價/排單/交稿並排，一次看完不用逐位私訊問 */
   .cmp-btn{min-height:44px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);
@@ -2074,11 +2076,12 @@
 <div class="home-sec-head">
 <div>
 <h2>⚡ 現在可委託・最快交稿</h2>
-<p>選想委託的品項，接單中且已解鎖該品項的繪師依目前排單與休假日推估交稿日排序，現在委託何時交稿、起價多少，一眼看完不用私訊問。推估僅供參考，實際以聊天確認為準；示範繪師為示範日程。</p>
+<p>選想委託的品項和預算，接單中、已解鎖該品項、起價在預算內的繪師依目前排單與休假日推估交稿日排序，現在委託何時交稿、起價多少，一眼看完不用私訊問。推估僅供參考，實際以聊天確認為準；示範繪師為示範日程。</p>
 </div>
 <button type="button" class="btn btn-ink" id="homeFastAllBtn">依交稿日看全部</button>
 </div>
 <div class="fast-tabs" id="homeFastTabs" role="group" aria-label="依品項看最快交稿"></div>
+<div class="fast-tabs" id="homeFastBudgets" role="group" aria-label="依預算看最快交稿"></div>
 <div class="fast-grid" id="homeFastGrid"></div>
 </div>
 </section>
@@ -5997,6 +6000,14 @@ return card;
    依交稿日早排序（同日已驗證、評價高優先）。暫停接單、未解鎖品項、
    日程未載入、數字不合理者不進榜，不編日期。品項選擇存本機。 */
 var FAST_PKG_KEY="sanbi-fast-pkg-v1";
+var FAST_BUDGET_KEY="sanbi-fast-budget-v1";
+var FAST_BUDGETS=[0,300,500,800,1000];
+var homeFastBudget=(function(){
+try{
+var v=Number(localStorage.getItem(FAST_BUDGET_KEY));
+return FAST_BUDGETS.indexOf(v)>=0? v : 0;
+}catch(e){ return 0; }
+})();
 var homeFastPkgId=(function(){
 try{
 var v=localStorage.getItem(FAST_PKG_KEY);
@@ -6009,9 +6020,13 @@ return PACKAGES.filter(function(pk){ return pk.id===homeFastPkgId; })[0]||PACKAG
 function fastEligible(a,pkg){
 return a.id!==COVER_ARTIST_ID && a.status!=="closed" && isUnlocked(a,pkg);
 }
+function fastWithinBudget(a,pkg,budget){
+var b=(budget===undefined? homeFastBudget : budget);
+return !b || displayPrice(a,pkg)<=b;
+}
 function fastNowList(pkg){
 pkg=pkg||fastPkg();
-return ARTISTS.filter(function(a){ return fastEligible(a,pkg); })
+return ARTISTS.filter(function(a){ return fastEligible(a,pkg) && fastWithinBudget(a,pkg); })
 .map(function(a){ return {a:a,est:dueEstimateFor(a)}; })
 .filter(function(x){ return !!x.est; })
 .sort(function(x,y){ return x.est.days-y.est.days
@@ -6042,6 +6057,28 @@ renderHomeFast();
 box.appendChild(b);
 });
 }
+function renderHomeFastBudgets(){
+var box=$("homeFastBudgets"); if(!box) return;
+box.innerHTML="";
+var pkg=fastPkg();
+var lab=document.createElement("span"); lab.className="fast-budget-label"; lab.textContent="預算";
+box.appendChild(lab);
+FAST_BUDGETS.forEach(function(b){
+var n=ARTISTS.filter(function(a){
+return fastEligible(a,pkg) && fastWithinBudget(a,pkg,b) && !!dueEstimateFor(a);
+}).length;
+var btn=document.createElement("button");
+btn.type="button"; btn.className="fast-tab";
+btn.setAttribute("aria-pressed", b===homeFastBudget? "true":"false");
+btn.innerHTML=(b? NT(b)+" 內" : "不限")+' <small>'+n+' 位</small>';
+btn.addEventListener("click",function(){
+homeFastBudget=b;
+try{ localStorage.setItem(FAST_BUDGET_KEY,String(b)); }catch(e){}
+renderHomeFast();
+});
+box.appendChild(btn);
+});
+}
 function bindFastCommission(card,a,pkg){
 var btn=card.querySelector("[data-commission]");
 if(!btn || btn.disabled) return;
@@ -6055,21 +6092,44 @@ toast("已帶入繪師 "+a.name+" 的"+pkg.name+"，在聊天室跟他說說需�
 function renderHomeFast(){
 var grid=$("homeFastGrid"); if(!grid) return;
 try{ renderHomeFastTabs(); }catch(e){}
+try{ renderHomeFastBudgets(); }catch(e){}
 grid.innerHTML="";
 var pkg=fastPkg();
 var list=fastNowList(pkg);
 if(!list.length){
 var empty=document.createElement("div"); empty.className="fast-empty";
+var cheapest=null;
+if(homeFastBudget){
+ARTISTS.forEach(function(a){
+if(fastEligible(a,pkg) && dueEstimateFor(a)){
+var pr=displayPrice(a,pkg);
+if(cheapest===null || pr<cheapest) cheapest=pr;
+}
+});
+}
+if(homeFastBudget && cheapest!==null){
+empty.textContent="目前沒有起價在 "+NT(homeFastBudget)+" 內、能推估交稿日且已解鎖"+pkg.name+"的接單中繪師；最接近的起價是 "+NT(cheapest)+" 起。把預算放寬一點，或先看看不限預算的榜單。";
+var clearBtn=document.createElement("button");
+clearBtn.type="button"; clearBtn.className="btn btn-ink"; clearBtn.textContent="不限預算看最快交稿";
+clearBtn.addEventListener("click",function(){
+homeFastBudget=0;
+try{ localStorage.setItem(FAST_BUDGET_KEY,"0"); }catch(e){}
+renderHomeFast();
+});
+empty.appendChild(document.createElement("br"));
+empty.appendChild(clearBtn);
+}else{
 empty.textContent="目前沒有能推估交稿日、接單中且已解鎖"+pkg.name+"的繪師"
 +(pkg.need? "（"+pkg.name+"需累計完成滿 "+pkg.need+" 單才開放）":"")
 +"，日程載入後會自動更新；先換個品項看看，或到找繪師逛逛。";
+}
 grid.appendChild(empty); return;
 }
 list.forEach(function(x,i){
 var a=x.a, est=x.est;
 var card=document.createElement("article"); card.className="fast-card";
 card.innerHTML=
-'<span class="fast-rank">'+(i===0?"⚡ "+escHtml(pkg.name)+"最快交稿":"第 "+(i+1)+" 快")+'</span>'
+'<span class="fast-rank">'+(i===0?"⚡ "+escHtml(pkg.name)+(homeFastBudget?"・預算內":"")+"最快交稿":"第 "+(i+1)+" 快")+'</span>'
 +'<div class="fast-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)
 +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)+'</div>'
 +'<div class="fast-due">預計 '+dueDateText(est)+' 交稿<small>約 '+est.days+' 天後・依目前排單推估'+(est.demo?"（示範日程）":"")+'</small></div>'
@@ -6111,6 +6171,7 @@ var b=$("homeFastAllBtn"); if(!b) return;
 b.addEventListener("click",function(){
 var sel=$("filterSort"); if(sel) sel.value="due";
 var pkgSel=$("filterPkg"); if(pkgSel) pkgSel.value=homeFastPkgId;
+var budgetSel=$("filterBudget"); if(budgetSel) budgetSel.value=homeFastBudget? String(homeFastBudget) : "";
 try{ if(typeof saveFindPrefs==="function") saveFindPrefs(); }catch(e){}
 try{ if(typeof renderArtists==="function") renderArtists(); }catch(e){}
 showTab("artists");

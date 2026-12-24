@@ -445,7 +445,9 @@
   .fast-fav-due{font-weight:900}
   .fast-fav-due small{color:var(--sub);font-weight:700}
   .fast-fav-spacer{flex:1}
-  .fast-fav .btn,.fast-fav .fav-btn{min-height:44px}
+  .fast-fav .btn,.fast-fav .fav-btn,.fast-fav .watch-btn{min-height:44px}
+  .fast-watch-chip{background:var(--yellow);color:#20212E;border:1.5px solid var(--ink);
+    border-radius:999px;padding:1px 10px;font-size:.82rem;font-weight:900;white-space:nowrap}
   .fast-fav-chip{background:var(--coral);color:#fff;border:1.5px solid var(--ink);
     border-radius:999px;padding:1px 10px;font-size:.82rem;font-weight:900;white-space:nowrap}
   .fast-card-fav{outline:3px solid var(--coral);outline-offset:-3px}
@@ -2761,7 +2763,7 @@
 <div class="fast-tabs" id="homeFastTabs" role="group" aria-label="依品項看最快交稿"></div>
 <div class="fast-tabs" id="homeFastBudgets" role="group" aria-label="依預算看最快交稿"></div>
 <div class="fast-tabs" id="homeFastStyles" role="group" aria-label="依風格看最快交稿"></div>
-<div class="fast-fav" id="homeFastFav" aria-label="你收藏的繪師現在可委託" hidden></div>
+<div class="fast-fav" id="homeFastFav" aria-label="你關注的繪師現在可委託" hidden></div>
 <div class="fast-grid" id="homeFastGrid"></div>
 </div>
 </section>
@@ -5546,6 +5548,7 @@ paintWatchBtn(pw,isWatchArtist(portfolioArtist));
 }
 renderWatchStrip();
 try{ renderHomeReturn(); }catch(e){}
+try{ if(typeof homeFastStyle==="string" && typeof renderHomeFast==="function") renderHomeFast(); }catch(e){}
 }
 function toggleWatchArtist(a){
 if(!a) return;
@@ -5556,7 +5559,14 @@ else{
 watchList.unshift({id:key,name:String(a.name||"").slice(0,40),notified:false});
 toast("已設開單提醒："+(a.name||"繪師")+" 重新開放委託時，你回到三筆首頁或找繪師就會看到");
 }
+var watchFocusKey=(document.activeElement&&document.activeElement.getAttribute&&document.activeElement.closest&&document.activeElement.closest("#homeFastFav"))?key:null;
 saveWatchList(); syncWatchUi();
+if(watchFocusKey){
+var watchRestored=false;
+document.querySelectorAll("#homeFastFav [data-watch],#homeFastFav [data-fav]").forEach(function(wb){
+if(!watchRestored && (wb.getAttribute("data-watch")===watchFocusKey||wb.getAttribute("data-fav")===watchFocusKey)){ wb.focus(); watchRestored=true; } });
+if(!watchRestored){ var watchAllBtn=$("homeFastAllBtn"); if(watchAllBtn) watchAllBtn.focus(); }
+}
 }
 function renderWatchStrip(){
 var strip=$("watchStrip"); if(!strip) return;
@@ -5610,9 +5620,10 @@ if(a.status!=="closed"&&!w.notified){ w.notified=true; changed=true; fresh.push(
 else if(a.status==="closed"&&w.notified){ w.notified=false; changed=true; }
 });
 if(changed) saveWatchList();
-if(fresh.length) toast(""+verifiedFirst(fresh).map(function(a){ return (a.name||"繪師")+verifiedTag(a); }).join("、")+" 已重新開放委託，去找繪師就能委託他");
+if(fresh.length) toast(""+verifiedFirst(fresh).map(function(a){ return (a.name||"繪師")+verifiedTag(a); }).join("、")+" 已重新開放委託，首頁個人專區就能直接委託他");
 renderWatchStrip();
 try{ renderHomeReturn(); }catch(e){}
+try{ if(typeof homeFastStyle==="string" && typeof renderHomeFast==="function") renderHomeFast(); }catch(e){}
 }
 document.addEventListener("click",function(e){
 var btn=e.target&&e.target.closest? e.target.closest("[data-watch]") : null;
@@ -6857,7 +6868,7 @@ showTab("order");
 toast("已帶入繪師 "+a.name+" 的"+pkg.name+"，在聊天室跟他說說需求吧");
 });
 }
-/* 即時榜個人專區：收藏的人不用自己對榜單——接單中、已解鎖目前品項、
+/* 即時榜個人專區（收藏＋開單提醒合流）：關注的人不用自己對榜單——接單中、已解鎖目前品項、
    推估得出交稿日且符合目前預算/風格條件者直接列出來一鍵委託；
    被條件篩掉、暫停接單、尚未解鎖、日程未載入都誠實講原因，
    不把人假裝成現在可委託。本月繪師若被收藏也列（是你自己選的人）。 */
@@ -6872,65 +6883,98 @@ return "ready";
 function renderHomeFastFav(pkg){
 var box=$("homeFastFav"); if(!box) return;
 pkg=pkg||fastPkg();
-if(!favIds.length){ box.hidden=true; box.innerHTML=""; return; }
-var found=[];
-favIds.forEach(function(id){
+var watchIds=(typeof watchList!=="undefined"&&Array.isArray(watchList))
+?watchList.map(function(w){ return w.id; }):[];
+if(!favIds.length && !watchIds.length){ box.hidden=true; box.innerHTML=""; return; }
+/* 收藏＋開單提醒合流：同一位只列一次，標明是收藏、等開單還是兩者；
+   等開單的人一開放就進專區最前面，不用再去找繪師翻提醒清單。 */
+var entryMap={}, entryOrder=[];
+function markEntry(id,src){
+if(!entryMap[id]){ entryMap[id]={id:id,fav:false,watch:false}; entryOrder.push(id); }
+entryMap[id][src]=true;
+}
+favIds.forEach(function(id){ markEntry(id,"fav"); });
+watchIds.forEach(function(id){ markEntry(id,"watch"); });
+var found=[], missing=0;
+entryOrder.forEach(function(id){
 var a=ARTISTS.filter(function(x){ return favKeyOf(x)===id; })[0];
-if(a) found.push(a);
+if(a){ var en=entryMap[id]; en.a=a; found.push(en); } else missing++;
 });
-var missing=favIds.length-found.length;
 box.hidden=false;
 if(!found.length){
-box.innerHTML='<h3>♥ 你收藏的繪師</h3>'
-+'<p class="fast-fav-note">收藏 '+favIds.length+' 位，資料還在載入或繪師暫停公開，紀錄都還留著；載入後這裡會直接列出現在能委託的人。</p>';
+box.innerHTML='<h3>♥🔔 你關注的繪師</h3>'
++'<p class="fast-fav-note">你關注 '+entryOrder.length+' 位（收藏 '+favIds.length+' 位、等開單 '+watchIds.length
++' 位），資料還在載入或繪師暫停公開，紀錄都還留著；載入後這裡會直接列出現在能委託的人。</p>';
 return;
 }
-var counts={closed:0,locked:0,noest:0,budget:0,style:0};
+var counts={closedFav:0,waiting:0,locked:0,noest:0,budget:0,style:0};
 var ready=[];
-found.forEach(function(a){
-var st=fastFavState(a,pkg);
-if(st==="ready") ready.push({a:a,est:dueEstimateFor(a)});
+found.forEach(function(en){
+var st=fastFavState(en.a,pkg);
+if(st==="ready") ready.push({a:en.a,est:dueEstimateFor(en.a),fav:en.fav,watch:en.watch});
+else if(st==="closed"){ if(en.watch) counts.waiting++; else counts.closedFav++; }
 else counts[st]++;
 });
-ready.sort(function(x,y){ return x.est.days-y.est.days
+ready.sort(function(x,y){
+var px=(x.watch&&x.fav)?0:(x.watch?1:2), py=(y.watch&&y.fav)?0:(y.watch?1:2);
+return px-py || x.est.days-y.est.days
 || (isIdVerified(y.a)?1:0)-(isIdVerified(x.a)?1:0)
 || (y.a.rating||0)-(x.a.rating||0) || (y.a.done||0)-(x.a.done||0); });
 var shown=ready.slice(0,3);
+var watchReady=ready.filter(function(x){ return x.watch; }).length;
+var favOnlyReady=ready.filter(function(x){ return x.fav&&!x.watch; }).length;
+var fastest=ready.slice().sort(function(x,y){ return x.est.days-y.est.days; })[0];
 var reasons=[];
-if(counts.closed) reasons.push(counts.closed+" 位暫停接單");
-if(counts.locked) reasons.push(counts.locked+" 位尚未解鎖"+pkg.name);
+if(counts.waiting) reasons.push(counts.waiting+" 位等開單的還沒重新開放");
+if(counts.closedFav) reasons.push(counts.closedFav+" 位暫停接單");
+if(counts.locked) reasons.push(counts.locked+" 位已開放但尚未解鎖"+pkg.name);
 if(counts.noest) reasons.push(counts.noest+" 位日程還沒載入、推估不出交稿日");
 if(counts.budget) reasons.push(counts.budget+" 位起價超出目前預算");
 if(counts.style) reasons.push(counts.style+" 位不符合目前選的風格");
 if(missing) reasons.push(missing+" 位資料還在載入或暫停公開");
-var html='<h3>♥ 你收藏的，現在就能委託'+escHtml(pkg.name)+'</h3>';
+var html="";
 if(ready.length){
+html+='<h3>'+(watchReady&&favOnlyReady? "♥🔔 你關注的，現在就能委託"+escHtml(pkg.name)
+: watchReady? "🔔 你等開單的，已經開放了"
+: "♥ 你收藏的，現在就能委託"+escHtml(pkg.name))+'</h3>';
 html+='<p class="fast-fav-note">依目前品項'+(homeFastBudget?"、預算":"")+(homeFastStyle?"、風格":"")
-+'條件，你收藏的人裡有 '+ready.length+' 位接單中，最快預計 '+dueDateText(ready[0].est)
-+' 交稿（約 '+ready[0].est.days+' 天後，依目前排單推估）。不用再去翻私訊找人。'
++'條件，'+(watchReady? "你等開單的 "+watchReady+" 位已經重新開放委託"
++(favOnlyReady? "，收藏的另有 "+favOnlyReady+" 位也接單中":"")
+: "你收藏的人裡有 "+ready.length+" 位接單中")
++'，最快預計 '+dueDateText(fastest.est)+' 交稿（約 '+fastest.est.days
++' 天後，依目前排單推估）。不用再去翻私訊找人，趁排單還少先委託他。'
 +(reasons.length? "其餘："+reasons.join("、")+"。":"")+'</p>';
 }else{
-html+='<p class="fast-fav-note">你收藏的人目前沒有符合條件、能直接委託'+escHtml(pkg.name)+'的：'
-+reasons.join("、")+'。換個品項'+((counts.budget||counts.style)?"或放寬預算/風格":"")+'看看，或先看下面的最快交稿榜。</p>';
+html+='<h3>'+(watchIds.length&&!favIds.length? "🔔 你等開單的繪師"
+: watchIds.length? "♥🔔 你關注的繪師"
+: "♥ 你收藏的，現在就能委託"+escHtml(pkg.name))+'</h3>';
+html+='<p class="fast-fav-note">你關注的人目前沒有符合條件、能直接委託'+escHtml(pkg.name)+'的：'
++reasons.join("、")+'。'
++(counts.waiting? "等開單的人一開放，這裡會直接列出來，不用自己一直盯。":"")
++'換個品項'+((counts.budget||counts.style)?"或放寬預算/風格":"")+'看看，或先看下面的最快交稿榜。</p>';
 }
 html+=shown.map(function(x){
 var a=x.a,est=x.est;
 return '<div class="fast-fav-row">'
 +'<span class="fast-fav-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)
-+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)+'</span>'
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)
++(x.watch?'<span class="fast-watch-chip">🔔 等開單・已開放</span>':"")
++(x.fav?'<span class="fast-fav-chip">♥ 收藏中</span>':"")+'</span>'
 +'<span class="fast-fav-due">預計 '+dueDateText(est)+' 交稿 <small>約 '+est.days+' 天後・排單中 '+est.queue+' 單'+(est.demo?"・示範日程":"")+'</small></span>'
 +ratingHtml(a)
 +'<span class="fast-fav-spacer"></span>'
-+fastPkgPriceHtml(a,pkg)+favBtnHtml(a)+worksBtn(a)+commissionBtn(a)
++fastPkgPriceHtml(a,pkg)+favBtnHtml(a)+(x.watch?watchBtnHtml(a):"")+worksBtn(a)+commissionBtn(a)
 +'</div>';
 }).join("");
-if(ready.length>shown.length || counts.budget || counts.style){
+if(ready.length>shown.length || counts.budget || counts.style || counts.waiting){
 html+='<div class="fast-fav-row">';
 if(ready.length>shown.length)
-html+='<span class="fast-fav-note">另有 '+(ready.length-shown.length)+' 位收藏的繪師也接單中。</span>'
-+'<button type="button" class="btn btn-ink" data-fast-fav-all>看全部收藏</button>';
+html+='<span class="fast-fav-note">另有 '+(ready.length-shown.length)+' 位你關注的繪師也接單中。</span>'
++(favIds.length?'<button type="button" class="btn btn-ink" data-fast-fav-all>看全部收藏</button>':"");
+if(counts.waiting)
+html+='<button type="button" class="btn btn-ink" data-fast-watch-all>看開單提醒（等 '+counts.waiting+' 位）</button>';
 if(counts.budget || counts.style)
-html+='<button type="button" class="btn btn-ink" data-fast-fav-clear>放寬預算/風格看收藏的人</button>';
+html+='<button type="button" class="btn btn-ink" data-fast-fav-clear>放寬預算/風格看關注的人</button>';
 html+='</div>';
 }
 box.innerHTML=html;
@@ -6946,6 +6990,8 @@ try{ syncFavUi(); }catch(e){}
 try{ renderArtists(); }catch(e){}
 showTab("artists");
 });
+var watchAllBtn=box.querySelector("[data-fast-watch-all]");
+if(watchAllBtn) watchAllBtn.addEventListener("click",function(){ showTab("artists"); });
 var clearBtn=box.querySelector("[data-fast-fav-clear]");
 if(clearBtn) clearBtn.addEventListener("click",function(){
 homeFastBudget=0; homeFastStyle="";
@@ -7011,7 +7057,8 @@ card.innerHTML=
 '<span class="fast-rank">'+(i===0?(homeFastStyle?escHtml(homeFastStyle)+"・":"")+escHtml(pkg.name)+(homeFastBudget?"・預算內":"")+"最快交稿":"第 "+(i+1)+" 快")+'</span>'
 +'<div class="fast-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)
 +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)
-+(isFavArtist(a)?'<span class="fast-fav-chip">♥ 你收藏的</span>':"")+'</div>'
+ +(isFavArtist(a)?'<span class="fast-fav-chip">♥ 你收藏的</span>':"")
++(typeof isWatchArtist==="function"&&isWatchArtist(a)?'<span class="fast-watch-chip">🔔 你等開單的・已開放</span>':"")+'</div>'
 +'<div class="fast-due">預計 '+dueDateText(est)+' 交稿<small>約 '+est.days+' 天後・依目前排單推估'+(est.demo?"（示範日程）":"")+'</small></div>'
 +'<div class="fast-meta"><span>排單中 <b>'+est.queue+'</b> 單</span><span>平均約 <b>'+est.avg+'</b> 天一單</span>'
 +ratingHtml(a)+'<span>累計 <b>'+(a.done||0)+'</b> 單</span></div>'

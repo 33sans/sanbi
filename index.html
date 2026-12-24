@@ -4296,6 +4296,7 @@ function fetchProfile(){
           updateNavAuth();
           if(typeof refreshBuyerAttnBadge==="function") refreshBuyerAttnBadge(uid);
           if(hasArtistProfile && typeof refreshArtistAttnBadge==="function") refreshArtistAttnBadge(uid);
+          try{ if(typeof renderHomeReturn==="function") renderHomeReturn(); }catch(e){}
         }
       }).catch(function(){});
     }
@@ -5644,7 +5645,10 @@ try{ renderWatchStrip(); }catch(e){}
    沒專注紀錄的新訪客不顯示，首頁維持原本的招客版面。
    訂單數字查不到就誠實說讀不到，不假裝 0 筆；換帳號立刻清舊數字。
    委託卡住（逾預計交稿日／快到期／待付款放太久）與「我的委託」
-   同一口徑直接上首頁，不用點進去才發現；due_date 讀不到就不宣稱。 */
+   同一口徑直接上首頁，不用點進去才發現；due_date 讀不到就不宣稱。
+   繪師身分多一張「繪師待辦」卡：爭議／逾交稿／等確認太久／快到期／
+   新單待付款與繪師後台「需要你處理」同一口徑，打開首頁就知道
+   先處理哪幾單，按鈕直達後台訂單分頁。 */
 var homeReturnOrders={uid:null,state:"idle",counts:null,at:0};
 function homeFocusLocal(){
 var out={today:0,goal:50,streak:0,has:false,weekTotal:0,weekTarget:250,weekDone:0};
@@ -5730,6 +5734,72 @@ if(r2.error) fail(); else applyRows(r2.data);
 homeReturnOrders={uid:me,state:"error",counts:null,at:Date.now()};
 }
 }
+var homeReturnArtist={uid:null,state:"idle",counts:null,at:0};
+function refreshHomeReturnArtist(){
+if(!sb||!currentUser||!hasArtistProfile) return;
+var me=currentUser.id;
+if(homeReturnArtist.uid===me&&(homeReturnArtist.state==="loading"
+||Date.now()-homeReturnArtist.at<60000)) return;
+homeReturnArtist={uid:me,state:"loading",counts:null,at:Date.now()};
+var applyRows=function(rows){
+if(!currentUser||currentUser.id!==me) return;
+var c={active:0,pending:0,pendingLong:0,disputed:0,delivered:0,
+deliveredLong:0,working:0,overdue:0,overdueMax:0,soon:0,soonLabel:"",
+soonDays:null,nearestLabel:"",nearestDays:null};
+var now=Date.now();
+(rows||[]).forEach(function(o){
+c.active++;
+var w=null;
+try{ if(typeof artistOrderWatch==="function") w=artistOrderWatch(o,now);
+else if(typeof adminOrderWatch==="function") w=adminOrderWatch(o,now);
+}catch(e){}
+if(o.status==="pending_payment"){
+c.pending++; if(w&&w.stuck) c.pendingLong++;
+}else if(o.status==="disputed"){ c.disputed++; }
+else if(o.status==="delivered"){
+c.delivered++; if(w&&w.stuck) c.deliveredLong++;
+}else if(o.status==="paid"||o.status==="in_progress"){
+c.working++;
+if(w&&w.due){
+if(w.due.days<0){
+c.overdue++; c.overdueMax=Math.max(c.overdueMax,-w.due.days);
+}else{
+if(c.nearestDays===null||w.due.days<c.nearestDays){
+c.nearestDays=w.due.days; c.nearestLabel=w.due.label; }
+if(w.soon){ c.soon++;
+if(c.soonDays===null||w.due.days<c.soonDays){
+c.soonDays=w.due.days; c.soonLabel=w.due.label; } }
+}
+}
+}
+});
+homeReturnArtist={uid:me,state:"ok",counts:c,at:Date.now()};
+renderHomeReturn();
+};
+var fail=function(){
+if(!currentUser||currentUser.id!==me) return;
+homeReturnArtist={uid:me,state:"error",counts:null,at:Date.now()};
+renderHomeReturn();
+};
+var q=function(cols){ return sb.from("orders").select(cols)
+.eq("artist_id",me)
+.in("status",["pending_payment","disputed","delivered","paid","in_progress"])
+.limit(500); };
+try{
+q("status,created_at,due_date").then(function(res){
+if(!currentUser||currentUser.id!==me) return;
+if(!res.error){ applyRows(res.data); return; }
+/* due_date 欄位未開通（合併 SQL 未跑）：退回只讀狀態與建立時間，
+   不宣稱逾交稿／快到期，其餘待辦照常顯示 */
+q("status,created_at").then(function(r2){
+if(!currentUser||currentUser.id!==me) return;
+if(r2.error) fail(); else applyRows(r2.data);
+}).catch(fail);
+}).catch(fail);
+}catch(e){
+homeReturnArtist={uid:me,state:"error",counts:null,at:Date.now()};
+}
+}
 function renderHomeReturn(){
 var sec=$("homeReturn"),grid=$("homeReturnGrid");
 if(!sec||!grid) return;
@@ -5784,6 +5854,47 @@ body="共 "+c.total+" 筆委託"+(c.completed? "，已完成 "+c.completed+" 筆
 }
 cards.push({h:"🧾 我的委託",p:body,btn:btn,go:go});
 }
+if(logged&&hasArtistProfile){
+var abody,abtn="去繪師後台",adash=false;
+if(homeReturnArtist.uid!==currentUser.id||homeReturnArtist.state==="idle"
+||homeReturnArtist.state==="loading"){
+abody="正在讀你的接單待辦…"; refreshHomeReturnArtist();
+}else if(homeReturnArtist.state==="error"){
+abody="接單待辦目前讀不到（可能還在開通中），點進繪師後台可以再看，不會假裝你沒有待辦。";
+}else{
+var ac=homeReturnArtist.counts,
+aattn=ac.disputed+ac.overdue+ac.deliveredLong+ac.soon+ac.pending;
+if(!ac.active){
+abody="目前沒有進行中的委託單。把你的委託頁分享連結貼出去，客人點進來就能直接委託你，價格與排單都先講好。";
+}else if(aattn){
+var aparts=[];
+if(ac.disputed) aparts.push(ac.disputed+" 筆爭議中，先在聊天保留溝通紀錄");
+if(ac.overdue) aparts.push(ac.overdue+" 筆已超過預計交稿日"
++(ac.overdueMax? "（最久逾 "+ac.overdueMax+" 天）":"")
++"，先跟買家講一聲現在的進度");
+if(ac.deliveredLong) aparts.push(ac.deliveredLong
++" 筆已交稿、等買家確認已久，提醒確認後平台才會撥款");
+if(ac.soon) aparts.push(ac.soon+" 筆快到預計交稿日"
++(ac.soonLabel? "（最近 "+ac.soonLabel
++(ac.soonDays===0? "，就是今天":"，還剩 "+ac.soonDays+" 天")+"）":""));
+if(ac.pending) aparts.push(ac.pending+" 筆新委託單待付款"
++(ac.pendingLong? "（其中 "+ac.pendingLong+" 筆已等 3 天以上）":"")
++"，先回聊天確認需求，款項進平台保管再開工");
+abody="需要你處理："+aparts.join("、")+"。";
+abtn="去處理待辦"; adash=true;
+}else{
+var cparts=[];
+if(ac.working) cparts.push(ac.working+" 筆繪製中"
++(ac.nearestLabel? "，最近一筆預計 "+ac.nearestLabel+" 交稿（還剩 "
++ac.nearestDays+" 天）":""));
+if(ac.delivered) cparts.push(ac.delivered+" 筆已交稿，等待買家確認");
+abody=(cparts.length? cparts.join("、")+"。" : "目前沒有需要你處理的委託單。")
++"買家確認交稿後，平台就撥款給你。";
+abtn="看訂單／排單"; adash=true;
+}
+}
+cards.push({h:"🎨 繪師待辦",p:abody,btn:abtn,go:"artist-dashboard",dashOrders:adash});
+}
 if(favIds.length){
 var names=verifiedFirst(favFound).slice(0,3).map(function(a){ return a.name+verifiedTag(a); }).join("、");
 var newWorks=favNewWorkArtists();
@@ -5823,12 +5934,17 @@ return '<div class="home-return-card"><h3>'+escHtml(card.h)+'</h3><p>'
 ? '<div class="home-return-bar" role="progressbar" aria-label="今日專注目標進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+card.bar+'"><i style="width:'+card.bar+'%"></i></div>'
 : "")
 +'<button type="button" class="btn btn-blue btn-small" data-home-go="'+escHtml(card.go)+'"'
-+(card.fav?' data-home-fav="1"':"")+'>'+escHtml(card.btn)+'</button></div>';
++(card.fav?' data-home-fav="1"':"")
++(card.dashOrders?' data-home-dash-orders="1"':"")
++'>'+escHtml(card.btn)+'</button></div>';
 }).join("");
 grid.querySelectorAll("[data-home-go]").forEach(function(b){
 b.addEventListener("click",function(){
 if(b.getAttribute("data-home-fav")&&!favOnly){
 favOnly=true; if(typeof renderArtists==="function") renderArtists();
+}
+if(b.getAttribute("data-home-dash-orders")){
+try{ dashTab="orders"; }catch(e){}
 }
 showView(b.getAttribute("data-home-go"));
 });

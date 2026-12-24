@@ -5642,7 +5642,9 @@ try{ renderWatchStrip(); }catch(e){}
    FB 社團回來只能滑貼文流；三筆首頁直接告訴你：委託走到哪、
    收藏的繪師還接不接單、今日專注差多少。沒登入、沒收藏、
    沒專注紀錄的新訪客不顯示，首頁維持原本的招客版面。
-   訂單數字查不到就誠實說讀不到，不假裝 0 筆；換帳號立刻清舊數字。 */
+   訂單數字查不到就誠實說讀不到，不假裝 0 筆；換帳號立刻清舊數字。
+   委託卡住（逾預計交稿日／快到期／待付款放太久）與「我的委託」
+   同一口徑直接上首頁，不用點進去才發現；due_date 讀不到就不宣稱。 */
 var homeReturnOrders={uid:null,state:"idle",counts:null,at:0};
 function homeFocusLocal(){
 var out={today:0,goal:50,streak:0,has:false,weekTotal:0,weekTarget:250,weekDone:0};
@@ -5680,24 +5682,50 @@ var me=currentUser.id;
 if(homeReturnOrders.uid===me&&(homeReturnOrders.state==="loading"
 ||Date.now()-homeReturnOrders.at<60000)) return;
 homeReturnOrders={uid:me,state:"loading",counts:null,at:Date.now()};
-try{
-sb.from("orders").select("status").eq("buyer_id",me).limit(100)
-.then(function(res){
+var applyRows=function(rows){
 if(!currentUser||currentUser.id!==me) return;
-if(res.error){ homeReturnOrders={uid:me,state:"error",counts:null,at:Date.now()}; }
-else{
-var c={total:0,pending_payment:0,paid:0,in_progress:0,delivered:0,disputed:0,completed:0};
-(res.data||[]).forEach(function(o){
+var c={total:0,pending_payment:0,paid:0,in_progress:0,delivered:0,disputed:0,completed:0,
+overdue:0,overdueMax:0,soon:0,soonLabel:"",soonDays:null,pendingLong:0,
+nearestLabel:"",nearestDays:null};
+var now=Date.now();
+(rows||[]).forEach(function(o){
 c.total++; if(c.hasOwnProperty(o.status)) c[o.status]++;
+var w=null;
+try{ if(typeof buyerOrderWatch==="function") w=buyerOrderWatch(o,now); }catch(e){}
+if(!w) return;
+if((o.status==="paid"||o.status==="in_progress")&&w.due){
+if(w.due.days<0){ c.overdue++; c.overdueMax=Math.max(c.overdueMax,-w.due.days); }
+else{
+if(c.nearestDays===null||w.due.days<c.nearestDays){
+c.nearestDays=w.due.days; c.nearestLabel=w.due.label; }
+if(w.soon){ c.soon++;
+if(c.soonDays===null||w.due.days<c.soonDays){
+c.soonDays=w.due.days; c.soonLabel=w.due.label; } }
+}
+}
+if(o.status==="pending_payment"&&w.stuck) c.pendingLong++;
 });
 homeReturnOrders={uid:me,state:"ok",counts:c,at:Date.now()};
-}
 renderHomeReturn();
-}).catch(function(){
+};
+var fail=function(){
 if(!currentUser||currentUser.id!==me) return;
 homeReturnOrders={uid:me,state:"error",counts:null,at:Date.now()};
 renderHomeReturn();
-});
+};
+try{
+sb.from("orders").select("status,created_at,due_date").eq("buyer_id",me).limit(100)
+.then(function(res){
+if(!currentUser||currentUser.id!==me) return;
+if(!res.error){ applyRows(res.data); return; }
+/* due_date 欄位未開通（合併 SQL 未跑）：退回只讀狀態，
+   不宣稱逾交稿／快到期，其餘待辦照常顯示 */
+sb.from("orders").select("status").eq("buyer_id",me).limit(100)
+.then(function(r2){
+if(!currentUser||currentUser.id!==me) return;
+if(r2.error) fail(); else applyRows(r2.data);
+}).catch(fail);
+}).catch(fail);
 }catch(e){
 homeReturnOrders={uid:me,state:"error",counts:null,at:Date.now()};
 }
@@ -5725,17 +5753,30 @@ body="正在讀你的委託進度…"; refreshHomeReturnOrders();
 }else if(homeReturnOrders.state==="error"){
 body="委託單目前讀不到（可能還在開通中），點進去可以再試一次，不會假裝你沒有委託。";
 }else{
-var c=homeReturnOrders.counts,attn=c.delivered+c.disputed+c.pending_payment;
+var c=homeReturnOrders.counts,
+attn=c.delivered+c.disputed+c.pending_payment+(c.overdue||0)+(c.soon||0);
 if(!c.total){ body="還沒有委託單。挑一位繪師，價格先講好、全款交平台保管，交稿確認才撥款。";
 btn="找繪師委託"; go="artists"; }
 else if(attn){
 var parts=[];
 if(c.delivered) parts.push(c.delivered+" 筆已交稿等你確認");
 if(c.disputed) parts.push(c.disputed+" 筆爭議中");
-if(c.pending_payment) parts.push(c.pending_payment+" 筆待付款（不要直接匯給繪師）");
+if(c.overdue) parts.push(c.overdue+" 筆已超過預計交稿日"
++(c.overdueMax? "（最久逾 "+c.overdueMax+" 天）":"")
++"，點進去有一鍵詢問進度訊息");
+if(c.soon) parts.push(c.soon+" 筆快到預計交稿日"
++(c.soonLabel? "（最近 "+c.soonLabel
++(c.soonDays===0? "，就是今天":"，還剩 "+c.soonDays+" 天")+"）":""));
+if(c.pending_payment) parts.push(c.pending_payment+" 筆待付款"
++(c.pendingLong? "（其中 "+c.pendingLong+" 筆已等 3 天以上）":"")
++"，不要直接匯給繪師");
 body="需要你處理："+parts.join("、")+"。";
+btn=c.delivered? "去確認交稿"
+: (c.overdue||c.soon)? "去詢問進度" : "看我的委託";
 }else if(c.paid+c.in_progress){
-body=(c.paid+c.in_progress)+" 筆進行中，款項由平台保管，繪師交稿、你確認後才撥款。";
+body=(c.paid+c.in_progress)+" 筆進行中，款項由平台保管，繪師交稿、你確認後才撥款。"
++(c.nearestLabel? "最近一筆預計 "+c.nearestLabel+" 交稿（還剩 "
++c.nearestDays+" 天）。":"");
 }else{
 body="共 "+c.total+" 筆委託"+(c.completed? "，已完成 "+c.completed+" 筆":"")
 +"。想再委託同一位，收藏起來下次直接找人。";

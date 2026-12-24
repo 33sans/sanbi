@@ -10650,8 +10650,7 @@ var nick={};
 out.nickRows.forEach(function(n){ nick[n.id]=n.nickname; });
 var active=out.orders.filter(function(o){
 return ["pending_payment","paid","in_progress","delivered"].indexOf(o.status)>=0; });
-try{ renderDashAttnBadges(out.orders.filter(function(o){
-return o.status==="pending_payment"||o.status==="disputed"; }).length); }catch(e){}
+try{ renderDashAttnBadges(artistAttnCount(out.orders)); }catch(e){}
 var done=out.orders.filter(function(o){ return active.indexOf(o)<0; });
 box.innerHTML="";
 active.concat(done.slice().reverse()).forEach(function(o){
@@ -10683,6 +10682,16 @@ if(guideText){
 var guide=document.createElement("div"); guide.className="sched-line";
 guide.textContent=guideText; main.appendChild(guide);
 }
+try{
+var ow=artistOrderWatch(o,Date.now());
+if(ow.flags.length && o.status!=="disputed"){
+var flag=document.createElement("div"); flag.className="sched-line";
+flag.textContent="⚠ "+ow.flags.map(function(f){ return f.text; }).join("；")
++(ow.stuck && (o.status==="paid"||o.status==="in_progress")
+? "——先在聊天跟買家講一聲，再更新右邊的交稿日。" : "");
+main.appendChild(flag);
+}
+}catch(e){}
 var tl=orderTimelineEl(o,"artist"); if(tl) main.appendChild(tl);
 var receiptWrap=document.createElement("div");
 receiptWrap.className="my-order-actions"; receiptWrap.style.marginTop="8px";
@@ -10833,13 +10842,23 @@ function loadDashOverview(){
 var box=$("dashOverview"); if(!box || !sb || !currentUser || !dashProfile) return;
 var me=currentUser.id;
 var ordersJob=sb.from("orders")
-.select("id,buyer_id,commission_type,status,price_twd,artist_payout_twd,confirmed_at,updated_at,created_at")
+.select("id,buyer_id,commission_type,status,progress,due_date,price_twd,artist_payout_twd,confirmed_at,updated_at,created_at")
 .eq("artist_id",me).order("created_at",{ascending:false}).limit(500)
 .then(function(r){
-if(r.error) return null;
+if(r.error){
+/* step4 SQL 未跑：progress/due_date 不存在，退回基本欄位，
+   逾交稿提醒就只用狀態與建立時間，不假裝知道交稿日 */
+return sb.from("orders")
+.select("id,buyer_id,commission_type,status,price_twd,artist_payout_twd,confirmed_at,updated_at,created_at")
+.eq("artist_id",me).order("created_at",{ascending:false}).limit(500)
+.then(function(r2){ return r2.error? null : r2; },function(){ return null; });
+}
+return r;
+},function(){ return null; }).then(function(r){
+if(!r || r.error) return null;
 var rows=r.data||[];
 var ids=rows.filter(function(o){
-return ["pending_payment","disputed","delivered"].indexOf(o.status)>=0;
+return ["pending_payment","disputed","delivered","paid","in_progress"].indexOf(o.status)>=0;
 }).map(function(o){ return o.buyer_id; });
 if(!ids.length) return {rows:rows,nick:{}};
 return sb.from("public_profiles").select("id,nickname").in("id",ids)
@@ -10888,18 +10907,38 @@ var show=typeof n==="number" && n>0;
 var b=$(pair[0]); if(!b) return;
 b.hidden=!show; b.textContent=show? (n>99? "99+" : String(n)) : "";
 var btn=b.parentElement;
-if(btn) btn.setAttribute("aria-label", show? (pair[1]+n+" 筆待付款或爭議中委託單") : pair[1].replace("，",""));
+if(btn) btn.setAttribute("aria-label", show? (pair[1]+n+" 筆需要你處理的委託單") : pair[1].replace("，",""));
 });
+}
+/* 繪師待辦口徑（與管理員盯單台 adminOrderWatch 相同）：
+   爭議、待付款、已交稿等確認逾 3 天、繪製中逾預計交稿日、
+   交稿日 3 天內——同一筆只算一次，徽章不灌水。 */
+function artistOrderWatch(o,now){
+try{ if(typeof adminOrderWatch==="function") return adminOrderWatch(o,now); }catch(e){}
+return {age:null,due:null,flags:[],stuck:false,soon:false};
+}
+function artistAttnCount(orders){
+var nowMs=Date.now();
+return (orders||[]).filter(function(o){
+if(o.status==="disputed"||o.status==="pending_payment") return true;
+var w=artistOrderWatch(o,nowMs);
+return w.stuck||w.soon;
+}).length;
 }
 function refreshArtistAttnBadge(uid){
 try{
 if(!sb || !currentUser || currentUser.id!==uid) return;
-sb.from("orders").select("id",{count:"exact",head:true})
-.eq("artist_id",uid).in("status",["pending_payment","disputed"])
-.then(function(r){
+var q=function(cols){ return sb.from("orders").select(cols)
+.eq("artist_id",uid)
+.in("status",["pending_payment","disputed","delivered","paid","in_progress"])
+.limit(500); };
+q("id,status,due_date,created_at").then(function(r){
+if(r.error) return q("id,status,created_at");
+return r;
+},function(){ return q("id,status,created_at"); }).then(function(r){
 if(!currentUser || currentUser.id!==uid) return;
-if(r.error){ renderDashAttnBadges(null); return; }
-renderDashAttnBadges(r.count||0);
+if(!r || r.error){ renderDashAttnBadges(null); return; }
+renderDashAttnBadges(artistAttnCount(r.data||[]));
 }).catch(function(){ renderDashAttnBadges(null); });
 }catch(e){ renderDashAttnBadges(null); }
 }
@@ -10907,20 +10946,49 @@ function dashAttentionHtml(orders,nick){
 var p=dashProfile, items=[];
 var byStatus=function(st){ return (orders||[]).filter(function(o){ return o.status===st; }); };
 var disputed=byStatus("disputed"), pending=byStatus("pending_payment"), delivered=byStatus("delivered");
+/* 逾交稿日／快到期／等確認太久：口徑與管理員盯單台相同，
+   平台盯的單繪師自己也先看得到，不用等買家來催。
+   due_date 讀不到（step4 SQL 未跑）就不宣稱逾交稿。 */
+var nowMs=Date.now(), watchById={};
+(orders||[]).forEach(function(o){ watchById[o.id]=artistOrderWatch(o,nowMs); });
+var flagText=function(o){
+var w=watchById[o.id];
+return (w&&w.flags.length)? w.flags.map(function(f){ return f.text; }).join("；") : "";
+};
+var overdue=(orders||[]).filter(function(o){
+return (o.status==="paid"||o.status==="in_progress")
+&& watchById[o.id] && watchById[o.id].due && watchById[o.id].due.days<0; });
+var dueSoon=(orders||[]).filter(function(o){
+return (o.status==="paid"||o.status==="in_progress")
+&& watchById[o.id] && watchById[o.id].soon; });
+var deliveredLong=delivered.filter(function(o){
+return watchById[o.id] && watchById[o.id].stuck; });
+var deliveredWait=delivered.filter(function(o){ return deliveredLong.indexOf(o)<0; });
+var pendingLong=pending.filter(function(o){
+return watchById[o.id] && watchById[o.id].stuck; });
 var listHtml=function(rows){
 return '<ul class="dash-attn-list">'+rows.slice(0,3).map(function(o){
+var ft=flagText(o);
 return '<li>'+escHtml(PKG_BY_TYPE[o.commission_type]||o.commission_type||"委託")
 +'・買家 '+escHtml((nick&&nick[o.buyer_id])||"買家")
-+(o.created_at? '・建立於 '+escHtml(fmtDateTime(o.created_at)) : "")
++(ft? '・'+escHtml(ft) : (o.created_at? '・建立於 '+escHtml(fmtDateTime(o.created_at)) : ""))
 +'・完成後實收 '+NT(o.artist_payout_twd||0)+'</li>';
 }).join("")+(rows.length>3? '<li>還有 '+(rows.length-3)+' 筆，點右邊看全部。</li>' : "")+'</ul>';
 };
 if(disputed.length) items.push({t:disputed.length+" 筆委託單爭議中",
 d:"先在聊天保留溝通紀錄，平台會依站內紀錄協助處理。"+listHtml(disputed),btn:"看訂單",act:"orders"});
+if(overdue.length) items.push({t:overdue.length+" 筆已超過預計交稿日",
+d:"先在聊天跟買家講一聲現在的進度，再到訂單／排單更新交稿日；買家等不到消息最容易不安。"+listHtml(overdue),btn:"看訂單／排單",act:"orders"});
+if(deliveredLong.length) items.push({t:deliveredLong.length+" 筆已交稿，等買家確認超過 3 天",
+d:"買家確認交稿後平台才會撥款；可以在聊天禮貌提醒買家確認，撥款才不會一直卡著。"+listHtml(deliveredLong),btn:"看訂單",act:"orders"});
+if(dueSoon.length) items.push({t:dueSoon.length+" 筆快到預計交稿日（3 天內）",
+d:"排一下這幾天的時間；若來不及，先在聊天跟買家講並更新交稿日，不要等到期才說。"+listHtml(dueSoon),btn:"看訂單／排單",act:"orders"});
 if(pending.length) items.push({t:"有 "+pending.length+" 筆新委託單待付款",
-d:"先回聊天確認需求；等平台通知款項已交平台保管後再開工，付款前不用先畫。"+listHtml(pending),btn:"看訂單／排單",act:"orders"});
-if(delivered.length) items.push({t:delivered.length+" 筆已交稿，等待買家確認",
-d:"買家確認交稿後平台才會撥款；若等太久，可以在聊天禮貌提醒買家。",btn:"看訂單",act:"orders"});
+d:"先回聊天確認需求；等平台通知款項已交平台保管後再開工，付款前不用先畫。"
++(pendingLong.length? "其中 "+pendingLong.length+" 筆已等超過 3 天，可以在聊天確認買家還要不要繼續。" : "")
++listHtml(pending),btn:"看訂單／排單",act:"orders"});
+if(deliveredWait.length) items.push({t:deliveredWait.length+" 筆已交稿，等待買家確認",
+d:"買家確認交稿後平台才會撥款；若等太久，可以在聊天禮貌提醒買家。"+listHtml(deliveredWait),btn:"看訂單",act:"orders"});
 try{
 if(typeof notify!=="undefined" && notify.ready && notify.total>0)
 items.push({t:"有 "+notify.total+" 則未讀訊息",

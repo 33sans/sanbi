@@ -1260,6 +1260,11 @@
   .dash-attn-item .t{font-weight:900}
   .dash-attn-item .d{color:var(--sub);font-size:.9rem;margin-top:2px}
   .dash-attn-list{margin:6px 0 0;padding-left:20px;color:var(--sub);font-size:.92rem}
+  .dash-attn-list li{margin:5px 0}
+  .dash-attn-jump{margin-left:8px;min-height:44px;padding:6px 14px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:.88rem;font-weight:800;cursor:pointer;vertical-align:middle}
+  .dash-attn-jump:hover{background:var(--mint)}
+  .queue-row.queue-focus{border-color:var(--coral);box-shadow:0 0 0 3px var(--coral)}
+  .queue-row:focus{outline:3px solid var(--blue);outline-offset:2px}
   .dash-ready{margin-bottom:20px}
   .dash-ready h3{margin:0 0 4px}
   .dash-ready-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:10px 0;border-top:2px dashed var(--line)}
@@ -5690,25 +5695,41 @@ var applyRows=function(rows){
 if(!currentUser||currentUser.id!==me) return;
 var c={total:0,pending_payment:0,paid:0,in_progress:0,delivered:0,disputed:0,completed:0,
 overdue:0,overdueMax:0,soon:0,soonLabel:"",soonDays:null,pendingLong:0,
-nearestLabel:"",nearestDays:null};
+nearestLabel:"",nearestDays:null,urgentId:null};
+/* 買家最急的那筆（與「我的委託」排序同口徑：已交稿等確認→爭議
+   →逾交稿最久→快到期最近→待付款等最久），首頁按鈕直達那一列 */
+var urgent={delivered:null,disputed:null,overdue:null,soon:null,pending:null};
+var olderB=function(cur,o,key){
+if(!o.id) return cur;
+if(!cur) return {id:o.id,key:key};
+return key<cur.key? {id:o.id,key:key} : cur;
+};
 var now=Date.now();
 (rows||[]).forEach(function(o){
 c.total++; if(c.hasOwnProperty(o.status)) c[o.status]++;
+var createdMs=Date.parse(o.created_at||"")||now;
+if(o.status==="delivered") urgent.delivered=olderB(urgent.delivered,o,createdMs);
+else if(o.status==="disputed") urgent.disputed=olderB(urgent.disputed,o,createdMs);
 var w=null;
 try{ if(typeof buyerOrderWatch==="function") w=buyerOrderWatch(o,now); }catch(e){}
 if(!w) return;
 if((o.status==="paid"||o.status==="in_progress")&&w.due){
-if(w.due.days<0){ c.overdue++; c.overdueMax=Math.max(c.overdueMax,-w.due.days); }
+if(w.due.days<0){ c.overdue++; c.overdueMax=Math.max(c.overdueMax,-w.due.days);
+urgent.overdue=olderB(urgent.overdue,o,w.due.days); }
 else{
 if(c.nearestDays===null||w.due.days<c.nearestDays){
 c.nearestDays=w.due.days; c.nearestLabel=w.due.label; }
-if(w.soon){ c.soon++;
+if(w.soon){ c.soon++; urgent.soon=olderB(urgent.soon,o,w.due.days);
 if(c.soonDays===null||w.due.days<c.soonDays){
 c.soonDays=w.due.days; c.soonLabel=w.due.label; } }
 }
 }
-if(o.status==="pending_payment"&&w.stuck) c.pendingLong++;
+if(o.status==="pending_payment"){ if(w.stuck) c.pendingLong++;
+urgent.pending=olderB(urgent.pending,o,(w.stuck?0:8640000000000)+createdMs); }
 });
+var pickB=urgent.delivered||urgent.disputed||urgent.overdue
+||urgent.soon||urgent.pending;
+c.urgentId=pickB? pickB.id : null;
 homeReturnOrders={uid:me,state:"ok",counts:c,at:Date.now()};
 renderHomeReturn();
 };
@@ -5718,13 +5739,13 @@ homeReturnOrders={uid:me,state:"error",counts:null,at:Date.now()};
 renderHomeReturn();
 };
 try{
-sb.from("orders").select("status,created_at,due_date").eq("buyer_id",me).limit(100)
+sb.from("orders").select("id,status,created_at,due_date").eq("buyer_id",me).limit(100)
 .then(function(res){
 if(!currentUser||currentUser.id!==me) return;
 if(!res.error){ applyRows(res.data); return; }
 /* due_date 欄位未開通（合併 SQL 未跑）：退回只讀狀態，
    不宣稱逾交稿／快到期，其餘待辦照常顯示 */
-sb.from("orders").select("status").eq("buyer_id",me).limit(100)
+sb.from("orders").select("id,status,created_at").eq("buyer_id",me).limit(100)
 .then(function(r2){
 if(!currentUser||currentUser.id!==me) return;
 if(r2.error) fail(); else applyRows(r2.data);
@@ -5745,7 +5766,15 @@ var applyRows=function(rows){
 if(!currentUser||currentUser.id!==me) return;
 var c={active:0,pending:0,pendingLong:0,disputed:0,delivered:0,
 deliveredLong:0,working:0,overdue:0,overdueMax:0,soon:0,soonLabel:"",
-soonDays:null,nearestLabel:"",nearestDays:null};
+soonDays:null,nearestLabel:"",nearestDays:null,urgentId:null};
+/* 最急的那筆（與後台「需要你處理」同排序：爭議→逾交稿→等確認太久
+   →快到期→待付款），首頁按鈕直接跳到那筆訂單列，不用自己翻 */
+var urgent={disputed:null,overdue:null,deliveredLong:null,soon:null,pending:null};
+var older=function(cur,o,key){
+if(!o.id) return cur;
+if(!cur) return {id:o.id,key:key};
+return key<cur.key? {id:o.id,key:key} : cur;
+};
 var now=Date.now();
 (rows||[]).forEach(function(o){
 c.active++;
@@ -5753,26 +5782,36 @@ var w=null;
 try{ if(typeof artistOrderWatch==="function") w=artistOrderWatch(o,now);
 else if(typeof adminOrderWatch==="function") w=adminOrderWatch(o,now);
 }catch(e){}
+var createdMs=Date.parse(o.created_at||"")||now;
 if(o.status==="pending_payment"){
 c.pending++; if(w&&w.stuck) c.pendingLong++;
-}else if(o.status==="disputed"){ c.disputed++; }
+urgent.pending=older(urgent.pending,o,(w&&w.stuck? 0:8640000000000)+createdMs);
+}else if(o.status==="disputed"){ c.disputed++;
+urgent.disputed=older(urgent.disputed,o,createdMs);
+}
 else if(o.status==="delivered"){
-c.delivered++; if(w&&w.stuck) c.deliveredLong++;
+c.delivered++; if(w&&w.stuck){ c.deliveredLong++;
+urgent.deliveredLong=older(urgent.deliveredLong,o,createdMs); }
 }else if(o.status==="paid"||o.status==="in_progress"){
 c.working++;
 if(w&&w.due){
 if(w.due.days<0){
 c.overdue++; c.overdueMax=Math.max(c.overdueMax,-w.due.days);
+urgent.overdue=older(urgent.overdue,o,w.due.days);
 }else{
 if(c.nearestDays===null||w.due.days<c.nearestDays){
 c.nearestDays=w.due.days; c.nearestLabel=w.due.label; }
 if(w.soon){ c.soon++;
+urgent.soon=older(urgent.soon,o,w.due.days);
 if(c.soonDays===null||w.due.days<c.soonDays){
 c.soonDays=w.due.days; c.soonLabel=w.due.label; } }
 }
 }
 }
 });
+var pick=urgent.disputed||urgent.overdue||urgent.deliveredLong
+||urgent.soon||urgent.pending;
+c.urgentId=pick? pick.id : null;
 homeReturnArtist={uid:me,state:"ok",counts:c,at:Date.now()};
 renderHomeReturn();
 };
@@ -5786,12 +5825,12 @@ var q=function(cols){ return sb.from("orders").select(cols)
 .in("status",["pending_payment","disputed","delivered","paid","in_progress"])
 .limit(500); };
 try{
-q("status,created_at,due_date").then(function(res){
+q("id,status,created_at,due_date").then(function(res){
 if(!currentUser||currentUser.id!==me) return;
 if(!res.error){ applyRows(res.data); return; }
 /* due_date 欄位未開通（合併 SQL 未跑）：退回只讀狀態與建立時間，
    不宣稱逾交稿／快到期，其餘待辦照常顯示 */
-q("status,created_at").then(function(r2){
+q("id,status,created_at").then(function(r2){
 if(!currentUser||currentUser.id!==me) return;
 if(r2.error) fail(); else applyRows(r2.data);
 }).catch(fail);
@@ -5816,7 +5855,7 @@ var title=$("homeReturnTitle");
 if(title) title.textContent=logged? "回來了，"+displayName() : "回來了";
 var cards=[];
 if(logged){
-var body,btn="看我的委託",go="my-orders";
+var body,btn="看我的委託",go="my-orders",border=null;
 if(homeReturnOrders.uid!==currentUser.id||homeReturnOrders.state==="idle"
 ||homeReturnOrders.state==="loading"){
 body="正在讀你的委託進度…"; refreshHomeReturnOrders();
@@ -5841,7 +5880,8 @@ if(c.pending_payment) parts.push(c.pending_payment+" 筆待付款"
 +(c.pendingLong? "（其中 "+c.pendingLong+" 筆已等 3 天以上）":"")
 +"，不要直接匯給繪師");
 body="需要你處理："+parts.join("、")+"。";
-btn=c.delivered? "去確認交稿"
+if(c.urgentId){ btn="直達最急的那筆"; border=c.urgentId; }
+else btn=c.delivered? "去確認交稿"
 : (c.overdue||c.soon)? "去詢問進度" : "看我的委託";
 }else if(c.paid+c.in_progress){
 body=(c.paid+c.in_progress)+" 筆進行中，款項由平台保管，繪師交稿、你確認後才撥款。"
@@ -5852,10 +5892,10 @@ body="共 "+c.total+" 筆委託"+(c.completed? "，已完成 "+c.completed+" 筆
 +"。想再委託同一位，收藏起來下次直接找人。";
 }
 }
-cards.push({h:"🧾 我的委託",p:body,btn:btn,go:go});
+cards.push({h:"🧾 我的委託",p:body,btn:btn,go:go,myOrderId:border});
 }
 if(logged&&hasArtistProfile){
-var abody,abtn="去繪師後台",adash=false;
+var abody,abtn="去繪師後台",adash=false,aorder=null;
 if(homeReturnArtist.uid!==currentUser.id||homeReturnArtist.state==="idle"
 ||homeReturnArtist.state==="loading"){
 abody="正在讀你的接單待辦…"; refreshHomeReturnArtist();
@@ -5881,7 +5921,9 @@ if(ac.pending) aparts.push(ac.pending+" 筆新委託單待付款"
 +(ac.pendingLong? "（其中 "+ac.pendingLong+" 筆已等 3 天以上）":"")
 +"，先回聊天確認需求，款項進平台保管再開工");
 abody="需要你處理："+aparts.join("、")+"。";
-abtn="去處理待辦"; adash=true;
+adash=true;
+if(ac.urgentId){ abtn="直達最急的那筆"; aorder=ac.urgentId; }
+else abtn="去處理待辦";
 }else{
 var cparts=[];
 if(ac.working) cparts.push(ac.working+" 筆繪製中"
@@ -5893,7 +5935,7 @@ abody=(cparts.length? cparts.join("、")+"。" : "目前沒有需要你處理的
 abtn="看訂單／排單"; adash=true;
 }
 }
-cards.push({h:"🎨 繪師待辦",p:abody,btn:abtn,go:"artist-dashboard",dashOrders:adash});
+cards.push({h:"🎨 繪師待辦",p:abody,btn:abtn,go:"artist-dashboard",dashOrders:adash,dashOrderId:aorder});
 }
 if(favIds.length){
 var names=verifiedFirst(favFound).slice(0,3).map(function(a){ return a.name+verifiedTag(a); }).join("、");
@@ -5935,13 +5977,23 @@ return '<div class="home-return-card"><h3>'+escHtml(card.h)+'</h3><p>'
 : "")
 +'<button type="button" class="btn btn-blue btn-small" data-home-go="'+escHtml(card.go)+'"'
 +(card.fav?' data-home-fav="1"':"")
-+(card.dashOrders?' data-home-dash-orders="1"':"")
+ +(card.dashOrders?' data-home-dash-orders="1"':"")
++(card.dashOrderId?' data-home-dash-order="'+escHtml(card.dashOrderId)+'"':"")
++(card.myOrderId?' data-home-my-order="'+escHtml(card.myOrderId)+'"':"")
 +'>'+escHtml(card.btn)+'</button></div>';
 }).join("");
 grid.querySelectorAll("[data-home-go]").forEach(function(b){
 b.addEventListener("click",function(){
 if(b.getAttribute("data-home-fav")&&!favOnly){
 favOnly=true; if(typeof renderArtists==="function") renderArtists();
+}
+if(b.getAttribute("data-home-dash-order")
+&&typeof jumpToDashOrder==="function"){
+jumpToDashOrder(b.getAttribute("data-home-dash-order")); return;
+}
+if(b.getAttribute("data-home-my-order")
+&&typeof jumpToMyOrder==="function"){
+jumpToMyOrder(b.getAttribute("data-home-my-order")); return;
 }
 if(b.getAttribute("data-home-dash-orders")){
 try{ dashTab="orders"; }catch(e){}
@@ -8870,6 +8922,7 @@ eb.className="btn btn-blue"; eb.textContent="找繪師委託";
 eb.style.marginTop="14px";
 eb.addEventListener("click",function(){ showView("artists"); });
 empty.appendChild(ep); empty.appendChild(eb); list.appendChild(empty);
+try{ focusPendingMyOrder(list,me); }catch(e){}
 return;
 }
 status.textContent="共 "+orders.length+" 筆委託單（需要你處理的排最上面）。";
@@ -8889,10 +8942,24 @@ var attnLines=[
   && buyerOrderWatch(o,attnNow).soon; },"筆快到預計交稿日（3 天內）"],
 [function(o){ return o.status==="pending_payment"; },"筆待付款，等平台指示付款（不要直接匯給繪師）"]];
 attnLines.forEach(function(pair){
-var n=attn.filter(pair[0]).length;
-if(!n) return;
+var hits=attn.filter(pair[0]);
+if(!hits.length) return;
 var li=document.createElement("p"); li.className="sched-line";
-li.textContent="・"+n+" "+pair[1]+"，詳見下方委託單。";
+li.textContent="・"+hits.length+" "+pair[1]+"。";
+var first=hits.slice().sort(function(x,y){
+var wx=buyerOrderWatch(x,attnNow),wy=buyerOrderWatch(y,attnNow);
+var dx=wx.due? wx.due.days : null,dy=wy.due? wy.due.days : null;
+if(dx!==null&&dy!==null&&dx!==dy) return dx-dy;
+return (Date.parse(x.created_at||"")||0)-(Date.parse(y.created_at||"")||0);
+})[0];
+if(first&&first.id){
+var jb=document.createElement("button"); jb.type="button";
+jb.className="btn btn-ink btn-small"; jb.style.marginLeft="8px";
+jb.textContent="直達這筆 →";
+jb.setAttribute("aria-label","直達這類最急的一筆委託單");
+jb.addEventListener("click",function(){ focusOrderRow(list,first.id); });
+li.appendChild(jb);
+}
 attnBox.appendChild(li);
 });
 list.appendChild(attnBox);
@@ -8910,6 +8977,8 @@ return 5;
 };
 orders.slice().sort(function(x,y){ return rank(x)-rank(y); }).forEach(function(o){
 var row=document.createElement("div"); row.className="queue-row";
+if(o.id) row.setAttribute("data-order-id",String(o.id));
+row.tabIndex=-1;
 var main=document.createElement("div"); main.className="q-main";
 var title=document.createElement("b");
 title.textContent=(PKG_BY_TYPE[o.commission_type]||o.commission_type)
@@ -8971,6 +9040,7 @@ actions.appendChild(cancelBtn);
 row.appendChild(actions);
 list.appendChild(row);
 });
+try{ focusPendingMyOrder(list,me); }catch(e){}
 }).catch(function(){
 if(!currentUser || currentUser.id!==me) return;
 renderBuyerAttnBadge(null);
@@ -10955,6 +11025,54 @@ toast("日程設定已儲存");
 });
 var ORDER_STATUS_LABEL={pending_payment:"待付款",paid:"已付款託管",in_progress:"繪製中",
 delivered:"已交稿待確認",completed:"已完成撥款",cancelled:"已取消",disputed:"爭議中"};
+/* 待辦直達訂單列：首頁「直達最急的那筆」與後台「需要你處理」
+   每筆的「直達這筆」都先記下訂單 id，訂單列載入後捲到那一列、
+   框起來並把焦點交給它；換帳號就作廢，不跳到別人的單。 */
+var pendingDashOrder=null;
+function jumpToDashOrder(orderId){
+if(!orderId||!currentUser) return;
+pendingDashOrder={id:String(orderId),uid:currentUser.id};
+try{ dashTab="orders"; }catch(e){}
+var panel=$("artist-dashboard"),main=$("dashMain");
+if(panel&&!panel.hidden&&main&&!main.hidden){
+try{ switchDashTab("orders"); }catch(e){ showView("artist-dashboard"); }
+}else showView("artist-dashboard");
+}
+function focusOrderRow(box,want){
+var row=null;
+box.querySelectorAll("[data-order-id]").forEach(function(r){
+if(r.getAttribute("data-order-id")===String(want)) row=r;
+});
+if(!row){ toast("這筆訂單不在目前的訂單列表裡，可能已經處理完了"); return false; }
+row.classList.add("queue-focus");
+try{ row.scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){}
+try{ row.focus({preventScroll:true}); }catch(e){ try{ row.focus(); }catch(_){} }
+setTimeout(function(){ row.classList.remove("queue-focus"); },6000);
+return true;
+}
+function focusPendingDashOrder(box,me){
+if(!pendingDashOrder) return;
+if(!currentUser||pendingDashOrder.uid!==me
+||pendingDashOrder.uid!==currentUser.id){ pendingDashOrder=null; return; }
+var want=pendingDashOrder.id; pendingDashOrder=null;
+focusOrderRow(box,want);
+}
+/* 買家側對稱：首頁「直達最急的那筆」與「我的委託」待辦分類的
+   「直達這筆」捲到該筆委託列（確認交稿／一鍵詢問就在那一列），
+   換帳號待跳紀錄作廢，不跳到別人的單。 */
+var pendingMyOrder=null;
+function jumpToMyOrder(orderId){
+if(!orderId||!currentUser) return;
+pendingMyOrder={id:String(orderId),uid:currentUser.id};
+showView("my-orders");
+}
+function focusPendingMyOrder(box,me){
+if(!pendingMyOrder) return;
+if(!currentUser||pendingMyOrder.uid!==me
+||pendingMyOrder.uid!==currentUser.id){ pendingMyOrder=null; return; }
+var want=pendingMyOrder.id; pendingMyOrder=null;
+focusOrderRow(box,want);
+}
 function loadMyQueue(){
 var box=$("queueList"); if(!box) return;
 box.innerHTML='<p class="sched-line">載入訂單中…</p>';
@@ -10975,6 +11093,7 @@ return res.data||[];
 }).then(function(orders){
 if(!orders.length){
 box.innerHTML='<p class="sched-line">目前還沒有訂單。接到單後會排在這裡，可設定交稿日與進度。</p>';
+try{ focusPendingDashOrder(box,me); }catch(e){}
 return null;
 }
 var ids=orders.map(function(o){return o.buyer_id;});
@@ -10993,6 +11112,8 @@ box.innerHTML="";
 active.concat(done.slice().reverse()).forEach(function(o){
 var ai=active.indexOf(o);
 var row=document.createElement("div"); row.className="queue-row";
+if(o.id) row.setAttribute("data-order-id",String(o.id));
+row.tabIndex=-1;
 var main=document.createElement("div"); main.className="q-main";
 var title=document.createElement("b");
 title.textContent=(ai>=0? "第 "+(ai+1)+" 單・" : "")+(PKG_BY_TYPE[o.commission_type]||o.commission_type);
@@ -11068,7 +11189,9 @@ row.appendChild(tag);
 }
 box.appendChild(row);
 });
+try{ focusPendingDashOrder(box,me); }catch(e){}
 }).catch(function(){
+pendingDashOrder=null;
 box.innerHTML='<p class="sched-line">訂單開通中，或目前讀不到訂單。其他功能不受影響。</p>';
 });
 }
@@ -11309,23 +11432,26 @@ var ft=flagText(o);
 return '<li>'+escHtml(PKG_BY_TYPE[o.commission_type]||o.commission_type||"委託")
 +'・買家 '+escHtml((nick&&nick[o.buyer_id])||"買家")
 +(ft? '・'+escHtml(ft) : (o.created_at? '・建立於 '+escHtml(fmtDateTime(o.created_at)) : ""))
-+'・完成後實收 '+NT(o.artist_payout_twd||0)+'</li>';
++'・完成後實收 '+NT(o.artist_payout_twd||0)
++(o.id? ' <button type="button" class="dash-attn-jump" data-attn-order="'
++escHtml(String(o.id))+'" aria-label="直達這筆委託單">直達這筆 →</button>' : "")
++'</li>';
 }).join("")+(rows.length>3? '<li>還有 '+(rows.length-3)+' 筆，點右邊看全部。</li>' : "")+'</ul>';
 };
 if(disputed.length) items.push({t:disputed.length+" 筆委託單爭議中",
-d:"先在聊天保留溝通紀錄，平台會依站內紀錄協助處理。"+listHtml(disputed),btn:"看訂單",act:"orders"});
+d:"先在聊天保留溝通紀錄，平台會依站內紀錄協助處理。"+listHtml(disputed),btn:"看訂單",act:"orders",orderId:disputed[0]&&disputed[0].id});
 if(overdue.length) items.push({t:overdue.length+" 筆已超過預計交稿日",
-d:"先在聊天跟買家講一聲現在的進度，再到訂單／排單更新交稿日；買家等不到消息最容易不安。"+listHtml(overdue),btn:"看訂單／排單",act:"orders"});
+d:"先在聊天跟買家講一聲現在的進度，再到訂單／排單更新交稿日；買家等不到消息最容易不安。"+listHtml(overdue),btn:"看訂單／排單",act:"orders",orderId:overdue[0]&&overdue[0].id});
 if(deliveredLong.length) items.push({t:deliveredLong.length+" 筆已交稿，等買家確認超過 3 天",
-d:"買家確認交稿後平台才會撥款；可以在聊天禮貌提醒買家確認，撥款才不會一直卡著。"+listHtml(deliveredLong),btn:"看訂單",act:"orders"});
+d:"買家確認交稿後平台才會撥款；可以在聊天禮貌提醒買家確認，撥款才不會一直卡著。"+listHtml(deliveredLong),btn:"看訂單",act:"orders",orderId:deliveredLong[0]&&deliveredLong[0].id});
 if(dueSoon.length) items.push({t:dueSoon.length+" 筆快到預計交稿日（3 天內）",
-d:"排一下這幾天的時間；若來不及，先在聊天跟買家講並更新交稿日，不要等到期才說。"+listHtml(dueSoon),btn:"看訂單／排單",act:"orders"});
+d:"排一下這幾天的時間；若來不及，先在聊天跟買家講並更新交稿日，不要等到期才說。"+listHtml(dueSoon),btn:"看訂單／排單",act:"orders",orderId:dueSoon[0]&&dueSoon[0].id});
 if(pending.length) items.push({t:"有 "+pending.length+" 筆新委託單待付款",
 d:"先回聊天確認需求；等平台通知款項已交平台保管後再開工，付款前不用先畫。"
 +(pendingLong.length? "其中 "+pendingLong.length+" 筆已等超過 3 天，可以在聊天確認買家還要不要繼續。" : "")
-+listHtml(pending),btn:"看訂單／排單",act:"orders"});
++listHtml(pending),btn:"看訂單／排單",act:"orders",orderId:pending[0]&&pending[0].id});
 if(deliveredWait.length) items.push({t:deliveredWait.length+" 筆已交稿，等待買家確認",
-d:"買家確認交稿後平台才會撥款；若等太久，可以在聊天禮貌提醒買家。"+listHtml(deliveredWait),btn:"看訂單",act:"orders"});
+d:"買家確認交稿後平台才會撥款；若等太久，可以在聊天禮貌提醒買家。"+listHtml(deliveredWait),btn:"看訂單",act:"orders",orderId:deliveredWait[0]&&deliveredWait[0].id});
 try{
 if(typeof notify!=="undefined" && notify.ready && notify.total>0)
 items.push({t:"有 "+notify.total+" 則未讀訊息",
@@ -11350,7 +11476,9 @@ return '<div class="dash-attn"><h3>需要你處理（'+items.length+'）</h3>'
 +items.map(function(it){
 return '<div class="dash-attn-item"><div><div class="t">'+escHtml(it.t)+'</div>'
 +'<div class="d">'+it.d+'</div></div>'
-+'<button type="button" class="btn btn-blue btn-small" data-attn="'+it.act+'">'+escHtml(it.btn)+'</button></div>';
++'<button type="button" class="btn btn-blue btn-small" data-attn="'+it.act+'"'
++(it.orderId? ' data-attn-order="'+escHtml(String(it.orderId))+'"' : "")
++'>'+escHtml(it.btn)+'</button></div>';
 }).join("")+'</div>';
 }
 /* 開店準備清單：新繪師最常卡在「核准了但沒人下單」——
@@ -11796,9 +11924,18 @@ try{ loadDashOverview(); }catch(e){}
 }).catch(function(err){ b.disabled=false; toast(zhError(err)); });
 });
 });
+box.querySelectorAll("[data-attn-order]").forEach(function(b){
+if(b.hasAttribute("data-attn")) return;
+b.addEventListener("click",function(){
+jumpToDashOrder(b.getAttribute("data-attn-order"));
+});
+});
 box.querySelectorAll("[data-attn]").forEach(function(b){
 b.addEventListener("click",function(){
 var act=b.getAttribute("data-attn");
+if(act==="orders"&&b.getAttribute("data-attn-order")){
+jumpToDashOrder(b.getAttribute("data-attn-order")); return;
+}
 if(act==="orders"||act==="portfolio") switchDashTab(act);
 else if(act==="messages") showView("messages");
 else if(act==="apply") showView("artist-apply");

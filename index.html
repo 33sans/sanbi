@@ -200,6 +200,11 @@
   .coop-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .coop-actions .btn{min-height:44px}
   .my-order-guide{color:var(--ink);font-weight:700;font-size:.92rem;margin-top:4px}
+  .my-order-watch{color:var(--ink);font-weight:800;font-size:.92rem;margin-top:6px;
+    border-left:4px solid var(--coral);padding-left:8px;overflow-wrap:anywhere}
+  .order-inquiry textarea{width:100%;box-sizing:border-box;min-height:110px;
+    font:inherit;line-height:1.6;padding:10px;border:1.5px solid var(--line);
+    border-radius:10px;background:var(--paper);color:var(--ink);resize:vertical}
   /* 委託進度時間軸：建立→平台保管→繪製→交稿確認→撥款，買家繪師共用 */
   .order-timeline-wrap{margin-top:10px;background:var(--bg);border:1.5px solid var(--line);
     border-radius:12px;padding:12px 10px 9px}
@@ -8248,6 +8253,97 @@ case "disputed": return "爭議中：先在聊天保留溝通紀錄，平台會�
 default: return "";
 }
 }
+/* 買家卡單詢問（與繪師後台／管理員盯單台同一口徑 adminOrderWatch）：
+   FB 社團委託卡住時買家只能自己想措辭私訊追問、還怕太催；三筆直接
+   把逾預計交稿日、快到交稿日、待付款放太久、爭議中的單挑出來，
+   附一則禮貌詢問訊息（可編輯、只複製或開聊天室貼上，不自動送出）。
+   已交稿等確認是買家自己的下一步，不給詢問訊息、改提醒確認。
+   due_date 讀不到（step4 SQL 未跑）就不宣稱逾交稿。 */
+function buyerOrderWatch(o,now){
+try{ if(typeof adminOrderWatch==="function") return adminOrderWatch(o,now); }catch(e){}
+return {age:null,due:null,flags:[],stuck:false,soon:false};
+}
+function buyerOrderNeedsAttn(o,now){
+if(BUYER_ATTN_STATUSES.indexOf(o.status)>=0) return true;
+var w=buyerOrderWatch(o,now);
+return !!(w.stuck||w.soon);
+}
+function buyerWatchFlagText(o,now){
+var w=buyerOrderWatch(o,now);
+if(!w.flags.length) return "";
+if(o.status==="delivered")
+return "已交稿、訂單建立已 "+w.age+" 天，等你確認後平台才撥款";
+if(o.status==="pending_payment")
+return "待付款已 "+w.age+" 天，等平台指示付款（不要直接匯給繪師）";
+return w.flags.map(function(f){ return f.text; }).join("；");
+}
+function buyerInquiryText(o,artistName,now){
+var w=buyerOrderWatch(o,now);
+if(!w.stuck && !w.soon) return "";
+var item=PKG_BY_TYPE[o.commission_type]||o.commission_type||"委託";
+var name=artistName||"繪師";
+if(o.status==="pending_payment" && w.stuck)
+return "你好 "+name+"，我是之前建立"+item+"委託單的買家。這筆委託單建立已經 "
++w.age+" 天了，目前在等平台指示付款，款項會依平台指示交平台保管、確認交稿後才撥款。"
++"想先跟你確認：需求這樣還能接嗎？排單大概什麼時候開始？謝謝你！";
+if((o.status==="paid"||o.status==="in_progress") && w.stuck && w.due)
+return "你好 "+name+"，想跟你確認一下"+item+"委託的進度。預計交稿日是 "
++w.due.label+"，已經過了 "+(-w.due.days)+" 天，不知道目前畫到哪一步了？"
++"如果需要多一點時間也沒關係，再麻煩你告訴我新的預計交稿日，我這邊好安排。謝謝你！";
+if((o.status==="paid"||o.status==="in_progress") && w.soon && w.due)
+return "你好 "+name+"，"+item+"委託的預計交稿日是 "+w.due.label
++(w.due.days===0? "（就是今天）" : "（還剩 "+w.due.days+" 天）")
++"，想確認一下進度還順利嗎？需要我補充什麼資料再跟我說，謝謝你！";
+if(o.status==="disputed")
+return "你好 "+name+"，想跟你確認"+item+"委託目前爭議處理的進度。"
++"我們的溝通紀錄都保留在站內聊天，平台會依紀錄協助處理；"
++"如果有需要我補充說明的地方再告訴我，謝謝。";
+return "";
+}
+var buyerInquirySeq=0;
+function buyerInquiryBtn(o,artistName,main){
+var text=buyerInquiryText(o,artistName,Date.now());
+if(!text) return null;
+var btn=document.createElement("button"); btn.type="button";
+btn.className="btn btn-blue btn-small"; btn.textContent="✉️ 一鍵詢問進度";
+btn.setAttribute("aria-label","產生詢問"+(artistName||"繪師")+"進度的訊息");
+btn.setAttribute("aria-expanded","false");
+var panel=document.createElement("div"); panel.className="order-receipt order-inquiry";
+panel.id="buyerInquiry"+(++buyerInquirySeq); panel.hidden=true;
+btn.setAttribute("aria-controls",panel.id);
+var ta=document.createElement("textarea"); ta.value=text; ta.maxLength=2000;
+ta.setAttribute("aria-label","詢問訊息（可編輯，不會自動送出）");
+panel.appendChild(ta);
+var actions=document.createElement("div"); actions.className="order-receipt-actions";
+actions.style.marginTop="8px";
+var copyBtn=document.createElement("button"); copyBtn.type="button";
+copyBtn.className="btn btn-ink btn-small"; copyBtn.textContent="複製詢問訊息";
+copyBtn.addEventListener("click",function(){
+copyShareText(ta.value,"詢問訊息已複製，貼到聊天室送出就可以");
+});
+actions.appendChild(copyBtn);
+var chatBtn=document.createElement("button"); chatBtn.type="button";
+chatBtn.className="btn btn-blue btn-small"; chatBtn.textContent="開聊天室貼上";
+chatBtn.addEventListener("click",function(){
+copyShareText(ta.value,"詢問訊息已複製，貼到聊天框檢查後再送出");
+jumpToArtistChat(o.artist_id,artistName||"繪師");
+});
+actions.appendChild(chatBtn);
+panel.appendChild(actions);
+var note=document.createElement("p"); note.className="order-receipt-note";
+note.textContent=o.status==="disputed"
+? "訊息不會自動送出：先複製、檢查後再貼到聊天室；也可以複製後寄到平台信箱請平台協助。"
+: "訊息不會自動送出：先複製、檢查後再貼到聊天室送出。";
+panel.appendChild(note);
+main.appendChild(panel);
+btn.addEventListener("click",function(){
+var show=panel.hidden;
+panel.hidden=!show;
+btn.setAttribute("aria-expanded",show? "true" : "false");
+if(show) ta.focus({preventScroll:true});
+});
+return btn;
+}
 /* 委託確認單：FB 社團談好委託只剩私訊截圖，金額/排單/保管方式散在
    對話裡；三筆把每一筆委託整理成一張確認單——品項、最終金額、五步
    保管進度、預計交稿日、需求與下一步，買家與繪師都能一鍵複製或
@@ -8370,6 +8466,7 @@ if(btn) btn.setAttribute("aria-label", show? ("我的委託，"+n+" 筆需要你
 function refreshBuyerAttnBadge(uid){
 try{
 if(!sb || !currentUser || currentUser.id!==uid) return;
+var fallback=function(){
 sb.from("orders").select("id",{count:"exact",head:true})
 .eq("buyer_id",uid).in("status",BUYER_ATTN_STATUSES)
 .then(function(r){
@@ -8377,6 +8474,20 @@ if(!currentUser || currentUser.id!==uid) return;
 if(r.error){ renderBuyerAttnBadge(null); return; }
 renderBuyerAttnBadge(r.count||0);
 }).catch(function(){ renderBuyerAttnBadge(null); });
+};
+/* 徽章與「我的委託」待辦同一口徑：待付款／已交稿／爭議之外，
+   逾交稿日與快到期也算需要你處理；due_date 欄位不存在時退回舊計數 */
+sb.from("orders").select("status,created_at,due_date")
+.eq("buyer_id",uid)
+.in("status",BUYER_ATTN_STATUSES.concat(["paid","in_progress"]))
+.limit(100)
+.then(function(r){
+if(!currentUser || currentUser.id!==uid) return;
+if(r.error){ fallback(); return; }
+var now=Date.now();
+renderBuyerAttnBadge((r.data||[]).filter(function(o){
+return buyerOrderNeedsAttn(o,now); }).length);
+}).catch(function(){ if(currentUser && currentUser.id===uid) fallback(); });
 }catch(e){ renderBuyerAttnBadge(null); }
 }
 function enterMyOrders(){
@@ -8544,7 +8655,7 @@ if(!currentUser || currentUser.id!==me) return;
 var orders=out.orders,nick=out.nick,myReviews=out.reviews||{},reviewsOk=out.reviewsOk!==false;
 ARTISTS.forEach(function(x){ if(x.real && x.userId && !nick[x.userId]) nick[x.userId]=x.name; });
 renderBuyerAttnBadge(orders.filter(function(o){
-return BUYER_ATTN_STATUSES.indexOf(o.status)>=0; }).length);
+return buyerOrderNeedsAttn(o,Date.now()); }).length);
 if(!orders.length){
 status.textContent="還沒有委託單。";
 var empty=document.createElement("div"); empty.className="panel account-card";
@@ -8558,16 +8669,23 @@ empty.appendChild(ep); empty.appendChild(eb); list.appendChild(empty);
 return;
 }
 status.textContent="共 "+orders.length+" 筆委託單（需要你處理的排最上面）。";
-var attn=orders.filter(function(o){ return BUYER_ATTN_STATUSES.indexOf(o.status)>=0; });
+var attnNow=Date.now();
+var attn=orders.filter(function(o){ return buyerOrderNeedsAttn(o,attnNow); });
 if(attn.length){
 var attnBox=document.createElement("div"); attnBox.className="dash-attn";
 var attnH=document.createElement("h3");
 attnH.textContent="需要你處理（"+attn.length+"）";
 attnBox.appendChild(attnH);
-[["delivered","筆已交稿，等你確認後平台才撥款"],
- ["disputed","筆爭議中，請保留聊天紀錄"],
- ["pending_payment","筆待付款，等平台指示付款（不要直接匯給繪師）"]].forEach(function(pair){
-var n=attn.filter(function(o){ return o.status===pair[0]; }).length;
+var attnLines=[
+[function(o){ return o.status==="delivered"; },"筆已交稿，等你確認後平台才撥款"],
+[function(o){ return o.status==="disputed"; },"筆爭議中，請保留聊天紀錄"],
+[function(o){ return (o.status==="paid"||o.status==="in_progress")
+  && buyerOrderWatch(o,attnNow).stuck; },"筆已超過預計交稿日，可一鍵詢問繪師進度"],
+[function(o){ return (o.status==="paid"||o.status==="in_progress")
+  && buyerOrderWatch(o,attnNow).soon; },"筆快到預計交稿日（3 天內）"],
+[function(o){ return o.status==="pending_payment"; },"筆待付款，等平台指示付款（不要直接匯給繪師）"]];
+attnLines.forEach(function(pair){
+var n=attn.filter(pair[0]).length;
 if(!n) return;
 var li=document.createElement("p"); li.className="sched-line";
 li.textContent="・"+n+" "+pair[1]+"，詳見下方委託單。";
@@ -8577,8 +8695,15 @@ list.appendChild(attnBox);
 }
 var coopStrip=buildCoopStrip(orders,nick,myReviews,reviewsOk);
 if(coopStrip) list.appendChild(coopStrip);
-var rank=function(o){ var i=BUYER_ATTN_STATUSES.indexOf(o.status);
-return i<0? BUYER_ATTN_STATUSES.length : i; };
+var rank=function(o){
+if(o.status==="delivered") return 0;
+if(o.status==="disputed") return 1;
+var w=buyerOrderWatch(o,attnNow);
+if(w.stuck && (o.status==="paid"||o.status==="in_progress")) return 2;
+if(w.soon) return 3;
+if(o.status==="pending_payment") return 4;
+return 5;
+};
 orders.slice().sort(function(x,y){ return rank(x)-rank(y); }).forEach(function(o){
 var row=document.createElement("div"); row.className="queue-row";
 var main=document.createElement("div"); main.className="q-main";
@@ -8604,6 +8729,12 @@ var guide=document.createElement("div");
 guide.className=(BUYER_ATTN_STATUSES.indexOf(o.status)>=0)? "my-order-guide" : "my-order-req";
 guide.textContent=guideText; main.appendChild(guide);
 }
+var watchText=buyerWatchFlagText(o,attnNow);
+if(watchText){
+var watchLine=document.createElement("div"); watchLine.className="my-order-watch";
+watchLine.textContent="⚠ "+watchText;
+main.appendChild(watchLine);
+}
 if(o.status==="completed"){
 main.appendChild(reviewBlock(o,nick[o.artist_id]||"繪師",myReviews[o.id],reviewsOk));
 }
@@ -8618,6 +8749,8 @@ jumpToArtistChat(o.artist_id,nick[o.artist_id]||"繪師");
 actions.appendChild(chatBtn);
 actions.appendChild(orderReceiptBtn(o,
 {perspective:"buyer",counterpartName:nick[o.artist_id]||"繪師"},main));
+var inquiryBtn=buyerInquiryBtn(o,nick[o.artist_id]||"繪師",main);
+if(inquiryBtn) actions.appendChild(inquiryBtn);
 if(o.status==="completed" || o.status==="cancelled"){
 var reorderBtn=reorderBtnFor(o, o.status==="completed"? "再委託一次" : "重新委託");
 if(reorderBtn) actions.appendChild(reorderBtn);

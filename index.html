@@ -409,6 +409,13 @@
   .home-return-card .btn{margin-top:auto;align-self:flex-start;min-height:44px}
   .home-return-bar{height:10px;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
   .home-return-bar i{display:block;height:100%;background:var(--mint)}
+  /* 今日先處理：雙身分待辦合併排序，每項一鍵直達該筆訂單列 */
+  .home-priority{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .home-priority li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    border-top:1px dashed var(--line);padding-top:6px;font-size:.92rem}
+  .home-priority li:first-child{border-top:0;padding-top:0}
+  .home-priority .btn{margin-top:0;margin-left:auto;min-height:44px}
+  .home-priority-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
   @media (max-width:760px){.home-return-grid{grid-template-columns:1fr}}
   /* 首頁即時榜：現在可委託、最快交稿，不用逐位私訊問排單 */
   .fast-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
@@ -1031,6 +1038,15 @@
   .review-who{font-weight:700;overflow-wrap:anywhere}
   .review-when{color:var(--sub);font-size:.85rem}
   .review-text{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .home-reviews-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .home-review-card{border:1.5px solid var(--line);border-radius:10px;padding:14px;background:var(--paper);display:flex;flex-direction:column;gap:6px}
+  .home-review-card .review-text{margin-top:0;flex:1}
+  .home-review-meta{color:var(--sub);font-size:.88rem;overflow-wrap:anywhere}
+  .home-review-meta b{color:var(--ink)}
+  .home-review-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .home-review-foot .btn{padding:8px 16px;font-size:.9rem;min-height:44px}
+  .home-reviews-note{color:var(--sub);margin-top:12px;font-size:.92rem}
+  @media (max-width:900px){.home-reviews-grid{grid-template-columns:1fr}}
   .review-box{margin-top:10px;border:1.5px dashed var(--line);border-radius:10px;padding:12px}
   .review-box h4{margin:0 0 8px;font-size:.95rem}
   .star-picker{display:flex;gap:4px;flex-wrap:wrap}
@@ -2770,6 +2786,20 @@
 <div class="fast-tabs" id="homeFastStyles" role="group" aria-label="依風格看最快交稿"></div>
 <div class="fast-fav" id="homeFastFav" aria-label="你關注的繪師現在可委託" hidden></div>
 <div class="fast-grid" id="homeFastGrid"></div>
+</div>
+</section>
+
+<section class="home-sec" id="homeReviewsSec" aria-label="最新買家評價" hidden>
+<div class="wrap">
+<div class="home-sec-head">
+<div>
+<span class="sec-hand">完成委託的人怎麼說</span><h2>最新買家評價</h2>
+<p id="homeReviewsSub">評價來自在三筆完成委託的買家，累積在繪師頁上，下單前就看得到。</p>
+</div>
+<button type="button" class="btn btn-ink" data-go="artists">找繪師看評價</button>
+</div>
+<div class="home-reviews-grid" id="homeReviewsGrid"></div>
+<p class="home-reviews-note">每則評價都綁著一筆完成的委託；點「看他的作品」可以看該繪師的作品集與全部評價。</p>
 </div>
 </section>
 
@@ -5190,7 +5220,9 @@ toast("已取消收藏 "+(a.name||"繪師")); }
 else{
 favIds.unshift(key);
 if(a.real&&!favWorks[key]){ favWorks[key]={seen:null,latest:null,notified:null,hasNew:false,baseline:true}; saveFavWorks(); }
-toast("已收藏 "+(a.name||"繪師")+"，下次回來在「找繪師」最上方就能找到他，他上新作品也會標示");
+var favWasWatch=false; try{ favWasWatch=isWatchArtist(a); }catch(e){}
+toast(favWasWatch? "已收藏 "+(a.name||"繪師")+"：之後他上新作品會標示、首頁專區會優先列出；開單提醒保留著，他再暫停又開放也會提醒你"
+: "已收藏 "+(a.name||"繪師")+"，下次回來在「找繪師」最上方就能找到他，他上新作品也會標示");
 try{ checkFavNewWorks(true); }catch(e){}
 }
 saveFavIds();
@@ -5212,6 +5244,32 @@ var t=$("favToggle"); if(t) t.focus();
 function bindFav(el,a){
 var btn=el.querySelector("[data-fav]");
 if(btn) btn.addEventListener("click",function(){ toggleFavArtist(a); });
+}
+/* 等到了，順手收藏：等開單已開放的人一次收藏起來，開單提醒保留不取消。
+   之後上新作品會標示、首頁專區優先列出、再暫停又開放仍會提醒——
+   等過一次的人不用下次再重新找。已收藏的自動跳過，不重複加。 */
+function favOpenedWatchArtists(list,focusSel){
+var seenFav={}, fresh=(list||[]).filter(function(a){
+if(!a||isFavArtist(a)) return false;
+var k=favKeyOf(a); if(seenFav[k]) return false; seenFav[k]=1; return true; });
+if(!fresh.length){ toast("這幾位都已經收藏了"); return 0; }
+fresh.slice().reverse().forEach(function(a){
+var key=favKeyOf(a); favIds.unshift(key);
+if(a.real&&!favWorks[key]) favWorks[key]={seen:null,latest:null,notified:null,hasNew:false,baseline:true};
+});
+try{ saveFavWorks(); }catch(e){}
+saveFavIds();
+toast("已順手收藏 "+fresh.length+" 位等到的繪師：之後他們上新作品會標示、首頁專區會優先列出；開單提醒保留著，再暫停又開放也會提醒你");
+try{ checkFavNewWorks(true); }catch(e){}
+syncFavUi();
+try{ renderWatchStrip(); }catch(e){}
+if(focusSel){
+var key0=favKeyOf(fresh[0]), done=false;
+document.querySelectorAll(focusSel+" [data-fav]").forEach(function(b){
+if(!done&&b.getAttribute("data-fav")===key0){ b.focus(); done=true; } });
+if(!done){ var fb=document.querySelector(focusSel+" [data-fav]"); if(fb) fb.focus(); }
+}
+return fresh.length;
 }
 /* 找繪師最上方的收藏清單：接單狀態一眼看完，直接看作品或委託他 */
 function renderFavStrip(){
@@ -5577,7 +5635,7 @@ if(!watchRestored){ var watchAllBtn=$("homeFastAllBtn"); if(watchAllBtn) watchAl
 function renderWatchStrip(){
 var strip=$("watchStrip"); if(!strip) return;
 if(!watchList.length){ strip.hidden=true; strip.innerHTML=""; return; }
-var reopened=0;
+var reopened=0, reopenedNotFav=[];
 var watchEntries=watchList.map(function(w,i){ return {w:w,a:watchArtistOf(w),i:i}; })
 .sort(function(x,y){
 var hx=(x.a&&x.a.status!=="closed")?1:0, hy=(y.a&&y.a.status!=="closed")?1:0;
@@ -5593,11 +5651,12 @@ return '<div class="fav-row"><span class="fav-name">'+escHtml(w.name||"繪師")+
 }
 if(a.status!=="closed"){
 reopened++;
+if(!isFavArtist(a)) reopenedNotFav.push(a);
 return '<div class="fav-row" data-watch-row="'+escHtml(w.id)+'">'
 +'<span class="fav-name">'+escHtml(a.name)+'</span>'
 +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)
 +'<span class="watch-open">已重新開放委託</span>'+fromPriceHtml(a)
-+'<span class="fav-spacer"></span>'+worksBtn(a)+commissionBtn(a)
++'<span class="fav-spacer"></span>'+worksBtn(a)+commissionBtn(a)+favBtnHtml(a)
 +'<button type="button" class="watch-btn" data-watch="'+escHtml(w.id)+'" aria-pressed="true">已設提醒</button></div>';
 }
 return '<div class="fav-row" data-watch-row="'+escHtml(w.id)+'">'
@@ -5610,11 +5669,18 @@ strip.hidden=false;
 strip.innerHTML='<h3>我的開單提醒（'+watchList.length+'）</h3>'
 +'<p class="fav-note">'
 +(reopened? reopened+" 位已經重新開放委託，趁排單還少先委託他。"
++(reopenedNotFav.length? "其中 "+reopenedNotFav.length+" 位你還沒收藏——按「♡ 收藏」順手把等到的人留下來，之後上新作品會標示、首頁專區優先列出，開單提醒保留。":"")
 :"他們重新開放委託時，這裡和首頁會提醒你，不用自己一直回來盯。")
-+watchSyncNote()+'回到三筆才看得到。</p>'+rows;
++watchSyncNote()+'回到三筆才看得到。</p>'+rows
++(reopenedNotFav.length>=2? '<div class="fav-row"><span class="fav-note">等到的人順手留下來：</span>'
++'<button type="button" class="btn btn-ink" data-watch-fav-all>♡ 一次收藏已開放的 '+reopenedNotFav.length+' 位</button></div>' : "");
 strip.querySelectorAll("[data-watch-row]").forEach(function(row){
 var a=ARTISTS.filter(function(x){ return watchKeyOf(x)===row.getAttribute("data-watch-row"); })[0];
-if(a){ bindWorks(row,a); bindCommission(row,a); }
+if(a){ bindWorks(row,a); bindCommission(row,a); bindFav(row,a); }
+});
+var watchFavAllBtn=strip.querySelector("[data-watch-fav-all]");
+if(watchFavAllBtn) watchFavAllBtn.addEventListener("click",function(){
+favOpenedWatchArtists(reopenedNotFav,"#watchStrip");
 });
 }
 /* 繪師重新開放時提醒一次；又暫停就重置，下次開放再提醒 */
@@ -5695,7 +5761,7 @@ var applyRows=function(rows){
 if(!currentUser||currentUser.id!==me) return;
 var c={total:0,pending_payment:0,paid:0,in_progress:0,delivered:0,disputed:0,completed:0,
 overdue:0,overdueMax:0,soon:0,soonLabel:"",soonDays:null,pendingLong:0,
-nearestLabel:"",nearestDays:null,urgentId:null};
+nearestLabel:"",nearestDays:null,urgentId:null,urgentBy:{}};
 /* 買家最急的那筆（與「我的委託」排序同口徑：已交稿等確認→爭議
    →逾交稿最久→快到期最近→待付款等最久），首頁按鈕直達那一列 */
 var urgent={delivered:null,disputed:null,overdue:null,soon:null,pending:null};
@@ -5730,6 +5796,7 @@ urgent.pending=olderB(urgent.pending,o,(w.stuck?0:8640000000000)+createdMs); }
 var pickB=urgent.delivered||urgent.disputed||urgent.overdue
 ||urgent.soon||urgent.pending;
 c.urgentId=pickB? pickB.id : null;
+Object.keys(urgent).forEach(function(k){ c.urgentBy[k]=urgent[k]? urgent[k].id : null; });
 homeReturnOrders={uid:me,state:"ok",counts:c,at:Date.now()};
 renderHomeReturn();
 };
@@ -5766,7 +5833,7 @@ var applyRows=function(rows){
 if(!currentUser||currentUser.id!==me) return;
 var c={active:0,pending:0,pendingLong:0,disputed:0,delivered:0,
 deliveredLong:0,working:0,overdue:0,overdueMax:0,soon:0,soonLabel:"",
-soonDays:null,nearestLabel:"",nearestDays:null,urgentId:null};
+soonDays:null,nearestLabel:"",nearestDays:null,urgentId:null,urgentBy:{}};
 /* 最急的那筆（與後台「需要你處理」同排序：爭議→逾交稿→等確認太久
    →快到期→待付款），首頁按鈕直接跳到那筆訂單列，不用自己翻 */
 var urgent={disputed:null,overdue:null,deliveredLong:null,soon:null,pending:null};
@@ -5812,6 +5879,7 @@ c.soonDays=w.due.days; c.soonLabel=w.due.label; } }
 var pick=urgent.disputed||urgent.overdue||urgent.deliveredLong
 ||urgent.soon||urgent.pending;
 c.urgentId=pick? pick.id : null;
+Object.keys(urgent).forEach(function(k){ c.urgentBy[k]=urgent[k]? urgent[k].id : null; });
 homeReturnArtist={uid:me,state:"ok",counts:c,at:Date.now()};
 renderHomeReturn();
 };
@@ -5854,7 +5922,60 @@ if(!logged&&!favIds.length&&!watchList.length&&!focus.has){ sec.hidden=true; gri
 var title=$("homeReturnTitle");
 if(title) title.textContent=logged? "回來了，"+displayName() : "回來了";
 var cards=[];
-if(logged){
+/* 今日先處理（雙身分合併）：同時是買家又是繪師、兩邊都有待辦時，
+   不再兩張卡各講各的——合併成一張依緊急度排序的清單，每項按鈕
+   直達該類最急的那筆訂單列。FB 社團買賣兩邊只能翻私訊自己排；
+   這裡打開首頁就知道先處理哪一筆。單邊有待辦維持原本的卡。 */
+var mergedPrio=null;
+if(logged&&hasArtistProfile
+&&homeReturnOrders.uid===currentUser.id&&homeReturnOrders.state==="ok"
+&&homeReturnArtist.uid===currentUser.id&&homeReturnArtist.state==="ok"){
+var bc=homeReturnOrders.counts, ac2=homeReturnArtist.counts;
+var bBy=bc.urgentBy||{}, aBy=ac2.urgentBy||{};
+var prioItems=[];
+var addPrio=function(rank,side,label,id){ prioItems.push({rank:rank,side:side,label:label,id:id||null}); };
+if(bc.disputed) addPrio(1,"buyer","🧾 你委託的 "+bc.disputed+" 筆爭議中，先在聊天保留溝通紀錄",bBy.disputed);
+if(ac2.disputed) addPrio(1,"artist","🎨 你接的 "+ac2.disputed+" 筆爭議中，先在聊天保留溝通紀錄",aBy.disputed);
+if(bc.delivered) addPrio(2,"buyer","🧾 "+bc.delivered+" 筆已交稿等你確認，確認後平台才撥款給繪師",bBy.delivered);
+if(ac2.overdue) addPrio(3,"artist","🎨 你接的 "+ac2.overdue+" 筆已超過預計交稿日"
++(ac2.overdueMax? "（最久逾 "+ac2.overdueMax+" 天）":"")+"，先跟買家講一聲進度",aBy.overdue);
+if(bc.overdue) addPrio(4,"buyer","🧾 你委託的 "+bc.overdue+" 筆已超過預計交稿日"
++(bc.overdueMax? "（最久逾 "+bc.overdueMax+" 天）":"")+"，可一鍵詢問進度",bBy.overdue);
+if(ac2.deliveredLong) addPrio(5,"artist","🎨 "+ac2.deliveredLong+" 筆已交稿、等買家確認已久，提醒確認後平台才撥款",aBy.deliveredLong);
+if(ac2.soon) addPrio(6,"artist","🎨 你接的 "+ac2.soon+" 筆快到預計交稿日"
++(ac2.soonLabel? "（最近 "+ac2.soonLabel+(ac2.soonDays===0? "，就是今天":"，還剩 "+ac2.soonDays+" 天")+"）":""),aBy.soon);
+if(bc.soon) addPrio(7,"buyer","🧾 你委託的 "+bc.soon+" 筆快到預計交稿日"
++(bc.soonLabel? "（最近 "+bc.soonLabel+(bc.soonDays===0? "，就是今天":"，還剩 "+bc.soonDays+" 天")+"）":""),bBy.soon);
+if(bc.pending_payment) addPrio(8,"buyer","🧾 "+bc.pending_payment+" 筆待付款"
++(bc.pendingLong? "（其中 "+bc.pendingLong+" 筆已等 3 天以上）":"")+"，不要直接匯給繪師",bBy.pending);
+if(ac2.pending) addPrio(9,"artist","🎨 "+ac2.pending+" 筆新委託單待付款"
++(ac2.pendingLong? "（其中 "+ac2.pendingLong+" 筆已等 3 天以上）":"")+"，先回聊天確認需求",aBy.pending);
+var hasBuyerPrio=prioItems.some(function(x){ return x.side==="buyer"; });
+var hasArtistPrio=prioItems.some(function(x){ return x.side==="artist"; });
+if(hasBuyerPrio&&hasArtistPrio){
+prioItems.sort(function(x,y){ return x.rank-y.rank; });
+mergedPrio=prioItems;
+}
+}
+if(mergedPrio){
+var prioHtml='<p>買家與繪師兩邊的待辦依緊急度排好了，由上往下處理，每項直達該類最急的那筆。</p>'
++'<ol class="home-priority">'
++mergedPrio.map(function(x){
+return '<li><span>'+escHtml(x.label)+'</span>'
++'<button type="button" class="btn btn-blue btn-small" data-home-go="'
++(x.side==="buyer"? "my-orders" : "artist-dashboard")+'"'
++(x.id? (x.side==="buyer"
+? ' data-home-my-order="'+escHtml(x.id)+'"'
+: ' data-home-dash-order="'+escHtml(x.id)+'"') : "")
++'>'+(x.id? "直達這筆" : "去處理")+'</button></li>';
+}).join("")
++'</ol><div class="home-priority-foot">'
++'<button type="button" class="btn btn-ink btn-small" data-home-go="my-orders">看我的委託</button>'
++'<button type="button" class="btn btn-ink btn-small" data-home-go="artist-dashboard" data-home-dash-orders="1">去繪師後台</button>'
++'</div>';
+cards.push({h:"⚡ 今日先處理（買家＋繪師）",html:prioHtml});
+}
+if(logged&&!mergedPrio){
 var body,btn="看我的委託",go="my-orders",border=null;
 if(homeReturnOrders.uid!==currentUser.id||homeReturnOrders.state==="idle"
 ||homeReturnOrders.state==="loading"){
@@ -5894,7 +6015,7 @@ body="共 "+c.total+" 筆委託"+(c.completed? "，已完成 "+c.completed+" 筆
 }
 cards.push({h:"🧾 我的委託",p:body,btn:btn,go:go,myOrderId:border});
 }
-if(logged&&hasArtistProfile){
+if(logged&&hasArtistProfile&&!mergedPrio){
 var abody,abtn="去繪師後台",adash=false,aorder=null;
 if(homeReturnArtist.uid!==currentUser.id||homeReturnArtist.state==="idle"
 ||homeReturnArtist.state==="loading"){
@@ -5970,6 +6091,7 @@ p:(focus.today>=focus.goal
 +(focus.has? "本週挑戰完成 "+focus.weekDone+"／3（本週 "+focus.weekTotal+"／"+focus.weekTarget+" 分）。" : ""),
 bar:pct,btn:"去專注小鎮",go:"focus"});
 grid.innerHTML=cards.map(function(card){
+if(card.html) return '<div class="home-return-card"><h3>'+escHtml(card.h)+'</h3>'+card.html+'</div>';
 return '<div class="home-return-card"><h3>'+escHtml(card.h)+'</h3><p>'
 +escHtml(card.p)+'</p>'
 +(card.bar!==undefined
@@ -7131,6 +7253,7 @@ return px-py || x.est.days-y.est.days
 || (y.a.rating||0)-(x.a.rating||0) || (y.a.done||0)-(x.a.done||0); });
 var shown=ready.slice(0,3);
 var watchReady=ready.filter(function(x){ return x.watch; }).length;
+var watchReadyNotFav=ready.filter(function(x){ return x.watch&&!x.fav; });
 var favOnlyReady=ready.filter(function(x){ return x.fav&&!x.watch; }).length;
 var fastest=ready.slice().sort(function(x,y){ return x.est.days-y.est.days; })[0];
 var reasons=[];
@@ -7152,7 +7275,8 @@ html+='<p class="fast-fav-note">依目前品項'+(homeFastBudget?"、預算":"")
 : "你收藏的人裡有 "+ready.length+" 位接單中")
 +'，最快預計 '+dueDateText(fastest.est)+' 交稿（約 '+fastest.est.days
 +' 天後，依目前排單推估）。不用再去翻私訊找人，趁排單還少先委託他。'
-+(reasons.length? "其餘："+reasons.join("、")+"。":"")+'</p>';
++(reasons.length? "其餘："+reasons.join("、")+"。":"")
++(watchReadyNotFav.length? "其中 "+watchReadyNotFav.length+" 位你還沒收藏——順手按「♡ 收藏」把等到的人留下來：之後他上新作品會標示、首頁專區優先列出，開單提醒也會保留，不用再重新找人。":"")+'</p>';
 }else{
 html+='<h3>'+(watchIds.length&&!favIds.length? "🔔 你等開單的繪師"
 : watchIds.length? "♥🔔 你關注的繪師"
@@ -7175,8 +7299,11 @@ return '<div class="fast-fav-row">'
 +fastPkgPriceHtml(a,pkg)+favBtnHtml(a)+(x.watch?watchBtnHtml(a):"")+worksBtn(a)+commissionBtn(a)
 +'</div>';
 }).join("");
-if(ready.length>shown.length || counts.budget || counts.style || counts.waiting){
+if(ready.length>shown.length || counts.budget || counts.style || counts.waiting || watchReadyNotFav.length>=2){
 html+='<div class="fast-fav-row">';
+if(watchReadyNotFav.length>=2)
+html+='<span class="fast-fav-note">等到的人順手留下來：</span>'
++'<button type="button" class="btn btn-ink" data-fast-fav-watch>♡ 一次收藏已開放的 '+watchReadyNotFav.length+' 位</button>';
 if(ready.length>shown.length)
 html+='<span class="fast-fav-note">另有 '+(ready.length-shown.length)+' 位你關注的繪師也接單中。</span>'
 +(favIds.length?'<button type="button" class="btn btn-ink" data-fast-fav-all>看全部收藏</button>':"");
@@ -7201,6 +7328,10 @@ showTab("artists");
 });
 var watchAllBtn=box.querySelector("[data-fast-watch-all]");
 if(watchAllBtn) watchAllBtn.addEventListener("click",function(){ showTab("artists"); });
+var favWatchBtn=box.querySelector("[data-fast-fav-watch]");
+if(favWatchBtn) favWatchBtn.addEventListener("click",function(){
+favOpenedWatchArtists(watchReadyNotFav.map(function(x){ return x.a; }),"#homeFastFav");
+});
 var clearBtn=box.querySelector("[data-fast-fav-clear]");
 if(clearBtn) clearBtn.addEventListener("click",function(){
 homeFastBudget=0; homeFastStyle="";
@@ -10587,7 +10718,66 @@ realArtistsLoading=false;
 resolvePendingArtistShare(true);
 });
 }
+/* 首頁最新買家評價牆：評價累積是社團私訊做不到的事——完成委託的買家留下的
+   真評價直接上首頁門面，每則可直達該繪師作品集看全部評價。只讀公開 reviews，
+   讀不到或尚無評價就整區隱藏，不放示範評價充數。 */
+var homeReviewsLoadedAt=0, homeReviewsLoading=false;
+function renderHomeReviews(rows,nick){
+var sec=$("homeReviewsSec"), grid=$("homeReviewsGrid");
+if(!sec||!grid) return;
+if(!rows||!rows.length){ sec.hidden=true; grid.innerHTML=""; return; }
+var sum=0;
+grid.innerHTML=rows.map(function(r){
+var rating=Math.max(0,Math.min(5,Number(r.rating)||0)); sum+=rating;
+var artistName=(nick&&nick[r.artist_id])||"繪師";
+var buyerName=(nick&&nick[r.buyer_id])||"買家";
+return '<article class="home-review-card">'
++'<div class="review-head"><span class="review-stars" aria-label="'+escHtml(String(rating))+' 顆星">'+starsText(rating)+'</span>'
++(r.created_at?'<span class="review-when">'+escHtml(fmtDateTime(r.created_at))+'</span>':"")+'</div>'
++(r.comment?'<p class="review-text">'+escHtml(r.comment)+'</p>':'<p class="review-text">（買家只留了星等，沒有寫文字）</p>')
++'<div class="home-review-foot"><span class="home-review-meta">'+escHtml(buyerName)+' 給 <b>'+escHtml(artistName)+'</b></span>'
++'<button type="button" class="btn btn-ink" data-home-review-artist="'+escHtml(String(r.artist_id||""))+'">看他的作品</button></div>'
++'</article>';
+}).join("");
+var sub=$("homeReviewsSub");
+if(sub) sub.textContent="最近 "+rows.length+" 則評價平均 "+(sum/rows.length).toFixed(1)
++" 星，來自在三筆完成委託的買家，累積在繪師頁上，下單前就看得到。";
+grid.querySelectorAll("[data-home-review-artist]").forEach(function(btn){
+btn.addEventListener("click",function(){
+var uid=btn.getAttribute("data-home-review-artist");
+var a=ARTISTS.filter(function(x){ return x.real && x.userId===uid; })[0];
+if(a && typeof openArtistPortfolio==="function") openArtistPortfolio(a,btn);
+else toast("這位繪師目前不在繪師列表上，先到找繪師看看其他繪師的評價");
+});
+});
+sec.hidden=false;
+}
+function loadHomeReviews(force){
+if(typeof sb==="undefined"||!sb||homeReviewsLoading) return;
+if(!force && Date.now()-homeReviewsLoadedAt<60000) return;
+homeReviewsLoading=true; homeReviewsLoadedAt=Date.now();
+Promise.resolve(sb.from("reviews")
+.select("id,artist_id,buyer_id,rating,comment,created_at")
+.order("created_at",{ascending:false}).limit(6))
+.then(function(res){
+if(res.error||!res.data||!res.data.length){
+homeReviewsLoading=false; renderHomeReviews([],null); return null;
+}
+var rows=res.data, ids=[];
+rows.forEach(function(r){
+if(r.artist_id&&ids.indexOf(r.artist_id)<0) ids.push(r.artist_id);
+if(r.buyer_id&&ids.indexOf(r.buyer_id)<0) ids.push(r.buyer_id);
+});
+return Promise.resolve(sb.from("public_profiles").select("id,nickname").in("id",ids))
+.then(function(pr){
+var nick={};
+(pr.error? [] : (pr.data||[])).forEach(function(n){ nick[n.id]=n.nickname; });
+homeReviewsLoading=false; renderHomeReviews(rows,nick);
+},function(){ homeReviewsLoading=false; renderHomeReviews(rows,{}); });
+},function(){ homeReviewsLoading=false; renderHomeReviews([],null); });
+}
 try{ loadRealArtists(); }catch(e){}
+try{ loadHomeReviews(); }catch(e){}
 try{ loadPublicRoleBadges(); }catch(e){}
 
 

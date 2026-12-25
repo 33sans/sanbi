@@ -2694,6 +2694,28 @@
   .ro-hotbar{border:3px solid #6B4A2F!important;border-radius:4px!important;box-shadow:0 0 0 2px #3E2A18,4px 4px 0 rgba(46,33,24,.35)!important;background:#FFF6E3!important}
   .ro-slot{border:2px solid #B98A56!important;border-radius:3px!important;background:#FFFBF1!important}
   .home-hero::before{display:none!important}
+
+  /* ===== 2026-12-25 字體顏色對比加強（使用者回報過淡）=====
+     次要文字加深、小字不靠 opacity 變淡、placeholder/disabled 看得懂；
+     目標一般文字對奶油底至少約 4.5:1，維持簡約紙坊風不變花。 */
+  :root{--sub:#4A3620}
+  @media (prefers-color-scheme:dark){:root{--sub:#D8BE96}}
+  .note,.from-price,.demo,.brand-sub{color:var(--sub)}
+  .brand-sub{font-size:.68rem}
+  .demo{font-size:.75rem;border-color:var(--sub)}
+  input::placeholder,textarea::placeholder{color:var(--sub);opacity:1}
+  .btn[disabled],.nav-auth button[disabled],.seg button[disabled],
+  .focus-durs button[disabled]{opacity:.68}
+  .cat-pager button:disabled{opacity:.65}
+  .role-move button:disabled{opacity:.6}
+  .msg-time{opacity:.88;font-size:.78rem}
+  .fast-tab small{opacity:.92}
+  .status.queue{color:#8A5A00}
+  @media (prefers-color-scheme:dark){.status.queue{color:var(--yellow)}}
+  .review-stars{color:#9A5B00}
+  .lofi-goal-head .pct,.lofi-week-head .cnt,.lofi-week-row.done .val{color:#7C4F22}
+  .lofi-ach-item.locked{opacity:.72}
+  .order-timeline-wrap.is-cancelled{opacity:.88}
 </style>
 </head>
 <body>

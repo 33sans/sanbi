@@ -441,6 +441,10 @@
   .home-priority li:first-child{border-top:0;padding-top:0}
   .home-priority .btn{margin-top:0;margin-left:auto;min-height:44px}
   .home-priority-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+  /* 護照里程碑慶祝：跨過稱號門檻才出現，珊瑚虛線框跟一般待辦卡分開 */
+  .home-return-card.celebrate{border:2px dashed var(--coral)}
+  .home-return-card.celebrate .btn{margin-top:0}
+  .passport.queue-focus{box-shadow:0 0 0 3px var(--coral)}
   @media (max-width:760px){.home-return-grid{grid-template-columns:1fr}}
   /* 首頁即時榜：現在可委託、最快交稿，不用逐位私訊問排單 */
   .fast-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
@@ -5753,6 +5757,75 @@ try{ renderWatchStrip(); }catch(e){}
    新單待付款與繪師後台「需要你處理」同一口徑，打開首頁就知道
    先處理哪幾單，按鈕直達後台訂單分頁。 */
 var homeReturnOrders={uid:null,state:"idle",counts:null,at:0};
+/* 護照里程碑首頁慶祝：完成數跨過稱號門檻（與買家委託護照同一組
+   1/3/5/10/20）時，首頁「回來了」跳一張慶祝卡，把累積感接回
+   合作過的繪師再委託。第一次在這台裝置看到只建基準、不假慶祝
+   舊成就；紀錄依帳號分開，換帳號不串。稱號純紀念，不影響權益。 */
+var PASSPORT_CELEBRATE_KEY="sanbi-passport-celebrate-v1";
+var PASSPORT_MILESTONES=[[1,"完成第一筆"],[3,"熟門熟路"],[5,"委託常客"],
+[10,"委託達人"],[20,"三筆老朋友"]];
+var pendingPassport=null;
+function passportMilestoneOf(completed){
+var n=Math.max(0,Math.floor(Number(completed)||0)),cur=null,next=null;
+PASSPORT_MILESTONES.forEach(function(m){
+if(n>=m[0]) cur=m; else if(!next) next=m; });
+return {completed:n,cur:cur,next:next};
+}
+function passportCelebrateMap(){
+try{
+var raw=JSON.parse(localStorage.getItem(PASSPORT_CELEBRATE_KEY)||"null");
+if(!raw||typeof raw!=="object"||Array.isArray(raw)) return {};
+var out={};
+Object.keys(raw).forEach(function(k){
+var v=Number(raw[k]);
+if(k&&k.length<=80&&isFinite(v)&&v>=0) out[k]=Math.floor(v); });
+return out;
+}catch(e){ return {}; }
+}
+function passportCelebrateSave(map){
+try{ localStorage.setItem(PASSPORT_CELEBRATE_KEY,JSON.stringify(map)); }
+catch(e){}
+}
+function passportCelebrateState(uid,completed){
+if(!uid) return null;
+var ms=passportMilestoneOf(completed);
+var curAt=ms.cur? ms.cur[0] : 0;
+var map=passportCelebrateMap();
+if(!(uid in map)){ map[uid]=curAt; passportCelebrateSave(map); return null; }
+var seen=map[uid];
+if(curAt>seen) return {uid:uid,threshold:curAt,title:ms.cur[1],
+completed:ms.completed,next:ms.next};
+if(curAt<seen){ map[uid]=curAt; passportCelebrateSave(map); }
+return null;
+}
+function passportCelebrateDismiss(uid,threshold){
+if(!uid||!currentUser||currentUser.id!==uid) return;
+var map=passportCelebrateMap();
+map[uid]=Math.max(map[uid]||0,Math.floor(Number(threshold)||0));
+passportCelebrateSave(map);
+renderHomeReturn();
+}
+function passportCelebrateText(completed,title){
+return "我在三筆 SANBI 已經完成 "+completed+" 筆委託，委託護照稱號成為「"
++title+"」。價格先講好、全款交平台保管、確認交稿才撥款，委託不用再翻社團私訊："
++"https://33sans.github.io/sanbi/";
+}
+function jumpToPassport(){
+if(!currentUser) return;
+pendingPassport={uid:currentUser.id};
+showView("my-orders");
+}
+function focusPendingPassport(){
+if(!pendingPassport) return;
+if(!currentUser||pendingPassport.uid!==currentUser.id){
+pendingPassport=null; return; }
+var box=document.getElementById("buyerPassport");
+pendingPassport=null;
+if(!box) return;
+box.classList.add("queue-focus");
+try{ box.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){}
+setTimeout(function(){ box.classList.remove("queue-focus"); },6000);
+}
 function homeFocusLocal(){
 var out={today:0,goal:50,streak:0,has:false,weekTotal:0,weekTarget:250,weekDone:0};
 try{
@@ -6007,6 +6080,35 @@ return '<li><span>'+escHtml(x.label)+'</span>'
 +'</div>';
 cards.push({h:"⚡ 今日先處理（買家＋繪師）",html:prioHtml});
 }
+if(logged&&homeReturnOrders.uid===currentUser.id
+&&homeReturnOrders.state==="ok"&&homeReturnOrders.counts){
+var cel=passportCelebrateState(currentUser.id,
+homeReturnOrders.counts.completed);
+if(cel){
+var celNext=cel.next
+? "下一個里程碑：再完成 "+(cel.next[0]-cel.completed)
++" 筆，成為「"+cel.next[1]+"」。"
+: "里程碑全達成，你已經是三筆的老朋友了。";
+var celHtml='<p>你已完成 '+cel.completed
++' 筆委託，委託護照稱號成為「'+escHtml(cel.title)+'」。'
++escHtml(celNext)
++'稱號純紀念、不影響價格與權益；去護照看看合作過的繪師，'
++'再委託一次不用重新找人、重新問價。</p>'
++'<div class="home-priority-foot">'
++'<button type="button" class="btn btn-blue btn-small" data-passport-go="1"'
++' data-passport-uid="'+escHtml(cel.uid)+'"'
++' data-passport-threshold="'+cel.threshold+'">看我的委託護照</button>'
++'<button type="button" class="btn btn-ink btn-small" data-passport-copy="1"'
++' data-passport-uid="'+escHtml(cel.uid)+'"'
++' data-passport-completed="'+cel.completed+'"'
++' data-passport-title="'+escHtml(cel.title)+'">複製護照文字</button>'
++'<button type="button" class="btn btn-ink btn-small" data-passport-dismiss="1"'
++' data-passport-uid="'+escHtml(cel.uid)+'"'
++' data-passport-threshold="'+cel.threshold+'">知道了</button>'
++'</div>';
+cards.push({h:"🎉 護照里程碑達成",html:celHtml,cls:"celebrate"});
+}
+}
 if(logged&&!mergedPrio){
 var body,btn="看我的委託",go="my-orders",border=null;
 if(homeReturnOrders.uid!==currentUser.id||homeReturnOrders.state==="idle"
@@ -6123,7 +6225,7 @@ p:(focus.today>=focus.goal
 +(focus.has? "本週挑戰完成 "+focus.weekDone+"／3（本週 "+focus.weekTotal+"／"+focus.weekTarget+" 分）。" : ""),
 bar:pct,btn:"去專注小鎮",go:"focus"});
 grid.innerHTML=cards.map(function(card){
-if(card.html) return '<div class="home-return-card"><h3>'+escHtml(card.h)+'</h3>'+card.html+'</div>';
+if(card.html) return '<div class="home-return-card'+(card.cls? " "+escHtml(card.cls) : "")+'"><h3>'+escHtml(card.h)+'</h3>'+card.html+'</div>';
 return '<div class="home-return-card"><h3>'+escHtml(card.h)+'</h3><p>'
 +escHtml(card.p)+'</p>'
 +(card.bar!==undefined
@@ -6153,6 +6255,31 @@ if(b.getAttribute("data-home-dash-orders")){
 try{ dashTab="orders"; }catch(e){}
 }
 showView(b.getAttribute("data-home-go"));
+});
+});
+grid.querySelectorAll("[data-passport-dismiss]").forEach(function(b){
+b.addEventListener("click",function(){
+passportCelebrateDismiss(b.getAttribute("data-passport-uid"),
+b.getAttribute("data-passport-threshold"));
+});
+});
+grid.querySelectorAll("[data-passport-go]").forEach(function(b){
+b.addEventListener("click",function(){
+if(!currentUser||currentUser.id!==b.getAttribute("data-passport-uid")) return;
+var map=passportCelebrateMap();
+map[currentUser.id]=Math.max(map[currentUser.id]||0,
+Math.floor(Number(b.getAttribute("data-passport-threshold"))||0));
+passportCelebrateSave(map);
+jumpToPassport();
+});
+});
+grid.querySelectorAll("[data-passport-copy]").forEach(function(b){
+b.addEventListener("click",function(){
+if(!currentUser||currentUser.id!==b.getAttribute("data-passport-uid")) return;
+copyShareText(passportCelebrateText(
+Math.floor(Number(b.getAttribute("data-passport-completed"))||0),
+b.getAttribute("data-passport-title")||""),
+"護照文字已複製，貼到想分享的地方就可以");
 });
 });
 sec.hidden=false;
@@ -9248,6 +9375,7 @@ list.appendChild(attnBox);
 }
 var passport=buildBuyerPassport(orders,myReviews,reviewsOk,list);
 if(passport) list.appendChild(passport);
+try{ focusPendingPassport(); }catch(e){}
 var coopStrip=buildCoopStrip(orders,nick,myReviews,reviewsOk);
 if(coopStrip) list.appendChild(coopStrip);
 var rank=function(o){

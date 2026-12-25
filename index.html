@@ -199,6 +199,31 @@
   .coop-meta{color:var(--sub);font-size:.9rem;margin-top:2px;overflow-wrap:anywhere}
   .coop-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .coop-actions .btn{min-height:44px}
+  /* 買家委託護照：完成/合作/評價累積成一頁，里程碑印章＋下一步 */
+  .passport{border:2px solid var(--ink);border-radius:var(--radius);background:var(--paper);
+    padding:16px 18px;margin-bottom:18px}
+  .passport-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .passport-head h3{margin:0;font-size:1.05rem}
+  .passport-title{font-weight:900;color:var(--coral-d,var(--coral))}
+  .passport-note{color:var(--sub);font-size:.9rem;margin:4px 0 10px}
+  .passport-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+  .passport-stat{border:1.5px dashed var(--line);border-radius:10px;padding:8px 6px;text-align:center}
+  .passport-stat b{display:block;font-size:1.25rem;line-height:1.2}
+  .passport-stat span{color:var(--sub);font-size:.82rem;font-weight:700}
+  .passport-stamps{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:0;list-style:none}
+  .passport-stamp{width:76px;min-height:76px;border:2px dashed var(--line);border-radius:50%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    padding:6px;box-sizing:border-box;color:var(--sub);font-size:.72rem;font-weight:800;line-height:1.35}
+  .passport-stamp .ps-mark{font-size:1rem;line-height:1.2}
+  .passport-stamp.got{border:2.5px solid var(--coral);color:var(--ink);transform:rotate(-4deg)}
+  .passport-stamp.got:nth-child(even){transform:rotate(3deg)}
+  .passport-next{font-weight:800;margin:0 0 8px;overflow-wrap:anywhere}
+  .passport-bar{height:10px;border:1.5px solid var(--ink);border-radius:99px;overflow:hidden;margin:0 0 12px}
+  .passport-bar i{display:block;height:100%;background:var(--mint)}
+  .passport-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .passport-actions .btn{min-height:44px}
+  @media (max-width:560px){.passport-stats{grid-template-columns:repeat(2,1fr)}
+    .passport-stamp{width:68px;min-height:68px}}
   .my-order-guide{color:var(--ink);font-weight:700;font-size:.92rem;margin-top:4px}
   .my-order-watch{color:var(--ink);font-weight:800;font-size:.92rem;margin-top:6px;
     border-left:4px solid var(--coral);padding-left:8px;overflow-wrap:anywhere}
@@ -8918,6 +8943,125 @@ toast(brought
 });
 return btn;
 }
+/* ---------- 買家委託護照（累積與回購閉環） ----------
+   FB 社團委託完成後什麼都不留：找過誰、完成幾筆、評價給了沒，
+   全靠翻私訊。三筆把買家的累積做成一頁護照：完成數、合作繪師、
+   已留評價、進行中，里程碑印章與下一個目標，未評價直達那一筆
+   （補上評價，繪師才上得了首頁評價牆）。只用已載入的訂單與評價
+   計算，不多查資料庫；稱號純紀念，不影響價格與權益，介面明講。
+   分享文字不含金額與繪師名，只複製不自動送出。 */
+var PASSPORT_TITLES=[[0,"委託新手"],[1,"完成第一筆"],[3,"熟門熟路"],[5,"委託常客"],[10,"委託達人"],[20,"三筆老朋友"]];
+function passportTitle(doneCount){
+var t=PASSPORT_TITLES[0][1];
+PASSPORT_TITLES.forEach(function(x){ if(doneCount>=x[0]) t=x[1]; });
+return t;
+}
+function buildBuyerPassport(orders,myReviews,reviewsOk,list){
+var live=orders.filter(function(o){ return o.status!=="cancelled"; });
+if(!live.length) return null;
+var done=orders.filter(function(o){ return o.status==="completed"; });
+var active=orders.filter(function(o){
+return ["pending_payment","paid","in_progress","delivered"].indexOf(o.status)>=0; });
+var coopIds={};
+done.forEach(function(o){ coopIds[o.artist_id]=1; });
+var coopCount=Object.keys(coopIds).length;
+var reviewCount=reviewsOk? Object.keys(myReviews||{}).length : null;
+var unreviewed=reviewsOk? done.filter(function(o){ return !myReviews[o.id]; }) : [];
+var custodied=orders.some(function(o){
+return ["paid","in_progress","delivered","completed"].indexOf(o.status)>=0; });
+var box=document.createElement("div"); box.className="passport"; box.id="buyerPassport";
+var head=document.createElement("div"); head.className="passport-head";
+var h=document.createElement("h3"); h.textContent="🛂 我的委託護照";
+var title=document.createElement("span"); title.className="passport-title";
+title.textContent=passportTitle(done.length);
+head.appendChild(h); head.appendChild(title); box.appendChild(head);
+var note=document.createElement("p"); note.className="passport-note";
+note.textContent="你在三筆的委託累積都在這頁，不用翻聊天找紀錄。稱號與印章純紀念，不影響價格與權益。";
+box.appendChild(note);
+var stats=document.createElement("div"); stats.className="passport-stats";
+[["完成委託",done.length+" 筆"],["合作繪師",coopCount+" 位"],
+ ["已留評價",reviewCount===null? "讀不到" : reviewCount+" 則"],
+ ["進行中",active.length+" 筆"]].forEach(function(pair){
+var cell=document.createElement("div"); cell.className="passport-stat";
+var b=document.createElement("b"); b.textContent=pair[1];
+var sp=document.createElement("span"); sp.textContent=pair[0];
+cell.appendChild(b); cell.appendChild(sp); stats.appendChild(cell);
+});
+box.appendChild(stats);
+var stamps=[
+["✎","建立第一筆委託",live.length>=1],
+["🔒","款項交平台保管",custodied],
+["✓","完成第一筆",done.length>=1],
+["★","留下第一則評價",reviewCount!==null && reviewCount>=1],
+["🤝","合作 3 位繪師",coopCount>=3],
+["🏅","完成 5 筆",done.length>=5]];
+var ul=document.createElement("ul"); ul.className="passport-stamps";
+ul.setAttribute("aria-label","委託里程碑印章");
+stamps.forEach(function(st){
+var li=document.createElement("li");
+li.className="passport-stamp"+(st[2]? " got" : "");
+var mark=document.createElement("span"); mark.className="ps-mark";
+mark.textContent=st[2]? st[0] : "·"; mark.setAttribute("aria-hidden","true");
+var lab=document.createElement("span"); lab.textContent=st[1];
+var sr=document.createElement("span"); sr.className="visually-hidden";
+sr.textContent=st[2]? "（已達成）" : "（尚未達成）";
+li.appendChild(mark); li.appendChild(lab); li.appendChild(sr); ul.appendChild(li);
+});
+box.appendChild(ul);
+var nextGoal=null;
+PASSPORT_TITLES.forEach(function(x){
+if(!nextGoal && done.length<x[0]) nextGoal=x; });
+var nextP=document.createElement("p"); nextP.className="passport-next";
+if(unreviewed.length){
+nextP.textContent="下一步：你有 "+unreviewed.length+" 筆完成委託還沒評價——評價會公開在繪師作品集，也可能上首頁「最新買家評價」，幫他被更多買家看見。";
+}else if(nextGoal){
+nextP.textContent="下一個里程碑：再完成 "+(nextGoal[0]-done.length)+" 筆，成為「"+nextGoal[1]+"」。";
+}else{
+nextP.textContent="里程碑全達成，你已經是三筆的老朋友了。";
+}
+box.appendChild(nextP);
+if(nextGoal){
+var prev=0;
+PASSPORT_TITLES.forEach(function(x){ if(done.length>=x[0]) prev=x[0]; });
+var pct=Math.max(0,Math.min(100,Math.round(
+(done.length-prev)/Math.max(1,nextGoal[0]-prev)*100)));
+var bar=document.createElement("div"); bar.className="passport-bar";
+bar.setAttribute("role","progressbar"); bar.setAttribute("aria-valuemin","0");
+bar.setAttribute("aria-valuemax","100"); bar.setAttribute("aria-valuenow",String(pct));
+bar.setAttribute("aria-label","距離下一個里程碑進度");
+var fill=document.createElement("i"); fill.style.width=pct+"%";
+bar.appendChild(fill); box.appendChild(bar);
+}
+var actions=document.createElement("div"); actions.className="passport-actions";
+if(unreviewed.length){
+var rb=document.createElement("button"); rb.type="button";
+rb.className="btn btn-blue btn-small"; rb.textContent="去評價未評價的那筆 →";
+rb.addEventListener("click",function(){ focusOrderRow(list,unreviewed[0].id); });
+actions.appendChild(rb);
+}
+if(coopCount){
+var cb=document.createElement("button"); cb.type="button";
+cb.className="btn btn-ink btn-small"; cb.textContent="看合作過的繪師";
+cb.addEventListener("click",function(){
+var strip=document.getElementById("coopStrip");
+if(strip){ try{ strip.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){} }
+else toast("目前沒有合作過的繪師紀錄");
+});
+actions.appendChild(cb);
+}
+var shareBtn=document.createElement("button"); shareBtn.type="button";
+shareBtn.className="btn btn-ink btn-small"; shareBtn.textContent="複製護照文字";
+shareBtn.addEventListener("click",function(){
+copyShareText("我在三筆 SANBI 已經完成 "+done.length+" 筆委託、合作過 "
++coopCount+" 位繪師"+(reviewCount? "、留下 "+reviewCount+" 則評價" : "")
++"。價格先講好、全款交平台保管、確認交稿才撥款，委託不用再翻社團私訊："
++"https://33sans.github.io/sanbi/",
+"護照文字已複製，貼到想分享的地方就可以");
+});
+actions.appendChild(shareBtn);
+box.appendChild(actions);
+return box;
+}
 function buildCoopStrip(orders,nick,myReviews,reviewsOk){
 var done=orders.filter(function(o){ return o.status==="completed"; });
 if(!done.length) return null;
@@ -9095,6 +9239,8 @@ attnBox.appendChild(li);
 });
 list.appendChild(attnBox);
 }
+var passport=buildBuyerPassport(orders,myReviews,reviewsOk,list);
+if(passport) list.appendChild(passport);
 var coopStrip=buildCoopStrip(orders,nick,myReviews,reviewsOk);
 if(coopStrip) list.appendChild(coopStrip);
 var rank=function(o){

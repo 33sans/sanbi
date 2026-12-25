@@ -1347,6 +1347,13 @@
   .dash-review-spot p{margin:0;color:var(--sub);line-height:1.65}
   .dash-review-spot-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
   .dash-review-spot-row .btn{min-height:44px}
+  /* 繪師里程碑慶祝：跨過解鎖門檻才出現，珊瑚實框跟一般面板分開 */
+  .dash-milestone{border:2px solid var(--coral,#e4572e);border-radius:var(--radius);
+    padding:16px 18px;margin-bottom:20px;background:var(--paper)}
+  .dash-milestone h3{margin:0 0 6px}
+  .dash-milestone p{margin:0;color:var(--sub);line-height:1.65;overflow-wrap:anywhere}
+  .dash-milestone-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .dash-milestone-row .btn{min-height:44px}
   .review-home-badge{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--coral,#e4572e);color:#fff;font-size:.78rem;font-weight:700;vertical-align:middle}
   .dash-tab .nav-badge{margin-left:6px}
   @media (max-width:700px){.dash-stats{grid-template-columns:1fr 1fr}
@@ -12212,6 +12219,104 @@ return;
 downloadPromoCard(canvas,a);
 });
 }
+/* 繪師里程碑慶祝：完成單量跨過 1/15/30/50 時，後台概覽跳慶祝卡，
+   把「解鎖新品項＋頭貼起價升階＋抽成下降」這個三筆最強的成長
+   階梯講給繪師聽，並一鍵複製已更新的招客文案（新品項/新起價/
+   完成單量自動帶入）貼回 FB 招客。第一次在這台裝置看到只建
+   基準、不假慶祝舊成就；紀錄依帳號分開，換帳號不串。特約與
+   全解鎖權限本來就全品項可接，只慶祝完成單量，不假稱新解鎖。 */
+var ARTIST_MILESTONE_KEY="sanbi-artist-milestone-v1";
+var ARTIST_MILESTONES=[1,15,30,50];
+function artistMilestoneOf(completed){
+var n=Math.max(0,Math.floor(Number(completed)||0)),cur=0,next=0;
+ARTIST_MILESTONES.forEach(function(m){
+if(n>=m) cur=m; else if(!next) next=m; });
+return {completed:n,cur:cur,next:next};
+}
+function artistMilestoneMap(){
+try{
+var raw=JSON.parse(localStorage.getItem(ARTIST_MILESTONE_KEY)||"null");
+if(!raw||typeof raw!=="object"||Array.isArray(raw)) return {};
+var out={};
+Object.keys(raw).forEach(function(k){
+var v=Number(raw[k]);
+if(k&&k.length<=80&&isFinite(v)&&v>=0) out[k]=Math.floor(v); });
+return out;
+}catch(e){ return {}; }
+}
+function artistMilestoneSave(map){
+try{ localStorage.setItem(ARTIST_MILESTONE_KEY,JSON.stringify(map)); }
+catch(e){}
+}
+function artistMilestoneState(uid,completed){
+if(!uid) return null;
+var ms=artistMilestoneOf(completed);
+var map=artistMilestoneMap();
+if(!(uid in map)){ map[uid]=ms.cur; artistMilestoneSave(map); return null; }
+var seen=map[uid];
+if(ms.cur>seen) return {uid:uid,threshold:ms.cur,
+completed:ms.completed,next:ms.next};
+if(ms.cur<seen){ map[uid]=ms.cur; artistMilestoneSave(map); }
+return null;
+}
+function artistMilestoneDismiss(uid,threshold){
+if(!uid||!currentUser||currentUser.id!==uid) return;
+var map=artistMilestoneMap();
+map[uid]=Math.max(map[uid]||0,Math.floor(Number(threshold)||0));
+artistMilestoneSave(map);
+try{ loadDashOverview(); }catch(e){}
+}
+/* 門檻對應的公開規則（與 PACKAGES/PRICE_LADDER 同口徑，不另定數字）：
+   15 解鎖 Q版頭貼、頭貼起價 300、抽成 15%；30 半身、500、10%；
+   50 全身、800、5%。特約/全解鎖只講完成單量。 */
+function artistMilestoneGain(threshold,special,unlockAll,rate){
+if(threshold<=1) return "第一筆委託完成了，評價會公開在你的作品集，"
++"買家下單前看得到你的口碑。";
+if(special||unlockAll) return "你在三筆已經累計完成 "+threshold+" 單委託，"
++"口碑一單一單累積在作品集與評價裡。";
+var pk=null,tier=null;
+PACKAGES.forEach(function(x){ if(x.need===threshold) pk=x; });
+PRICE_LADDER.forEach(function(x){ if(x.need===threshold) tier=x; });
+var parts=[];
+if(pk) parts.push("解鎖「"+pk.name+"」可以接了");
+if(tier) parts.push("頭貼起價升到 "+NT(tier.price));
+if(typeof rate==="number"&&isFinite(rate)) parts.push("平台抽成降到 "+rate+"%");
+return parts.join("、")+"。";
+}
+function artistMilestoneShareText(completed,threshold,special,unlockAll,rate){
+return "我在三筆 SANBI 已經完成 "+completed+" 筆委託"
++(threshold>1? "，達成 "+threshold+" 單里程碑" : "")
++"！"+artistMilestoneGain(threshold,special,unlockAll,rate)
++"我是繪師「"+displayName()+"」，價格先講好、全款交平台保管、"
++"確認交稿才撥款，看作品集與委託我："
++artistShareUrlById(currentUser.id);
+}
+function dashMilestoneHtml(completed,rate){
+if(!currentUser||!dashProfile) return "";
+var cel=artistMilestoneState(currentUser.id,completed);
+if(!cel) return "";
+var special=!!dashProfile.is_special;
+var unlockAll=false;
+try{ unlockAll=!!myPerms().unlock_all; }catch(e){}
+var gain=artistMilestoneGain(cel.threshold,special,unlockAll,rate);
+var nextHtml=cel.next
+? "下一個里程碑是 <b>"+cel.next+" 單</b>，再完成 <b>"
++(cel.next-cel.completed)+"</b> 筆就到。"
+: "里程碑已經全達成，接下來每一單都在累積評價與口碑。";
+return '<div class="dash-milestone" data-artist-milestone="'+cel.threshold+'">'
++'<h3>🎉 里程碑達成：完成 '+cel.threshold+' 單</h3>'
++'<p>'+escHtml(gain)+' '+nextHtml
++'招客文案已經自動更新成最新品項、起價與完成單量，'
++'複製貼回 FB，讓客人知道你現在能接什麼。</p>'
++'<div class="dash-milestone-row">'
++'<button type="button" class="btn btn-blue" data-milestone-promo>'
++'複製最新招客文案</button>'
++'<button type="button" class="btn btn-ink" data-milestone-share>'
++'複製里程碑分享文字</button>'
++'<button type="button" class="btn btn-ink" data-milestone-dismiss>'
++'知道了</button>'
++'</div></div>';
+}
 function dashShareHtml(completed){
 var p=dashProfile;
 if(!p || p.status!=="approved" || !currentUser)
@@ -12384,6 +12489,7 @@ var ladderHtml=p.is_special
 +(tier.next? '・距下一階 '+NT(tier.next.price)+' 還差 <b>'+(tier.next.need-completed)+'</b> 單（滿 '+tier.next.need+' 單）'
 : '・<b>已達最高階</b>')+'</p>';
 box.innerHTML=dashAttentionHtml(orders,nick||{})
++dashMilestoneHtml(completed,rate)
 +dashReadinessHtml(extra? extra.works : null)
 +dashTrustHtml()
 +dashShareHtml(completed)
@@ -12469,6 +12575,37 @@ if(reviewShareBtn) reviewShareBtn.addEventListener("click",function(){
 if(reviewSpotGuard()) copyShareText(artistShareUrlById(reviewSpotUid),
 "委託頁連結已複製，貼到 FB 就能讓買家直接看到你的作品集");
 });
+var milestoneBox=box.querySelector("[data-artist-milestone]");
+if(milestoneBox && currentUser){
+var milestoneUid=currentUser.id;
+var milestoneThreshold=Number(milestoneBox.getAttribute("data-artist-milestone"))||0;
+var milestoneGuard=function(){
+return currentUser && currentUser.id===milestoneUid; };
+var milestonePromoBtn=milestoneBox.querySelector("[data-milestone-promo]");
+if(milestonePromoBtn) milestonePromoBtn.addEventListener("click",function(){
+if(!milestoneGuard()) return;
+var promoData=promoArtistData(completed);
+/* 公開繪師列表的完成數可能還沒刷新，招客文案以概覽真完成數為準，
+   新解鎖品項與新起價才會真的進文案 */
+if(typeof promoData.done!=="number"||promoData.done<completed)
+promoData=Object.assign({},promoData,{done:completed});
+copyShareText(promoPostText(promoData),
+"最新招客文案已複製，貼到 FB 再附上招客圖卡就能發文");
+});
+var milestoneShareBtn=milestoneBox.querySelector("[data-milestone-share]");
+if(milestoneShareBtn) milestoneShareBtn.addEventListener("click",function(){
+if(!milestoneGuard()) return;
+var unlockAll=false;
+try{ unlockAll=!!myPerms().unlock_all; }catch(e){}
+copyShareText(artistMilestoneShareText(completed,milestoneThreshold,
+!!(dashProfile&&dashProfile.is_special),unlockAll,rate),
+"里程碑分享文字已複製，貼到 FB 讓更多買家看見你");
+});
+var milestoneDismissBtn=milestoneBox.querySelector("[data-milestone-dismiss]");
+if(milestoneDismissBtn) milestoneDismissBtn.addEventListener("click",function(){
+if(milestoneGuard()) artistMilestoneDismiss(milestoneUid,milestoneThreshold);
+});
+}
 var trustPreviewBtn=box.querySelector("[data-trust-preview]");
 if(trustPreviewBtn) trustPreviewBtn.addEventListener("click",function(){
 var me=findArtistByShareId(currentUser.id);

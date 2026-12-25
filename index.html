@@ -1370,6 +1370,9 @@
   .dash-milestone p{margin:0;color:var(--sub);line-height:1.65;overflow-wrap:anywhere}
   .dash-milestone-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
   .dash-milestone-row .btn{min-height:44px}
+  .dash-ready-next{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .dash-ready-next .btn{min-height:44px}
+  .dash-ready-next .lbl{font-weight:900}
   .review-home-badge{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--coral,#e4572e);color:#fff;font-size:.78rem;font-weight:700;vertical-align:middle}
   .dash-tab .nav-badge{margin-left:6px}
   @media (max-width:700px){.dash-stats{grid-template-columns:1fr 1fr}
@@ -12193,7 +12196,7 @@ return '<div class="dash-attn-item"><div><div class="t">'+escHtml(it.t)+'</div>'
 /* 開店準備清單：新繪師最常卡在「核准了但沒人下單」——
    其實是作品太少、沒介紹或忘了開放委託。這裡一眼列出缺什麼，
    按鈕直達補齊的地方；全部完成就收成一行，不佔版面。 */
-function dashReadinessHtml(works){
+function dashReadinessItems(works){
 var p=dashProfile, items=[];
 if(p.status==="approved") items.push({st:"done",t:"繪師審核通過",d:"買家在「找繪師」找得到你的卡片。"});
 else if(p.status==="pending") items.push({st:"wait",t:"繪師審核中",d:"通過後買家才找得到你；等待時先把下面幾項準備好。",btn:"整理作品集",act:"portfolio"});
@@ -12222,14 +12225,88 @@ d:wn===0? "沒有作品，買家看不到你的畫風，很難下第一單。"
 }
 if(p.accepting) items.push({st:"done",t:"已開放委託",d:"買家可以按「委託他」跟你聊需求、下委託單。"});
 else items.push({st:"todo",t:"開放委託",d:"目前是暫停接案，買家看得到卡片但不能下單。準備好就到下方開啟。",btn:"去開啟",act:"accepting"});
+return items;
+}
+/* 開店準備完成慶祝：清單從未完成變全勾的當下，是繪師最需要被推去
+   招客的一刻——原本只收成一行「完成 ✓」，慶祝與下一步都沒有。
+   這裡記住每個帳號上次看到的狀態（本機、依帳號分開）：看過未完成
+   之後變全勾才慶祝；第一次看到就已全勾只建基準、不假慶祝舊成就；
+   作品數暫時讀不到（unknown）不改狀態，避免假慶祝；之後又變未完成
+   （例如暫停接案）會重新武裝，下次全勾再慶祝一次。按「知道了」
+   才收起慶祝卡，沒按之前重新整理還在。 */
+var READY_CELEBRATE_KEY="sanbi-ready-celebrate-v1";
+function readyCelebrateMap(){
+try{
+var raw=JSON.parse(localStorage.getItem(READY_CELEBRATE_KEY)||"null");
+if(!raw||typeof raw!=="object"||Array.isArray(raw)) return {};
+var out={};
+Object.keys(raw).forEach(function(k){
+if(k&&k.length<=80&&["open","done"].indexOf(raw[k])>=0) out[k]=raw[k]; });
+return out;
+}catch(e){ return {}; }
+}
+function readyCelebrateSave(map){
+try{ localStorage.setItem(READY_CELEBRATE_KEY,JSON.stringify(map)); }
+catch(e){}
+}
+function readyCelebrateState(uid,state){
+if(!uid||state==="unknown") return false;
+var map=readyCelebrateMap();
+if(state==="open"){
+if(map[uid]!=="open"){ map[uid]="open"; readyCelebrateSave(map); }
+return false;
+}
+if(!(uid in map)){ map[uid]="done"; readyCelebrateSave(map); return false; }
+return map[uid]==="open";
+}
+function readyCelebrateDismiss(uid){
+if(!uid||!currentUser||currentUser.id!==uid) return;
+var map=readyCelebrateMap(); map[uid]="done"; readyCelebrateSave(map);
+try{ loadDashOverview(); }catch(e){}
+}
+function dashReadinessHtml(works,completed){
+var items=dashReadinessItems(works);
 var doneN=items.filter(function(i){ return i.st==="done"; }).length;
-if(doneN===items.length)
+var allDone=doneN===items.length;
+var definitiveOpen=items.some(function(i){
+return i.st==="todo"||i.st==="wait"; });
+var celebrate=allDone&&readyCelebrateState(
+currentUser? currentUser.id : null,
+allDone? "done" : (definitiveOpen? "open" : "unknown"));
+if(!allDone) readyCelebrateState(currentUser? currentUser.id : null,
+definitiveOpen? "open" : "unknown");
+if(celebrate)
+return '<div class="dash-milestone" data-ready-celebrate>'
++'<h3>🎉 開店準備完成，可以開始接第一單了！</h3>'
++'<p>審核、身分驗證、介紹與風格、作品集、開放委託全部完成——'
++'買家在「找繪師」找得到你、看得到已驗證徽章與作品，也能直接按'
++'「委託他」下單。下一步是把客人帶進來：招客圖卡與 FB 文案已經'
++'自動帶上你的名字、風格、品項起價、接單狀態與已驗證，下載圖卡、'
++'複製文案貼到 FB，再附上專屬連結，第一位客人就進得來。</p>'
++'<div class="dash-milestone-row">'
++'<button type="button" class="btn btn-blue" data-ready-card-download>'
++'下載招客圖卡</button>'
++'<button type="button" class="btn btn-ink" data-ready-card-share>'
++'分享圖卡＋文案</button>'
++'<button type="button" class="btn btn-ink" data-ready-promo>'
++'複製 FB 貼文文案</button>'
++'<button type="button" class="btn btn-ink" data-ready-link>'
++'複製專屬連結</button>'
++'<button type="button" class="btn btn-ink" data-ready-dismiss>'
++'知道了</button>'
++'</div></div>';
+if(allDone)
 return '<div class="panel dash-ready"><h3>開店準備完成 ✓</h3>'
-+'<p class="sched-line">審核、身分驗證、介紹、作品集與開放委託都好了，買家找得到你、也能下單。新委託單進來會出現在「需要你處理」。</p></div>';
++'<p class="sched-line">審核、身分驗證、介紹、作品集與開放委託都好了，買家找得到你、也能下單。新委託單進來會出現在「需要你處理」。</p>'
++'<div class="dash-ready-next"><span class="lbl">下一步招客：</span>'
++'<button type="button" class="btn btn-blue" data-ready-goto-promo>去招客工具包</button>'
++'<button type="button" class="btn btn-ink" data-ready-link>複製專屬連結</button>'
++'<button type="button" class="btn btn-ink" data-ready-preview>預覽買家看到的我的頁面</button>'
++'</div></div>';
 var icon={done:"✓",todo:"○",wait:"…",unknown:"?"};
 var iconLabel={done:"已完成",todo:"待完成",wait:"等待中",unknown:"暫時讀不到"};
 return '<div class="panel dash-ready"><h3>開店準備（'+doneN+'／'+items.length+'）</h3>'
-+'<p class="sched-line">補齊下面幾項，買家才找得到你、也比較敢下第一單。</p>'
++'<p class="sched-line">還差 '+(items.length-doneN)+' 項。補齊下面幾項，買家才找得到你、也比較敢下第一單；全部完成後，這裡會幫你把招客圖卡與文案準備好。</p>'
 +items.map(function(it){
 return '<div class="dash-ready-row '+it.st+'">'
 +'<span class="dash-ready-ic" role="img" aria-label="'+iconLabel[it.st]+'">'+icon[it.st]+'</span>'
@@ -12813,7 +12890,7 @@ var ladderHtml=p.is_special
 +NT(myLv.floors.full)+'</b> 起，全品項都能接</p>';
 box.innerHTML=dashAttentionHtml(orders,nick||{})
 +dashMilestoneHtml(completed,rate)
-+dashReadinessHtml(extra? extra.works : null)
++dashReadinessHtml(extra? extra.works : null,completed)
 +dashTrustHtml()
 +dashShareHtml(completed)
 +'<div class="dash-stats">'
@@ -12929,6 +13006,50 @@ if(milestoneDismissBtn) milestoneDismissBtn.addEventListener("click",function(){
 if(milestoneGuard()) artistMilestoneDismiss(milestoneUid,milestoneThreshold);
 });
 }
+/* 開店準備慶祝卡＋完成面板的招客動作：按下當下用最新資料產圖卡/
+   文案（與里程碑慶祝卡同口徑），換帳號後不動作，避免把上一個
+   帳號的圖卡、文案或連結送出去。 */
+var readyUid=currentUser? currentUser.id : null;
+var readyGuard=function(){ return currentUser&&currentUser.id===readyUid; };
+var readyDl=box.querySelector("[data-ready-card-download]");
+if(readyDl) readyDl.addEventListener("click",function(){
+if(readyGuard()) freshPromoCard(completed,readyUid,"download");
+});
+var readySh=box.querySelector("[data-ready-card-share]");
+if(readySh) readySh.addEventListener("click",function(){
+if(readyGuard()) freshPromoCard(completed,readyUid,"share");
+});
+var readyPromoBtn=box.querySelector("[data-ready-promo]");
+if(readyPromoBtn) readyPromoBtn.addEventListener("click",function(){
+if(!readyGuard()) return;
+copyShareText(promoPostText(promoArtistData(completed)),
+"FB 貼文文案已複製，貼上再附招客圖卡就能發文招客");
+});
+box.querySelectorAll("[data-ready-link]").forEach(function(b){
+b.addEventListener("click",function(){
+if(readyGuard()) copyShareText(artistShareUrlById(readyUid),
+"專屬連結已複製，貼到 FB 就能讓買家直接看到你的作品集");
+});
+});
+var readyDismissBtn=box.querySelector("[data-ready-dismiss]");
+if(readyDismissBtn) readyDismissBtn.addEventListener("click",function(){
+if(readyGuard()) readyCelebrateDismiss(readyUid);
+});
+var readyGotoBtn=box.querySelector("[data-ready-goto-promo]");
+if(readyGotoBtn) readyGotoBtn.addEventListener("click",function(){
+if(!readyGuard()) return;
+var promo=box.querySelector(".dash-promo");
+if(promo){ try{ promo.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){}
+var dl=promo.querySelector("[data-promo-download]"); if(dl) dl.focus(); }
+});
+var readyPreviewBtn=box.querySelector("[data-ready-preview]");
+if(readyPreviewBtn) readyPreviewBtn.addEventListener("click",function(){
+if(!readyGuard()) return;
+var me=findArtistByShareId(readyUid);
+if(me){ openArtistPortfolio(me,readyPreviewBtn); return; }
+toast("你的公開卡片載入中，稍後再預覽；專屬連結本身可以直接分享");
+if(typeof loadRealArtists==="function") loadRealArtists(true);
+});
 var trustPreviewBtn=box.querySelector("[data-trust-preview]");
 if(trustPreviewBtn) trustPreviewBtn.addEventListener("click",function(){
 var me=findArtistByShareId(currentUser.id);

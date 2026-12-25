@@ -12063,7 +12063,26 @@ return '<div class="panel dash-trust"><h3>'+(rejected? "身分證未通過，換
 function promoArtistData(completed){
 var me=(currentUser && typeof findArtistByShareId==="function")
 ? findArtistByShareId(currentUser.id) : null;
-if(me) return me;
+if(me){
+/* 公開繪師列表可能還沒刷新（剛跨里程碑、剛改接單/價格/風格）：
+   招客圖卡與文案以概覽真完成數＋後台資料為準，新解鎖品項、
+   新起價、最新接單狀態才會真的進圖卡，不拿舊圖招客。 */
+var fresh=Object.assign({},me);
+if(typeof completed==="number"&&isFinite(completed))
+fresh.done=Math.max(Number(me.done)||0,Math.floor(completed));
+var dp=dashProfile;
+if(dp){
+fresh.status=dp.accepting? "open" : "closed";
+fresh.statusText=dp.accepting? "接單中" : "暫停接單";
+fresh.special=!!dp.is_special;
+if(dp.styles&&dp.styles.length) fresh.styles=dp.styles;
+if(dp.id_verification_status)
+fresh.idVerified=(dp.id_verification_status==="approved");
+var cp=(typeof dashCustomPrices==="function")? dashCustomPrices() : null;
+if(cp) fresh.customPrices=cp;
+}
+return fresh;
+}
 var p=dashProfile||{};
 return {name:(typeof displayName==="function"? displayName() : "繪師"),
 styles:(p.styles&&p.styles.length)? p.styles : [],
@@ -12219,6 +12238,26 @@ return;
 downloadPromoCard(canvas,a);
 });
 }
+/* 用最新資料現做一張招客圖卡再下載/分享（里程碑慶祝卡用）：
+   封面載得到就帶封面，載不到退回山形圖騰版；換帳號後不動作，
+   避免把上一個帳號的圖卡下載/分享出去。 */
+function freshPromoCard(completed,uid,action){
+var a=promoArtistData(completed);
+var canvas=document.createElement("canvas");
+canvas.width=1200; canvas.height=630;
+var go=function(img){
+if(!currentUser||currentUser.id!==uid) return;
+try{ drawPromoCard(canvas,a,img||null); }catch(e){}
+if(action==="share") sharePromoCard(canvas,a);
+else downloadPromoCard(canvas,a);
+};
+if(a.coverUrl){
+var img=new Image(); img.crossOrigin="anonymous";
+img.onload=function(){ go(img); };
+img.onerror=function(){ go(null); };
+img.src=a.coverUrl;
+}else go(null);
+}
 /* 繪師里程碑慶祝：完成單量跨過 1/15/30/50 時，後台概覽跳慶祝卡，
    把「解鎖新品項＋頭貼起價升階＋抽成下降」這個三筆最強的成長
    階梯講給繪師聽，並一鍵複製已更新的招客文案（新品項/新起價/
@@ -12306,10 +12345,15 @@ var nextHtml=cel.next
 return '<div class="dash-milestone" data-artist-milestone="'+cel.threshold+'">'
 +'<h3>🎉 里程碑達成：完成 '+cel.threshold+' 單</h3>'
 +'<p>'+escHtml(gain)+' '+nextHtml
-+'招客文案已經自動更新成最新品項、起價與完成單量，'
-+'複製貼回 FB，讓客人知道你現在能接什麼。</p>'
++'招客文案與招客圖卡都已經自動更新成最新品項、起價與完成單量，'
++'下載新圖卡、複製文案貼回 FB，讓客人知道你現在能接什麼；'
++'舊圖卡上的品項與起價已經過期，別再用了。</p>'
 +'<div class="dash-milestone-row">'
-+'<button type="button" class="btn btn-blue" data-milestone-promo>'
++'<button type="button" class="btn btn-blue" data-milestone-card-download>'
++'下載最新招客圖卡</button>'
++'<button type="button" class="btn btn-ink" data-milestone-card-share>'
++'分享圖卡＋文案</button>'
++'<button type="button" class="btn btn-ink" data-milestone-promo>'
 +'複製最新招客文案</button>'
 +'<button type="button" class="btn btn-ink" data-milestone-share>'
 +'複製里程碑分享文字</button>'
@@ -12581,16 +12625,19 @@ var milestoneUid=currentUser.id;
 var milestoneThreshold=Number(milestoneBox.getAttribute("data-artist-milestone"))||0;
 var milestoneGuard=function(){
 return currentUser && currentUser.id===milestoneUid; };
+var milestoneCardDl=milestoneBox.querySelector("[data-milestone-card-download]");
+if(milestoneCardDl) milestoneCardDl.addEventListener("click",function(){
+if(milestoneGuard()) freshPromoCard(completed,milestoneUid,"download");
+});
+var milestoneCardSh=milestoneBox.querySelector("[data-milestone-card-share]");
+if(milestoneCardSh) milestoneCardSh.addEventListener("click",function(){
+if(milestoneGuard()) freshPromoCard(completed,milestoneUid,"share");
+});
 var milestonePromoBtn=milestoneBox.querySelector("[data-milestone-promo]");
 if(milestonePromoBtn) milestonePromoBtn.addEventListener("click",function(){
 if(!milestoneGuard()) return;
-var promoData=promoArtistData(completed);
-/* 公開繪師列表的完成數可能還沒刷新，招客文案以概覽真完成數為準，
-   新解鎖品項與新起價才會真的進文案 */
-if(typeof promoData.done!=="number"||promoData.done<completed)
-promoData=Object.assign({},promoData,{done:completed});
-copyShareText(promoPostText(promoData),
-"最新招客文案已複製，貼到 FB 再附上招客圖卡就能發文");
+copyShareText(promoPostText(promoArtistData(completed)),
+"最新招客文案已複製，貼到 FB 再附上最新招客圖卡就能發文");
 });
 var milestoneShareBtn=milestoneBox.querySelector("[data-milestone-share]");
 if(milestoneShareBtn) milestoneShareBtn.addEventListener("click",function(){

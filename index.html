@@ -1337,6 +1337,13 @@
   .portfolio-foot .btn{min-height:44px}
   .dash-reviews{margin-top:20px}
   .dash-reviews h3{margin:0 0 4px}
+  .dash-review-spot{border:2px dashed var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;background:var(--bg)}
+  .dash-review-spot.on-home{border-style:solid;border-color:var(--coral,#e4572e)}
+  .dash-review-spot h4{margin:0 0 6px;font-size:1.02rem}
+  .dash-review-spot p{margin:0;color:var(--sub);line-height:1.65}
+  .dash-review-spot-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .dash-review-spot-row .btn{min-height:44px}
+  .review-home-badge{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--coral,#e4572e);color:#fff;font-size:.78rem;font-weight:700;vertical-align:middle}
   .dash-tab .nav-badge{margin-left:6px}
   @media (max-width:700px){.dash-stats{grid-template-columns:1fr 1fr}
     .dash-stat:nth-child(3){border-left:none}
@@ -11690,11 +11697,18 @@ rows.forEach(function(x){ x.buyerName=nick[x.buyer_id]||"買家"; });
 return {error:false,rows:rows};
 },function(){ return {error:false,rows:rows}; });
 },function(){ return {error:true,rows:[]}; });
-Promise.all([ordersJob,statsJob,worksJob,reviewsJob]).then(function(results){
+/* 首頁「最新買家評價」牆的最近 6 則（與 loadHomeReviews 同口徑）：
+   讓繪師在後台就知道自己的評價現在有沒有在首頁門面展示。 */
+var homeReviewsJob=Promise.resolve(sb.from("reviews")
+.select("id,artist_id,created_at")
+.order("created_at",{ascending:false}).limit(6))
+.then(function(r){ return r.error? {error:true,rows:[]} : {error:false,rows:r.data||[]}; },
+function(){ return {error:true,rows:[]}; });
+Promise.all([ordersJob,statsJob,worksJob,reviewsJob,homeReviewsJob]).then(function(results){
 if(!currentUser || currentUser.id!==me) return;
 var od=results[0];
 renderDashOverview(od? od.rows : null,results[1],od? od.nick : {},
-{works:results[2],reviews:results[3]});
+{works:results[2],reviews:results[3],homeReviews:results[4]});
 }).catch(function(){ renderDashOverview(null,null,{},null); });
 }
 function renderDashAttnBadges(n){
@@ -12093,20 +12107,100 @@ return '<div class="panel dash-share"><h3>分享我的委託頁</h3>'
 +'</div></div></div>';
 }
 /* 買家給你的評價：概覽原本只有平均分，看不到留言。
-   評價公開顯示在作品集，這裡讓繪師自己也看得到最近幾則。 */
-function dashReviewsHtml(reviews,stats){
+   評價公開顯示在作品集，這裡讓繪師自己也看得到最近幾則。
+   再往前一步：首頁有「最新買家評價」牆（最近 6 則），繪師卻不知道
+   自己上了沒——這裡直接告訴他正在展示第幾則、或還差一則新評價，
+   並給一鍵去首頁看牆＋複製分享／邀請評價文字，把口碑變招客。
+   讀不到就誠實說確認不了，不宣稱在首頁、也不宣稱不在。 */
+function dashReviewSpot(reviews,home,meId){
+if(!home || home.error || !Array.isArray(home.rows))
+return {state:"unknown",mine:0,firstPos:0,homeIds:{}};
+var homeIds={},mine=0,firstPos=0;
+home.rows.forEach(function(r,i){
+if(r && r.id) homeIds[r.id]=i+1;
+if(r && meId && r.artist_id===meId){ mine++; if(!firstPos) firstPos=i+1; }
+});
+var hasMine=!!(reviews && !reviews.error && reviews.rows && reviews.rows.length);
+return {state:mine>0? "on" : (hasMine? "off" : "none"),
+mine:mine,firstPos:firstPos,homeIds:homeIds,total:home.rows.length};
+}
+function dashReviewSpotHtml(reviews,stats,home,meId){
+var spot=dashReviewSpot(reviews,home,meId);
+var goBtn='<button type="button" class="btn btn-blue" data-review-home-go>去首頁看評價牆</button>';
+if(spot.state==="unknown")
+return '<div class="dash-review-spot"><h4>首頁評價牆</h4>'
++'<p>首頁「最新買家評價」牆目前暫時確認不了你在不在上面，稍後重新整理再看看。'
++'你的評價仍公開顯示在作品集，買家下單前看得到。</p></div>';
+if(spot.state==="on")
+return '<div class="dash-review-spot on-home"><h4>🎉 你的評價正在首頁展示中</h4>'
++'<p>首頁「最新買家評價」最近 6 則裡有 <b>'+spot.mine+' 則</b>是你的，'
++'最前面一則排第 <b>'+spot.firstPos+' 則</b>。買家一進首頁就看得到，'
++'點「看他的作品」直接到你的作品集——這份口碑不用你截圖宣傳，'
++'複製分享文字貼到 FB，讓更多人來看。</p>'
++'<div class="dash-review-spot-row">'+goBtn
++'<button type="button" class="btn btn-ink" data-review-home-copy>複製分享文字</button>'
++'</div></div>';
+if(spot.state==="off")
+return '<div class="dash-review-spot"><h4>下一則評價，就上首頁</h4>'
++'<p>你已有買家評價公開在作品集，但目前不在首頁「最新買家評價」的最近 6 則裡。'
++'只要再完成一筆委託、買家留下新評價，最新一則就會排進首頁牆，'
++'買家一進門就看得到。完成委託後，可以複製邀請文字傳給買家，'
++'請他到「我的委託」留評價（只複製，不會自動送出）。</p>'
++'<div class="dash-review-spot-row">'
++'<button type="button" class="btn btn-blue" data-review-invite-copy>複製邀請評價文字</button>'
++goBtn+'</div></div>';
+return '<div class="dash-review-spot"><h4>第一則評價，會上首頁</h4>'
++'<p>完成第一筆委託後，買家在「我的委託」留下的評價會公開在你的作品集，'
++'最新評價還會排進首頁「最新買家評價」牆，買家一進門就看得到你的口碑。'
++'先把委託頁連結分享出去，把第一位客人帶進來。</p>'
++'<div class="dash-review-spot-row">'
++'<button type="button" class="btn btn-blue" data-review-share-copy>複製我的委託頁連結</button>'
++goBtn+'</div></div>';
+}
+function reviewSpotShareText(stats){
+var avg=(stats && stats.review_count>0)
+? "，平均 ★ "+Number(stats.avg_rating).toFixed(1)+"（"+stats.review_count+" 則評價）" : "";
+return "我的買家評價正在三筆 SANBI 首頁「最新買家評價」展示中"+avg
++"！我是繪師「"+displayName()+"」，點連結看我的作品集與全部評價，"
++"價格先講好、全款交平台保管，委託我："+artistShareUrlById(currentUser.id);
+}
+function reviewInviteText(){
+return "謝謝你找我委託！如果方便，請到三筆 SANBI「我的委託」幫我留一則評價，"
++"評價會公開在我的作品集，最新評價還會上首頁「最新買家評價」，"
++"幫我被更多買家看見。我的委託頁："+artistShareUrlById(currentUser.id);
+}
+function goHomeReviewWall(){
+showView("home",{scroll:false});
+try{ if(typeof loadHomeReviews==="function") loadHomeReviews(true); }catch(e){}
+var tries=0;
+var check=function(){
+var sec=$("homeReviewsSec");
+if(sec && !sec.hidden){
+try{ sec.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){}
+return;
+}
+if(++tries<8){ setTimeout(check,300); return; }
+toast("首頁評價牆目前還沒有評價展示，完成委託的買家留評價後就會出現");
+try{ window.scrollTo(0,0); }catch(e){}
+};
+setTimeout(check,120);
+}
+function dashReviewsHtml(reviews,stats,home,meId){
 var head='<div class="panel dash-reviews"><h3>買家給你的評價</h3>';
 var avg=(stats&&stats.review_count>0)
 ? '<p class="sched-line">平均 ★ '+Number(stats.avg_rating).toFixed(1)+'（共 '+stats.review_count+' 則）・評價公開顯示在你的作品集，買家下單前看得到。</p>'
 : '<p class="sched-line">評價公開顯示在你的作品集，買家下單前看得到。</p>';
+var spotHtml=dashReviewSpotHtml(reviews,stats,home,meId);
 if(!reviews||reviews.error)
-return head+avg+'<p class="sched-line">評價暫時載入不了，稍後重新整理再看看。</p></div>';
+return head+avg+spotHtml+'<p class="sched-line">評價暫時載入不了，稍後重新整理再看看。</p></div>';
 if(!reviews.rows||!reviews.rows.length)
-return head+avg+'<p class="sched-line">尚無評價。完成第一筆委託後，買家的評價會出現在這裡。</p></div>';
-return head+avg+reviews.rows.map(function(r){
+return head+avg+spotHtml+'<p class="sched-line">尚無評價。完成第一筆委託後，買家的評價會出現在這裡。</p></div>';
+var homeIds=dashReviewSpot(reviews,home,meId).homeIds;
+return head+avg+spotHtml+reviews.rows.map(function(r){
 return '<div class="review-item"><div class="review-head">'
 +'<span class="review-stars" aria-label="'+escHtml(String(r.rating))+' 顆星">'+starsText(r.rating)+'</span>'
 +'<span class="review-who">'+escHtml(r.buyerName||"買家")+'</span>'
++(r.id&&homeIds[r.id]? '<span class="review-home-badge">首頁展示中</span>' : "")
 +(r.created_at? '<span class="review-when">'+escHtml(fmtDateTime(r.created_at))+'</span>' : "")
 +'</div>'
 +(r.comment? '<p class="review-text">'+escHtml(r.comment)+'</p>' : "")
@@ -12185,7 +12279,7 @@ box.innerHTML=dashAttentionHtml(orders,nick||{})
 +'</div><span class="note" id="dashAcceptingNote"></span></div>'
 +(orders===null? '<p class="note">訂單資料開通中，收入與排單數字稍後顯示。</p>':"")
 +'</div>'
-+dashReviewsHtml(extra? extra.reviews : null,stats);
++dashReviewsHtml(extra? extra.reviews : null,stats,extra? extra.homeReviews : null,currentUser? currentUser.id : null);
 var shareInput=box.querySelector("#dashShareUrl");
 if(shareInput) shareInput.addEventListener("click",function(){ shareInput.select(); });
 var shareCopyBtn=box.querySelector("[data-share-copy]");
@@ -12226,6 +12320,27 @@ if(promoGuard()) copyShareText(promoPostText(promoArtist),
 "FB 貼文文案已複製，貼上再附招客圖卡就能發文");
 });
 }
+var reviewSpotUid=currentUser? currentUser.id : null;
+var reviewSpotGuard=function(){ return currentUser && currentUser.id===reviewSpotUid; };
+var reviewGoBtn=box.querySelector("[data-review-home-go]");
+if(reviewGoBtn) reviewGoBtn.addEventListener("click",function(){
+if(reviewSpotGuard()) goHomeReviewWall();
+});
+var reviewCopyBtn=box.querySelector("[data-review-home-copy]");
+if(reviewCopyBtn) reviewCopyBtn.addEventListener("click",function(){
+if(reviewSpotGuard()) copyShareText(reviewSpotShareText(stats),
+"分享文字已複製，貼到 FB 就能讓買家看到你的首頁評價與作品集");
+});
+var reviewInviteBtn=box.querySelector("[data-review-invite-copy]");
+if(reviewInviteBtn) reviewInviteBtn.addEventListener("click",function(){
+if(reviewSpotGuard()) copyShareText(reviewInviteText(),
+"邀請評價文字已複製，傳給完成委託的買家即可（不會自動送出）");
+});
+var reviewShareBtn=box.querySelector("[data-review-share-copy]");
+if(reviewShareBtn) reviewShareBtn.addEventListener("click",function(){
+if(reviewSpotGuard()) copyShareText(artistShareUrlById(reviewSpotUid),
+"委託頁連結已複製，貼到 FB 就能讓買家直接看到你的作品集");
+});
 var trustPreviewBtn=box.querySelector("[data-trust-preview]");
 if(trustPreviewBtn) trustPreviewBtn.addEventListener("click",function(){
 var me=findArtistByShareId(currentUser.id);

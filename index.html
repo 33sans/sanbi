@@ -222,6 +222,15 @@
   .passport-bar i{display:block;height:100%;background:var(--mint)}
   .passport-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .passport-actions .btn{min-height:44px}
+  /* 繪師等級／下單等級徽章 */
+  .level-badge{display:inline-block;padding:1px 8px;border:1.5px solid var(--ink);
+    border-radius:99px;font-size:.78rem;font-weight:800;line-height:1.5;vertical-align:middle;
+    background:var(--paper);color:var(--ink);white-space:nowrap}
+  .level-badge.lv0{background:#E8EAED}.level-badge.lv1{background:#F3DFC8}
+  .level-badge.lv2{background:#EDEFF2}.level-badge.lv3{background:#FCE9B8}
+  .level-badge.lv4{background:#E4F0F2}.level-badge.lv5{background:#FBD9E8}
+  .level-badge.lv6{background:#D9EAD3}.level-badge.lv7{background:var(--ink);color:var(--paper)}
+  .level-badge[class*="buyer-lv"]{background:#EAF1FE}
   @media (max-width:560px){.passport-stats{grid-template-columns:repeat(2,1fr)}
     .passport-stamp{width:68px;min-height:68px}}
   .my-order-guide{color:var(--ink);font-weight:700;font-size:.92rem;margin-top:4px}
@@ -1350,7 +1359,7 @@
   .dash-review-spot p{margin:0;color:var(--sub);line-height:1.65}
   .dash-review-spot-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
   .dash-review-spot-row .btn{min-height:44px}
-  /* 繪師里程碑慶祝：跨過解鎖門檻才出現，珊瑚實框跟一般面板分開 */
+  /* 繪師里程碑慶祝：跨過等級門檻才出現，珊瑚實框跟一般面板分開 */
   .dash-milestone{border:2px solid var(--coral,#e4572e);border-radius:var(--radius);
     padding:16px 18px;margin-bottom:20px;background:var(--paper)}
   .dash-milestone h3{margin:0 0 6px}
@@ -2776,7 +2785,7 @@
 <div class="home-sec-head">
 <div>
 <span class="sec-hand">老手在這裡</span><h2>口碑和單量都站得住</h2>
-<p>評分 4.8 以上、累計完成 50 單以上，依單量排序。</p>
+<p>評分 4.8 以上、金級以上繪師（累計完成 60 單），依等級與單量排序。</p>
 </div>
 <button type="button" class="btn btn-ink" data-go="artists">看全部繪師</button>
 </div>
@@ -2798,15 +2807,15 @@
 <div class="wrap">
 <div class="home-sec-head"><div><span class="sec-hand">錢怎麼走</span><h2>價格寫明，錢有人保管</h2></div>
 <button type="button" class="btn btn-ink" data-go="pricing">看完整規則</button></div>
-<div class="ladder" aria-label="頭貼價格階梯">
-<span class="step"><b>NT$200</b><span>每位繪師的起點</span></span><span class="arr" aria-hidden="true">→</span>
-<span class="step"><b>NT$300</b><span>滿 15 單</span></span><span class="arr" aria-hidden="true">→</span>
-<span class="step"><b>NT$500</b><span>滿 30 單</span></span><span class="arr" aria-hidden="true">→</span>
-<span class="step"><b>NT$800</b><span>滿 50 單</span></span>
+<div class="ladder" aria-label="繪師等級與頭貼起價">
+<span class="step"><b>鋼鐵級</b><span>頭貼 NT$200 起</span></span><span class="arr" aria-hidden="true">→</span>
+<span class="step"><b>銅級</b><span>滿 10 單・NT$250 起</span></span><span class="arr" aria-hidden="true">→</span>
+<span class="step"><b>銀級</b><span>滿 30 單・NT$300 起</span></span><span class="arr" aria-hidden="true">→</span>
+<span class="step"><b>金級</b><span>滿 60 單・NT$400 起</span></span>
 </div>
 <div class="ledger">
-<div class="ledger-row"><div><h3>頭貼從 NT$200 起，照單量漲</h3>
-<p>新繪師先從頭貼接起，單量累積後逐步解鎖 Q版、半身、全身，起價跟著往上。價格在卡片上就看得到，不用私訊問半天。</p></div>
+<div class="ledger-row"><div><h3>全品項一開始就能接，照等級漲</h3>
+<p>頭貼、Q版、半身、全身一入駐就能接，不用等解鎖。繪師照完成單量升等級（鋼鐵→銅→銀→金→白金→彩色→全能→全能好手），起價地板跟著往上、抽成跟著降。價格在卡片上就看得到，不用私訊問半天。</p></div>
 <span class="ledger-amt">NT$200 <small>起</small></span></div>
 <div class="ledger-row"><div><h3>全款先交平台保管</h3>
 <p>下單時錢進平台，不直接進繪師帳戶。你確認交稿，平台才扣抽成撥款；沒交稿，錢不會先跑掉。</p></div>
@@ -2871,8 +2880,8 @@
 <div class="recruit">
 <img class="recruit-img" data-img="hero-b" alt="繪師工作室窗邊，窗外是楓樹與山下小鎮，水彩插畫">
 <div>
-<h2>你是繪師？從頭貼開始接。</h2>
-<p>單量累積後逐步解鎖更多品項，抽成也跟著降。</p>
+<h2>你是繪師？全品項一開始就能接。</h2>
+<p>完成單量累積升等級，起價地板往上、抽成跟著降，金級以上還有每月封面資格。</p>
 </div>
 <button type="button" class="btn" data-go="join" data-role="artist">申請成為繪師</button>
 </div>
@@ -2886,7 +2895,7 @@
 <div class="wrap">
 <div class="sec-head">
 <h2>找繪師</h2>
-<p>只能委託繪師已解鎖的品項；價格與解鎖規則見<a href="#pricing" data-go="pricing">價格與規則</a>。不知道選誰？先用「一分鐘幫我選繪師」回答四題拿到三位推薦；猶豫不決再把 2–3 位繪師按「比較」放進比較籃，品項價格、評價、排單與交稿速度並排一次看完。</p>
+<p>頭貼、Q版、半身、全身全部品項都能委託，繪師等級與起價寫在卡片上；等級與價格規則見<a href="#pricing" data-go="pricing">價格與規則</a>。不知道選誰？先用「一分鐘幫我選繪師」回答四題拿到三位推薦；猶豫不決再把 2–3 位繪師按「比較」放進比較籃，品項價格、評價、排單與交稿速度並排一次看完。</p>
 </div>
 <div class="match-box" id="matchBox"></div>
 <div class="fav-strip" id="watchStrip" hidden></div>
@@ -2898,9 +2907,9 @@
 <select id="filterStyle" name="style" aria-label="依風格篩選">
 <option>全部</option>
 </select></label>
-<label>階段
-<select id="filterStage" name="stage" aria-label="依階段篩選">
-<option>全部</option><option>頭貼階段</option><option>Q版已解鎖</option><option>半身已解鎖</option><option>全身已解鎖</option><option>特約繪師</option>
+<label>繪師等級
+<select id="filterStage" name="stage" aria-label="依繪師等級篩選">
+<option>全部</option><option>鋼鐵級繪師</option><option>銅級繪師</option><option>銀級繪師</option><option>金級繪師</option><option>白金級繪師</option><option>彩色繪師</option><option>全能繪師</option><option>全能好手繪師</option><option>特約繪師</option>
 </select></label>
 <label>想委託
 <select id="filterPkg" name="pkg" aria-label="依想委託的品項篩選">
@@ -2930,25 +2939,51 @@
 <div class="wrap">
 <div class="sec-head">
 <h2>價格與規則</h2>
-<p>所有繪師都從頭貼 NT$200 開始，照累計單量一步一步提升價格；起價、解鎖與抽成都在這張表。</p>
+<p>頭貼、Q版、半身、全身一入駐全部能接，不用等解鎖。繪師照累計完成單量升等級：等級越高，抽成越低、起價地板越高、排序越優先；買家也有下單等級，委託越多福利越多。</p>
 </div>
+<h3>繪師等級</h3>
 <table class="price-table">
-<thead><tr><th>項目</th><th>起價</th><th>解鎖條件</th><th>該階段抽成</th></tr></thead>
+<thead><tr><th>繪師等級</th><th>累計完成</th><th>抽成</th><th>福利</th></tr></thead>
 <tbody>
-<tr><td class="item">頭貼</td><td class="floor">NT$200 <small>起</small></td><td>入駐即開放</td><td class="rate">20%</td></tr>
-<tr><td class="item">Q版頭貼</td><td class="floor">NT$200 <small>起</small></td><td>累計完成滿 15 單</td><td class="rate">15%</td></tr>
-<tr><td class="item">半身</td><td class="floor">NT$800 <small>起</small></td><td>累計完成滿 30 單</td><td class="rate">10%</td></tr>
-<tr><td class="item">全身</td><td class="floor">NT$1,000 <small>起</small></td><td>累計完成滿 50 單</td><td class="rate">5%</td></tr>
+<tr><td class="item">鋼鐵級繪師</td><td>入駐即是</td><td class="rate">20%</td><td>全品項可接；有機會標示 95 折（平台出折扣）優先被看見</td></tr>
+<tr><td class="item">銅級繪師</td><td>滿 10 單</td><td class="rate">18%</td><td>抽成下降；95 折曝光機會延續</td></tr>
+<tr><td class="item">銀級繪師</td><td>滿 30 單</td><td class="rate">15%</td><td>等級徽章、排序優先曝光</td></tr>
+<tr><td class="item">金級繪師</td><td>滿 60 單</td><td class="rate">12%</td><td>每月封面繪師資格（平台付費）</td></tr>
+<tr><td class="item">白金級繪師</td><td>滿 100 單</td><td class="rate">10%</td><td>排序再優先</td></tr>
+<tr><td class="item">彩色繪師</td><td>滿 150 單</td><td class="rate">8%</td><td>彩色等級徽章</td></tr>
+<tr><td class="item">全能繪師</td><td>滿 250 單</td><td class="rate">6%</td><td>全能徽章、優先曝光</td></tr>
+<tr><td class="item">全能好手繪師</td><td>滿 400 單</td><td class="rate">5%</td><td>最高等級，抽成最低</td></tr>
 </tbody>
 </table>
-<div class="price-ladder" aria-label="頭貼價格階梯">
-<span class="rung">NT$200<small>起始價</small></span><span class="arrow">→</span>
-<span class="rung">NT$300<small>滿 15 單</small></span><span class="arrow">→</span>
-<span class="rung">NT$500<small>滿 30 單</small></span><span class="arrow">→</span>
-<span class="rung">NT$800<small>滿 50 單</small></span>
-</div>
-<p class="note" style="margin-top:10px">價格階梯：每位繪師頭貼都從 NT$200 開始，累計完成滿 15 單起價可至 NT$300、滿 30 單 NT$500、滿 50 單 NT$800，一步一步以品質與單量提升；同一門檻也解鎖新品項（Q版／半身／全身）。</p>
-<p class="note" style="margin-top:12px">抽成按繪師目前階段計算，適用他的所有訂單；特約繪師另有約定，可跳過解鎖直接接全部品項，並可自行設定各品項價格。</p>
+<h3>各等級起價地板</h3>
+<table class="price-table">
+<thead><tr><th>繪師等級</th><th>頭貼</th><th>Q版頭貼</th><th>半身</th><th>全身</th></tr></thead>
+<tbody>
+<tr><td class="item">鋼鐵級繪師</td><td class="floor">NT$200 <small>起</small></td><td class="floor">NT$200 <small>起</small></td><td class="floor">NT$800 <small>起</small></td><td class="floor">NT$1,000 <small>起</small></td></tr>
+<tr><td class="item">銅級繪師</td><td class="floor">NT$250 <small>起</small></td><td class="floor">NT$250 <small>起</small></td><td class="floor">NT$900 <small>起</small></td><td class="floor">NT$1,200 <small>起</small></td></tr>
+<tr><td class="item">銀級繪師</td><td class="floor">NT$300 <small>起</small></td><td class="floor">NT$300 <small>起</small></td><td class="floor">NT$1,000 <small>起</small></td><td class="floor">NT$1,400 <small>起</small></td></tr>
+<tr><td class="item">金級繪師</td><td class="floor">NT$400 <small>起</small></td><td class="floor">NT$400 <small>起</small></td><td class="floor">NT$1,200 <small>起</small></td><td class="floor">NT$1,700 <small>起</small></td></tr>
+<tr><td class="item">白金級繪師</td><td class="floor">NT$500 <small>起</small></td><td class="floor">NT$500 <small>起</small></td><td class="floor">NT$1,400 <small>起</small></td><td class="floor">NT$2,000 <small>起</small></td></tr>
+<tr><td class="item">彩色繪師</td><td class="floor">NT$600 <small>起</small></td><td class="floor">NT$600 <small>起</small></td><td class="floor">NT$1,600 <small>起</small></td><td class="floor">NT$2,400 <small>起</small></td></tr>
+<tr><td class="item">全能繪師</td><td class="floor">NT$700 <small>起</small></td><td class="floor">NT$700 <small>起</small></td><td class="floor">NT$1,800 <small>起</small></td><td class="floor">NT$2,800 <small>起</small></td></tr>
+<tr><td class="item">全能好手繪師</td><td class="floor">NT$800 <small>起</small></td><td class="floor">NT$800 <small>起</small></td><td class="floor">NT$2,000 <small>起</small></td><td class="floor">NT$3,200 <small>起</small></td></tr>
+</tbody>
+</table>
+<p class="note" style="margin-top:10px">起價地板是該等級的最低起價，實際價格以繪師卡片與下單頁顯示為準。抽成按繪師目前等級計算，適用他的所有訂單；特約繪師可在後台自行設定各品項價格（不低於頭貼／Q版 NT$200、半身 NT$800、全身 NT$1,000），抽成優惠與等級抽成取較低者。等級只計完成且無爭議的訂單，防止刷單。</p>
+<h3>下單等級（買家）</h3>
+<table class="price-table">
+<thead><tr><th>下單等級</th><th>完成委託</th><th>福利</th></tr></thead>
+<tbody>
+<tr><td class="item">下單小學生</td><td>註冊即是</td><td>完成訂單得訂單金額 1% 楓葉回饋</td></tr>
+<tr><td class="item">下單國中生</td><td>滿 3 筆</td><td>下單等級徽章</td></tr>
+<tr><td class="item">下單高中生</td><td>滿 8 筆</td><td>楓葉回饋 +0.2%、客服優先、95 折名額優先</td></tr>
+<tr><td class="item">下單大學生</td><td>滿 15 筆</td><td>楓葉回饋 +0.5%</td></tr>
+<tr><td class="item">下單碩士</td><td>滿 30 筆</td><td>楓葉回饋 +0.8%</td></tr>
+<tr><td class="item">下單博士</td><td>滿 60 筆</td><td>楓葉回饋 +1%</td></tr>
+<tr><td class="item">下單研究所</td><td>滿 100 筆</td><td>楓葉回饋 +1.5%，最高等級</td></tr>
+</tbody>
+</table>
+<p class="note" style="margin-top:10px">下單等級照完成委託數自動升級，徽章顯示在委託護照與個人檔案。楓葉只能在站內使用，不能換現金。</p>
 
 <div class="rule-list">
 <div class="rule-row"><h3>95 折</h3>
@@ -2958,13 +2993,13 @@
 <div class="rule-row"><h3>重新估價</h3>
 <p>繪師明顯進步可申請重新估價，平台依作品集、完成單數、評價與準時率評估；調整後的價格適用之後的新訂單。</p></div>
 <div class="rule-row"><h3>每月封面繪師</h3>
-<p>每月由平台選出一位繪師繪製封面並支付費用，署名曝光，授權範圍開工前書面約定。</p></div>
+<p>每月由平台從金級以上繪師選出一位繪製封面並支付費用，署名曝光，授權範圍開工前書面約定。</p></div>
 <div class="rule-row"><h3>修改與授權</h3>
 <p>套餐含 2 次修改（草稿可大改構圖、上色後小修），超出加購。個人／商用下單時勾選並寫入訂單，商用授權費用於下單前與繪師確認。</p></div>
 <div class="rule-row"><h3>取消與退款</h3>
 <p>未開工取消全額退；交草稿後依進度退未完成部分；交成品後原則不退。繪師逾時未交，買家可申請退款。</p></div>
 <div class="rule-row"><h3>爭議與保障</h3>
-<p>預覽圖加浮水印，確認交稿後才開放原檔；需求、修改與確認都留在站內，爭議由平台依紀錄裁決。繪師須聲明原創並揭露 AI 輔助程度；解鎖只計完成且無爭議的訂單，防止刷單。</p></div>
+<p>預覽圖加浮水印，確認交稿後才開放原檔；需求、修改與確認都留在站內，爭議由平台依紀錄裁決。繪師須聲明原創並揭露 AI 輔助程度；等級只計完成且無爭議的訂單，防止刷單。</p></div>
 </div>
 
 </div>
@@ -3285,7 +3320,7 @@
 <h3>我的價格（特約繪師）</h3>
 <p class="note">你是特約繪師，可以自行設定各品項起價，儲存後找繪師、首頁與下單頁都會顯示新價格。留空的品項用平台預設價。價格不得低於平台地板價（頭貼／Q版 NT$200、半身 NT$800、全身 NT$1,000），上限不設。</p>
 <div class="price-grid">
-<label for="priceIcon">頭貼起價（NT$）<input type="number" id="priceIcon" name="price-icon" min="200" step="1" inputmode="numeric" placeholder="預設 NT$800"><span class="note">地板價 NT$200</span></label>
+<label for="priceIcon">頭貼起價（NT$）<input type="number" id="priceIcon" name="price-icon" min="200" step="1" inputmode="numeric" placeholder="留空用等級地板"><span class="note">特約地板價 NT$200</span></label>
 <label for="priceChibi">Q版頭貼起價（NT$）<input type="number" id="priceChibi" name="price-chibi" min="200" step="1" inputmode="numeric" placeholder="預設 NT$200"><span class="note">地板價 NT$200</span></label>
 <label for="priceHalf">半身起價（NT$）<input type="number" id="priceHalf" name="price-half" min="800" step="1" inputmode="numeric" placeholder="預設 NT$800"><span class="note">地板價 NT$800</span></label>
 <label for="priceFull">全身起價（NT$）<input type="number" id="priceFull" name="price-full" min="1000" step="1" inputmode="numeric" placeholder="預設 NT$1,000"><span class="note">地板價 NT$1,000</span></label>
@@ -3426,7 +3461,7 @@
 <p class="field-error" id="joinPassword2Error" hidden></p>
 </div>
 <div class="artist-fields" id="artistFields" hidden>
-<p class="artist-remind">入駐後從頭貼開始接案，完成 15／30／50 單逐步解鎖更多品項，抽成也跟著降。細節見<a href="#pricing" data-go="pricing">價格與規則</a>。</p>
+<p class="artist-remind">入駐後全品項（頭貼／Q版／半身／全身）一開始就能接，完成單量累積升繪師等級，起價地板往上、抽成跟著降。細節見<a href="#pricing" data-go="pricing">價格與規則</a>。</p>
 <div class="field">
 <span class="flabel">擅長風格（可多選，最多 8 個）<span class="style-count" id="joinStylesCount" aria-live="polite"></span></span>
 <div class="style-groups" id="joinStyles"></div>
@@ -3516,7 +3551,7 @@
 <button type="button" data-status="paused" aria-pressed="false">暫停接案<small>先整理作品集</small></button>
 </div>
 </div>
-<p class="apply-remind">入駐從<b>頭貼</b>開始接案，完成 <b>15／30／50 單</b>逐步解鎖 Q版頭貼、半身與全身，抽成也跟著降。</p>
+<p class="apply-remind">入駐後<b>全品項</b>一開始就能接（頭貼／Q版／半身／全身），完成單量累積升<b>繪師等級</b>，起價地板往上、抽成跟著降。</p>
 </div>
 
 <div class="apply-card" id="applySecAlbums">
@@ -3603,7 +3638,7 @@
 <div class="auth-success">
 <div class="ok" aria-hidden="true">✓</div>
 <h3 tabindex="-1" id="artistApplySuccessTitle">繪師資料已送出</h3>
-<p id="artistApplySuccessText">團隊審核作品集與身分後開通，通過後就能從頭貼開始接案。</p>
+<p id="artistApplySuccessText">團隊審核作品集與身分後開通，通過後全品項都能開始接案。</p>
 <div class="join-success-actions">
 <button type="button" class="btn btn-blue" data-go="home">回首頁</button>
 <button type="button" class="btn btn-ink" id="applyEditAgainBtn">返回修改</button>
@@ -3728,7 +3763,7 @@
 <details class="calc-box" id="calcBox" open>
 <summary>平台試算 <span class="note">僅管理員可見 · 預算與封面費為試算值</span></summary>
 <div class="calc-inner">
-<p class="note">以各階段新解鎖品項的起價為代表單價；實際評估價更高時，金額等比放大。</p>
+<p class="note">以各繪師等級代表品項的起價地板為代表單價；實際評估價更高時，金額等比放大。</p>
 <div class="calc">
 <div>
 <div class="field">
@@ -3736,14 +3771,14 @@
 <input type="range" id="calcOrders" min="10" max="1000" step="10" value="100">
 </div>
 <div class="field">
-<span class="flabel">各階段訂單占比（自動正規化為 100%）</span>
-<div class="range-row"><label for="mixIcon">頭貼階段（抽 20%）</label><span class="range-val" id="mixIconVal"></span></div>
+<span class="flabel">各等級訂單占比（自動正規化為 100%）</span>
+<div class="range-row"><label for="mixIcon">鋼鐵級・頭貼（抽 20%）</label><span class="range-val" id="mixIconVal"></span></div>
 <input type="range" id="mixIcon" min="0" max="100" step="5" value="40">
-<div class="range-row"><label for="mixChibi">Q版已解鎖（抽 15%）</label><span class="range-val" id="mixChibiVal"></span></div>
+<div class="range-row"><label for="mixChibi">銀級・Q版（抽 15%）</label><span class="range-val" id="mixChibiVal"></span></div>
 <input type="range" id="mixChibi" min="0" max="100" step="5" value="25">
-<div class="range-row"><label for="mixHalf">半身已解鎖（抽 10%）</label><span class="range-val" id="mixHalfVal"></span></div>
+<div class="range-row"><label for="mixHalf">金級・半身（抽 12%）</label><span class="range-val" id="mixHalfVal"></span></div>
 <input type="range" id="mixHalf" min="0" max="100" step="5" value="20">
-<div class="range-row"><label for="mixFull">全身已解鎖（抽 5%）</label><span class="range-val" id="mixFullVal"></span></div>
+<div class="range-row"><label for="mixFull">白金級・全身（抽 10%）</label><span class="range-val" id="mixFullVal"></span></div>
 <input type="range" id="mixFull" min="0" max="100" step="5" value="15">
 </div>
 <div class="field">
@@ -3770,7 +3805,7 @@
 <p style="font-weight:700;font-size:.92rem">原價的流向</p>
 <div class="alloc-bar" id="allocBar" role="img" aria-label="金額流向比例圖"></div>
 <div class="alloc-legend" id="allocLegend"></div>
-<div class="stage-table" id="stageTable" aria-label="各階段單筆拆分"></div>
+<div class="stage-table" id="stageTable" aria-label="各等級單筆拆分"></div>
 </div>
 <div class="warn" id="fundWarn"></div>
 </div>
@@ -3790,8 +3825,8 @@
 <p>在 FB 社團接委託，你一定遇過：價格被殺到見骨、畫完對方消失、收款還要自己追。三筆想把這三件事接過去——價格先講好，買家全款先交平台保管，你確認交稿，錢才撥給你。</p>
 </div>
 <div class="info-grid">
-<div class="info-card"><h3>前 3 個月抽成 5%</h3><p>特約期間前 3 個月，平台抽成只要 5%；之後回到依單量階段的抽成（20%→15%→10%→5%）。</p></div>
-<div class="info-card"><h3>直接解鎖全部品項</h3><p>不用從頭貼慢慢累積單量，Q 版、半身、全身一入駐就能接。</p></div>
+<div class="info-card"><h3>前 3 個月抽成 5%</h3><p>特約期間前 3 個月，平台抽成只要 5%；之後回到依繪師等級的抽成（20% 起，最高等級 5%）。</p></div>
+<div class="info-card"><h3>價格自己訂</h3><p>全品項本來就一入駐就能接，特約還能在後台自行設定各品項價格，買家看到的就是你訂的價。</p></div>
 <div class="info-card"><h3>優先曝光</h3><p>首頁與找繪師優先排序，讓買家先看到你；每月封面繪師也優先從特約繪師裡選，平台付費。</p></div>
 <div class="info-card"><h3>收款有保障</h3><p>買家全款先交平台保管，交稿確認後撥款，不用再怕跑單或拖款。</p></div>
 </div>
@@ -3808,7 +3843,7 @@
 </div>
 <h3 style="margin-top:28px">常見問題</h3>
 <div class="faq-item"><h3>要獨家嗎？還能在 FB 接案嗎？</h3><p>不用獨家。FB、其他平台照常接，三筆只是多一個有保障的接案管道。</p></div>
-<div class="faq-item"><h3>價格誰訂？</h3><p>一般繪師照平台起價階梯：頭貼從 NT$200 開始，照完成單量一步一步漲（200→300→500→800）。特約繪師不一樣——品項全解鎖，而且可以在繪師後台自行設定各品項價格，買家看到的就是你訂的價。</p></div>
+<div class="faq-item"><h3>價格誰訂？</h3><p>一般繪師照繪師等級起價：鋼鐵級頭貼 NT$200 起，完成單量累積升等級，起價地板跟著往上、抽成跟著降。特約繪師不一樣——可以在繪師後台自行設定各品項價格，買家看到的就是你訂的價。</p></div>
 <div class="faq-item"><h3>錢怎麼拿？</h3><p>買家下單時全款先交平台保管，你交稿、買家確認後，平台扣除抽成匯款給你；逾期未確認視同確認，詳見訂單說明。</p></div>
 <div class="faq-item"><h3>我的個資和作品安全嗎？</h3><p>你的個人資料絕不出售給任何人——不管對方出價多高。你的作品與圖片絕不提供給 AI 做訓練，一張都不會。身分證保管方式見<button type="button" data-go="id-policy">身分證與個資保管規則</button>。</p></div>
 </div>
@@ -3852,6 +3887,7 @@
 <div class="account-rows">
 <div class="account-row"><span class="k">Email</span><span class="v" id="profileEmail">—</span></div>
 <div class="account-row"><span class="k">身分</span><span class="v" id="profileRole">—</span></div>
+<div class="account-row"><span class="k">下單等級</span><span class="v" id="profileBuyerLevel">—</span></div>
 <div class="account-row"><span class="k">註冊時間</span><span class="v" id="profileCreated">—</span></div>
 <div class="account-row" id="profileArtistStatusRow" hidden><span class="k">繪師審核</span><span class="v" id="profileArtistStatus">—</span></div>
 <div class="account-row" id="profileAdultRow" hidden><span class="k">成年驗證</span><span class="v" id="profileAdult">—</span></div>
@@ -3947,7 +3983,7 @@
 <div class="game-head">
 <div>
 <h2 id="focusTitle">專注公園</h2>
-<p>在公園裡走走，找一張桌子坐下，和線上玩家一起辦公專注。專注累積滿 <b id="gameRateText">60 分鐘</b>得 1 片楓葉；下單或接單完成，雙方也各得訂單金額 1% 的楓葉。楓葉只能在站內使用，不能換現金。</p>
+<p>在公園裡走走，找一張桌子坐下，和線上玩家一起辦公專注。專注累積滿 <b id="gameRateText">60 分鐘</b>得 1 片楓葉；下單或接單完成，雙方也各得訂單金額 1% 的楓葉，買家下單等級越高加成越多（最高 +1.5%）。楓葉只能在站內使用，不能換現金。</p>
 </div>
 <div class="coin-pill" aria-label="我的楓葉餘額"><span class="coin-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" focusable="false"><path fill="var(--coral)" d="M12 1.8 14.1 6.8 19.2 4.6 17.6 9.8 22.2 11.2 17.4 14.1 19.1 19.2 13.9 16.4 12.9 22.2 11.1 22.2 10.1 16.4 4.9 19.2 6.6 14.1 1.8 11.2 6.4 9.8 4.8 4.6 9.9 6.8Z"/></svg></span><span id="gameBalance">0</span> 楓葉<span id="gameBadge" class="coin-badge" hidden></span></div>
 </div>
@@ -3999,7 +4035,7 @@
 <div class="panel">
 <h3>楓葉怎麼來、怎麼用</h3>
 <p class="note" style="margin-bottom:8px">1. 專注：累積滿 <span class="game-rate-inline">60</span> 分鐘得 1 片（匯率會依總發行量調整）。</p>
-<p class="note" style="margin-bottom:8px">2. 交易：訂單完成時，買家與繪師各得訂單金額 1% 的楓葉。</p>
+<p class="note" style="margin-bottom:8px">2. 交易：訂單完成時，買家與繪師各得訂單金額 1% 的楓葉；買家下單等級加成：高中生 +0.2%、大學生 +0.5%、碩士 +0.8%、博士 +1%、研究所 +1.5%。</p>
 <p class="note">3. 花費：在下方衣櫃和道具商店換髮型、衣服、配飾、寵物、場景與卡片背景板；也可以設計道具上架，賣出可得 1% 台幣分成（先記帳，金流接通後結算）。</p>
 </div>
 </div>
@@ -4252,7 +4288,7 @@
 <h3 id="compareTitle">繪師比較</h3>
 <button type="button" class="portfolio-close" id="compareClose" aria-label="關閉比較">✕</button>
 </div>
-<p>品項起價已含 95 折標示（有標示者）；未解鎖品項不能委託。排單與交稿為目前資料推估，實際以聊天室約定為準。手機上表格可左右滑動。</p>
+<p>品項起價已含 95 折標示（有標示者），全部品項都能委託。排單與交稿為目前資料推估，實際以聊天室約定為準。手機上表格可左右滑動。</p>
 <div id="compareBody"></div>
 </div>
 </div>
@@ -4836,11 +4872,13 @@ art:{img:"demo-moyan",bg:"#ede6da",skin:"#d9a066",hair:"#2b2724",hairBack:"bob",
 {id:"youzi", name:"柚子", level:"精選", styles:["日系","水彩","插畫","日常","平塗"], tags:["日系","全身","水彩"], done:178, rating:4.9, status:"closed", statusText:"暫停接單", factor:2.5, lowTraffic:false,
 art:{img:"demo-youzi",bg:"#fff0c9",skin:"#ffd9b0",hair:"#e8862e",hairBack:"sides",fringe:"peek",hat:"pompom",hatColor:"#17808a",trim:"#fff6e0",pin:"citrus",coat:"#f7e8c9",scarf:"#f2762e",mitten:"#e8862e",mouth:"open",held:"palette"}}
 ];
+/* 品項一開始全部可接（2026-12-25 使用者下令拿掉解鎖制度，改繪師等級）；
+   floor 是特約自訂價格的最低地板，一般繪師起價地板隨等級上升（見 ARTIST_LEVELS） */
 var PACKAGES=[
-{id:"icon", name:"頭貼", floor:200, need:0, rate:0.20, stageName:"頭貼階段"},
-{id:"chibi", name:"Q版頭貼", floor:200, need:15, rate:0.15, stageName:"Q版已解鎖"},
-{id:"half", name:"半身", floor:800, need:30, rate:0.10, stageName:"半身已解鎖"},
-{id:"full", name:"全身", floor:1000, need:50, rate:0.05, stageName:"全身已解鎖"}
+{id:"icon", name:"頭貼", floor:200},
+{id:"chibi", name:"Q版頭貼", floor:200},
+{id:"half", name:"半身", floor:800},
+{id:"full", name:"全身", floor:1000}
 ];
 
 
@@ -4849,13 +4887,13 @@ var PACKAGES=[
    繪師=有繪師資料、會員=所有會員。改派內建組會同步既有欄位，不做兩套。
    step12 SQL 未跑前：身分組定義與自訂指派存 localStorage 示範，內建組改派
    仍直接寫既有欄位（管理員 RLS 已允許），不壞頁。權限細節只在後台，
-   公開只顯示徽章名稱/顏色/圖示（能力旗標如全解鎖本來就會表現在畫面上）。 */
+   公開只顯示徽章名稱/顏色/圖示（能力旗標本來就會表現在畫面上）。 */
 var ROLE_PERM_DEFS=[
 {key:"admin_access",label:"進入管理員後台",desc:"可進管理員後台審核繪師、管理身分組與遊戲後台"},
 {key:"item_review",label:"道具審核",desc:"可進後台審核使用者設計的道具（核准／退回／下架）"},
 {key:"custom_price",label:"自訂價格",desc:"繪師後台出現「我的價格」，可自行設定各品項起價（地板價保留）"},
-{key:"unlock_all",label:"品項全解鎖",desc:"不用累積單量，Q版／半身／全身全部可接"},
-{key:"commission",label:"抽成優惠",desc:"抽成改以下方 % 計算（與階段抽成取較低者）"},
+{key:"unlock_all",label:"品項全開（相容保留）",desc:"所有繪師本來就全品項可接，此權限保留相容舊資料"},
+{key:"commission",label:"抽成優惠",desc:"抽成改以下方 % 計算（與等級抽成取較低者）"},
 {key:"priority",label:"優先曝光",desc:"找繪師與首頁排序排在前面"}
 ];
 function roleDefaultDefs(){ return [
@@ -4975,7 +5013,7 @@ function verifiedBadgeHtml(a){
  return isIdVerified(a)? '<span class="verified-badge" title="已通過平台上架審核，身分證已驗證；證件不公開">'+inkSvg("shield")+'已驗證</span>' : "";
 }
 /* 已驗證優先：信任訊號放大到配對推薦與回訪提醒——同層級內已驗證者
-   先被看見，但不壓過「有新作品／已重新開放」、預算與接單/解鎖硬條件；
+   先被看見，但不壓過「有新作品／已重新開放」、預算與接單硬條件；
    未驗證/未知/示範一律不宣稱。排序穩定，保持原相對順序。 */
 function verifiedTag(a){ return isIdVerified(a)? " 已驗證" : ""; }
 function verifiedFirst(list,hotFn){
@@ -5097,31 +5135,72 @@ function loadMyRoles(){
 }
 
 
-function stageIndex(a){
-if(a.special) return 3;
-var idx=0;
-PACKAGES.forEach(function(pk,i){ if(a.done>=pk.need) idx=i; });
-return idx;
+/* ---------- 繪師等級／下單等級（2026-12-25 使用者下令換制） ----------
+   舊制「滿 15/30/50 單解鎖品項＋頭貼價格階梯」拿掉：頭貼/Q版/半身/全身
+   一開始全部可接。繪師照累計完成單量升級，福利是抽成下降、起價地板
+   上升、徽章與排序優先曝光、金級以上封面資格；鋼鐵/銅級維持 95折
+   曝光優勢（資格條件不公開）。買家照完成委託數升下單等級，福利是
+   楓葉回饋加成、客服優先、95折名額優先。 */
+var ARTIST_LEVELS=[
+{name:"鋼鐵級繪師",need:0,rate:0.20,floors:{icon:200,chibi:200,half:800,full:1000}},
+{name:"銅級繪師",need:10,rate:0.18,floors:{icon:250,chibi:250,half:900,full:1200}},
+{name:"銀級繪師",need:30,rate:0.15,floors:{icon:300,chibi:300,half:1000,full:1400}},
+{name:"金級繪師",need:60,rate:0.12,floors:{icon:400,chibi:400,half:1200,full:1700}},
+{name:"白金級繪師",need:100,rate:0.10,floors:{icon:500,chibi:500,half:1400,full:2000}},
+{name:"彩色繪師",need:150,rate:0.08,floors:{icon:600,chibi:600,half:1600,full:2400}},
+{name:"全能繪師",need:250,rate:0.06,floors:{icon:700,chibi:700,half:1800,full:2800}},
+{name:"全能好手繪師",need:400,rate:0.05,floors:{icon:800,chibi:800,half:2000,full:3200}}
+];
+var BUYER_LEVELS=[
+{name:"下單小學生",need:0,coinBonus:0},
+{name:"下單國中生",need:3,coinBonus:0},
+{name:"下單高中生",need:8,coinBonus:0.2},
+{name:"下單大學生",need:15,coinBonus:0.5},
+{name:"下單碩士",need:30,coinBonus:0.8},
+{name:"下單博士",need:60,coinBonus:1},
+{name:"下單研究所",need:100,coinBonus:1.5}
+];
+function levelOf(table,done){
+var n=Math.max(0,Math.floor(Number(done)||0)),idx=0;
+table.forEach(function(lv,i){ if(n>=lv.need) idx=i; });
+var cur=table[idx],next=table[idx+1]||null;
+return {index:idx,name:cur.name,need:cur.need,rate:cur.rate,floors:cur.floors,
+coinBonus:cur.coinBonus||0,done:n,next:next,
+toNext:next? next.need-n : 0,
+progress:next? Math.min(100,Math.round((n-cur.need)/Math.max(1,next.need-cur.need)*100)) : 100};
 }
-function stageOf(a){ return PACKAGES[stageIndex(a)]; }
-function commissionRate(a){ var r=stageOf(a).rate; var perms=artistPerms(a); if(perms.commission&&isFinite(perms.commission_pct)) r=Math.min(r,perms.commission_pct/100); return r; }
-function isUnlocked(a,pk){ return !!a.special || !!artistPerms(a).unlock_all || a.done>=pk.need; }
-function stageLabel(a){ return a.special? "特約繪師" : stageOf(a).stageName; }
-/* 價格階梯（使用者定調）：所有繪師頭貼從 NT$200 開始，
-   滿 15 單起價 NT$300、滿 30 單 NT$500、滿 50 單 NT$800，
-   與品項解鎖（Q版15/半身30/全身50）並行，抽成 20/15/10/5% 不變。
-   Q版 NT$200、半身 NT$800、全身 NT$1,000 地板價維持。 */
-var PRICE_LADDER=[{need:0,price:200},{need:15,price:300},{need:30,price:500},{need:50,price:800}];
-function ladderTier(a){
-var done=a? (a.done||0) : 0, idx=0;
-PRICE_LADDER.forEach(function(t,i){ if(done>=t.need) idx=i; });
-if(a && a.special) idx=PRICE_LADDER.length-1;
-return {index:idx,price:PRICE_LADDER[idx].price,need:PRICE_LADDER[idx].need,
-next:PRICE_LADDER[idx+1]||null,done:done};
+function artistLevel(a){ return levelOf(ARTIST_LEVELS,a? a.done : 0); }
+function buyerLevel(done){ return levelOf(BUYER_LEVELS,done); }
+function levelFloor(a,pkg){
+var f=artistLevel(a).floors[pkg.id];
+return (typeof f==="number")? f : pkg.floor;
+}
+function levelBadgeHtml(a){
+var lv=artistLevel(a);
+return '<span class="level-badge lv'+lv.index+'" title="累計完成 '+(a.done||0)+' 單">'
++escHtml(lv.name)+'</span>';
+}
+function buyerLevelBadgeHtml(done){
+var lv=buyerLevel(done);
+return '<span class="level-badge buyer-lv'+lv.index+'">'+escHtml(lv.name)+'</span>';
+}
+/* 相容舊呼叫：stage 改指繪師等級 */
+function stageIndex(a){ return artistLevel(a).index; }
+function stageOf(a){ var lv=artistLevel(a); lv.stageName=lv.name; return lv; }
+function commissionRate(a){
+var r=artistLevel(a).rate, perms=artistPerms(a);
+if(perms.commission&&isFinite(perms.commission_pct))
+r=Math.min(r,perms.commission_pct/100);
+return r;
+}
+/* 品項全開：所有繪師一開始就能接全部品項 */
+function isUnlocked(a,pk){ return true; }
+function stageLabel(a){
+return a.special? "特約繪師・"+artistLevel(a).name : artistLevel(a).name;
 }
 /* 特約繪師自訂價格（使用者定案）：特約可在繪師後台自己改各品項起價，
-   不低於平台地板價（頭貼/Q版 200、半身 800、全身 1000），上限不設。
-   非特約或未設定時維持階梯價/地板價。SQL step11 未跑前存 localStorage 示範。 */
+   不低於平台地板價（頭貼/Q版 200、半身 800、全身 1000），上限不設；
+   非特約起價地板隨繪師等級上升。SQL step11 未跑前存 localStorage 示範。 */
 var SPECIAL_PRICE_KEY="sanbi-special-prices-v1";
 function specialPriceLocalAll(){
 try{
@@ -5150,12 +5229,10 @@ return (isFinite(v) && v>=pkg.floor)? Math.round(v) : null;
 function assessedPrice(artist,pkg){
 var custom=customPriceOf(artist,pkg);
 if(custom!==null) return custom;
-/* 頭貼以目前階梯價為起價呈現，不再乘示範評估倍率，
-   避免還沒滿下一階就跳到下一階的價格 */
-if(pkg.id==="icon") return ladderTier(artist).price;
-return Math.max(pkg.floor, Math.round(pkg.floor*(artist.factor||1)/50)*50);
+/* 起價不低於該等級地板；示範評估倍率只會把價格墊高，不會低於地板 */
+var assessed=Math.round(pkg.floor*(artist.factor||1)/50)*50;
+return Math.max(levelFloor(artist,pkg),assessed);
 }
-/* 95折在進下單頁前就套好：卡片與項目價格直接顯示折後價 */
 function displayPrice(artist,pkg){
 var price=assessedPrice(artist,pkg);
 return artist.lowTraffic? Math.round(price*(1-0.05)) : price;
@@ -5767,13 +5844,13 @@ try{ renderWatchStrip(); }catch(e){}
    新單待付款與繪師後台「需要你處理」同一口徑，打開首頁就知道
    先處理哪幾單，按鈕直達後台訂單分頁。 */
 var homeReturnOrders={uid:null,state:"idle",counts:null,at:0};
-/* 護照里程碑首頁慶祝：完成數跨過稱號門檻（與買家委託護照同一組
-   1/3/5/10/20）時，首頁「回來了」跳一張慶祝卡，把累積感接回
-   合作過的繪師再委託。第一次在這台裝置看到只建基準、不假慶祝
-   舊成就；紀錄依帳號分開，換帳號不串。稱號純紀念，不影響權益。 */
-var PASSPORT_CELEBRATE_KEY="sanbi-passport-celebrate-v1";
-var PASSPORT_MILESTONES=[[1,"完成第一筆"],[3,"熟門熟路"],[5,"委託常客"],
-[10,"委託達人"],[20,"三筆老朋友"]];
+/* 護照里程碑首頁慶祝：完成數跨過下單等級門檻（3/8/15/30/60/100）時，
+   首頁「回來了」跳一張慶祝卡，把累積感接回合作過的繪師再委託。
+   第一次在這台裝置看到只建基準、不假慶祝舊成就；紀錄依帳號分開，
+   換帳號不串。下單等級有實際福利（楓葉加成等），文案照實講。 */
+var PASSPORT_CELEBRATE_KEY="sanbi-passport-celebrate-v2";
+var PASSPORT_MILESTONES=[[3,"下單國中生"],[8,"下單高中生"],[15,"下單大學生"],
+[30,"下單碩士"],[60,"下單博士"],[100,"下單研究所"]];
 var pendingPassport=null;
 function passportMilestoneOf(completed){
 var n=Math.max(0,Math.floor(Number(completed)||0)),cur=null,next=null;
@@ -5816,7 +5893,7 @@ passportCelebrateSave(map);
 renderHomeReturn();
 }
 function passportCelebrateText(completed,title){
-return "我在三筆 SANBI 已經完成 "+completed+" 筆委託，委託護照稱號成為「"
+return "我在三筆 SANBI 已經完成 "+completed+" 筆委託，下單等級升為「"
 +title+"」。價格先講好、全款交平台保管、確認交稿才撥款，委託不用再翻社團私訊："
 +"https://33sans.github.io/sanbi/";
 }
@@ -6096,14 +6173,15 @@ var cel=passportCelebrateState(currentUser.id,
 homeReturnOrders.counts.completed);
 if(cel){
 var celNext=cel.next
-? "下一個里程碑：再完成 "+(cel.next[0]-cel.completed)
-+" 筆，成為「"+cel.next[1]+"」。"
-: "里程碑全達成，你已經是三筆的老朋友了。";
+? "下一個等級：再完成 "+(cel.next[0]-cel.completed)
++" 筆，升為「"+cel.next[1]+"」。"
+: "下單等級已最高，你是三筆的老朋友了。";
+var celBonus=buyerLevel(cel.completed).coinBonus;
 var celHtml='<p>你已完成 '+cel.completed
-+' 筆委託，委託護照稱號成為「'+escHtml(cel.title)+'」。'
++' 筆委託，下單等級升為「'+escHtml(cel.title)+'」。'
 +escHtml(celNext)
-+'稱號純紀念、不影響價格與權益；去護照看看合作過的繪師，'
-+'再委託一次不用重新找人、重新問價。</p>'
++(celBonus? '完成訂單的楓葉回饋現在是 '+(1+celBonus)+'%（含等級加成 +'+celBonus+'%）。' : "")
++'去護照看看合作過的繪師，再委託一次不用重新找人、重新問價。</p>'
 +'<div class="home-priority-foot">'
 +'<button type="button" class="btn btn-blue btn-small" data-passport-go="1"'
 +' data-passport-uid="'+escHtml(cel.uid)+'"'
@@ -6116,7 +6194,7 @@ var celHtml='<p>你已完成 '+cel.completed
 +' data-passport-uid="'+escHtml(cel.uid)+'"'
 +' data-passport-threshold="'+cel.threshold+'">知道了</button>'
 +'</div>';
-cards.push({h:"🎉 護照里程碑達成",html:celHtml,cls:"celebrate"});
+cards.push({h:"🎉 下單等級升級",html:celHtml,cls:"celebrate"});
 }
 }
 if(logged&&!mergedPrio){
@@ -6415,12 +6493,10 @@ return '<th scope="col">'+escHtml(a.name)+" "+artistBadgeHtml(a)
 }).join("")+'</tr></thead><tbody>';
 html+='<tr><th scope="row">接單狀態</th>'+list.map(function(a){
 return '<td><span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span><br>'
-+escHtml(stageLabel(a))+(a.lowTraffic?' <span class="disc-note">95折</span>':"")+'</td>';
++levelBadgeHtml(a)+" "+escHtml(stageLabel(a))+(a.lowTraffic?' <span class="disc-note">95折</span>':"")+'</td>';
 }).join("")+'</tr>';
 PACKAGES.forEach(function(pk){
 html+='<tr><th scope="row">'+pk.name+'起價</th>'+list.map(function(a){
-if(!isUnlocked(a,pk))
-return '<td class="cmp-locked">未解鎖 · 累計滿 '+pk.need+' 單開放</td>';
 var price=displayPrice(a,pk);
 return cell(a.status!=="closed" && priceBest[pk.id]===price,
 "<b>"+NT(price)+"</b> 起"+(a.lowTraffic?' <span class="disc-note">95折後</span>':""),"價格最低");
@@ -6538,7 +6614,7 @@ return "現在委託預計 "+dueDateText(est)+" 交稿（約 "+est.days+" 天後
 /* ---------- 一分鐘幫我選繪師（配對嚮導） ----------
    FB 社團選人只能逐篇翻貼文、私訊逐一問價問排單；三筆價格、評價、
    排單本來就公開，回答四題（品項/預算/風格/最重視什麼）直接推薦
-   三位接單中、已解鎖該品項的繪師並講明理由，一鍵看作品或委託他。
+   三位接單中、能接該品項的繪師並講明理由，一鍵看作品或委託他。
    答案存這台裝置，下次回來推薦還在；不編造數據，日程未載入就明講。 */
 var MATCH_KEY="sanbi-match-v1";
 var MATCH_STYLES=["Q版","日系","萌系","厚塗","水彩","像素","獸耳","少女漫","少年漫","奇幻/魔法","Vtuber","貼圖/表情包"];
@@ -6581,6 +6657,7 @@ else score-=Math.min(40,(price-matchState.budget)/25);
 if(isIdVerified(a)){ score+=6; trustWhy="已通過身分驗證"; }
 if(a.lowTraffic){ score+=6; trustWhy=trustWhy? trustWhy+"・95折（平台出折扣）" : "95折（平台出折扣）"; }
 if(a.real) score+=8;
+score+=artistLevel(a).index*1.5; /* 等級高優先曝光（權重小，不壓過風格/預算） */
 try{ if(artistPerms(a).priority) score+=4; }catch(e){}
 var info=null;
 try{ var si=artistSchedInfo(a); if(!(a.real&&!si.loaded)) info=si; }catch(e){}
@@ -6594,6 +6671,7 @@ else score+=(a.rating>0? a.rating*4 : 14)-Math.min(16,price/120)
 +(est? -Math.min(16,est.days/3) : (info? -Math.min(12,info.queue*2)-Math.min(8,info.avg) : 0));
 if(a.rating>0) ratingWhy="評價 ★ "+a.rating.toFixed(1)+"・完成 "+(a.done||0)+" 單";
 else ratingWhy="新繪師，正在累積第一批評價";
+ratingWhy=artistLevel(a).name+"・"+ratingWhy;
 if(est) dueWhy="排單 "+est.queue+" 單・現在委託預計 "+dueDateText(est)+" 交稿（約 "+est.days+" 天後，推估）";
 else if(info) dueWhy="排單 "+info.queue+" 單・約 "+info.avg+" 天交稿";
 else dueWhy="日程開通中，委託前先聊聊確認時間";
@@ -6689,7 +6767,7 @@ var cond=pkg.name+(matchState.budget? "・預算 "+NT(matchState.budget)+" 內" 
 +"・"+MATCH_PRIORITIES.filter(function(x){ return x.id===matchState.priority; })[0].label;
 var medals=["🥇","🥈","🥉"];
 box.innerHTML='<h3>為你推薦的三位繪師</h3>'
-+'<p class="match-note">依你的條件（'+escHtml(cond)+'）從接單中、已解鎖'+escHtml(pkg.name)
++'<p class="match-note">依你的條件（'+escHtml(cond)+'）從接單中、能接'+escHtml(pkg.name)
 +'的繪師裡挑的。起價先講好，委託時全款交平台保管、確認交稿才撥款。</p>'
 +(recs.length? recs.map(function(r,i){
 var a=r.a;
@@ -6704,7 +6782,7 @@ return '<div class="match-row" data-match-row="'+escHtml(favKeyOf(a))+'">'
 +favBtnHtml(a)+cmpBtnHtml(a)+worksBtn(a)+commissionBtn(a)
 +'</div>';
 }).join("")
-: '<p class="match-note">目前沒有接單中、已解鎖'+escHtml(pkg.name)+'的繪師。換個品項再配對看看，或去下方列表逛逛。</p>')
+: '<p class="match-note">目前沒有接單中、能接'+escHtml(pkg.name)+'的繪師。換個品項再配對看看，或去下方列表逛逛。</p>')
 +'<div class="match-actions">'
 +'<button type="button" class="btn btn-ink" id="matchEdit">修改條件</button>'
 +'<button type="button" class="btn" id="matchReset">重新配對</button></div>';
@@ -6828,7 +6906,7 @@ if(typeof loadRealArtists==="function") loadRealArtists(true);
 var portfolioCache={}, portfolioSeq=0, portfolioArtist=null, portfolioTrigger=null;
 var portfolioReturnHash=null, portfolioPrevTitle=null;
 /* 委託安心卡：買家按「委託他」之前，平台審核、身分驗證、評價累積、
-   排單狀態、已解鎖品項起價、全款保管一次看完，不用私訊逐項問。
+   排單狀態、繪師等級、各品項起價、全款保管一次看完，不用私訊逐項問。
    只講查得到的真資料：身分驗證讀不到就不宣稱、示範繪師明講示範、
    排單未載入就請買家聊天確認，絕不編數字。 */
 function trustCardHtml(a){
@@ -6866,6 +6944,9 @@ schedTxt="接單中，排單與交稿時間可在聊天室跟繪師確認。";
 items.push(["排單狀態",schedTxt]);
 var prices=PACKAGES.filter(function(pk){ return isUnlocked(a,pk); })
 .map(function(pk){ return pk.name+" "+NT(displayPrice(a,pk))+" 起"; }).join("・");
+items.push(["繪師等級",artistLevel(a).name+"（累計完成 "+(a.done||0)+" 單）"
++(artistLevel(a).next? "，距"+artistLevel(a).next.name+"還差 "+artistLevel(a).toNext+" 單" : "，已是最高等級")
++"。等級越高，起價地板越高、平台抽成越低。"]);
 items.push(["💰 價格先講好",prices+(a.lowTraffic?"（已套 95折）":"")
 +"。最終金額在下單頁一次顯示，不用私訊問價。"]);
 items.push(["全款保管","委託款先全額交平台保管，確認交稿後才撥款給繪師；"
@@ -6880,7 +6961,7 @@ return '<div class="trust-item'+(i===items.length-1?" wide":"")+'"><b>'
 }
 function portfolioHeadHtml(a){
 return '<div class="portfolio-meta">'+ratingHtml(a)
-+'<span>累計 <b>'+a.done+'</b> 單</span><span>'+escHtml(stageLabel(a))+'</span>'
++'<span>累計 <b>'+a.done+'</b> 單</span>'+levelBadgeHtml(a)+'<span>'+escHtml(stageLabel(a))+'</span>'
 +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
 +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+'</div>'
 +(a.intro?'<p class="portfolio-intro">'+escHtml(a.intro)+'</p>':"")
@@ -7136,7 +7217,7 @@ var a=ARTISTS.filter(function(x){return x.id===COVER_ARTIST_ID;})[0];
 /* 封面改生成插畫（hero），本月繪師資訊保留 */
 $("coverTitle").textContent="本月繪師："+a.name;
 $("coverCredit").textContent="本月封面（示範）· "+a.name;
-$("coverMeta").innerHTML="<span>評價 <b>★ "+a.rating.toFixed(1)+"</b></span>"
+$("coverMeta").innerHTML=levelBadgeHtml(a)+"<span>評價 <b>★ "+a.rating.toFixed(1)+"</b></span>"
 +"<span>累計完成 <b>"+a.done+"</b> 單</span>"
 +fromPriceHtml(a)
 +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+"</span>"
@@ -7189,8 +7270,8 @@ bindWorks(card,a);
 bindFav(card,a);
 return card;
 }
-/* 首頁即時榜：依品項看接單中、已解鎖該品項且推估得出交稿日者，
-   依交稿日早排序（同日已驗證、評價高優先）。暫停接單、未解鎖品項、
+/* 首頁即時榜：依品項看接單中、能接該品項且推估得出交稿日者，
+   依交稿日早排序（同日已驗證、等級高優先）。暫停接單、
    日程未載入、數字不合理者不進榜，不編日期。品項選擇存本機。 */
 var FAST_PKG_KEY="sanbi-fast-pkg-v1";
 var FAST_BUDGET_KEY="sanbi-fast-budget-v1";
@@ -7279,6 +7360,7 @@ return ARTISTS.filter(function(a){ return fastEligible(a,pkg) && fastWithinBudge
 .filter(function(x){ return !!x.est; })
 .sort(function(x,y){ return x.est.days-y.est.days
 || (isIdVerified(y.a)?1:0)-(isIdVerified(x.a)?1:0)
+|| artistLevel(y.a).index-artistLevel(x.a).index
 || (y.a.rating||0)-(x.a.rating||0) || (y.a.done||0)-(x.a.done||0); })
 .slice(0,3);
 }
@@ -7368,13 +7450,12 @@ showTab("order");
 toast("已帶入繪師 "+a.name+" 的"+pkg.name+"，在聊天室跟他說說需求吧");
 });
 }
-/* 即時榜個人專區（收藏＋開單提醒合流）：關注的人不用自己對榜單——接單中、已解鎖目前品項、
+/* 即時榜個人專區（收藏＋開單提醒合流）：關注的人不用自己對榜單——接單中、能接目前品項、
    推估得出交稿日且符合目前預算/風格條件者直接列出來一鍵委託；
-   被條件篩掉、暫停接單、尚未解鎖、日程未載入都誠實講原因，
+   被條件篩掉、暫停接單、日程未載入都誠實講原因，
    不把人假裝成現在可委託。本月繪師若被收藏也列（是你自己選的人）。 */
 function fastFavState(a,pkg){
 if(a.status==="closed") return "closed";
-if(!isUnlocked(a,pkg)) return "locked";
 if(!dueEstimateFor(a)) return "noest";
 if(!fastWithinBudget(a,pkg)) return "budget";
 if(!fastHasStyle(a)) return "style";
@@ -7407,7 +7488,7 @@ box.innerHTML='<h3>♥🔔 你關注的繪師</h3>'
 +' 位），資料還在載入或繪師暫停公開，紀錄都還留著；載入後這裡會直接列出現在能委託的人。</p>';
 return;
 }
-var counts={closedFav:0,waiting:0,locked:0,noest:0,budget:0,style:0};
+var counts={closedFav:0,waiting:0,noest:0,budget:0,style:0};
 var ready=[];
 found.forEach(function(en){
 var st=fastFavState(en.a,pkg);
@@ -7428,7 +7509,6 @@ var fastest=ready.slice().sort(function(x,y){ return x.est.days-y.est.days; })[0
 var reasons=[];
 if(counts.waiting) reasons.push(counts.waiting+" 位等開單的還沒重新開放");
 if(counts.closedFav) reasons.push(counts.closedFav+" 位暫停接單");
-if(counts.locked) reasons.push(counts.locked+" 位已開放但尚未解鎖"+pkg.name);
 if(counts.noest) reasons.push(counts.noest+" 位日程還沒載入、推估不出交稿日");
 if(counts.budget) reasons.push(counts.budget+" 位起價超出目前預算");
 if(counts.style) reasons.push(counts.style+" 位不符合目前選的風格");
@@ -7529,7 +7609,7 @@ if(cheapest===null || pr<cheapest) cheapest=pr;
 });
 }
 if(homeFastStyle){
-empty.textContent="目前沒有擅長「"+homeFastStyle+"」、能推估交稿日且已解鎖"+pkg.name+"的接單中繪師"
+empty.textContent="目前沒有擅長「"+homeFastStyle+"」、能推估交稿日且能接"+pkg.name+"的接單中繪師"
 +(homeFastBudget? "（含預算 "+NT(homeFastBudget)+" 內的條件）":"")
 +"。先不限風格看看，或到找繪師逛逛這個風格的全部繪師。";
 var clearStyleBtn=document.createElement("button");
@@ -7542,7 +7622,7 @@ renderHomeFast();
 empty.appendChild(document.createElement("br"));
 empty.appendChild(clearStyleBtn);
 }else if(homeFastBudget && cheapest!==null){
-empty.textContent="目前沒有起價在 "+NT(homeFastBudget)+" 內、能推估交稿日且已解鎖"+pkg.name+"的接單中繪師；最接近的起價是 "+NT(cheapest)+" 起。把預算放寬一點，或先看看不限預算的榜單。";
+empty.textContent="目前沒有起價在 "+NT(homeFastBudget)+" 內、能推估交稿日且能接"+pkg.name+"的接單中繪師；最接近的起價是 "+NT(cheapest)+" 起。把預算放寬一點，或先看看不限預算的榜單。";
 var clearBtn=document.createElement("button");
 clearBtn.type="button"; clearBtn.className="btn btn-ink"; clearBtn.textContent="不限預算看最快交稿";
 clearBtn.addEventListener("click",function(){
@@ -7553,8 +7633,7 @@ renderHomeFast();
 empty.appendChild(document.createElement("br"));
 empty.appendChild(clearBtn);
 }else{
-empty.textContent="目前沒有能推估交稿日、接單中且已解鎖"+pkg.name+"的繪師"
-+(pkg.need? "（"+pkg.name+"需累計完成滿 "+pkg.need+" 單才開放）":"")
+empty.textContent="目前沒有能推估交稿日、接單中且能接"+pkg.name+"的繪師"
 +"，日程載入後會自動更新；先換個品項看看，或到找繪師逛逛。";
 }
 grid.appendChild(empty); return;
@@ -7584,6 +7663,7 @@ var top=pool.filter(function(a){ return a.rating>=4.8 && a.done>=50; })
 .slice().sort(function(x,y){ return (y.real?1:0)-(x.real?1:0)
 || (artistPerms(y).priority?1:0)-(artistPerms(x).priority?1:0)
 || (x.status==="closed"?1:0)-(y.status==="closed"?1:0)
+|| artistLevel(y).index-artistLevel(x).index
 || y.done-x.done || y.rating-x.rating; }).slice(0,3);
 /* 單量累積組：正在接單的真繪師先被看見（新核准評分還是 0，不能用 4.8 門檻把人擋在首頁外），
    不足三位再用高評分低單量補滿；已在第一組出現的不重複 */
@@ -7633,19 +7713,14 @@ try{ renderHomeFast(); }catch(e){}
 var boostOn=false;
 function buildArtistCard(a){
 var card=document.createElement("article"); card.className="artist";
-var next=PACKAGES[stageIndex(a)+1];
-var progressHtml;
-if(a.special){
-progressHtml='<p class="unlock-line"><b>特約繪師</b> · 全部品項可接</p>';
-}else if(artistPerms(a).unlock_all){
-progressHtml='<p class="unlock-line"><b>全部品項可接</b></p>';
-}else if(next){
-var pct=Math.min(100,Math.round(a.done/next.need*100));
-progressHtml='<div class="progress" role="img" aria-label="解鎖進度 '+a.done+'/'+next.need+' 單"><i style="width:'+pct+'%"></i></div>'
-+'<p class="unlock-line">距解鎖'+next.name+'還差 <b>'+(next.need-a.done)+'</b> 單</p>';
+var lv=artistLevel(a), progressHtml;
+if(lv.next){
+progressHtml='<div class="progress" role="img" aria-label="升級進度：累計 '+a.done+' 單，距'+lv.next.name+'還差 '+lv.toNext+' 單"><i style="width:'+lv.progress+'%"></i></div>'
++'<p class="unlock-line">距<b>'+lv.next.name+'</b>還差 <b>'+lv.toNext+'</b> 單</p>';
 }else{
-progressHtml='<p class="unlock-line"><b>已解鎖全部品項</b></p>';
+progressHtml='<p class="unlock-line"><b>全能好手繪師</b>・最高等級</p>';
 }
+if(a.special) progressHtml='<p class="unlock-line"><b>特約繪師</b>・全部品項可接</p>'+progressHtml;
 if(a.cardBg) card.classList.add(a.cardBg);
 card.innerHTML=
 '<div class="thumb">'+avatarHtml(a)
@@ -7653,7 +7728,7 @@ card.innerHTML=
 +'<span class="tag level">'+stageLabel(a)+'</span>'
 +(a.lowTraffic?'<span class="tag boosted">95折</span>':"")
 +'</div><div class="artist-body">'
-+'<div class="artist-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)
++'<div class="artist-name">'+escHtml(a.name)+" "+levelBadgeHtml(a)+" "+artistBadgeHtml(a)
 +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)+'</div>'
 +'<div class="artist-meta">'+ratingHtml(a)+'<span>累計 <b>'+a.done+'</b> 單</span></div>'
 +'<div class="tags">'+a.tags.map(function(t){return "<span>"+escHtml(t)+"</span>";}).join("")+'</div>'
@@ -7669,8 +7744,8 @@ bindFav(card,a);
 bindCmp(card,a);
 return card;
 }
-/* 預算＋排序：FB 社團要逐篇問價、問排單；這裡選品項與預算就只剩委託得起、
-   已解鎖該品項的人，再依價格/評價/排單/交稿速度排。選擇存本機，下次回來還在。 */
+/* 預算＋排序：FB 社團要逐篇問價、問排單；這裡選品項與預算就只剩委託得起的
+   人，再依價格/評價/排單/交稿速度排；推薦排序等級高優先（不壓過真人與接單中）。 */
 var openOnly=false, verifiedOnly=false, filterPkgId="";
 var FIND_PREF_KEY="sanbi-find-prefs-v1";
 function findPkgById(id){
@@ -7729,7 +7804,7 @@ var sortMode=sortEl? sortEl.value : "rec";
 var searchEl=$("filterSearch"), q=searchEl?searchEl.value.trim().toLowerCase():"";
 var list=ARTISTS.filter(function(a){
 var stageMatch = stage==="全部"
-|| (stage==="特約繪師" ? !!a.special : (!a.special && stageOf(a).stageName===stage));
+|| (stage==="特約繪師" ? !!a.special : artistLevel(a).name===stage);
 var searchMatch = !q || [a.name||""].concat(a.styles||[],a.tags||[],[a.intro||""]).join(" ").toLowerCase().indexOf(q)>=0;
 var favMatch = !favOnly || isFavArtist(a);
 var pkgMatch = !pkg || isUnlocked(a,pkg);
@@ -7766,8 +7841,12 @@ return px2-py2 || (y.real?1:0)-(x.real?1:0) || y.done-x.done;
 }
 var px=artistPerms(x).priority?0:1, py=artistPerms(y).priority?0:1;
 if(px!==py) return px-py;
-/* 預設：能真委託的真繪師排在示範繪師前面，買家不用翻過示範才找得到真人 */
-return (y.real?1:0)-(x.real?1:0);
+/* 預設：能真委託的真繪師排在示範繪師前面，買家不用翻過示範才找得到真人；
+   同為真人/示範，接單中優先，再看繪師等級（高優先）與評價單量 */
+return (y.real?1:0)-(x.real?1:0)
+|| (x.status==="closed"?1:0)-(y.status==="closed"?1:0)
+|| artistLevel(y).index-artistLevel(x).index
+|| (y.rating||0)-(x.rating||0) || y.done-x.done;
 });
 var countEl=$("filterResultCount");
 var cond=[];
@@ -7870,12 +7949,8 @@ var seg=$("ordPkg"); seg.innerHTML="";
 var a=curArtist(); if(!a) return;
 PACKAGES.forEach(function(p){
 var b=document.createElement("button"); b.type="button";
-var unlocked=isUnlocked(a,p);
-b.disabled=!unlocked;
 b.setAttribute("aria-pressed", p.id===ord.pkgId?"true":"false");
-b.innerHTML=unlocked
-? p.name+"<small>"+NT(displayPrice(a,p))+"</small>"
-: p.name+"<small>未解鎖 · 滿 "+p.need+" 單</small>";
+b.innerHTML=p.name+"<small>"+NT(displayPrice(a,p))+"</small>";
 b.addEventListener("click",function(){ selectPackage(p.id);});
 seg.appendChild(b);
 });
@@ -7886,7 +7961,6 @@ if(!a) return;
 if(ord.artistId===id){ updateOrder(); setupOrderChat(a); return; }
 closeChatSub(orderChat); orderChat.convId=null; orderChat.artistUserId=null;
 ord.artistId=id;
-if(!isUnlocked(a,curPkg())) ord.pkgId="icon";
 ord.stage=-1;
 $("previewArt").innerHTML=avatarHtml(a);
 clearPendingImg();
@@ -7897,12 +7971,7 @@ setupOrderChat(a);
 function selectPackage(id){
 var a=curArtist(); if(!a) return;
 var pk=PACKAGES.filter(function(x){return x.id===id;})[0];
-if(!isUnlocked(a,pk)){
-toast(a.name+"尚未解鎖"+pk.name+"：累計完成滿 "+pk.need+" 單才開放");
-ord.pkgId="icon";
-}else{
-ord.pkgId=id;
-}
+if(pk) ord.pkgId=id;
 resetEscrow(); updateOrder();
 }
 function segWire(id, apply){
@@ -7941,7 +8010,7 @@ ob.className=a.real? "real-badge" : "demo";
 $("ord95Tag").hidden=!a.lowTraffic;
 $("ordArtistMeta").innerHTML=ratingHtml(a)
 +"<span>累計完成 <b>"+a.done+"</b> 單</span>"
-+"<span>"+stageLabel(a)+"</span>"
++levelBadgeHtml(a)+"<span>"+stageLabel(a)+"</span>"
 +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+"</span>";
 $("chatAvatar").innerHTML=avatarHtml(a);
 $("chatArtistName").innerHTML=escHtml(a.name)+" "+artistBadgeHtml(a);
@@ -8608,7 +8677,7 @@ try{ updateOrder(); }catch(e){}
 
 /* ---------- 真委託單建立＋我的委託（買家） ----------
    真繪師聊好需求後建立 orders 紀錄，狀態由資料庫觸發器強制 pending_payment
-   （待付款），抽成也由觸發器依階段覆蓋，前端值不算數。金流未接：這裡
+   （待付款），抽成也由觸發器依繪師等級覆蓋，前端值不算數。金流未接：這裡
    不收款、不宣稱已付款，付款依平台指示完成後才算託管。示範繪師不建單，
    維持下方託管模擬。金額語意依 orders 設計：price_twd 是 95折前總額
    （含加購修改次數），is_subsidized 標 95折，buyer_paid_twd 由資料庫
@@ -8681,6 +8750,11 @@ delete createOrderState.busyBy[me];
 if(!stillMe()) return; /* 換帳號後才失敗：不把失敗文案/toast 吵到新帳號 */
 setBusy(btn,false); renderCreateOrder(curArtist()||a);
 var msg=zhError(err);
+/* 新等級制度上線後、資料庫更新 SQL 未跑前，舊觸發器可能擋下
+   低等級繪師的非頭貼品項或新起價地板，誠實講明不是買家的問題 */
+if(/unlock|解鎖|floor|地板|commission|抽成|check constraint|violates/i.test(
+String((err&&err.message)||msg)))
+msg+="（平台剛換成繪師等級制度，資料庫規則更新中；先在聊天室跟繪師確認需求，稍後再建單，或聯絡平台協助）";
 note.textContent="委託單建立失敗："+msg;
 toast("委託單建立失敗，請稍後再試");
 };
@@ -9092,14 +9166,10 @@ return btn;
    全靠翻私訊。三筆把買家的累積做成一頁護照：完成數、合作繪師、
    已留評價、進行中，里程碑印章與下一個目標，未評價直達那一筆
    （補上評價，繪師才上得了首頁評價牆）。只用已載入的訂單與評價
-   計算，不多查資料庫；稱號純紀念，不影響價格與權益，介面明講。
+   計算，不多查資料庫；護照稱號就是下單等級，有實際福利照實講。
    分享文字不含金額與繪師名，只複製不自動送出。 */
-var PASSPORT_TITLES=[[0,"委託新手"],[1,"完成第一筆"],[3,"熟門熟路"],[5,"委託常客"],[10,"委託達人"],[20,"三筆老朋友"]];
-function passportTitle(doneCount){
-var t=PASSPORT_TITLES[0][1];
-PASSPORT_TITLES.forEach(function(x){ if(doneCount>=x[0]) t=x[1]; });
-return t;
-}
+var PASSPORT_TITLES=BUYER_LEVELS.map(function(lv){ return [lv.need,lv.name]; });
+function passportTitle(doneCount){ return buyerLevel(doneCount).name; }
 function buildBuyerPassport(orders,myReviews,reviewsOk,list){
 var live=orders.filter(function(o){ return o.status!=="cancelled"; });
 if(!live.length) return null;
@@ -9120,7 +9190,11 @@ var title=document.createElement("span"); title.className="passport-title";
 title.textContent=passportTitle(done.length);
 head.appendChild(h); head.appendChild(title); box.appendChild(head);
 var note=document.createElement("p"); note.className="passport-note";
-note.textContent="你在三筆的委託累積都在這頁，不用翻聊天找紀錄。稱號與印章純紀念，不影響價格與權益。";
+var myLv=buyerLevel(done.length);
+note.textContent="你在三筆的委託累積都在這頁，不用翻聊天找紀錄。目前下單等級「"
++myLv.name+"」，完成訂單楓葉回饋 "+(1+myLv.coinBonus)+"%"
++(myLv.index>=2? "，客服優先、95 折名額優先" : "")
++(myLv.next? "；再完成 "+myLv.toNext+" 筆升「"+myLv.next.name+"」" : "，已是最高等級")+"。";
 box.appendChild(note);
 var stats=document.createElement("div"); stats.className="passport-stats";
 [["完成委託",done.length+" 筆"],["合作繪師",coopCount+" 位"],
@@ -9138,7 +9212,7 @@ var stamps=[
 ["✓","完成第一筆",done.length>=1],
 ["★","留下第一則評價",reviewCount!==null && reviewCount>=1],
 ["🤝","合作 3 位繪師",coopCount>=3],
-["🏅","完成 5 筆",done.length>=5]];
+["🎓","下單大學生",done.length>=15]];
 var ul=document.createElement("ul"); ul.className="passport-stamps";
 ul.setAttribute("aria-label","委託里程碑印章");
 stamps.forEach(function(st){
@@ -9159,9 +9233,9 @@ var nextP=document.createElement("p"); nextP.className="passport-next";
 if(unreviewed.length){
 nextP.textContent="下一步：你有 "+unreviewed.length+" 筆完成委託還沒評價——評價會公開在繪師作品集，也可能上首頁「最新買家評價」，幫他被更多買家看見。";
 }else if(nextGoal){
-nextP.textContent="下一個里程碑：再完成 "+(nextGoal[0]-done.length)+" 筆，成為「"+nextGoal[1]+"」。";
+nextP.textContent="下一個等級：再完成 "+(nextGoal[0]-done.length)+" 筆，升為「"+nextGoal[1]+"」。";
 }else{
-nextP.textContent="里程碑全達成，你已經是三筆的老朋友了。";
+nextP.textContent="下單等級已最高，你是三筆的老朋友了。";
 }
 box.appendChild(nextP);
 if(nextGoal){
@@ -9196,7 +9270,8 @@ actions.appendChild(cb);
 var shareBtn=document.createElement("button"); shareBtn.type="button";
 shareBtn.className="btn btn-ink btn-small"; shareBtn.textContent="複製護照文字";
 shareBtn.addEventListener("click",function(){
-copyShareText("我在三筆 SANBI 已經完成 "+done.length+" 筆委託、合作過 "
+copyShareText("我在三筆 SANBI 已經完成 "+done.length+" 筆委託，下單等級「"
++passportTitle(done.length)+"」、合作過 "
 +coopCount+" 位繪師"+(reviewCount? "、留下 "+reviewCount+" 則評價" : "")
 +"。價格先講好、全款交平台保管、確認交稿才撥款，委託不用再翻社團私訊："
 +"https://33sans.github.io/sanbi/",
@@ -12068,7 +12143,7 @@ var me=(currentUser && typeof findArtistByShareId==="function")
 ? findArtistByShareId(currentUser.id) : null;
 if(me){
 /* 公開繪師列表可能還沒刷新（剛跨里程碑、剛改接單/價格/風格）：
-   招客圖卡與文案以概覽真完成數＋後台資料為準，新解鎖品項、
+   招客圖卡與文案以概覽真完成數＋後台資料為準，新等級、
    新起價、最新接單狀態才會真的進圖卡，不拿舊圖招客。 */
 var fresh=Object.assign({},me);
 if(typeof completed==="number"&&isFinite(completed))
@@ -12110,6 +12185,7 @@ var lines=[a.status==="closed"
 : "【接委託】我是繪師「"+(a.name||"繪師")+"」，在三筆 SANBI 開放委託！"];
 if(a.styles&&a.styles.length) lines.push("風格："+a.styles.slice(0,6).join("／"));
 lines.push("品項與起價："+promoPriceLines(a).join("・"));
+lines.push("繪師等級："+artistLevel(a).name);
 lines.push("目前狀態："+(a.statusText||(a.status==="closed"?"暫停接單":"接單中"))
 +(a.rating>0? "・評價 ★ "+Number(a.rating).toFixed(1) : "")
 +(a.done>0? "・已完成 "+a.done+" 單" : ""));
@@ -12127,7 +12203,7 @@ return lines.join("\n");
    圖卡才看得懂。換帳號不重畫別人的圖卡。 */
 var dashPromoCompleted=null,dashPromoUid=null,dashPromoCover={url:null,img:null};
 function promoFreshSummary(a){
-var parts=[a.status==="closed"? "暫停接單" : "接單中"];
+var parts=[artistLevel(a).name,a.status==="closed"? "暫停接單" : "接單中"];
 var prices=promoPriceLines(a);
 if(prices.length) parts.push(prices.join("・"));
 if(a.styles&&a.styles.length) parts.push("風格 "+a.styles.slice(0,5).join("／"));
@@ -12323,14 +12399,13 @@ img.onerror=function(){ go(null); };
 img.src=a.coverUrl;
 }else go(null);
 }
-/* 繪師里程碑慶祝：完成單量跨過 1/15/30/50 時，後台概覽跳慶祝卡，
-   把「解鎖新品項＋頭貼起價升階＋抽成下降」這個三筆最強的成長
-   階梯講給繪師聽，並一鍵複製已更新的招客文案（新品項/新起價/
-   完成單量自動帶入）貼回 FB 招客。第一次在這台裝置看到只建
-   基準、不假慶祝舊成就；紀錄依帳號分開，換帳號不串。特約與
-   全解鎖權限本來就全品項可接，只慶祝完成單量，不假稱新解鎖。 */
-var ARTIST_MILESTONE_KEY="sanbi-artist-milestone-v1";
-var ARTIST_MILESTONES=[1,15,30,50];
+/* 繪師里程碑慶祝：完成單量跨過等級門檻 1/10/30/60/100/150/250/400 時，
+   後台概覽跳慶祝卡，把「升等級＋起價地板上升＋抽成下降」講給繪師聽，
+   並一鍵複製已更新的招客文案（等級/新起價/完成單量自動帶入）貼回 FB
+   招客。第一次在這台裝置看到只建基準、不假慶祝舊成就；紀錄依帳號
+   分開，換帳號不串。特約自訂價格不變，照實講等級福利。 */
+var ARTIST_MILESTONE_KEY="sanbi-artist-milestone-v2";
+var ARTIST_MILESTONES=[1,10,30,60,100,150,250,400];
 function artistMilestoneOf(completed){
 var n=Math.max(0,Math.floor(Number(completed)||0)),cur=0,next=0;
 ARTIST_MILESTONES.forEach(function(m){
@@ -12370,21 +12445,19 @@ map[uid]=Math.max(map[uid]||0,Math.floor(Number(threshold)||0));
 artistMilestoneSave(map);
 try{ loadDashOverview(); }catch(e){}
 }
-/* 門檻對應的公開規則（與 PACKAGES/PRICE_LADDER 同口徑，不另定數字）：
-   15 解鎖 Q版頭貼、頭貼起價 300、抽成 15%；30 半身、500、10%；
-   50 全身、800、5%。特約/全解鎖只講完成單量。 */
+/* 門檻對應的公開規則（與 ARTIST_LEVELS 同口徑，不另定數字）：
+   10 銅/18%、30 銀/15%、60 金/12%＋封面資格、100 白金/10%、
+   150 彩色/8%、250 全能/6%、400 全能好手/5%。 */
 function artistMilestoneGain(threshold,special,unlockAll,rate){
 if(threshold<=1) return "第一筆委託完成了，評價會公開在你的作品集，"
 +"買家下單前看得到你的口碑。";
-if(special||unlockAll) return "你在三筆已經累計完成 "+threshold+" 單委託，"
-+"口碑一單一單累積在作品集與評價裡。";
-var pk=null,tier=null;
-PACKAGES.forEach(function(x){ if(x.need===threshold) pk=x; });
-PRICE_LADDER.forEach(function(x){ if(x.need===threshold) tier=x; });
-var parts=[];
-if(pk) parts.push("解鎖「"+pk.name+"」可以接了");
-if(tier) parts.push("頭貼起價升到 "+NT(tier.price));
+var lv=artistLevel({done:threshold});
+var parts=["升為「"+lv.name+"」",
+"起價地板提高（頭貼 "+NT(lv.floors.icon)+" 起、半身 "+NT(lv.floors.half)
++" 起、全身 "+NT(lv.floors.full)+" 起）"];
 if(typeof rate==="number"&&isFinite(rate)) parts.push("平台抽成降到 "+rate+"%");
+if(threshold>=60) parts.push("取得每月封面繪師資格");
+if(special) parts.push("你的特約自訂價格不變");
 return parts.join("、")+"。";
 }
 function artistMilestoneShareText(completed,threshold,special,unlockAll,rate){
@@ -12404,15 +12477,16 @@ var unlockAll=false;
 try{ unlockAll=!!myPerms().unlock_all; }catch(e){}
 var gain=artistMilestoneGain(cel.threshold,special,unlockAll,rate);
 var nextHtml=cel.next
-? "下一個里程碑是 <b>"+cel.next+" 單</b>，再完成 <b>"
-+(cel.next-cel.completed)+"</b> 筆就到。"
-: "里程碑已經全達成，接下來每一單都在累積評價與口碑。";
+? "下一個等級門檻是 <b>"+cel.next+" 單</b>（"+artistLevel({done:cel.next}).name
++"），再完成 <b>"+(cel.next-cel.completed)+"</b> 筆就到。"
+: "等級已經最高，接下來每一單都在累積評價與口碑。";
 return '<div class="dash-milestone" data-artist-milestone="'+cel.threshold+'">'
-+'<h3>🎉 里程碑達成：完成 '+cel.threshold+' 單</h3>'
++'<h3>🎉 '+(cel.threshold>1? "升為"+escHtml(artistLevel({done:cel.threshold}).name)+"：完成 "+cel.threshold+" 單"
+: "里程碑達成：完成 "+cel.threshold+" 單")+'</h3>'
 +'<p>'+escHtml(gain)+' '+nextHtml
-+'招客文案與招客圖卡都已經自動更新成最新品項、起價與完成單量，'
-+'下載新圖卡、複製文案貼回 FB，讓客人知道你現在能接什麼；'
-+'舊圖卡上的品項與起價已經過期，別再用了。</p>'
++'招客文案與招客圖卡都已經自動更新成最新等級、起價與完成單量，'
++'下載新圖卡、複製文案貼回 FB，讓客人看到你的新等級；'
++'舊圖卡上的起價已經過期，別再用了。</p>'
 +'<div class="dash-milestone-row">'
 +'<button type="button" class="btn btn-blue" data-milestone-card-download>'
 +'下載最新招客圖卡</button>'
@@ -12569,35 +12643,28 @@ if(["pending_payment","paid","in_progress","delivered"].indexOf(o.status)>=0) ac
 if(stats && typeof stats.completed_orders==="number") completed=stats.completed_orders;
 try{ renderDashAttnBadges(orders===null? null : (orders||[]).filter(function(o){
 return o.status==="pending_payment"||o.status==="disputed"; }).length); }catch(e){}
-var stage=stageOf({done:completed,special:!!p.is_special});
+var myLv=artistLevel({done:completed});
 var rate=Math.round(commissionRate({done:completed,special:!!p.is_special,perms:myPerms()})*100);
-var next=null;
-PACKAGES.forEach(function(pk){ if(!next && completed<pk.need) next=pk; });
 var ratingHtml=(stats && stats.review_count>0)
 ? "★ "+Number(stats.avg_rating).toFixed(1)+"（"+stats.review_count+" 則評價）"
 : "尚無評價";
 var unlockHtml;
-if(p.is_special){
-unlockHtml='<p class="sched-line"><b>特約繪師</b>・全部品項可接</p>';
-}else if(myPerms().unlock_all){
-unlockHtml='<p class="sched-line"><b>品項全解鎖</b>・全部品項可接</p>';
-}else if(next){
-var pct=Math.min(100,Math.round(completed/next.need*100));
-unlockHtml='<div class="dash-bar" role="progressbar" aria-valuenow="'+completed
-+'" aria-valuemin="0" aria-valuemax="'+next.need+'" aria-label="解鎖進度"><i style="width:'+pct+'%"></i></div>'
-+'<p class="sched-line">累計完成 <b>'+completed+'</b> 單・距解鎖<b>'+next.name+'</b>還差 <b>'
-+(next.need-completed)+'</b> 單（滿 '+next.need+' 單）</p>';
+if(myLv.next){
+unlockHtml='<div class="dash-bar" role="progressbar" aria-valuenow="'+myLv.progress
++'" aria-valuemin="0" aria-valuemax="100" aria-label="升級進度"><i style="width:'+myLv.progress+'%"></i></div>'
++'<p class="sched-line">累計完成 <b>'+completed+'</b> 單・距<b>'+myLv.next.name
++'</b>還差 <b>'+myLv.toNext+'</b> 單（滿 '+myLv.next.need+' 單，抽成降到 '
++Math.round(myLv.next.rate*100)+'%）</p>';
 }else{
-unlockHtml='<p class="sched-line">累計完成 <b>'+completed+'</b> 單・<b>已解鎖全部品項</b></p>';
+unlockHtml='<p class="sched-line">累計完成 <b>'+completed+'</b> 單・<b>全能好手繪師</b>，已是最高等級</p>';
 }
-var tier=ladderTier({done:completed,special:!!p.is_special});
 var myCustomIcon=(p.is_special||hasPerm("custom_price"))? customPriceOf({special:!!p.is_special,perms:myPerms(),customPrices:dashCustomPrices()},PACKAGES[0]) : null;
 var ladderHtml=p.is_special
-? '<p class="sched-line"><b>特約繪師</b>・頭貼起價 <b>'+NT(myCustomIcon!==null? myCustomIcon : tier.price)+'</b>'
-+(myCustomIcon!==null? '（自訂價格）':'')+'・可在「我的價格」自行調整</p>'
-: '<p class="sched-line">目前頭貼起價 <b>'+NT(tier.price)+'</b>（價格階梯 200→300→500→800）'
-+(tier.next? '・距下一階 '+NT(tier.next.price)+' 還差 <b>'+(tier.next.need-completed)+'</b> 單（滿 '+tier.next.need+' 單）'
-: '・<b>已達最高階</b>')+'</p>';
+? '<p class="sched-line"><b>特約繪師</b>・頭貼起價 <b>'+NT(myCustomIcon!==null? myCustomIcon : levelFloor({done:completed},PACKAGES[0]))+'</b>'
++(myCustomIcon!==null? '（自訂價格）':'（等級地板）')+'・可在「我的價格」自行調整（地板 NT$200）</p>'
+: '<p class="sched-line">目前起價地板：頭貼 <b>'+NT(myLv.floors.icon)+'</b>・Q版 <b>'
++NT(myLv.floors.chibi)+'</b>・半身 <b>'+NT(myLv.floors.half)+'</b>・全身 <b>'
++NT(myLv.floors.full)+'</b> 起，全品項都能接</p>';
 box.innerHTML=dashAttentionHtml(orders,nick||{})
 +dashMilestoneHtml(completed,rate)
 +dashReadinessHtml(extra? extra.works : null)
@@ -12607,15 +12674,15 @@ box.innerHTML=dashAttentionHtml(orders,nick||{})
 +'<div class="dash-stat"><div class="k">審核狀態</div><div class="v">'
 +escHtml(ARTIST_STATUS_LABEL[p.status]||p.status)+'</div>'
 +'<div class="d">身分證：'+escHtml(ID_STATUS_LABEL[p.id_verification_status]||p.id_verification_status)+'</div></div>'
-+'<div class="dash-stat"><div class="k">目前階段・抽成</div><div class="v">'
-+escHtml(p.is_special? "特約繪師" : stage.stageName)+'・'+rate+'%</div>'
++'<div class="dash-stat"><div class="k">繪師等級・抽成</div><div class="v">'
++escHtml(p.is_special? "特約繪師・"+myLv.name : myLv.name)+'・'+rate+'%</div>'
 +'<div class="d">累計完成 '+completed+' 單</div></div>'
 +'<div class="dash-stat"><div class="k">進行中排單</div><div class="v">'+active+' 單</div>'
 +'<div class="d">平均評分 '+escHtml(ratingHtml)+'</div></div>'
 +'<div class="dash-stat"><div class="k">本月收入（實收）</div><div class="v">'+NT(incomeMonth)+'</div>'
 +'<div class="d">累計收入 '+NT(incomeTotal)+'</div></div>'
 +'</div>'
-+'<div class="panel"><h3>價格階梯與解鎖進度</h3>'+ladderHtml+unlockHtml
++'<div class="panel"><h3>繪師等級與起價地板</h3>'+ladderHtml+unlockHtml
 +'<div class="dash-row" style="margin-top:16px"><span class="flabel">接案狀態</span>'
 +'<div class="seg" id="dashAccepting">'
 +'<button type="button" data-accepting="open" aria-pressed="'+(!!p.accepting)+'">開放委託<small>買家可以下單</small></button>'
@@ -12967,12 +13034,17 @@ $("calcPayCostVal").textContent=(payRate*100).toFixed(1)+"%";
 $("calcBudgetVal").textContent=NT(budget);
 $("calcCoverVal").textContent=NT(coverFee);
 
+var CALC_BUCKETS=[
+{label:"鋼鐵級繪師",item:"頭貼",price:200,rate:0.20},
+{label:"銀級繪師",item:"Q版頭貼",price:300,rate:0.15},
+{label:"金級繪師",item:"半身",price:1200,rate:0.12},
+{label:"白金級繪師",item:"全身",price:2000,rate:0.10}];
 var gmv=0, commission=0, artistNetTotal=0;
-PACKAGES.forEach(function(pk,i){
+CALC_BUCKETS.forEach(function(bk,i){
 var orders=N*mix[i];
-gmv+=orders*pk.floor;
-commission+=orders*pk.floor*pk.rate;
-artistNetTotal+=orders*pk.floor*(1-pk.rate);
+gmv+=orders*bk.price;
+commission+=orders*bk.price*bk.rate;
+artistNetTotal+=orders*bk.price*(1-bk.rate);
 });
 var subsidyNeed=gmv*share*DISCOUNT_RATE;
 var subsidyOut=Math.min(subsidyNeed,budget);
@@ -13003,24 +13075,24 @@ $("allocLegend").innerHTML='<span><i style="background:#37C8A3"></i>繪師實收
 +'<span><i style="background:#FF6B5E"></i>平台抽成 '+commPct+'%</span>'
 +'<span>補貼、金流與封面費由平台抽成支出</span>';
 
-var rows='<div class="stage-row head"><span>階段（代表品項 · 起價）</span><span>抽成</span><span>繪師實收</span><span>一般單平台淨額</span><span>95折補貼單平台淨額</span></div>';
-PACKAGES.forEach(function(pk){
-var comm=pk.floor*pk.rate;
-var normalNet=comm-pk.floor*payRate;
-var subNet=comm-pk.floor*DISCOUNT_RATE-pk.floor*(1-DISCOUNT_RATE)*payRate;
-rows+='<div class="stage-row"><span><b>'+pk.stageName+'</b><br>'+pk.name+' '+NT(pk.floor)+' 起</span>'
-+'<span>'+Math.round(pk.rate*100)+'%（'+NT(comm)+'）</span>'
-+'<span>'+NT(pk.floor-comm)+'</span>'
+var rows='<div class="stage-row head"><span>等級（代表品項 · 起價地板）</span><span>抽成</span><span>繪師實收</span><span>一般單平台淨額</span><span>95折補貼單平台淨額</span></div>';
+CALC_BUCKETS.forEach(function(bk){
+var comm=bk.price*bk.rate;
+var normalNet=comm-bk.price*payRate;
+var subNet=comm-bk.price*DISCOUNT_RATE-bk.price*(1-DISCOUNT_RATE)*payRate;
+rows+='<div class="stage-row"><span><b>'+bk.label+'</b><br>'+bk.item+' '+NT(bk.price)+' 起</span>'
++'<span>'+Math.round(bk.rate*100)+'%（'+NT(comm)+'）</span>'
++'<span>'+NT(bk.price-comm)+'</span>'
 +'<span style="color:'+(normalNet<0?"var(--coral)":"var(--mint-d)")+';font-weight:700">'+signedNT(normalNet)+'</span>'
 +'<span style="color:'+(subNet<0?"var(--coral)":"var(--mint-d)")+';font-weight:700">'+signedNT(subNet)+'</span></div>';
 });
-$("stageTable").innerHTML='<p style="font-weight:700;font-size:.92rem;margin-bottom:4px">各階段單筆拆分（以起價計）</p>'+rows;
+$("stageTable").innerHTML='<p style="font-weight:700;font-size:.92rem;margin-bottom:4px">各等級單筆拆分（以起價地板計）</p>'+rows;
 
 var warn=$("fundWarn");
 if(platformNet<0){
 warn.className="warn show";
 warn.innerHTML="<b>淨額為負：</b>這個情境下平台每月倒貼 "+NT(Math.abs(platformNet))
-+"（未計營運客服）。多數訂單在全身階段、補貼占比高，或封面費相對單量太高時會發生。";
++"（未計營運客服）。多數訂單在高單價等級、補貼占比高，或封面費相對單量太高時會發生。";
 }else{
 warn.className="warn"; warn.innerHTML="";
 }
@@ -13032,7 +13104,7 @@ $("calcPreset").addEventListener("click",function(){
 $("calcOrders").value=100;
 $("mixIcon").value=40; $("mixChibi").value=25; $("mixHalf").value=20; $("mixFull").value=15;
 $("calcNewShare").value=20; $("calcPayCost").value=2.5; $("calcBudget").value=5000; $("calcCover").value=2000; calc();
-toast("已回到基準情境：月 100 單 · 階段占比 40／25／20／15");
+toast("已回到基準情境：月 100 單 · 等級占比 40／25／20／15");
 });
 calc();
 
@@ -13253,7 +13325,7 @@ setBusy(btn,false);
 $("joinSuccessTitle").textContent=session? "申請成功" : "申請成功，請驗證 Email";
 $("joinSuccessText").textContent=session
 ? (joinRole==="artist"
-  ? nickname+"，帳號已建立。下一步填繪師資料：作品集相簿與身分驗證，審核通過後從頭貼開始接案。"+(extraNote||"")
+  ? nickname+"，帳號已建立。下一步填繪師資料：作品集相簿與身分驗證，審核通過後全品項都能接案。"+(extraNote||"")
   : nickname+"，帳號已建立並登入。挑一位繪師開始委託吧。")
 : "驗證信已寄到 "+emailVal+"，請點信中連結完成驗證，再回來登入。"
   +(joinRole==="artist"? "登入後再填繪師資料：作品集相簿與身分驗證。" : "");
@@ -13863,7 +13935,7 @@ prevStatus==="approved"
 ? nick.value.trim()+"，資料已更新。目前仍是停權狀態，無法接案；如需申訴請寫信給平台。"
 : resubmitBlocked
 ? nick.value.trim()+"，資料已更新。重新送審尚未開通，請寫信給平台告知已補齊資料，我們會人工處理。"
-: nick.value.trim()+"，資料已送出審核。團隊確認作品集與身分後開通，通過後就能從頭貼開始接案。";
+: nick.value.trim()+"，資料已送出審核。團隊確認作品集與身分後開通，通過後全品項都能開始接案。";
 form.hidden=true;
 $("artistApplySuccess").hidden=false;
 window.scrollTo(0,0);
@@ -14906,7 +14978,7 @@ document.addEventListener("keydown",function(e){
 });
 var ADMIN_ACTIONS={
   "approve":{patch:{status:"approved"},title:"核准開通？",
-    text:function(a){return "核准「"+a.nickname+"」開通接案？開通後他就能從頭貼開始接單。";},
+    text:function(a){return "核准「"+a.nickname+"」開通接案？開通後他全品項都能接單。";},
     ok:"確認核准",done:function(a){return "已核准「"+a.nickname+"」開通";}},
   "reject":{patch:{status:"rejected"},title:"退回申請？",danger:true,
     text:function(a){return "退回「"+a.nickname+"」的繪師申請？他補齊資料後可以再送出。";},
@@ -14924,13 +14996,13 @@ var ADMIN_ACTIONS={
     text:function(a){return "判定「"+a.nickname+"」的身分證未通過？他需要重新上傳。";},
     ok:"確認不通過",done:function(a){return "「"+a.nickname+"」身分證未通過";}},
   "special-on":{patch:{is_special:true},title:"設為特約繪師？",
-    text:function(a){return "把「"+a.nickname+"」設為特約繪師？特約可跳過解鎖直接接全部品項。";},
+    text:function(a){return "把「"+a.nickname+"」設為特約繪師？特約可自行設定各品項價格、抽成優惠。";},
     ok:"確認設定",done:function(a){return "「"+a.nickname+"」已設為特約繪師";}},
   "adult-verify":{patch:{is_adult_verified:true},title:"標記已驗證成年？",
     text:function(a){return "確認已核對「"+a.nickname+"」證件並驗證成年？系統只存「已成年」標記，之後可依申請刪除證件圖。";},
     ok:"確認標記",done:function(a){return "「"+a.nickname+"」已標記成年驗證";}},
   "special-off":{patch:{is_special:false},title:"取消特約？",danger:true,
-    text:function(a){return "取消「"+a.nickname+"」的特約身分？他將回到一般解鎖規則。";},
+    text:function(a){return "取消「"+a.nickname+"」的特約身分？他將回到一般等級起價地板。";},
     ok:"確認取消",done:function(a){return "已取消「"+a.nickname+"」的特約身分";}}
 };
 function doAdminAction(a,actionKey){
@@ -15133,7 +15205,7 @@ function renderRoleEditor(){
   +'<div class="field role-commission-field"><label for="roleCommissionPct">抽成優惠 %</label>'
   +'<input type="number" id="roleCommissionPct" name="role-commission-pct" min="0" max="100" step="0.5" inputmode="decimal" autocomplete="off" value="'
   +escHtml(d.permissions.commission_pct)+'">'
-  +'<span class="note">勾選「抽成優惠」才生效，與階段抽成取較低者。</span></div>'
+  +'<span class="note">勾選「抽成優惠」才生效，與等級抽成取較低者。</span></div>'
   +"</div>"
   +'<div class="adm-actions" style="margin:14px 0">'
   +'<button type="button" class="btn btn-blue btn-small" id="roleSaveBtn">儲存身分組</button>'
@@ -15480,6 +15552,23 @@ function enterProfile(){
   var d=created? new Date(created) : null;
   $("profileCreated").textContent=(d && !isNaN(d))?
     d.toLocaleDateString("zh-Hant-TW",{year:"numeric",month:"long",day:"numeric"}) : "—";
+  /* 下單等級：照完成委託數算，查不到就誠實顯示讀不到，不假裝小學生 */
+  (function(){
+    var el=$("profileBuyerLevel"); if(!el) return;
+    if(!sb){ el.textContent="目前讀不到"; return; }
+    var me2=currentUser.id;
+    el.textContent="載入中…";
+    sb.from("orders").select("id",{count:"exact",head:true})
+    .eq("buyer_id",me2).eq("status","completed")
+    .then(function(res){
+      if(!currentUser || currentUser.id!==me2) return;
+      if(res.error || typeof res.count!=="number"){ el.textContent="目前讀不到"; return; }
+      var lv=buyerLevel(res.count);
+      el.innerHTML=buyerLevelBadgeHtml(res.count)
+      +" 完成 "+res.count+" 筆・楓葉回饋 "+(1+lv.coinBonus)+"%"
+      +(lv.next? "・距"+lv.next.name+"還差 "+lv.toNext+" 筆" : "・最高等級");
+    }).catch(function(){ if(currentUser&&currentUser.id===me2) el.textContent="目前讀不到"; });
+  })();
   var nick=$("profileNickname");
   if(document.activeElement!==nick) nick.value=displayName();
   var sRow=$("profileArtistStatusRow"), aRow=$("profileAdultRow");
@@ -20411,7 +20500,14 @@ function gameSubmitItem(e){
 }
 /* ----- 訂單完成回饋（示範流程埋點；真訂單由 step8 trigger 發放） ----- */
 function gameAwardDemoOrder(amountTwd){
-  var coins=Math.floor(amountTwd*(game.settings.order_reward_pct||1)/100);
+  /* 買家下單等級加成（示範埋點；真訂單由資料庫 trigger 依等級發放） */
+  var bonus=0;
+  try{
+    if(typeof homeReturnOrders!=="undefined" && homeReturnOrders.counts
+    && typeof homeReturnOrders.counts.completed==="number")
+      bonus=buyerLevel(homeReturnOrders.counts.completed).coinBonus;
+  }catch(e){}
+  var coins=Math.floor(amountTwd*((game.settings.order_reward_pct||1)+bonus)/100);
   if(coins<=0) return;
   if(game.mode==="real"){
     toast("訂單完成，雙方各得 "+coins+" 片楓葉回饋（真訂單入帳）");

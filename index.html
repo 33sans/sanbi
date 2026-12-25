@@ -1338,6 +1338,9 @@
   .dash-promo canvas{display:block;width:100%;max-width:560px;height:auto;border:2px solid var(--line);border-radius:14px;margin-top:10px;background:#FFF6E9}
   .dash-promo-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
   .dash-promo-row .btn{min-height:48px}
+  .dash-promo-fresh{margin:10px 0 0;font-size:.92rem;font-weight:800;line-height:1.6;overflow-wrap:anywhere}
+  .dash-promo-fresh.paused{color:var(--coral)}
+  .dash-promo-fresh .wait{color:var(--sub);font-weight:400}
   .portfolio-foot .btn{min-height:44px}
   .dash-reviews{margin-top:20px}
   .dash-reviews h3{margin:0 0 4px}
@@ -12071,6 +12074,7 @@ var fresh=Object.assign({},me);
 if(typeof completed==="number"&&isFinite(completed))
 fresh.done=Math.max(Number(me.done)||0,Math.floor(completed));
 var dp=dashProfile;
+if(currentProfile&&currentProfile.nickname) fresh.name=currentProfile.nickname;
 if(dp){
 fresh.status=dp.accepting? "open" : "closed";
 fresh.statusText=dp.accepting? "接單中" : "暫停接單";
@@ -12101,7 +12105,9 @@ return PACKAGES.filter(function(pk){ return isUnlocked(a,pk); })
 }
 function promoPostText(a){
 var url=artistShareUrlById(currentUser.id);
-var lines=["【接委託】我是繪師「"+(a.name||"繪師")+"」，在三筆 SANBI 開放委託！"];
+var lines=[a.status==="closed"
+? "【暫停接單】我是繪師「"+(a.name||"繪師")+"」，目前在三筆 SANBI 暫停接單，重新開放後會再公告！"
+: "【接委託】我是繪師「"+(a.name||"繪師")+"」，在三筆 SANBI 開放委託！"];
 if(a.styles&&a.styles.length) lines.push("風格："+a.styles.slice(0,6).join("／"));
 lines.push("品項與起價："+promoPriceLines(a).join("・"));
 lines.push("目前狀態："+(a.statusText||(a.status==="closed"?"暫停接單":"接單中"))
@@ -12112,6 +12118,65 @@ lines.push("價格先講好、全款先交平台保管、確認交稿才撥款�
 lines.push("看作品集與委託我："+url);
 lines.push("#接委託 #繪師委託 #三筆SANBI");
 return lines.join("\n");
+}
+/* 招客圖卡新鮮度：預覽原本在概覽載入當下畫一次，之後改暱稱/風格
+   （資料設定）、改價格、切接單狀態，若沒重進概覽，預覽與下載/分享/
+   複製文案用的還是舊資料，貼回 FB 就招到錯的單。這裡讓預覽可隨時
+   以最新後台資料重畫，下載/分享/複製也在按下當下重算，並用一行
+   文字講清圖卡現在寫的是什麼（接單狀態/品項起價/風格），不用放大
+   圖卡才看得懂。換帳號不重畫別人的圖卡。 */
+var dashPromoCompleted=null,dashPromoUid=null,dashPromoCover={url:null,img:null};
+function promoFreshSummary(a){
+var parts=[a.status==="closed"? "暫停接單" : "接單中"];
+var prices=promoPriceLines(a);
+if(prices.length) parts.push(prices.join("・"));
+if(a.styles&&a.styles.length) parts.push("風格 "+a.styles.slice(0,5).join("／"));
+if(a.done>0) parts.push("已完成 "+a.done+" 單");
+return parts.join("・");
+}
+function refreshDashPromo(reason){
+var canvas=$("dashPromoCanvas");
+if(!canvas||!currentUser||!dashProfile||dashProfile.status!=="approved")
+return null;
+var uid=currentUser.id;
+var doneArg=(dashPromoUid===uid&&typeof dashPromoCompleted==="number")
+? dashPromoCompleted : undefined;
+var a=promoArtistData(doneArg);
+var cover=(a.coverUrl&&dashPromoCover.url===a.coverUrl)
+? dashPromoCover.img : null;
+try{ drawPromoCard(canvas,a,cover); }catch(e){}
+canvas.setAttribute("aria-label","招客圖卡預覽："+promoFreshSummary(a));
+var fresh=$("dashPromoFresh");
+if(fresh){
+var now=new Date();
+var hh=String(now.getHours()).padStart(2,"0");
+var mm=String(now.getMinutes()).padStart(2,"0");
+fresh.className="dash-promo-fresh"+(a.status==="closed"? " paused" : "");
+fresh.innerHTML="圖卡現在寫的是："+escHtml(promoFreshSummary(a))
++(a.status==="closed"
+? "。暫停中先別貼這張招客，重新開放委託後圖卡會自動改回接單中。"
+: "。下載、分享、複製文案都會用這份最新資料。")
++' <span class="wait">（'+hh+":"+mm+" 更新）</span>";
+}
+if(a.coverUrl&&dashPromoCover.url!==a.coverUrl){
+var img=new Image(); img.crossOrigin="anonymous";
+img.onload=function(){
+if(!currentUser||currentUser.id!==uid) return;
+dashPromoCover={url:a.coverUrl,img:img};
+var c2=$("dashPromoCanvas");
+if(!c2||!document.body.contains(c2)) return;
+/* 封面載好時用當下最新資料重畫，不把等待期間改的價格/狀態蓋回去 */
+var a2=promoArtistData((dashPromoUid===uid
+&&typeof dashPromoCompleted==="number")? dashPromoCompleted : undefined);
+try{ drawPromoCard(c2,a2,img); }catch(e){}
+};
+img.onerror=function(){
+if(currentUser&&currentUser.id===uid)
+dashPromoCover={url:a.coverUrl,img:null};
+};
+img.src=a.coverUrl;
+}
+return a;
 }
 function promoFitFont(ctx,text,maxW,weight,size){
 var sz=size;
@@ -12375,7 +12440,8 @@ return '<div class="panel dash-share"><h3>分享我的委託頁</h3>'
 +'<button type="button" class="btn btn-ink" data-share-preview>預覽</button>'
 +'</div>'
 +'<div class="dash-promo"><h4>招客工具包</h4>'
-+'<p class="sched-line">不用自己做圖打文案：圖卡自動帶你的名字、風格、品項起價與接單狀態，下載後貼到 FB，再附上專屬連結就能招客。改了價格或接單狀態後重新下載就是最新版。</p>'
++'<p class="sched-line">不用自己做圖打文案：圖卡自動帶你的名字、風格、品項起價與接單狀態，下載後貼到 FB，再附上專屬連結就能招客。改暱稱、風格、價格或接單狀態後，預覽會馬上跟著更新，下載/分享/複製也永遠用最新資料。</p>'
++'<p class="dash-promo-fresh" id="dashPromoFresh" aria-live="polite"></p>'
 +'<canvas id="dashPromoCanvas" width="1200" height="630" role="img" aria-label="招客圖卡預覽"></canvas>'
 +'<div class="dash-promo-row">'
 +'<button type="button" class="btn btn-blue" data-promo-download>下載招客圖卡</button>'
@@ -12569,33 +12635,30 @@ copyShareText(url,"連結已複製，貼到 FB 就能讓買家直接看到你的
 var promoCanvas=box.querySelector("#dashPromoCanvas");
 if(promoCanvas && currentUser){
 var promoUid=currentUser.id;
-var promoArtist=promoArtistData(completed);
-try{ drawPromoCard(promoCanvas,promoArtist,null); }catch(e){}
-if(promoArtist.coverUrl){
-var promoImg=new Image();
-promoImg.crossOrigin="anonymous";
-promoImg.onload=function(){
-if(!currentUser || currentUser.id!==promoUid) return;
-if(!document.body.contains(promoCanvas)) return;
-try{ drawPromoCard(promoCanvas,promoArtist,promoImg); }catch(e){}
-};
-promoImg.src=promoArtist.coverUrl;
-}
+dashPromoCompleted=completed; dashPromoUid=promoUid;
+refreshDashPromo("overview");
 var promoGuard=function(){
 return currentUser && currentUser.id===promoUid;
 };
+/* 按下當下重算：改完價格/狀態/風格沒重進概覽，也不會下載到舊圖卡 */
 var promoDl=box.querySelector("[data-promo-download]");
 if(promoDl) promoDl.addEventListener("click",function(){
-if(promoGuard()) downloadPromoCard(promoCanvas,promoArtist);
+if(!promoGuard()) return;
+var a=refreshDashPromo("download");
+if(a) downloadPromoCard(promoCanvas,a);
 });
 var promoSh=box.querySelector("[data-promo-share]");
 if(promoSh) promoSh.addEventListener("click",function(){
-if(promoGuard()) sharePromoCard(promoCanvas,promoArtist);
+if(!promoGuard()) return;
+var a=refreshDashPromo("share");
+if(a) sharePromoCard(promoCanvas,a);
 });
 var promoCp=box.querySelector("[data-promo-copy]");
 if(promoCp) promoCp.addEventListener("click",function(){
-if(promoGuard()) copyShareText(promoPostText(promoArtist),
-"FB 貼文文案已複製，貼上再附招客圖卡就能發文");
+if(!promoGuard()) return;
+var a=refreshDashPromo("copy");
+if(a) copyShareText(promoPostText(a),
+"FB 貼文文案已複製（最新價格與接單狀態），貼上再附招客圖卡就能發文");
 });
 }
 var reviewSpotUid=currentUser? currentUser.id : null;
@@ -12682,7 +12745,8 @@ box.querySelectorAll("#dashAccepting button").forEach(function(x){
 x.setAttribute("aria-pressed", String((x.getAttribute("data-accepting")==="open")===open));
 });
 $("dashAcceptingNote").textContent=open? "已開放委託" : "已暫停接案";
-toast(open? "已開放委託" : "已暫停接案");
+try{ refreshDashPromo("accepting"); }catch(e){}
+toast(open? "已開放委託，招客圖卡已更新" : "已暫停接案，招客圖卡已改成暫停接單");
 try{ loadDashOverview(); }catch(e){}
 }).catch(function(err){ b.disabled=false; toast(zhError(err)); });
 });
@@ -12761,6 +12825,7 @@ try{ renderArtists(); }catch(e){}
 try{ renderHomeGroups(); }catch(e){}
 try{ renderHomeReturn(); }catch(e){}
 try{ if(curArtist()) updateOrder(); }catch(e){}
+try{ refreshDashPromo("prices"); }catch(e){}
 try{ loadDashOverview(); }catch(e){}
 }
 var dashSavePricesBtn=$("dashSavePrices");
@@ -12873,7 +12938,11 @@ setBusy(btn,false);
 if(r2.error){ toast(zhError(r2.error)); return; }
 dashProfile.styles=styles; dashProfile.intro=intro;
 if(currentProfile) currentProfile.nickname=nick;
+ARTISTS.forEach(function(a){
+if(a.real && a.userId===me){ a.name=nick; a.styles=styles; }
+});
 updateNavAuth();
+try{ refreshDashPromo("settings"); }catch(e){}
 $("dashSettingsNote").textContent="已儲存，買家看到的就是這份資料。";
 toast("資料已儲存");
 }).catch(function(err){ setBusy(btn,false); toast(zhError(err)); });

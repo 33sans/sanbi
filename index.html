@@ -1130,6 +1130,17 @@
   .review-comment{width:100%;margin-top:10px;padding:11px 14px;border:2px solid var(--line);
     border-radius:12px;background:var(--paper);min-height:72px;resize:vertical;box-sizing:border-box}
   .review-done{margin-top:10px;color:var(--sub)}
+  /* 評價標籤：買家一鍵勾、作品集自動累積成口碑，社團留言沉下去就沒了 */
+  .review-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .review-tag{display:inline-block;background:var(--yellow);color:#20212E;border:1.5px solid var(--ink);
+    border-radius:999px;padding:2px 10px;font-weight:900;font-size:.82rem}
+  .review-tag-sum{margin:0 0 4px}
+  .review-tag-sum .review-tag{background:var(--paper);color:var(--ink)}
+  .review-tag-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .review-tag-btn{min-height:44px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);
+    color:var(--ink);font:inherit;font-weight:700;padding:8px 14px;cursor:pointer}
+  .review-tag-btn[aria-pressed="true"]{background:var(--yellow);color:#20212E}
+  .review-tag-btn:disabled{cursor:default}
   .review-done .review-stars{margin-right:8px}
   .portfolio-foot{position:sticky;bottom:-22px;background:var(--paper);padding:14px 0 2px;
     display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
@@ -7378,20 +7389,51 @@ n=Math.max(0,Math.min(5,Math.round(Number(n)||0)));
 var out=""; for(var i=0;i<5;i++) out+=(i<n?"★":"☆"); return out;
 }
 /* 買家評價（公開可看）：完成訂單後買家在「我的委託」留下，
-   作品集下方顯示最近 10 則，買家下單前看得到真評價。 */
+   作品集下方顯示最近 10 則，買家下單前看得到真評價。
+   評價標籤：買家勾選的標籤編進留言開頭（不改資料庫），各處顯示時
+   解析成徽章；作品集把最近評價的標籤累積成「買家最常說」，
+   口碑不用逐則讀留言，社團的讚美沉在留言裡做不到。 */
+var REVIEW_TAGS=["準時交稿","溝通順暢","還原度高","細節用心","修改有耐心","願意再委託"];
+var REVIEW_TAG_MAX=3;
+function parseReviewComment(comment){
+var text=(typeof comment==="string")? comment : "";
+var m=text.match(/^【標籤：([^】]{1,60})】\n?/);
+if(!m) return {tags:[],text:text};
+var tags=m[1].split("・").filter(function(t){ return REVIEW_TAGS.indexOf(t)>=0; });
+if(!tags.length) return {tags:[],text:text};
+return {tags:tags.slice(0,REVIEW_TAG_MAX),text:text.slice(m[0].length)};
+}
+function reviewTagsHtml(tags){
+if(!tags||!tags.length) return "";
+return '<div class="review-tags">'+tags.map(function(t){
+return '<span class="review-tag">✓ '+escHtml(t)+'</span>'; }).join("")+'</div>';
+}
+function reviewTagSummaryHtml(reviews){
+var counts={};
+(reviews||[]).forEach(function(r){
+parseReviewComment(r&&r.comment).tags.forEach(function(t){ counts[t]=(counts[t]||0)+1; });
+});
+var list=REVIEW_TAGS.filter(function(t){ return counts[t]; })
+.sort(function(x,y){ return counts[y]-counts[x]; });
+if(!list.length) return "";
+return '<div class="review-tags review-tag-sum" aria-label="買家最常說">'
++'<span class="review-who">買家最常說：</span>'+list.map(function(t){
+return '<span class="review-tag">✓ '+escHtml(t)+' ×'+counts[t]+'</span>'; }).join("")+'</div>';
+}
 function portfolioReviewsHtml(reviews,state){
 var head='<section class="portfolio-reviews"><h4>買家評價</h4>';
 if(state==="error")
 return head+'<p class="portfolio-empty">評價暫時載入不了，作品與委託不受影響。</p></section>';
 if(!reviews||!reviews.length)
 return head+'<p class="portfolio-empty">尚無評價。完成委託後，買家的評價會顯示在這裡。</p></section>';
-return head+reviews.map(function(r){
+return head+reviewTagSummaryHtml(reviews)+reviews.map(function(r){
+var pc=parseReviewComment(r.comment);
 return '<div class="review-item"><div class="review-head">'
 +'<span class="review-stars" aria-label="'+escHtml(String(r.rating))+' 顆星">'+starsText(r.rating)+'</span>'
 +'<span class="review-who">'+escHtml(r.buyerName||"買家")+'</span>'
 +(r.created_at?'<span class="review-when">'+escHtml(fmtDateTime(r.created_at))+'</span>':"")
-+'</div>'
-+(r.comment?'<p class="review-text">'+escHtml(r.comment)+'</p>':"")
++'</div>'+reviewTagsHtml(pc.tags)
++(pc.text?'<p class="review-text">'+escHtml(pc.text)+'</p>':"")
 +'</div>';
 }).join("")+'</section>';
 }
@@ -10312,7 +10354,10 @@ st.textContent=starsText(existing.rating);
 st.setAttribute("aria-label","你給了 "+existing.rating+" 顆星");
 box.appendChild(st);
 var lab=document.createElement("span");
-lab.textContent="你已評價這筆委託"+(existing.comment? "：「"+existing.comment+"」" : "。");
+var epc=parseReviewComment(existing.comment);
+lab.textContent="你已評價這筆委託"
++(epc.tags.length? "（"+epc.tags.join("・")+"）" : "")
++(epc.text? "：「"+epc.text+"」" : "。");
 box.appendChild(lab);
 return box;
 }
@@ -10326,7 +10371,7 @@ var h=document.createElement("h4");
 h.textContent="給 "+artistName+" 一個評價";
 box.appendChild(h);
 var note=document.createElement("p"); note.className="note";
-note.textContent="評價會公開顯示在繪師的作品集，送出後不能修改。";
+note.textContent="評價會公開顯示在繪師的作品集，送出後不能修改。標籤可勾最多 "+REVIEW_TAG_MAX+" 個，會累積成他的口碑徽章。";
 box.appendChild(note);
 var chosen=0;
 var picker=document.createElement("div"); picker.className="star-picker";
@@ -10350,6 +10395,23 @@ starBtns.push(b); picker.appendChild(b);
 })(i);
 }
 box.appendChild(picker);
+var pickedTags=[];
+var tagPick=document.createElement("div"); tagPick.className="review-tag-pick";
+tagPick.setAttribute("role","group");
+tagPick.setAttribute("aria-label","評價標籤（可勾最多 "+REVIEW_TAG_MAX+" 個）");
+var tagBtns=[];
+REVIEW_TAGS.forEach(function(t){
+var tb=document.createElement("button"); tb.type="button"; tb.className="review-tag-btn";
+tb.textContent=t; tb.setAttribute("aria-pressed","false");
+tb.addEventListener("click",function(){
+var i=pickedTags.indexOf(t);
+if(i>=0){ pickedTags.splice(i,1); tb.setAttribute("aria-pressed","false"); }
+else if(pickedTags.length>=REVIEW_TAG_MAX){ toast("標籤最多勾 "+REVIEW_TAG_MAX+" 個，先取消一個再選"); }
+else{ pickedTags.push(t); tb.setAttribute("aria-pressed","true"); }
+});
+tagBtns.push(tb); tagPick.appendChild(tb);
+});
+box.appendChild(tagPick);
 var ta=document.createElement("textarea"); ta.className="review-comment";
 ta.maxLength=1000; ta.name="review-comment"; ta.autocomplete="off";
 ta.placeholder="想跟繪師說什麼？（可留空，最多 1000 字）";
@@ -10360,20 +10422,23 @@ submit.className="btn btn-blue btn-small"; submit.textContent="送出評價";
 submit.style.marginTop="10px"; submit.disabled=true;
 submit.addEventListener("click",function(){
 if(!chosen){ toast("先選幾顆星"); return; }
-submitReview(o,chosen,ta.value.trim(),submit,starBtns,ta);
+submitReview(o,chosen,ta.value.trim(),submit,starBtns,ta,pickedTags.slice(),tagBtns);
 });
 box.appendChild(submit);
 return box;
 }
-function submitReview(o,rating,comment,submit,starBtns,ta){
+function submitReview(o,rating,comment,submit,starBtns,ta,tags,tagBtns){
 if(!sb || !currentUser){ toast("登入後才能評價"); return; }
 if(submit.disabled && submit.dataset.sending) return;
 submit.disabled=true; submit.dataset.sending="1"; submit.textContent="送出中…";
 starBtns.forEach(function(b){ b.disabled=true; }); ta.disabled=true;
+(tagBtns||[]).forEach(function(b){ b.disabled=true; });
 var me=currentUser.id;
 sb.from("reviews").insert({
 order_id:o.id, buyer_id:me, artist_id:o.artist_id,
-rating:rating, comment:(comment? comment : null)
+rating:rating, comment:((tags&&tags.length)
+? "【標籤："+tags.join("・")+"】"+(comment? "\n"+comment : "")
+: (comment? comment : null))
 }).select("id").then(function(res){
 if(res.error) throw res.error;
 try{ delete portfolioCache[o.artist_id]; }catch(e){}
@@ -10390,6 +10455,7 @@ loadMyOrders(); return;
 delete submit.dataset.sending;
 submit.disabled=false; submit.textContent="送出評價";
 starBtns.forEach(function(b){ b.disabled=false; }); ta.disabled=false;
+(tagBtns||[]).forEach(function(b){ b.disabled=false; });
 toast("評價送出失敗："+zhError(err));
 });
 }
@@ -11877,10 +11943,13 @@ var artistRow=a
 +'<div class="home-review-actions">'+favBtnHtml(a)+worksBtn(a)+commissionBtn(a)+'</div>'
 : '<div class="home-review-foot"><span class="home-review-meta">給 <b>'+escHtml(artistName)+'</b></span>'
 +'<button type="button" class="btn btn-ink" data-home-review-artist="'+escHtml(String(r.artist_id||""))+'">看他的作品</button></div>';
+var pc=parseReviewComment(r.comment);
 return '<article class="home-review-card" data-home-review-card="'+escHtml(String(r.artist_id||""))+'">'
 +'<div class="review-head"><span class="review-stars" aria-label="'+escHtml(String(rating))+' 顆星">'+starsText(rating)+'</span>'
 +(r.created_at?'<span class="review-when">'+escHtml(fmtDateTime(r.created_at))+'</span>':"")+'</div>'
-+(r.comment?'<p class="review-text">'+escHtml(r.comment)+'</p>':'<p class="review-text">（買家只留了星等，沒有寫文字）</p>')
++reviewTagsHtml(pc.tags)
++(pc.text?'<p class="review-text">'+escHtml(pc.text)+'</p>'
+:(pc.tags.length? "" : '<p class="review-text">（買家只留了星等，沒有寫文字）</p>'))
 +'<div class="home-review-meta">'+escHtml(buyerName)+' 完成委託後留下的評價</div>'
 +artistRow
 +'</article>';
@@ -13472,14 +13541,15 @@ return head+avg+spotHtml+'<p class="sched-line">評價暫時載入不了，稍�
 if(!reviews.rows||!reviews.rows.length)
 return head+avg+spotHtml+'<p class="sched-line">尚無評價。完成第一筆委託後，買家的評價會出現在這裡。</p></div>';
 var homeIds=dashReviewSpot(reviews,home,meId).homeIds;
-return head+avg+spotHtml+reviews.rows.map(function(r){
+return head+avg+spotHtml+reviewTagSummaryHtml(reviews.rows)+reviews.rows.map(function(r){
+var pc=parseReviewComment(r.comment);
 return '<div class="review-item"><div class="review-head">'
 +'<span class="review-stars" aria-label="'+escHtml(String(r.rating))+' 顆星">'+starsText(r.rating)+'</span>'
 +'<span class="review-who">'+escHtml(r.buyerName||"買家")+'</span>'
 +(r.id&&homeIds[r.id]? '<span class="review-home-badge">首頁展示中</span>' : "")
 +(r.created_at? '<span class="review-when">'+escHtml(fmtDateTime(r.created_at))+'</span>' : "")
-+'</div>'
-+(r.comment? '<p class="review-text">'+escHtml(r.comment)+'</p>' : "")
++'</div>'+reviewTagsHtml(pc.tags)
++(pc.text? '<p class="review-text">'+escHtml(pc.text)+'</p>' : "")
 +'</div>';
 }).join("")+'</div>';
 }

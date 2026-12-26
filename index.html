@@ -3054,6 +3054,30 @@
 </tbody>
 </table>
 <p class="note" style="margin-top:10px">下單等級照完成委託數自動升級，徽章顯示在委託護照與個人檔案。楓葉只能在站內使用，不能換現金。</p>
+<div class="earn-calc" id="buyerCalc">
+<h3>先算清楚：委託完成，你拿回多少楓葉？</h3>
+<p class="earn-sub">在社團委託，完成一單什麼都不留。在三筆，每完成一單都有楓葉回饋，下單等級越高加成越多。填你已完成的委託數、每單金額與每月委託數，當場算給你看。</p>
+<div class="earn-grid">
+<label>已完成委託數<input type="number" id="buyerDone" min="0" max="100000" step="1" value="0" inputmode="numeric"></label>
+<label>每單金額（NT$）<input type="number" id="buyerAmount" min="0" max="10000000" step="50" value="1000" inputmode="numeric"></label>
+<label>每月委託幾單<input type="number" id="buyerPerMonth" min="0" max="1000" step="1" value="2" inputmode="numeric"></label>
+</div>
+<div class="earn-presets" aria-label="常用金額">
+<button type="button" data-buyer-preset="200">頭貼起價 NT$200</button>
+<button type="button" data-buyer-preset="800">半身起價 NT$800</button>
+<button type="button" data-buyer-preset="1000">全身起價 NT$1,000</button>
+<button type="button" data-buyer-preset="3000">NT$3,000</button>
+</div>
+<div class="earn-out" aria-live="polite">
+<div class="earn-box"><div class="k">目前下單等級・回饋</div><div class="v" id="buyerLevelOut">—</div></div>
+<div class="earn-box"><div class="k">每單拿回楓葉</div><div class="v" id="buyerPerOrder">—</div></div>
+<div class="earn-box"><div class="k">每月拿回（約）</div><div class="v" id="buyerMonthly">—</div></div>
+<div class="earn-box"><div class="k">標示 95 折時你付</div><div class="v" id="buyerPay95">—</div></div>
+</div>
+<p class="earn-next" id="buyerNext"></p>
+<p class="earn-note">試算口徑：楓葉回饋照訂單金額計算（基礎 1%＋下單等級加成），1 楓葉＝NT$0.01 等值、只能在站內使用，不能換現金；95 折差額由平台出、繪師收入不打折。實際發放以訂單完成時顯示為準。</p>
+<p style="margin:12px 0 0"><button type="button" class="btn btn-blue" data-go="artists">去找繪師，累積下一級</button></p>
+</div>
 
 <div class="rule-list">
 <div class="rule-row"><h3>95 折</h3>
@@ -5353,6 +5377,68 @@ renderEarnCalc();
 });
 renderEarnCalc();
 }catch(e){ /* 試算失敗不擋招募頁 */ }
+})();
+/* 買家楓葉回饋試算（價格與規則頁）：口徑只用 BUYER_LEVELS，不另定數字。
+   基礎 1%＋等級加成，1 楓葉＝NT$0.01 等值、站內使用；95折買家付 95%。 */
+var BUYER_CALC_KEY="sanbi-buyer-calc-v1";
+function renderBuyerCalc(){
+var doneEl=document.getElementById("buyerDone"),
+amtEl=document.getElementById("buyerAmount"),
+perEl=document.getElementById("buyerPerMonth");
+if(!doneEl||!amtEl||!perEl) return;
+var done=Math.floor(earnCalcNum(doneEl.value,0,100000,0)),
+amount=earnCalcNum(amtEl.value,0,10000000,0),
+perMonth=Math.floor(earnCalcNum(perEl.value,0,1000,0));
+var lv=buyerLevel(done),pct=1+lv.coinBonus;
+var leavesPer=amount*pct/100/0.01;
+function leafText(n){ return Math.round(n).toLocaleString("zh-Hant-TW")+" 片（約 NT$"
++Math.round(n*0.01).toLocaleString("zh-Hant-TW")+" 等值）"; }
+document.getElementById("buyerLevelOut").textContent=
+lv.name+"・回饋 "+pct.toFixed(1).replace(/\.0$/,"")+"%";
+document.getElementById("buyerPerOrder").textContent=leafText(leavesPer);
+document.getElementById("buyerMonthly").textContent=leafText(leavesPer*perMonth);
+document.getElementById("buyerPay95").textContent=NT(amount*0.95);
+var nextEl=document.getElementById("buyerNext"),extra="";
+if(done>=8) extra="你已享有客服優先與 95 折名額優先。";
+if(lv.next){
+var nextPct=1+(lv.next.coinBonus||0);
+var gainLeaves=amount*(nextPct-pct)/100/0.01*perMonth;
+nextEl.innerHTML="再完成 <b>"+lv.toNext+" 筆</b>升"+escHtml(lv.next.name)
++"，回饋變 <b>"+nextPct.toFixed(1).replace(/\.0$/,"")+"%</b>"
++(gainLeaves>0? "；照目前委託量，每月約多拿 <b>"+leafText(gainLeaves)+"</b>。" : "。")
++(lv.next.name==="下單高中生"? "高中生起還有客服優先與 95 折名額優先。" : "")
++(extra? " "+extra : "");
+}else{
+nextEl.textContent="已是最高下單等級，回饋最高。"+(extra? " "+extra : "");
+}
+try{ localStorage.setItem(BUYER_CALC_KEY,JSON.stringify(
+{done:done,amount:amount,perMonth:perMonth})); }catch(e){}
+}
+(function initBuyerCalc(){
+try{
+var doneEl=document.getElementById("buyerDone");
+if(!doneEl) return;
+try{
+var saved=JSON.parse(localStorage.getItem(BUYER_CALC_KEY)||"null");
+if(saved&&typeof saved==="object"&&!Array.isArray(saved)){
+doneEl.value=Math.floor(earnCalcNum(saved.done,0,100000,0));
+document.getElementById("buyerAmount").value=earnCalcNum(saved.amount,0,10000000,1000);
+document.getElementById("buyerPerMonth").value=Math.floor(earnCalcNum(saved.perMonth,0,1000,2));
+}
+}catch(e){}
+["buyerDone","buyerAmount","buyerPerMonth"].forEach(function(id){
+var el=document.getElementById(id);
+el.addEventListener("input",renderBuyerCalc);
+el.addEventListener("change",renderBuyerCalc);
+});
+document.querySelectorAll("[data-buyer-preset]").forEach(function(btn){
+btn.addEventListener("click",function(){
+document.getElementById("buyerAmount").value=btn.getAttribute("data-buyer-preset");
+renderBuyerCalc();
+});
+});
+renderBuyerCalc();
+}catch(e){ /* 試算失敗不擋規則頁 */ }
 })();
 /* 品項全開：所有繪師一開始就能接全部品項 */
 function isUnlocked(a,pk){ return true; }

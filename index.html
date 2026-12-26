@@ -2784,6 +2784,64 @@
   .lofi-goal-head .pct,.lofi-week-head .cnt,.lofi-week-row.done .val{color:#7C4F22}
   .lofi-ach-item.locked{opacity:.72}
   .order-timeline-wrap.is-cancelled{opacity:.88}
+/* ---------- 繪師詳細介紹頁（專屬店面） ---------- */
+.apage{border-radius:18px;padding:18px 14px 26px;margin:6px 0 30px;background:#f3ead9;color:#2b2118}
+.apage-card{background:#fff9ee;color:#2b2118;border-radius:16px;padding:20px 18px;box-shadow:0 8px 24px rgba(43,33,24,.16);margin:0 auto 16px;max-width:980px}
+.apage .note,.apage-card .note{color:#4a3620}
+.apage-frame-none{border:2px solid rgba(43,33,24,.18)}
+.apage-frame-ink{border:3px solid #2b2118}
+.apage-frame-double{border:6px double #2b2118}
+.apage-frame-seal{border:3px solid #c0392b;outline:2px solid #c0392b;outline-offset:4px}
+.apage-frame-paper{border:2px dashed #8a6d3b;border-radius:6px 22px 6px 22px}
+.apage-frame-round{border:3px solid #2b2118;border-radius:36px}
+.apage-back{margin:0 auto 12px;max-width:980px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.apage-back .spacer{flex:1}
+.apage-head{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.apage-logo{width:128px;height:128px;border-radius:18px;overflow:hidden;flex:0 0 auto;background:#f3ead9;display:grid;place-items:center;border:2px solid rgba(43,33,24,.25)}
+.apage-logo img,.apage-logo svg{width:100%;height:100%;object-fit:cover;display:block}
+.apage-head-main{flex:1 1 280px;min-width:0}
+.apage-head-main h2{margin:0 0 6px;font-size:1.9rem;line-height:1.2;word-break:break-word}
+.apage-meta{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.apage-mascot{flex:0 0 auto;text-align:center}
+.apage-mascot .mascot-art{width:96px;height:96px;display:grid;place-items:center}
+.apage-mascot img{max-width:96px;max-height:96px;object-fit:contain}
+.apage-mascot figcaption{font-size:.82rem;color:#4a3620;font-weight:700}
+.apage-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.apage-actions .btn{min-height:44px}
+.apage-intro{white-space:pre-wrap;line-height:1.75;word-break:break-word}
+.apage-price-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.apage-price{border:2px solid rgba(43,33,24,.35);border-radius:12px;padding:12px;background:#fff}
+.apage-price b{font-size:1.15rem}
+.apage-price .btn{width:100%;margin-top:8px;min-height:44px}
+.apage-works{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.apage-work{padding:0;text-align:left;background:#fff;color:#2b2118;cursor:pointer;overflow:hidden}
+.apage-work img,.apage-work svg{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#f3ead9}
+.apage-work span{display:block;padding:8px 10px;font-weight:700;word-break:break-word}
+.apage-work small{display:block;padding:0 10px 10px;color:#4a3620}
+.apage-album h3,.apage-card>h3{margin-top:0}
+.work-detail{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(220px,.8fr);gap:18px;align-items:start}
+.work-detail img,.work-detail svg{width:100%;max-height:70vh;object-fit:contain;background:#f3ead9;border-radius:12px;display:block}
+.work-detail .wd-desc{white-space:pre-wrap;line-height:1.75}
+.apage-settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.apage-swatches{display:flex;gap:8px;flex-wrap:wrap}
+.apage-swatch{width:44px;height:44px;border-radius:10px;border:3px solid rgba(43,33,24,.35);cursor:pointer;padding:0}
+.apage-swatch[aria-pressed="true"]{border-color:#c0392b;outline:2px solid #c0392b;outline-offset:2px}
+.apage-choice-row{display:flex;gap:8px;flex-wrap:wrap}
+.apage-choice{min-height:44px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:10px;padding:6px 12px;font-weight:700;cursor:pointer}
+.apage-choice[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.apage-preview{border:2px dashed var(--line);border-radius:14px;padding:12px;margin-top:14px}
+.thumb-edit{display:grid;gap:6px;margin-top:8px}
+.thumb-edit input,.thumb-edit textarea{width:100%}
+@media (max-width:640px){
+.apage{padding:12px 8px 20px}
+.apage-card{padding:16px 12px}
+.apage-logo{width:96px;height:96px}
+.apage-head-main h2{font-size:1.5rem}
+.apage-mascot .mascot-art{width:72px;height:72px}
+.apage-mascot img{max-width:72px;max-height:72px}
+.work-detail{grid-template-columns:1fr}
+.apage-works{grid-template-columns:repeat(2,1fr)}
+}
 </style>
 </head>
 <body>
@@ -3123,6 +3181,12 @@
 </section>
 
 <!-- ============ 下單流程 ============ -->
+<section id="artist-page" class="tab-panel" aria-label="繪師詳細介紹" hidden>
+<div class="wrap">
+<div id="artistPageBody"><p class="note">載入繪師詳細介紹中…</p></div>
+</div>
+</section>
+
 <section id="order" class="tab-panel" aria-label="下單流程" hidden>
 <div class="wrap">
 <div class="sec-head">
@@ -3323,6 +3387,7 @@
 <button type="button" class="dash-tab" role="tab" data-dash="portfolio" aria-selected="false">作品集</button>
 <button type="button" class="dash-tab" role="tab" data-dash="messages" aria-selected="false">訊息</button>
 <button type="button" class="dash-tab" role="tab" data-dash="prices" id="dashTabPrices" aria-selected="false" hidden>我的價格</button>
+<button type="button" class="dash-tab" role="tab" data-dash="page" aria-selected="false">我的店面</button>
 <button type="button" class="dash-tab" role="tab" data-dash="settings" aria-selected="false">資料設定</button>
 </div>
 
@@ -3447,6 +3512,13 @@
 <button type="button" class="btn btn-blue" id="dashSavePrices">儲存價格</button>
 <span class="note" id="dashPricesNote" role="status" aria-live="polite"></span>
 </div>
+</div>
+</div>
+
+<div class="dash-panel" id="dashPanel-page" hidden>
+<div class="panel">
+<h3>我的店面（繪師詳細介紹頁）</h3>
+<div id="dashPageSettings"><p class="note">載入店面設定中…</p></div>
 </div>
 </div>
 
@@ -5531,9 +5603,7 @@ function bindCommission(el,a){
 var btn=el.querySelector("[data-commission]");
 if(btn && !btn.disabled){
 btn.addEventListener("click",function(){
-selectArtist(a.id);
-showTab("order");
-toast("已帶入繪師 "+a.name+"，在聊天室跟他說說需求吧");
+openArtistPage(a);
 });
 }
 }
@@ -6950,8 +7020,7 @@ bindFav(box,a);
 var comm=box.querySelector("[data-commission]");
 if(comm && !comm.disabled) comm.addEventListener("click",function(){
 closeCompare(true);
-selectArtist(a.id); showTab("order");
-toast("已帶入繪師 "+a.name+"，在聊天室跟他說說需求吧");
+openArtistPage(a);
 });
 });
 }
@@ -7193,10 +7262,7 @@ if(!row) return;
 bindWorks(row,r.a); bindFav(row,r.a); bindCmp(row,r.a);
 var comm=row.querySelector("[data-commission]");
 if(comm) comm.addEventListener("click",function(){
-selectArtist(r.a.id);
-if(isUnlocked(r.a,pkg)) selectPackage(pkg.id);
-showTab("order");
-toast("已帶入繪師 "+r.a.name+"（"+pkg.name+"），在聊天室跟他說需求吧");
+openArtistPage(r.a,{pkgId:pkg.id});
 });
 });
 $("matchEdit").addEventListener("click",function(){
@@ -7260,7 +7326,7 @@ function shareArtistLink(a){
 if(!a) return;
 var url=artistShareUrl(a);
 var title=(a.name||"繪師")+"｜三筆 SANBI";
-var text="我在三筆 SANBI 看到繪師「"+(a.name||"繪師")+"」，點連結直接看作品集、委託他：";
+var text="我在三筆 SANBI 看到繪師「"+(a.name||"繪師")+"」，點連結直接看詳細介紹、作品集和起價：";
 if(navigator.share){
 navigator.share({title:title,text:text,url:url}).catch(function(err){
 if(err && err.name==="AbortError") return; /* 使用者取消分享，不吵他 */
@@ -7280,7 +7346,7 @@ var a=findArtistByShareId(id);
 if(a){
 pendingArtistShareId=null;
 if(location.hash==="#artist/"+encodeURIComponent(id))
-openArtistPortfolio(a,null);
+openArtistPage(a);
 return;
 }
 pendingArtistShareId=null;
@@ -7292,7 +7358,7 @@ toast(loadFailed
 }
 function openArtistShare(id){
 var a=findArtistByShareId(id);
-if(a){ openArtistPortfolio(a,null); return; }
+if(a){ openArtistPage(a); return; }
 pendingArtistShareId=id;
 if(typeof sb==="undefined"||!sb){
 resolvePendingArtistShare(true);
@@ -7600,10 +7666,7 @@ btn.addEventListener("click",function(){ openArtistPortfolio(b,btn); });
 bindFav(card,b);
 var comm=card.querySelector("[data-commission]");
 if(comm&&!comm.disabled) comm.addEventListener("click",function(){
-closeArtistPortfolio();
-selectArtist(b.id);
-showTab("order");
-toast("已帶入繪師 "+b.name+"，在聊天室跟他說說需求吧");
+openArtistPage(b);
 });
 });
 var findBtn=body.querySelector("[data-similar-find]");
@@ -7613,6 +7676,9 @@ showTab("artists");
 });
 }
 function openArtistPortfolio(a,trigger){
+/* 2026-12-26 起作品集併入繪師詳細介紹頁，所有入口一致先進詳細頁 */
+openArtistPage(a);
+return;
 var modal=$("portfolioModal"), body=$("portfolioBody");
 if(!modal||!body||!a) return;
 if(!portfolioArtist || portfolioArtist.id!==a.id){
@@ -7788,10 +7854,7 @@ modal.addEventListener("click",function(e){ if(e.target===modal) closeArtistPort
 $("portfolioCommission").addEventListener("click",function(){
 var a=portfolioArtist;
 if(!a||a.status==="closed") return;
-closeArtistPortfolio();
-selectArtist(a.id);
-showTab("order");
-toast("已帶入繪師 "+a.name+"，在聊天室跟他說說需求吧");
+openArtistPage(a);
 });
 $("lightboxClose").addEventListener("click",function(){ closeLightbox(); });
 box.addEventListener("click",function(e){ if(e.target===box) closeLightbox(); });
@@ -7801,6 +7864,701 @@ if(!box.hidden) closeLightbox();
 else if(!modal.hidden) closeArtistPortfolio();
 });
 })();
+
+
+/* ---------- 繪師詳細介紹頁（專屬店面，2026-12-26 使用者下令） ----------
+   流程：點「委託他／看作品」先進詳細頁看介紹、作品集、單張作品，
+   按品項「選這個下單」才進下單頁（下單頁三原則不變）。
+   自訂：背景（色票/圖案/上傳圖）、logo、邊框、吉祥物、自我介紹長文、
+   單張作品標題/說明，繪師後台「我的店面」編輯、即時預覽。
+   儲存：先存這台裝置 localStorage（依繪師 id）；跨裝置公開需跑合併
+   SQL 第十五步（artist_page_settings + artworks.description），前端會
+   自動讀寫該表，表不存在就誠實降級本機，不壞頁。所有自訂文字跳脫、
+   圖片只收 https 或上傳後重繪的 data 圖，背景不執行任何程式。 */
+var PAGE_SETTINGS_KEY="sanbi-page-settings-v1";
+var PAGE_WORK_META_KEY="sanbi-work-meta-v1";
+var PAGE_BG_COLORS=[
+ {id:"cream",name:"奶油紙",css:"#f3ead9"},
+ {id:"sakura",name:"櫻花粉",css:"#fde3ee"},
+ {id:"mint",name:"薄荷",css:"#dff2e4"},
+ {id:"sky",name:"晴空",css:"#dce8fd"},
+ {id:"lavender",name:"薰衣草",css:"#e9e2f7"},
+ {id:"ink",name:"墨夜",css:"#2b2724"},
+ {id:"maple",name:"楓紅",css:"#f6d9c8"},
+ {id:"matcha",name:"抹茶",css:"#e4ecd2"}
+];
+var PAGE_BG_PATTERNS=[
+ {id:"none",name:"無圖案"},
+ {id:"dots",name:"圓點"},
+ {id:"grid",name:"方格紙"},
+ {id:"waves",name:"波浪線"},
+ {id:"stars",name:"小星星"}
+];
+var PAGE_FRAMES=[
+ {id:"none",name:"簡約細框"},
+ {id:"ink",name:"墨線框"},
+ {id:"double",name:"雙線框"},
+ {id:"seal",name:"紅印章框"},
+ {id:"paper",name:"紙籤虛線框"},
+ {id:"round",name:"圓角框"}
+];
+function mascotSvg(id){
+ var body={
+ maple:'<svg viewBox="0 0 100 100" role="img" aria-label="楓葉小子吉祥物"><path d="M50 8 L58 30 L80 20 L70 42 L92 44 L74 58 L86 76 L62 68 L58 92 L50 74 L42 92 L38 68 L14 76 L26 58 L8 44 L30 42 L20 20 L42 30 Z" fill="#e4572e" stroke="#2b2118" stroke-width="3" stroke-linejoin="round"/><circle cx="42" cy="52" r="4" fill="#2b2118"/><circle cx="58" cy="52" r="4" fill="#2b2118"/><path d="M42 64 Q50 70 58 64" fill="none" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/></svg>',
+ mountain:'<svg viewBox="0 0 100 100" role="img" aria-label="山山吉祥物"><path d="M8 82 L38 34 L52 56 L66 30 L92 82 Z" fill="#7fa6c9" stroke="#2b2118" stroke-width="3" stroke-linejoin="round"/><path d="M58 42 L66 30 L74 42 L68 46 L64 42 L60 46 Z" fill="#fff9ee"/><circle cx="44" cy="66" r="4" fill="#2b2118"/><circle cx="58" cy="66" r="4" fill="#2b2118"/><path d="M45 75 Q51 80 57 75" fill="none" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/><circle cx="82" cy="20" r="8" fill="#e4572e"/></svg>',
+ cat:'<svg viewBox="0 0 100 100" role="img" aria-label="店貓吉祥物"><path d="M24 34 L20 14 L40 24 M76 34 L80 14 L60 24" fill="#f2b705" stroke="#2b2118" stroke-width="3" stroke-linejoin="round"/><circle cx="50" cy="54" r="32" fill="#ffd166" stroke="#2b2118" stroke-width="3"/><circle cx="39" cy="52" r="4" fill="#2b2118"/><circle cx="61" cy="52" r="4" fill="#2b2118"/><path d="M45 64 Q50 68 55 64 M50 60 L50 64" fill="none" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/><path d="M14 58 L30 60 M16 70 L30 66 M86 58 L70 60 M84 70 L70 66" stroke="#2b2118" stroke-width="2.5" stroke-linecap="round"/></svg>',
+ star:'<svg viewBox="0 0 100 100" role="img" aria-label="星星吉祥物"><path d="M50 8 L61 38 L93 39 L67 59 L76 91 L50 72 L24 91 L33 59 L7 39 L39 38 Z" fill="#ffd166" stroke="#2b2118" stroke-width="3" stroke-linejoin="round"/><circle cx="43" cy="50" r="4" fill="#2b2118"/><circle cx="57" cy="50" r="4" fill="#2b2118"/><path d="M43 60 Q50 65 57 60" fill="none" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/></svg>',
+ pen:'<svg viewBox="0 0 100 100" role="img" aria-label="筆精靈吉祥物"><path d="M62 10 L88 36 L44 80 L22 86 L28 64 Z" fill="#7c4d9e" stroke="#2b2118" stroke-width="3" stroke-linejoin="round"/><path d="M28 64 L44 80 L22 86 Z" fill="#ffd166" stroke="#2b2118" stroke-width="3" stroke-linejoin="round"/><circle cx="58" cy="44" r="4" fill="#fff9ee"/><circle cx="70" cy="56" r="4" fill="#fff9ee"/><path d="M56 58 Q63 62 69 57" fill="none" stroke="#fff9ee" stroke-width="3" stroke-linecap="round"/></svg>'
+ };
+ return body[id]||body.maple;
+}
+var PAGE_MASCOTS=[
+ {id:"maple",name:"楓葉小子"},{id:"mountain",name:"山山"},
+ {id:"cat",name:"店貓"},{id:"star",name:"星星"},{id:"pen",name:"筆精靈"},
+ {id:"none",name:"不放吉祥物"}
+];
+function pageSafeImgUrl(u){
+ if(typeof u!=="string"||!u) return "";
+ if(/^https:\/\/[^\s"'<>]+$/i.test(u)) return u;
+ if(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u) && u.length<900000) return u;
+ return "";
+}
+function pageDefaultSettings(a){
+ var demo={
+  ati:{bg:"sakura",pattern:"dots",frame:"paper",mascot:"cat",mascotName:"店貓阿緹",
+   introLong:"嗨，我是阿緹，專畫 Q 版和貼圖！\n\n最喜歡把角色畫得圓圓軟軟的，表情包、頭貼、獸耳角色都可以找我。委託前先在聊天室把角色設定丟給我，髮型、服裝、想要的表情講清楚，我會先回你能不能畫、要多久。\n\n（這是示範繪師，介紹與作品都是示範資料。）"},
+  xiaokui:{bg:"matcha",pattern:"waves",frame:"round",mascot:"star",mascotName:"小葵的星星",
+   introLong:"我是小葵，用水彩畫日常。\n\n喜歡陽光、植物和毛小孩，插畫和寵物委託是我的主場。想要溫暖一點的畫面，來找我聊聊。\n\n（這是示範繪師，介紹與作品都是示範資料。）"},
+  milo:{bg:"sky",pattern:"grid",frame:"ink",mascot:"pen",mascotName:"像素筆",
+   introLong:"米洛，像素與遊戲立繪專門。\n\n頭貼、遊戲角色、機甲科幻都接，像素一格一格慢慢刻。把你的角色設定和想要的尺寸告訴我就行。\n\n（這是示範繪師，介紹與作品都是示範資料。）"},
+  haruko:{bg:"sakura",pattern:"stars",frame:"double",mascot:"cat",mascotName:"晴子的貓",
+   introLong:"晴子，日系少女漫風格。\n\n校園、戀愛、賽璐璐上色是我的拿手好戲。想要閃閃發亮的少女感，委託前先來聊天室說說你的角色故事。\n\n（這是示範繪師，介紹與作品都是示範資料。）"},
+  ashu:{bg:"mint",pattern:"none",frame:"ink",mascot:"mountain",mascotName:"山裡的阿樹",
+   introLong:"阿樹，厚塗奇幻系。\n\n獸耳、獸人、半寫實角色都可以，排單中請先看預計交稿日。需求越詳細，我畫得越接近你想像的樣子。\n\n（這是示範繪師，介紹與作品都是示範資料。）"},
+  luna:{bg:"lavender",pattern:"stars",frame:"seal",mascot:"star",mascotName:"露娜的月亮星",
+   introLong:"露娜 Luna，Q 版與 Vtuber 角色設計。\n\n萌系貼圖、直播用頭貼、角色三視圖都能聊。先把人設丟給我，我們一起把角色定下來。\n\n（這是示範繪師，介紹與作品都是示範資料。）"},
+  moyan:{bg:"cream",pattern:"none",frame:"double",mascot:"pen",mascotName:"墨言的筆",
+   introLong:"墨言，厚塗與角色設計。\n\n遊戲立繪、暗黑哥德、商用角色都接，排單較長，請先確認交稿時間再下單。\n\n（這是示範繪師，介紹與作品都是示範資料。）"},
+  youzi:{bg:"maple",pattern:"dots",frame:"paper",mascot:"cat",mascotName:"柚子貓",
+   introLong:"柚子，日系水彩插畫。\n\n目前暫停接單，可以先收藏或設開單提醒，重新開放時站內會提醒你。\n\n（這是示範繪師，介紹與作品都是示範資料。）"}
+ };
+ var d=(a&&demo[a.id])||{};
+ return {bg:d.bg||"cream",pattern:d.pattern||"none",frame:d.frame||"ink",
+  mascot:d.mascot||"maple",mascotName:d.mascotName||"",mascotImg:"",
+  logoImg:"",bgImg:"",introLong:d.introLong||""};
+}
+function pageSanitizeSettings(raw,a){
+ var d=pageDefaultSettings(a), s=(raw&&typeof raw==="object")? raw : {};
+ function pick(list,v,fb){ return list.some(function(x){return x.id===v;})? v : fb; }
+ return {
+  bg:pick(PAGE_BG_COLORS,s.bg,d.bg),
+  pattern:pick(PAGE_BG_PATTERNS,s.pattern,d.pattern),
+  frame:pick(PAGE_FRAMES,s.frame,d.frame),
+  mascot:pick(PAGE_MASCOTS,s.mascot,d.mascot),
+  mascotName:String(s.mascotName||d.mascotName||"").slice(0,30),
+  mascotImg:pageSafeImgUrl(s.mascotImg),
+  logoImg:pageSafeImgUrl(s.logoImg),
+  bgImg:pageSafeImgUrl(s.bgImg),
+  introLong:String(s.introLong!==undefined&&s.introLong!==null? s.introLong : d.introLong).slice(0,3000)
+ };
+}
+function pageSettingsMap(){
+ try{
+  var m=JSON.parse(localStorage.getItem(PAGE_SETTINGS_KEY)||"{}");
+  return (m&&typeof m==="object"&&!Array.isArray(m))? m : {};
+ }catch(e){ return {}; }
+}
+function pageSettingsFor(a){
+ if(!a) return pageDefaultSettings(null);
+ var key=artistShareId(a);
+ return pageSanitizeSettings(pageSettingsMap()[key],a);
+}
+function pageSaveSettingsLocal(a,settings){
+ try{
+  var m=pageSettingsMap();
+  m[artistShareId(a)]=pageSanitizeSettings(settings,a);
+  localStorage.setItem(PAGE_SETTINGS_KEY,JSON.stringify(m));
+  return true;
+ }catch(e){ return false; }
+}
+function pageWorkMetaMap(){
+ try{
+  var m=JSON.parse(localStorage.getItem(PAGE_WORK_META_KEY)||"{}");
+  return (m&&typeof m==="object"&&!Array.isArray(m))? m : {};
+ }catch(e){ return {}; }
+}
+function pageWorkMeta(workId){
+ var m=pageWorkMetaMap()[String(workId||"")];
+ if(!m||typeof m!=="object") return {title:"",desc:""};
+ return {title:String(m.title||"").slice(0,80),desc:String(m.desc||"").slice(0,1000)};
+}
+function pageSaveWorkMeta(workId,title,desc){
+ try{
+  var m=pageWorkMetaMap();
+  m[String(workId)]={title:String(title||"").slice(0,80),desc:String(desc||"").slice(0,1000)};
+  localStorage.setItem(PAGE_WORK_META_KEY,JSON.stringify(m));
+  return true;
+ }catch(e){ return false; }
+}
+function pageBgStyle(s){
+ var color=(PAGE_BG_COLORS.filter(function(c){return c.id===s.bg;})[0]||PAGE_BG_COLORS[0]).css;
+ var pat="";
+ if(s.pattern==="dots") pat="background-image:radial-gradient(rgba(43,33,24,.16) 2px,transparent 2.5px);background-size:22px 22px;";
+ else if(s.pattern==="grid") pat="background-image:linear-gradient(rgba(43,33,24,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(43,33,24,.10) 1px,transparent 1px);background-size:26px 26px;";
+ else if(s.pattern==="waves") pat="background-image:repeating-radial-gradient(circle at 0 50%,transparent 0,transparent 14px,rgba(43,33,24,.10) 15px,transparent 16px);background-size:36px 24px;";
+ else if(s.pattern==="stars") pat="background-image:radial-gradient(rgba(43,33,24,.22) 1.5px,transparent 2px),radial-gradient(rgba(196,57,43,.25) 1.5px,transparent 2px);background-size:34px 34px,52px 52px;background-position:0 0,14px 20px;";
+ var img=s.bgImg? "background-image:url('"+s.bgImg.replace(/["'\\()]/g,"")+"');background-size:cover;background-position:center;" : pat;
+ return "background-color:"+color+";"+img;
+}
+function pageMascotHtml(s){
+ if(s.mascotImg) return '<figure class="apage-mascot"><div class="mascot-art"><img src="'+escHtml(s.mascotImg)+'" alt="繪師吉祥物"></div>'
+  +(s.mascotName?'<figcaption>'+escHtml(s.mascotName)+'</figcaption>':"")+'</figure>';
+ if(s.mascot==="none") return "";
+ return '<figure class="apage-mascot"><div class="mascot-art">'+mascotSvg(s.mascot)+'</div>'
+  +(s.mascotName?'<figcaption>'+escHtml(s.mascotName)+'</figcaption>':"")+'</figure>';
+}
+function demoWorksFor(a){
+ var cats=[["頭貼範例","委託頭貼的示範作品：表情和配色先講好，交稿就是這個感覺。"],
+  ["Q版範例","Q 版全身示範，貼圖和頭貼都適合。"],
+  ["半身範例","半身構圖示範，服裝細節會在聊天室先確認。"],
+  ["全身範例","全身立繪示範，姿勢和道具可以客製。"]];
+ return [{title:"示範作品集",category:"示範",items:cats.map(function(c,i){
+  return {id:"demo-"+a.id+"-"+i,title:(a.name||"繪師")+"的"+c[0],desc:c[1]+"（示範資料）",
+   category:"示範",demoArt:a.art};
+ })}];
+}
+var pageArtist=null,pageAlbums=null,pageReviews=null,pageReviewState="ok",
+ pageSeq=0,pagePendingPkg=null,pageReturnHash="#artists",pageFlatWorks=[];
+function goOrderFromPage(a,pkgId){
+ if(!a||a.status==="closed") return;
+ selectArtist(a.id);
+ if(pkgId){ try{ selectPackage(pkgId); }catch(e){} }
+ showTab("order");
+ toast("已帶入繪師 "+a.name+"，在聊天室跟他說說需求吧");
+}
+function openArtistPage(a,opts){
+ opts=opts||{};
+ if(!a) return;
+ try{ closeArtistPortfolio(); }catch(e){}
+ try{ closeCompare(true); }catch(e){}
+ if(!pageArtist || pageArtist.id!==a.id){
+  var cur=location.hash||"";
+  if(cur.indexOf("#artist/")!==0 && cur!=="#artist-page") pageReturnHash=cur||"#artists";
+ }
+ pageArtist=a;
+ pagePendingPkg=opts.pkgId||null;
+ pageAlbums=null; pageReviews=null; pageReviewState="ok"; pageFlatWorks=[];
+ var seq=++pageSeq;
+ try{ markFavWorksSeen(a); }catch(e){}
+ renderArtistPage();
+ showView("artist-page",{keepHash:true});
+ try{
+  var h="#artist/"+encodeURIComponent(artistShareId(a));
+  if(location.hash!==h) history.pushState(null,"",h);
+ }catch(e){}
+ try{
+  var t=(a.name||"繪師")+"的詳細介紹｜三筆 SANBI";
+  if(typeof notify!=="undefined"&&notify&&typeof renderUnreadBadge==="function"){
+   notify.baseTitle=t; renderUnreadBadge();
+  }else document.title=t;
+ }catch(e){}
+ if(!a.real){
+  pageAlbums=demoWorksFor(a); pageReviews=[]; pageReviewState="demo";
+  renderArtistPage();
+  return;
+ }
+ var cached=portfolioCache[a.userId];
+ if(cached){
+  pageAlbums=cached.albums; pageReviews=cached.reviews; pageReviewState=cached.reviewState;
+  renderArtistPage();
+ }
+ loadArtistPageData(a,seq);
+ loadArtistPageSettingsRemote(a,seq);
+}
+function loadArtistPageSettingsRemote(a,seq){
+ if(!a.real||typeof sb==="undefined"||!sb) return;
+ Promise.resolve(sb.from("artist_page_settings").select("settings")
+  .eq("artist_id",a.userId).maybeSingle())
+ .then(function(res){
+  if(res.error||!res.data||!res.data.settings) return;
+  if(seq!==pageSeq||!pageArtist||pageArtist.id!==a.id) return;
+  /* 本機有自己剛改的設定時不被遠端舊值蓋掉（同裝置編輯優先） */
+  if(pageSettingsMap()[artistShareId(a)]) return;
+  pageSaveSettingsLocal(a,res.data.settings);
+  renderArtistPage();
+ }).catch(function(){});
+}
+function loadArtistPageData(a,seq){
+ if(typeof sb==="undefined"||!sb){
+  if(!pageAlbums){ pageAlbums=[]; pageReviews=[]; pageReviewState="error"; renderArtistPage(); }
+  return;
+ }
+ Promise.all([
+  sb.from("albums").select("id,title,category,created_at")
+   .eq("artist_id",a.userId).order("created_at",{ascending:true}),
+  sb.from("artworks").select("id,album_id,storage_path,title,is_cover,sort_order,created_at")
+   .eq("artist_id",a.userId)
+   .order("sort_order",{ascending:true}).order("created_at",{ascending:true}),
+  Promise.resolve(sb.from("reviews").select("id,buyer_id,rating,comment,created_at")
+   .eq("artist_id",a.userId).order("created_at",{ascending:false}).limit(10))
+   .then(function(r){return r;},function(){return {error:true,data:[]};}),
+  Promise.resolve(sb.from("artworks").select("id,description").eq("artist_id",a.userId))
+   .then(function(r){return r;},function(){return {error:true,data:[]};})
+ ]).then(function(results){
+  if(seq!==pageSeq||!pageArtist||pageArtist.id!==a.id) return;
+  if(results[0].error) throw results[0].error;
+  if(results[1].error) throw results[1].error;
+  var descById={};
+  if(results[3]&&!results[3].error)
+   (results[3].data||[]).forEach(function(w){ descById[w.id]=w.description||""; });
+  var albums=(results[0].data||[]).map(function(al){
+   return {id:al.id,title:al.title,category:al.category,items:[]};
+  });
+  var byId={}; albums.forEach(function(al){ byId[al.id]=al; });
+  (results[1].data||[]).forEach(function(w){
+   var al=byId[w.album_id]; if(!al) return;
+   var meta=pageWorkMeta(w.id);
+   al.items.push({id:w.id,title:meta.title||w.title||"",
+    desc:meta.desc||descById[w.id]||"",category:al.category||"",
+    url:sb.storage.from("portfolio").getPublicUrl(w.storage_path).data.publicUrl});
+  });
+  var revRes=results[2]||{error:true,data:[]};
+  var reviews=(revRes.error? [] : (revRes.data||[])).map(function(r){
+   return {rating:r.rating,comment:r.comment,created_at:r.created_at,
+    buyer_id:r.buyer_id,buyerName:"買家"};
+  });
+  var finish=function(){
+   if(seq!==pageSeq||!pageArtist||pageArtist.id!==a.id) return;
+   pageAlbums=albums; pageReviews=reviews;
+   pageReviewState=revRes.error? "error" : "ok";
+   portfolioCache[a.userId]={albums:albums,reviews:reviews,reviewState:pageReviewState};
+   renderArtistPage();
+  };
+  if(!reviews.length){ finish(); return; }
+  var buyerIds=reviews.map(function(r){return r.buyer_id;});
+  Promise.resolve(sb.from("public_profiles").select("id,nickname").in("id",buyerIds))
+  .then(function(r){
+   var nick={}; (r.error? [] : (r.data||[])).forEach(function(n){nick[n.id]=n.nickname;});
+   reviews.forEach(function(rv){ if(nick[rv.buyer_id]) rv.buyerName=nick[rv.buyer_id]; });
+   finish();
+  },function(){ finish(); });
+ }).catch(function(){
+  if(seq!==pageSeq||!pageArtist||pageArtist.id!==a.id) return;
+  if(!pageAlbums){ pageAlbums=[]; pageReviews=[]; pageReviewState="error"; renderArtistPage(); }
+ });
+}
+function pageWorksHtml(a,s){
+ if(pageAlbums===null)
+  return '<section class="apage-card apage-frame-'+s.frame+'"><h3>作品集</h3>'
+   +'<p class="note" role="status">載入作品中…</p></section>';
+ var withItems=pageAlbums.filter(function(al){return al.items.length;});
+ pageFlatWorks=[];
+ withItems.forEach(function(al){
+  al.items.forEach(function(it){
+   pageFlatWorks.push({title:it.title||al.title,desc:it.desc||"",
+    category:it.category||al.category||"",url:it.url||"",demoArt:it.demoArt||null,
+    albumTitle:al.title});
+  });
+ });
+ if(!withItems.length)
+  return '<section class="apage-card apage-frame-'+s.frame+'" id="apageWorks"><h3>作品集</h3>'
+   +'<p class="note">這位繪師還沒有公開作品，可以先在聊天室問問看範例。</p></section>';
+ var idx=0;
+ return '<section class="apage-card apage-frame-'+s.frame+'" id="apageWorks"><h3>作品集</h3>'
+  +'<p class="note">共 '+pageFlatWorks.length+' 張，點任何一張看詳細介紹。</p>'
+  +withItems.map(function(al){
+   return '<div class="apage-album"><h3>'+escHtml(al.title)
+    +(al.category?' <span class="tag">'+escHtml(al.category)+'</span>':"")
+    +' <span class="note">'+al.items.length+' 張</span></h3>'
+    +'<div class="apage-works">'
+    +al.items.map(function(it){
+     var i=idx++;
+     var media=it.url
+      ? '<img src="'+escHtml(it.url)+'" alt="'+escHtml(it.title||al.title)+' 作品圖" loading="lazy" decoding="async">'
+      : portrait(it.demoArt||a.art);
+     return '<button type="button" class="apage-work apage-frame-'+s.frame
+      +'" data-page-work="'+i+'" aria-label="看作品詳細介紹：'+escHtml(it.title||al.title)+'">'
+      +media+'<span>'+escHtml(it.title||al.title)+'</span>'
+      +(it.desc?'<small>'+escHtml(it.desc.slice(0,60))+(it.desc.length>60?"…":"")+'</small>':"")
+      +'</button>';
+    }).join("")+'</div></div>';
+  }).join("")+'</section>';
+}
+function renderArtistPage(){
+ var box=$("artistPageBody"); if(!box||!pageArtist) return;
+ var a=pageArtist, s=pageSettingsFor(a);
+ var closed=a.status==="closed";
+ var intro=s.introLong||a.intro||"";
+ var priceCards=PACKAGES.map(function(pk){
+  return '<div class="apage-price"><div>'+escHtml(pk.name)+'</div>'
+   +'<b>'+NT(displayPrice(a,pk))+'</b> 起'
+   +(a.lowTraffic?' <span class="disc-note">95折後</span>':"")
+   +(closed
+     ? '<button type="button" class="btn btn-ink" disabled>暫停接單</button>'
+     : '<button type="button" class="btn btn-blue" data-page-order="'+pk.id+'">選這個下單</button>')
+   +'</div>';
+ }).join("");
+ var sched="";
+ try{ sched=scheduleLineHtml(a); }catch(e){}
+ box.innerHTML=
+  '<div class="apage" style="'+pageBgStyle(s)+'">'
+  +'<div class="apage-back"><button type="button" class="btn btn-ink btn-small" id="apageBack">← 回去選其他繪師</button>'
+  +'<span class="spacer"></span>'
+  +(a.real?'':'<span class="demo">示範繪師</span>')
+  +'</div>'
+  +'<section class="apage-card apage-frame-'+s.frame+'">'
+  +'<div class="apage-head">'
+  +'<div class="apage-logo">'
+  +(s.logoImg? '<img src="'+escHtml(s.logoImg)+'" alt="'+escHtml(a.name||"繪師")+'的 logo">'
+             : avatarHtml(a))
+  +'</div>'
+  +'<div class="apage-head-main"><h2>'+escHtml(a.name||"繪師")+' '+artistBadgeHtml(a)+'</h2>'
+  +'<div class="apage-meta">'+ratingHtml(a)
+  +'<span>累計完成 <b>'+(a.done||0)+'</b> 單</span>'+levelBadgeHtml(a)
+  +verifiedBadgeHtml(a)
+  +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
+  +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
+  +(a.lowTraffic?'<span class="tag tag-mint">95折</span>':"")
+  +'</div>'
+  +artistReviewTagsHtml(a,3)
+  +((a.styles&&a.styles.length)
+    ? '<div class="tags">'+a.styles.map(function(t){return "<span>"+escHtml(t)+"</span>";}).join("")+'</div>' : "")
+  +sched
+  +'<div class="apage-actions">'
+  +favBtnHtml(a)
+  +(closed? watchBtnHtml(a) : "")
+  +cmpBtnHtml(a)
+  +'<button type="button" class="btn btn-ink" id="apageShare">分享這位繪師</button>'
+  +(closed? ""
+    : '<button type="button" class="btn btn-ink" id="apageChat">先聊需求</button>'
+     +'<button type="button" class="btn btn-blue" id="apageOrder">委託他・去下單</button>')
+  +'</div></div>'
+  +pageMascotHtml(s)
+  +'</div>'
+  +(intro? '<h3 style="margin:18px 0 6px">繪師介紹</h3><p class="apage-intro">'+escHtml(intro)+'</p>' : "")
+  +trustCardHtml(a)
+  +'</section>'
+  +'<section class="apage-card apage-frame-'+s.frame+'"><h3>品項起價（價格先講好）</h3>'
+  +'<div class="apage-price-grid">'+priceCards+'</div>'
+  +'<p class="note">最終金額在下單頁一次顯示；委託款先全額交平台保管，確認交稿後才撥款。'
+  +(a.lowTraffic?"標示 95 折的價格已套折扣，繪師收入不打折。":"")+'</p></section>'
+  +pageWorksHtml(a,s)
+  +'<section class="apage-card apage-frame-'+s.frame+'">'
+  +(pageReviews===null
+    ? '<h3>買家評價</h3><p class="note" role="status">載入評價中…</p>'
+    : pageReviewState==="demo"
+      ? '<h3>買家評價</h3><p class="note">示範繪師的評價為示範資料；真繪師完成委託後，買家評價會累積在這裡。</p>'
+      : portfolioReviewsHtml(pageReviews,pageReviewState))
+  +'</section>'
+  +'<div class="apage-card apage-frame-'+s.frame+'">'+portfolioSimilarHtml(a)+'</div>'
+  +'</div>';
+ bindArtistPage(box,a);
+}
+function bindArtistPage(box,a){
+ var back=box.querySelector("#apageBack");
+ if(back) back.addEventListener("click",function(){
+  showView("artists");
+ });
+ var share=box.querySelector("#apageShare");
+ if(share) share.addEventListener("click",function(){ shareArtistLink(a); });
+ bindFav(box,a);
+ try{ bindCmp(box,a); }catch(e){}
+ box.querySelectorAll("[data-watch]").forEach(function(btn){
+  btn.addEventListener("click",function(){ toggleWatchArtist(a); });
+ });
+ var chat=box.querySelector("#apageChat");
+ if(chat) chat.addEventListener("click",function(){ goOrderFromPage(a,pagePendingPkg); });
+ var order=box.querySelector("#apageOrder");
+ if(order) order.addEventListener("click",function(){ goOrderFromPage(a,pagePendingPkg); });
+ box.querySelectorAll("[data-page-order]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   goOrderFromPage(a,btn.getAttribute("data-page-order"));
+  });
+ });
+ box.querySelectorAll("[data-page-work]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   openWorkDetail(Number(btn.getAttribute("data-page-work")));
+  });
+  var img=btn.querySelector("img");
+  if(img) img.addEventListener("error",function(){
+   var cap=btn.querySelector("span");
+   if(cap) cap.textContent="這張圖載入失敗，點其他作品看看";
+   btn.disabled=true;
+  });
+ });
+ /* 同風格推薦：看作品/委託他都先進對方詳細頁 */
+ box.querySelectorAll("[data-similar-card]").forEach(function(card){
+  var b=ARTISTS.filter(function(x){return String(x.id)===card.getAttribute("data-similar-card");})[0];
+  if(!b) return;
+  card.querySelectorAll("[data-similar-works],[data-works]").forEach(function(btn){
+   btn.addEventListener("click",function(){ openArtistPage(b); });
+  });
+  bindFav(card,b);
+  var comm=card.querySelector("[data-commission]");
+  if(comm&&!comm.disabled) comm.addEventListener("click",function(){ openArtistPage(b); });
+  card.querySelectorAll("[data-watch]").forEach(function(btn){
+   btn.addEventListener("click",function(){ toggleWatchArtist(b); });
+  });
+ });
+ var findBtn=box.querySelector("[data-similar-find]");
+ if(findBtn) findBtn.addEventListener("click",function(){ showView("artists"); });
+}
+var workDetailIdx=0;
+function openWorkDetail(i){
+ if(!pageFlatWorks.length) return;
+ workDetailIdx=Math.max(0,Math.min(pageFlatWorks.length-1,i||0));
+ renderWorkDetail();
+ showView("artist-page",{keepHash:true});
+ window.scrollTo(0,0);
+}
+function renderWorkDetail(){
+ var box=$("artistPageBody"); if(!box||!pageArtist||!pageFlatWorks.length) return;
+ var a=pageArtist, s=pageSettingsFor(a), w=pageFlatWorks[workDetailIdx];
+ var media=w.url
+  ? '<img src="'+escHtml(w.url)+'" alt="'+escHtml(w.title)+' 作品圖">'
+  : portrait(w.demoArt||a.art);
+ box.innerHTML=
+  '<div class="apage" style="'+pageBgStyle(s)+'">'
+  +'<div class="apage-back"><button type="button" class="btn btn-ink btn-small" id="wdBack">← 回'
+  +escHtml(a.name||"繪師")+'的詳細介紹</button><span class="spacer"></span>'
+  +'<span class="note">第 '+(workDetailIdx+1)+' / '+pageFlatWorks.length+' 張</span></div>'
+  +'<section class="apage-card apage-frame-'+s.frame+'"><div class="work-detail">'
+  +'<div>'+media+'</div>'
+  +'<div><h2 style="margin-top:0">'+escHtml(w.title)+'</h2>'
+  +'<div class="apage-meta">'
+  +(w.albumTitle?'<span class="tag">相簿：'+escHtml(w.albumTitle)+'</span>':"")
+  +(w.category?'<span class="tag">'+escHtml(w.category)+'</span>':"")
+  +'<span>'+escHtml(a.name||"繪師")+'</span>'+levelBadgeHtml(a)
+  +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span></div>'
+  +(w.desc? '<p class="wd-desc">'+escHtml(w.desc)+'</p>'
+          : '<p class="note">這張作品還沒有詳細介紹，想知道更多可以在聊天室問繪師。</p>')
+  +'<div class="apage-actions">'
+  +'<button type="button" class="btn btn-ink" id="wdPrev"'+(workDetailIdx<=0?" disabled":"")+'>← 上一張</button>'
+  +'<button type="button" class="btn btn-ink" id="wdNext"'
+  +(workDetailIdx>=pageFlatWorks.length-1?" disabled":"")+'>下一張 →</button>'
+  +(a.status==="closed"? watchBtnHtml(a)
+    : '<button type="button" class="btn btn-blue" id="wdOrder">委託他・去下單</button>')
+  +'</div></div></div></section></div>';
+ var back=box.querySelector("#wdBack");
+ if(back) back.addEventListener("click",function(){ renderArtistPage(); window.scrollTo(0,0); });
+ var prev=box.querySelector("#wdPrev");
+ if(prev) prev.addEventListener("click",function(){ openWorkDetail(workDetailIdx-1); });
+ var next=box.querySelector("#wdNext");
+ if(next) next.addEventListener("click",function(){ openWorkDetail(workDetailIdx+1); });
+ var order=box.querySelector("#wdOrder");
+ if(order) order.addEventListener("click",function(){ goOrderFromPage(a,pagePendingPkg); });
+ box.querySelectorAll("[data-watch]").forEach(function(btn){
+  btn.addEventListener("click",function(){ toggleWatchArtist(a); });
+ });
+}
+/* 上傳圖消毒：只收 PNG/JPG/WebP、限 4MB，canvas 重繪縮放後才存，
+   夾帶內容不跟著進頁面；失敗就講明原因、不改原設定。 */
+function pageProcessImageFile(file,maxSide){
+ return new Promise(function(resolve,reject){
+  if(!file){ reject(new Error("沒有選到圖片")); return; }
+  if(!/^image\/(png|jpeg|webp)$/.test(file.type||"")){
+   reject(new Error("只收 PNG、JPG、WebP 圖片")); return;
+  }
+  if(file.size>4*1024*1024){ reject(new Error("圖片超過 4MB，請先縮小再上傳")); return; }
+  var url=URL.createObjectURL(file);
+  var img=new Image();
+  img.onload=function(){
+   try{
+    var scale=Math.min(1,(maxSide||1200)/Math.max(img.naturalWidth,img.naturalHeight));
+    var w=Math.max(1,Math.round(img.naturalWidth*scale));
+    var h=Math.max(1,Math.round(img.naturalHeight*scale));
+    var cv=document.createElement("canvas"); cv.width=w; cv.height=h;
+    cv.getContext("2d").drawImage(img,0,0,w,h);
+    URL.revokeObjectURL(url);
+    resolve(cv.toDataURL("image/webp",0.85));
+   }catch(e){ URL.revokeObjectURL(url); reject(new Error("圖片處理失敗，換一張試試")); }
+  };
+  img.onerror=function(){ URL.revokeObjectURL(url); reject(new Error("圖片讀不了，換一張試試")); };
+  img.src=url;
+ });
+}
+function pageUploadToStorage(kind,dataUrl){
+ /* SQL/bucket 就緒時把圖存 portfolio 公開桶 <user_id>/page/...，
+    回公開網址；任何一步失敗就回 null，呼叫端降級存本機並講明。 */
+ if(!currentUser||typeof sb==="undefined"||!sb) return Promise.resolve(null);
+ try{
+  var bin=atob(dataUrl.split(",")[1]||"");
+  var bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  var path=currentUser.id+"/page/"+kind+"-"+Date.now()+".webp";
+  return sb.storage.from("portfolio")
+   .upload(path,new Blob([bytes],{type:"image/webp"}),{upsert:true})
+   .then(function(res){
+    if(res.error) return null;
+    return sb.storage.from("portfolio").getPublicUrl(path).data.publicUrl||null;
+   }).catch(function(){ return null; });
+ }catch(e){ return Promise.resolve(null); }
+}
+
+/* ---------- 繪師後台「我的店面」自訂設定 ---------- */
+var pageEditSettings=null,pageEditFor=null;
+function myPageArtist(){
+ if(!currentUser) return null;
+ var a=ARTISTS.filter(function(x){return x.real&&x.userId===currentUser.id;})[0];
+ if(a) return a;
+ return {id:"real-"+currentUser.id,userId:currentUser.id,real:true,
+  name:displayName(),done:0,rating:0,status:"open",statusText:"接單中",
+  styles:(dashProfile&&dashProfile.styles)||[],
+  intro:(dashProfile&&dashProfile.intro)||"",lowTraffic:false,factor:1};
+}
+function renderPageSettings(){
+ var box=$("dashPageSettings"); if(!box) return;
+ var a=myPageArtist();
+ if(!a){ box.innerHTML='<p class="note">登入繪師帳號後就能自訂你的店面。</p>'; return; }
+ if(pageEditFor!==a.userId||!pageEditSettings){
+  pageEditFor=a.userId;
+  pageEditSettings=pageSettingsFor(a);
+ }
+ var s=pageEditSettings;
+ function swatches(){
+  return PAGE_BG_COLORS.map(function(c){
+   return '<button type="button" class="apage-swatch" data-page-bg="'+c.id
+    +'" style="background:'+c.css+'" aria-pressed="'+(s.bg===c.id)
+    +'" aria-label="背景色：'+c.name+'" title="'+c.name+'"></button>';
+  }).join("");
+ }
+ function choices(list,attr,cur){
+  return list.map(function(x){
+   return '<button type="button" class="apage-choice" '+attr+'="'+x.id
+    +'" aria-pressed="'+(cur===x.id)+'">'+escHtml(x.name)+'</button>';
+  }).join("");
+ }
+ box.innerHTML=
+  '<p class="note">買家點「委託他」會先進你的詳細介紹頁，再按下單。背景、logo、邊框、吉祥物和介紹都能自己改，下面即時預覽。'
+  +'儲存後先存在這台裝置；跨裝置公開給所有買家看，需站長跑完合併 SQL 第十五步，跑完會自動同步。</p>'
+  +'<div class="apage-settings-grid">'
+  +'<div class="field"><span class="flabel">背景顏色</span><div class="apage-swatches">'+swatches()+'</div></div>'
+  +'<div class="field"><span class="flabel">背景圖案</span><div class="apage-choice-row">'
+  +choices(PAGE_BG_PATTERNS,"data-page-pattern",s.pattern)+'</div></div>'
+  +'<div class="field"><span class="flabel">邊框樣式</span><div class="apage-choice-row">'
+  +choices(PAGE_FRAMES,"data-page-frame",s.frame)+'</div></div>'
+  +'<div class="field"><span class="flabel">吉祥物</span><div class="apage-choice-row">'
+  +choices(PAGE_MASCOTS,"data-page-mascot",s.mascot)+'</div>'
+  +'<label>吉祥物名字<input type="text" id="pageMascotName" maxlength="30" value="'
+  +escHtml(s.mascotName)+'" placeholder="例如：店貓阿緹"></label></div>'
+  +'<div class="field"><span class="flabel">上傳圖片（PNG/JPG/WebP，4MB 內，會自動縮放消毒）</span>'
+  +'<label>背景圖<input type="file" id="pageBgFile" accept="image/png,image/jpeg,image/webp"></label>'
+  +'<label>Logo<input type="file" id="pageLogoFile" accept="image/png,image/jpeg,image/webp"></label>'
+  +'<label>吉祥物 PNG<input type="file" id="pageMascotFile" accept="image/png,image/jpeg,image/webp"></label>'
+  +'<div class="dash-row"><button type="button" class="btn btn-ink btn-small" id="pageClearImgs">清除上傳圖</button></div></div>'
+  +'</div>'
+  +'<div class="field"><label for="pageIntroLong">自我介紹長文（顯示在詳細頁）</label>'
+  +'<textarea id="pageIntroLong" maxlength="3000" rows="7" placeholder="你的風格、擅長題材、交稿習慣、委託前想先講清楚的事，都可以寫在這裡。">'
+  +escHtml(s.introLong)+'</textarea></div>'
+  +'<div class="dash-row"><button type="button" class="btn btn-blue" id="pageSaveSettings">儲存店面設定</button>'
+  +'<button type="button" class="btn btn-ink" id="pagePreviewBtn">預覽買家頁面</button>'
+  +'<span class="note" id="pageSettingsNote" role="status" aria-live="polite"></span></div>'
+  +'<div class="apage-preview" id="pagePreviewBox" aria-label="店面即時預覽"></div>';
+ bindPageSettings(box,a);
+ paintPagePreview(a);
+}
+function paintPagePreview(a){
+ var box=$("pagePreviewBox"); if(!box||!pageEditSettings) return;
+ var s=pageEditSettings;
+ box.innerHTML='<p class="note" style="margin-top:0">即時預覽（買家看到的店面頭）</p>'
+  +'<div class="apage" style="'+pageBgStyle(s)+'">'
+  +'<section class="apage-card apage-frame-'+s.frame+'" style="margin-bottom:0">'
+  +'<div class="apage-head"><div class="apage-logo">'
+  +(s.logoImg? '<img src="'+escHtml(s.logoImg)+'" alt="logo 預覽">' : avatarHtml(a))
+  +'</div><div class="apage-head-main"><h2>'+escHtml(a.name||"繪師")+'</h2>'
+  +'<div class="apage-meta">'+levelBadgeHtml(a)
+  +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span></div>'
+  +(s.introLong? '<p class="apage-intro">'+escHtml(s.introLong.slice(0,160))
+    +(s.introLong.length>160?"…":"")+'</p>' : '<p class="note">自我介紹長文會顯示在這裡。</p>')
+  +'</div>'+pageMascotHtml(s)+'</div></section></div>';
+}
+function pageSettingsNote(msg){
+ var n=$("pageSettingsNote"); if(n) n.textContent=msg||"";
+}
+function bindPageSettings(box,a){
+ function refresh(){ renderPageSettings(); }
+ box.querySelectorAll("[data-page-bg]").forEach(function(b){
+  b.addEventListener("click",function(){ pageEditSettings.bg=b.getAttribute("data-page-bg"); refresh(); });
+ });
+ box.querySelectorAll("[data-page-pattern]").forEach(function(b){
+  b.addEventListener("click",function(){ pageEditSettings.pattern=b.getAttribute("data-page-pattern"); refresh(); });
+ });
+ box.querySelectorAll("[data-page-frame]").forEach(function(b){
+  b.addEventListener("click",function(){ pageEditSettings.frame=b.getAttribute("data-page-frame"); refresh(); });
+ });
+ box.querySelectorAll("[data-page-mascot]").forEach(function(b){
+  b.addEventListener("click",function(){
+   pageEditSettings.mascot=b.getAttribute("data-page-mascot");
+   if(pageEditSettings.mascot!=="none") pageEditSettings.mascotImg="";
+   refresh();
+  });
+ });
+ var nameInput=box.querySelector("#pageMascotName");
+ if(nameInput) nameInput.addEventListener("input",function(){
+  pageEditSettings.mascotName=nameInput.value.slice(0,30); paintPagePreview(a);
+ });
+ var intro=box.querySelector("#pageIntroLong");
+ if(intro) intro.addEventListener("input",function(){
+  pageEditSettings.introLong=intro.value.slice(0,3000); paintPagePreview(a);
+ });
+ [["#pageBgFile","bgImg","bg",1600],["#pageLogoFile","logoImg","logo",600],
+  ["#pageMascotFile","mascotImg","mascot",600]].forEach(function(cfg){
+  var input=box.querySelector(cfg[0]);
+  if(!input) return;
+  input.addEventListener("change",function(){
+   var file=input.files&&input.files[0];
+   if(!file) return;
+   pageSettingsNote("圖片處理中…");
+   pageProcessImageFile(file,cfg[3]).then(function(dataUrl){
+    return pageUploadToStorage(cfg[2],dataUrl).then(function(url){
+     pageEditSettings[cfg[1]]=url||dataUrl;
+     refresh();
+     pageSettingsNote(url
+      ? "圖片已上傳，記得按儲存店面設定。"
+      : "圖片已處理好先存在這台裝置（雲端上傳未就緒），記得按儲存。");
+    });
+   }).catch(function(err){
+    pageSettingsNote(err&&err.message? err.message : "圖片處理失敗，換一張試試");
+    input.value="";
+   });
+  });
+ });
+ var clear=box.querySelector("#pageClearImgs");
+ if(clear) clear.addEventListener("click",function(){
+  pageEditSettings.bgImg=""; pageEditSettings.logoImg=""; pageEditSettings.mascotImg="";
+  refresh(); pageSettingsNote("上傳圖已清除，記得按儲存。");
+ });
+ var save=box.querySelector("#pageSaveSettings");
+ if(save) save.addEventListener("click",function(){
+  var settings=pageSanitizeSettings(pageEditSettings,a);
+  pageEditSettings=settings;
+  var localOk=pageSaveSettingsLocal(a,settings);
+  if(!localOk){ pageSettingsNote("這台裝置存不下（空間不足或圖片太大），請清掉上傳圖再試。"); return; }
+  pageSettingsNote("已存在這台裝置，同步雲端中…");
+  if(!currentUser||typeof sb==="undefined"||!sb){
+   pageSettingsNote("已存在這台裝置；雲端同步需登入並跑完合併 SQL 第十五步。");
+   return;
+  }
+  var me=currentUser.id;
+  Promise.resolve(sb.from("artist_page_settings").upsert({
+   artist_id:me,settings:settings,updated_at:new Date().toISOString()
+  },{onConflict:"artist_id"})).then(function(res){
+   if(!currentUser||currentUser.id!==me) return;
+   pageSettingsNote(res.error
+    ? "已存在這台裝置；雲端同步未就緒（需站長跑完合併 SQL 第十五步），跑完後再按一次儲存就會公開。"
+    : "店面設定已儲存並同步，買家看得到你的新店面了。");
+  }).catch(function(){
+   pageSettingsNote("已存在這台裝置；雲端同步未就緒（需站長跑完合併 SQL 第十五步）。");
+  });
+ });
+ var prev=box.querySelector("#pagePreviewBtn");
+ if(prev) prev.addEventListener("click",function(){
+  pageSaveSettingsLocal(a,pageSanitizeSettings(pageEditSettings,a));
+  var real=ARTISTS.filter(function(x){return x.real&&x.userId===a.userId;})[0];
+  if(real) openArtistPage(real);
+  else toast("你的繪師資料還沒公開上架，先看下方即時預覽；審核通過後就能開買家頁面");
+ });
+}
 
 /* ---------- 本月繪師 ---------- */
 var COVER_ARTIST_ID="ati";
@@ -7815,9 +8573,7 @@ $("coverMeta").innerHTML=levelBadgeHtml(a)+"<span>評價 <b>★ "+a.rating.toFix
 +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+"</span>"
 +(a.lowTraffic?'<span class="tag tag-mint">95折</span>':"");
 $("coverCommission").addEventListener("click",function(){
-selectArtist(a.id);
-showTab("order");
-toast("已帶入本月繪師 "+a.name+"，在聊天室跟他說說需求吧");
+openArtistPage(a);
 });
 $("coverWorks").addEventListener("click",function(){ openArtistPortfolio(a,this); });
 var coverFav=$("coverFav");
@@ -8036,10 +8792,7 @@ function bindFastCommission(card,a,pkg){
 var btn=card.querySelector("[data-commission]");
 if(!btn || btn.disabled) return;
 btn.addEventListener("click",function(){
-selectArtist(a.id);
-try{ if(typeof selectPackage==="function") selectPackage(pkg.id); }catch(e){}
-showTab("order");
-toast("已帶入繪師 "+a.name+" 的"+pkg.name+"，在聊天室跟他說說需求吧");
+openArtistPage(a,{pkgId:pkg.id});
 });
 }
 /* 即時榜個人專區（收藏＋開單提醒合流）：關注的人不用自己對榜單——接單中、能接目前品項、
@@ -9922,15 +10675,9 @@ var btn=document.createElement("button"); btn.type="button";
 btn.className="btn btn-blue btn-small"; btn.textContent=label;
 btn.setAttribute("aria-label",label+"："+(a.name||"繪師"));
 btn.addEventListener("click",function(){
-selectArtist(a.id);
 var pkg=PACKAGES.filter(function(x){
 return x.id===REORDER_PKG_BY_TYPE[o.commission_type]; })[0];
-var brought=null;
-if(pkg && isUnlocked(a,pkg)){ selectPackage(pkg.id); brought=pkg; }
-showTab("order");
-toast(brought
-? "已帶入繪師 "+a.name+"（"+brought.name+"），在聊天室跟他說這次的需求吧"
-: "已帶入繪師 "+a.name+"，在聊天室跟他說這次的需求吧");
+openArtistPage(a,{pkgId:pkg? pkg.id : null});
 });
 return btn;
 }
@@ -12678,12 +13425,13 @@ dashTab=tab;
 document.querySelectorAll(".dash-tab").forEach(function(b){
 b.setAttribute("aria-selected", b.getAttribute("data-dash")===tab? "true":"false");
 });
-["overview","orders","schedule","portfolio","messages","prices","settings"].forEach(function(t){
+["overview","orders","schedule","portfolio","messages","prices","page","settings"].forEach(function(t){
 var el=$("dashPanel-"+t); if(el) el.hidden = t!==tab;
 });
 try{
 if(tab==="orders") loadMyQueue();
 if(tab==="schedule") enterSchedule();
+if(tab==="page" && typeof renderPageSettings==="function") renderPageSettings();
 }catch(e){ /* 單一分區失敗不拖垮後台 */ }
 }
 document.querySelectorAll(".dash-tab").forEach(function(b){
@@ -14657,7 +15405,16 @@ fig.innerHTML=
 ? '<button type="button" class="btn btn-ink" disabled>目前封面</button>'
 : '<button type="button" class="btn btn-ink" data-set-cover="'+it.id+'">設為封面</button>')
 +'<button type="button" class="btn btn-danger" data-delete-work="'+it.id+'">刪除</button>'
-+'</div>';
++'</div>'
++'<div class="thumb-edit"><label>作品標題（詳細頁顯示）'
++'<input type="text" maxlength="80" data-work-title="'+it.id+'" value="'
++escHtml(it.name||"")+'" placeholder="例如：夏日頭貼"></label>'
++'<label>作品詳細介紹'
++'<textarea maxlength="1000" rows="3" data-work-desc="'+it.id
++'" placeholder="這張作品的構圖、材質、委託時可以客製的部分…">'
++escHtml(it.desc||"")+'</textarea></label>'
++'<button type="button" class="btn btn-blue btn-small" data-save-work="'+it.id
++'">儲存標題與介紹</button></div>';
 grid.appendChild(fig);
 });
 grid.querySelectorAll("[data-set-cover]").forEach(function(b){
@@ -14691,6 +15448,41 @@ toast("已設定「"+al.name+"」的封面");
 setBusy(b,false);
 renderAlbumDetail(); renderAlbums();
 toast("封面設定失敗，原封面保持不變："+zhError(err));
+});
+});
+});
+grid.querySelectorAll("[data-save-work]").forEach(function(b){
+b.addEventListener("click",function(){
+var id=b.getAttribute("data-save-work");
+var it=al.items.filter(function(x){return x.id===id;})[0];
+if(!it) return;
+var titleEl=grid.querySelector('[data-work-title="'+id+'"]');
+var descEl=grid.querySelector('[data-work-desc="'+id+'"]');
+var title=titleEl? titleEl.value.trim().slice(0,80) : "";
+var desc=descEl? descEl.value.trim().slice(0,1000) : "";
+it.name=title||it.name; it.desc=desc;
+if(typeof pageSaveWorkMeta==="function") pageSaveWorkMeta(id,title,desc);
+if(typeof portfolioCache!=="undefined" && currentUser) delete portfolioCache[currentUser.id];
+if(!requireSb() || !currentUser){
+toast("標題與介紹已存在這台裝置，登入後再存一次會同步雲端");
+return;
+}
+setBusy(b,true,"儲存中…");
+sb.from("artworks").update({title:title,description:desc}).eq("id",id)
+.then(function(res){
+if(res.error && /description/.test(res.error.message||""))
+return sb.from("artworks").update({title:title}).eq("id",id)
+.then(function(r2){ return {error:r2.error,localOnly:true}; });
+return res;
+}).then(function(res){
+setBusy(b,false);
+if(res.error) throw res.error;
+toast(res.localOnly
+? "標題已同步；介紹先存在這台裝置，站長跑完合併 SQL 第十五步後再存一次就會公開"
+: "作品標題與介紹已儲存，詳細頁看得到");
+}).catch(function(err){
+setBusy(b,false);
+toast("雲端儲存失敗，已先存在這台裝置："+zhError(err));
 });
 });
 });
@@ -15260,7 +16052,9 @@ if(!al) return;
 al.items.push({
 id:w.id, kind:"img",
 url:sb.storage.from("portfolio").getPublicUrl(w.storage_path).data.publicUrl,
-name:w.title||w.storage_path.split("/").pop(),
+name:(typeof pageWorkMeta==="function" && pageWorkMeta(w.id).title)
+ || w.title||w.storage_path.split("/").pop(),
+desc:(typeof pageWorkMeta==="function")? pageWorkMeta(w.id).desc : "",
 storagePath:w.storage_path
 });
 if(w.is_cover) al.coverId=w.id;
@@ -22015,7 +22809,7 @@ try{
 /* ---------- 分頁切換（只切換顯示，狀態保留） ---------- */
 /* 下單頁不是分頁：只能按某繪師「委託他」進入（見 showView 路由守衛） */
 var TABS=["home","artists","pricing","focus"];
-var VIEWS=TABS.concat(["order","login","join","artist-apply","admin","messages","artist-dashboard","special-artist","id-policy","profile","settings","my-orders"]);
+var VIEWS=TABS.concat(["order","login","join","artist-apply","admin","messages","artist-dashboard","special-artist","id-policy","profile","settings","my-orders","artist-page"]);
 function panelFor(id){ return id==="home"? $("panel-home") : $(id); }
 function showTab(id, opts){ showView(id, opts); }
 function showView(id, opts){
@@ -22040,7 +22834,7 @@ else b.removeAttribute("aria-current");
 });
 /* 分頁標題跟著畫面走（書籤/歷史/分頁列分得出在哪頁）；未讀 (N) 前綴由 renderUnreadBadge 重套 */
 try{
-var VIEW_TITLES={home:"三筆 SANBI｜台灣繪師委託",artists:"找繪師｜三筆 SANBI",pricing:"價格與規則｜三筆 SANBI",order:"下單流程｜三筆 SANBI",login:"登入｜三筆 SANBI",join:"申請會員｜三筆 SANBI","artist-apply":"繪師資料申請｜三筆 SANBI",admin:"管理員後台｜三筆 SANBI",messages:"訊息｜三筆 SANBI","artist-dashboard":"繪師後台｜三筆 SANBI","special-artist":"特約繪師招募｜三筆 SANBI","id-policy":"身分證與個資保管規則｜三筆 SANBI",profile:"個人檔案｜三筆 SANBI",settings:"網站用戶設定｜三筆 SANBI",focus:"專注公園｜三筆 SANBI","my-orders":"我的委託｜三筆 SANBI"};
+var VIEW_TITLES={home:"三筆 SANBI｜台灣繪師委託",artists:"找繪師｜三筆 SANBI",pricing:"價格與規則｜三筆 SANBI",order:"下單流程｜三筆 SANBI","artist-page":"繪師詳細介紹｜三筆 SANBI",login:"登入｜三筆 SANBI",join:"申請會員｜三筆 SANBI","artist-apply":"繪師資料申請｜三筆 SANBI",admin:"管理員後台｜三筆 SANBI",messages:"訊息｜三筆 SANBI","artist-dashboard":"繪師後台｜三筆 SANBI","special-artist":"特約繪師招募｜三筆 SANBI","id-policy":"身分證與個資保管規則｜三筆 SANBI",profile:"個人檔案｜三筆 SANBI",settings:"網站用戶設定｜三筆 SANBI",focus:"專注公園｜三筆 SANBI","my-orders":"我的委託｜三筆 SANBI"};
 var viewTitle=VIEW_TITLES[id]||VIEW_TITLES.home;
 if(typeof notify!=="undefined" && notify && typeof renderUnreadBadge==="function"){
 notify.baseTitle=viewTitle; renderUnreadBadge();
@@ -22125,7 +22919,7 @@ var h=(location.hash||"").replace("#","");
 if(h==="cover") h="home";
 if(h==="schedule"){ h="artist-dashboard"; dashTab="schedule"; }
 if(h==="rules") h="pricing";
-if(h.indexOf("artist/")===0) h="artists";
+if(h.indexOf("artist/")===0) h="artist-page";
 return VIEWS.indexOf(h)>=0? h : "home";
 }
 /* 上一頁/下一頁/手動改 hash 也要切換畫面（原本沒有監聽，改 hash 沒反應） */
@@ -22133,7 +22927,6 @@ window.addEventListener("hashchange",function(){
 if(/access_token|type=(recovery|signup|magiclink|invite)/.test(location.hash||"")) return;
 var shareId=artistShareIdFromHash();
 if(shareId!==null){
-showView("artists",{keepHash:true,scroll:false});
 openArtistShare(shareId);
 return;
 }

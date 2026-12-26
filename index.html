@@ -1118,6 +1118,8 @@
   .similar-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.9rem;color:var(--sub)}
   .similar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto}
   .similar-actions .btn,.similar-actions .fav-btn,.similar-actions .watch-btn{min-height:44px}
+  .similar-budget{display:inline-block;background:var(--yellow);color:#20212E;border:1.5px solid var(--ink);border-radius:999px;padding:2px 10px;font-weight:900;font-size:.82rem}
+  .similar-budget.over{background:var(--paper);color:var(--ink);border-color:var(--line);font-weight:700}
   @media (max-width:760px){.similar-grid{grid-template-columns:1fr}}
   .review-box{margin-top:10px;border:1.5px dashed var(--line);border-radius:10px;padding:12px}
   .review-box h4{margin:0 0 8px;font-size:.95rem}
@@ -7397,39 +7399,84 @@ return '<div class="review-item"><div class="review-head">'
    不用關掉作品集回社團/列表重找——同風格、接單中的其他繪師直接列在
    作品集下方，價格/等級/評價先講好，一鍵看作品、收藏或委託他。
    真繪師頁只推真繪師（不拿示範充數）；示範頁推的人明講示範。 */
-function similarArtistsFor(a){
+/* 個人化：買家在找繪師選過的品項/預算（畫面現值優先，存檔備援）直接
+   用在同風格推薦——預算內的排前面、卡片講明在不在預算內。FB 社團
+   換一位繪師就要重講一次預算、重問一次價；這裡條件跟著人走。 */
+function similarBuyerPrefs(){
+try{
+var pkgId="",budget=0;
+var pkgEl=document.getElementById("filterPkg"),budEl=document.getElementById("filterBudget");
+if(pkgEl||budEl){
+pkgId=pkgEl?pkgEl.value:"";
+budget=budEl?(parseInt(budEl.value,10)||0):0;
+}else{
+var d=JSON.parse(localStorage.getItem("sanbi-find-prefs-v1")||"null");
+if(d&&typeof d==="object"&&!Array.isArray(d)){
+pkgId=typeof d.pkg==="string"?d.pkg:"";
+budget=parseInt(d.budget,10)||0;
+}
+}
+var pkg=null;
+for(var i=0;i<PACKAGES.length;i++) if(PACKAGES[i].id===pkgId) pkg=PACKAGES[i];
+if([200,300,500,800,1000,1500,2000,3000].indexOf(budget)<0) budget=0;
+return {pkg:pkg,budget:budget};
+}catch(e){ return {pkg:null,budget:0}; }
+}
+function similarArtistsFor(a,prefs){
 if(!a||typeof ARTISTS==="undefined") return [];
 var mine=[];
 (a.styles||a.tags||[]).forEach(function(t){
 if(typeof t==="string"&&t&&mine.indexOf(t)<0) mine.push(t); });
 if(!mine.length) return [];
+prefs=prefs||similarBuyerPrefs();
+var pricePkg=prefs.pkg||PACKAGES[0];
 return ARTISTS.map(function(x,i){
 if(!x||x===a||x.id===a.id||x.status==="closed") return null;
 if(a.real&&!x.real) return null;
 var theirs=x.styles||x.tags||[];
 var shared=mine.filter(function(t){ return theirs.indexOf(t)>=0; });
 if(!shared.length) return null;
-return {a:x,shared:shared,i:i};
+var price=displayPrice(x,pricePkg);
+return {a:x,shared:shared,i:i,price:price,
+within:prefs.budget? price<=prefs.budget : null};
 }).filter(Boolean).sort(function(x,y){
 return ((y.a.real?1:0)-(x.a.real?1:0))
+|| ((y.within?1:0)-(x.within?1:0))
 || y.shared.length-x.shared.length
 || ((isIdVerified(y.a)?1:0)-(isIdVerified(x.a)?1:0))
 || (y.a.rating||0)-(x.a.rating||0)
 || (y.a.done||0)-(x.a.done||0)
+|| ((prefs.pkg||prefs.budget)? x.price-y.price : 0)
 || x.i-y.i;
 }).slice(0,3);
 }
 function portfolioSimilarHtml(a){
 try{
 if(!((a.styles||a.tags||[]).filter(function(t){return typeof t==="string"&&t;}).length)) return "";
-var list=similarArtistsFor(a);
+var prefs=similarBuyerPrefs();
+var list=similarArtistsFor(a,prefs);
 var head='<section class="portfolio-similar" aria-label="同風格現在接單中的繪師"><h4>'
 +(a.status==="closed"?"這位暫停接單，同風格現在接單中":"同風格・現在接單中")+'</h4>';
 if(!list.length)
 return head+'<p class="portfolio-similar-sub">目前沒有同風格、接單中的'
 +(a.real?"真繪師":"繪師")+'可以推薦；先收藏這位，或到找繪師用風格篩選看看。</p>'
 +'<div class="similar-actions"><button type="button" class="btn btn-ink" data-similar-find>去找繪師看全部</button></div></section>';
-return head+'<p class="portfolio-similar-sub">看完覺得不合適不用關掉重找——這幾位擅長相同風格、現在接單中，起價先講好，看完作品就能直接委託他。</p>'
+var pricePkg=prefs.pkg||PACKAGES[0];
+var sub;
+if(prefs.pkg||prefs.budget){
+var cond=[prefs.pkg?prefs.pkg.name:"",prefs.budget?"NT$"+prefs.budget.toLocaleString("zh-TW")+" 內":""]
+.filter(Boolean).join("・");
+sub="依你選的 "+cond+" 排序——同風格、現在接單中，"
++(prefs.budget?"預算內的排前面，卡片直接講在不在預算內":"起價先講好")
++"，不用逐個問價。";
+if(prefs.budget&&!list.some(function(it){return it.within;})){
+var closest=Math.min.apply(null,list.map(function(it){return it.price;}));
+sub+="這幾位都超出預算，最接近的是 "+pricePkg.name+" "+NT(closest)+" 起。";
+}
+}else{
+sub="看完覺得不合適不用關掉重找——這幾位擅長相同風格、現在接單中，起價先講好，看完作品就能直接委託他。";
+}
+return head+'<p class="portfolio-similar-sub">'+escHtml(sub)+'</p>'
 +'<div class="similar-grid">'
 +list.map(function(it){
 var b=it.a;
@@ -7440,6 +7487,16 @@ return '<article class="similar-card" data-similar-card="'+escHtml(b.id)+'">'
 +(b.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
 +'<span class="status '+escHtml(b.status)+'">● '+escHtml(b.statusText)+'</span></div>'
 +'<div class="similar-meta">'+ratingHtml(b)+'<span>累計 <b>'+(b.done||0)+'</b> 單</span>'+fromPriceHtml(b)+'</div>'
++((prefs.pkg||prefs.budget)
+?'<div class="similar-meta"><span>'+escHtml(pricePkg.name)+' <b>'+NT(it.price)+'</b> 起'
++(b.lowTraffic?' <span class="disc-note">95折後</span>':"")+'</span>'
++(prefs.budget
+?(it.within
+?'<span class="similar-budget">✓ 在你的預算內</span>'
+:'<span class="similar-budget over">超出你的預算</span>')
+:"")
++'</div>'
+:"")
 +'<div class="similar-actions">'+favBtnHtml(b)+worksBtn(b)+commissionBtn(b)+'</div>'
 +'</article>';
 }).join("")

@@ -1098,6 +1098,19 @@
   .home-review-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .home-review-actions .btn,.home-review-actions .fav-btn,.home-review-actions .watch-btn{min-height:44px}
   @media (max-width:900px){.home-reviews-grid{grid-template-columns:1fr}}
+  /* 同風格接單中推薦：看完一位不用關掉重找 */
+  .portfolio-similar{margin-top:24px;border-top:1.5px solid var(--line);padding-top:16px}
+  .portfolio-similar h4{font-size:1rem;margin:0 0 6px}
+  .portfolio-similar-sub{color:var(--sub);font-size:.92rem;margin:0 0 12px}
+  .similar-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .similar-card{border:1.5px solid var(--line);border-radius:10px;padding:12px;background:var(--paper);display:flex;flex-direction:column;gap:6px}
+  .similar-name{border:0;background:none;padding:4px 2px;min-height:44px;font:inherit;font-weight:900;color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;text-align:left}
+  .similar-shared{color:var(--sub);font-size:.9rem;overflow-wrap:anywhere}
+  .similar-shared b{color:var(--ink)}
+  .similar-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.9rem;color:var(--sub)}
+  .similar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto}
+  .similar-actions .btn,.similar-actions .fav-btn,.similar-actions .watch-btn{min-height:44px}
+  @media (max-width:760px){.similar-grid{grid-template-columns:1fr}}
   .review-box{margin-top:10px;border:1.5px dashed var(--line);border-radius:10px;padding:12px}
   .review-box h4{margin:0 0 8px;font-size:.95rem}
   .star-picker{display:flex;gap:4px;flex-wrap:wrap}
@@ -7178,6 +7191,59 @@ return '<div class="review-item"><div class="review-head">'
 +'</div>';
 }).join("")+'</section>';
 }
+/* 同風格・現在接單中：買家看完一位繪師覺得不合適、或這位暫停接單時，
+   不用關掉作品集回社團/列表重找——同風格、接單中的其他繪師直接列在
+   作品集下方，價格/等級/評價先講好，一鍵看作品、收藏或委託他。
+   真繪師頁只推真繪師（不拿示範充數）；示範頁推的人明講示範。 */
+function similarArtistsFor(a){
+if(!a||typeof ARTISTS==="undefined") return [];
+var mine=[];
+(a.styles||a.tags||[]).forEach(function(t){
+if(typeof t==="string"&&t&&mine.indexOf(t)<0) mine.push(t); });
+if(!mine.length) return [];
+return ARTISTS.map(function(x,i){
+if(!x||x===a||x.id===a.id||x.status==="closed") return null;
+if(a.real&&!x.real) return null;
+var theirs=x.styles||x.tags||[];
+var shared=mine.filter(function(t){ return theirs.indexOf(t)>=0; });
+if(!shared.length) return null;
+return {a:x,shared:shared,i:i};
+}).filter(Boolean).sort(function(x,y){
+return ((y.a.real?1:0)-(x.a.real?1:0))
+|| y.shared.length-x.shared.length
+|| ((isIdVerified(y.a)?1:0)-(isIdVerified(x.a)?1:0))
+|| (y.a.rating||0)-(x.a.rating||0)
+|| (y.a.done||0)-(x.a.done||0)
+|| x.i-y.i;
+}).slice(0,3);
+}
+function portfolioSimilarHtml(a){
+try{
+if(!((a.styles||a.tags||[]).filter(function(t){return typeof t==="string"&&t;}).length)) return "";
+var list=similarArtistsFor(a);
+var head='<section class="portfolio-similar" aria-label="同風格現在接單中的繪師"><h4>'
++(a.status==="closed"?"這位暫停接單，同風格現在接單中":"同風格・現在接單中")+'</h4>';
+if(!list.length)
+return head+'<p class="portfolio-similar-sub">目前沒有同風格、接單中的'
++(a.real?"真繪師":"繪師")+'可以推薦；先收藏這位，或到找繪師用風格篩選看看。</p>'
++'<div class="similar-actions"><button type="button" class="btn btn-ink" data-similar-find>去找繪師看全部</button></div></section>';
+return head+'<p class="portfolio-similar-sub">看完覺得不合適不用關掉重找——這幾位擅長相同風格、現在接單中，起價先講好，看完作品就能直接委託他。</p>'
++'<div class="similar-grid">'
++list.map(function(it){
+var b=it.a;
+return '<article class="similar-card" data-similar-card="'+escHtml(b.id)+'">'
++'<button type="button" class="similar-name" data-similar-works aria-label="看'+escHtml(b.name||"繪師")+'的作品集">'+escHtml(b.name||"繪師")+'</button>'
++'<div class="similar-shared">共同風格 <b>'+it.shared.slice(0,4).map(escHtml).join("・")+'</b></div>'
++'<div class="similar-meta">'+levelBadgeHtml(b)+verifiedBadgeHtml(b)
++(b.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
++'<span class="status '+escHtml(b.status)+'">● '+escHtml(b.statusText)+'</span></div>'
++'<div class="similar-meta">'+ratingHtml(b)+'<span>累計 <b>'+(b.done||0)+'</b> 單</span>'+fromPriceHtml(b)+'</div>'
++'<div class="similar-actions">'+favBtnHtml(b)+worksBtn(b)+commissionBtn(b)+'</div>'
++'</article>';
+}).join("")
++'</div></section>';
+}catch(e){ return ""; }
+}
 function bindPortfolioBody(body){
 body.querySelectorAll("[data-lightbox]").forEach(function(btn){
 btn.addEventListener("click",function(){
@@ -7190,6 +7256,26 @@ var cap=btn.querySelector(".portfolio-cap");
 if(cap) cap.textContent="這張圖載入失敗，點其他作品看看";
 btn.disabled=true;
 });
+});
+body.querySelectorAll("[data-similar-card]").forEach(function(card){
+var b=ARTISTS.filter(function(x){ return String(x.id)===card.getAttribute("data-similar-card"); })[0];
+if(!b) return;
+card.querySelectorAll("[data-similar-works],[data-works]").forEach(function(btn){
+btn.addEventListener("click",function(){ openArtistPortfolio(b,btn); });
+});
+bindFav(card,b);
+var comm=card.querySelector("[data-commission]");
+if(comm&&!comm.disabled) comm.addEventListener("click",function(){
+closeArtistPortfolio();
+selectArtist(b.id);
+showTab("order");
+toast("已帶入繪師 "+b.name+"，在聊天室跟他說說需求吧");
+});
+});
+var findBtn=body.querySelector("[data-similar-find]");
+if(findBtn) findBtn.addEventListener("click",function(){
+closeArtistPortfolio();
+showTab("artists");
 });
 }
 function openArtistPortfolio(a,trigger){
@@ -7230,16 +7316,20 @@ $("portfolioClose").focus();
 if(!a.real){
 body.innerHTML=portfolioHeadHtml(a)
 +'<div class="portfolio-demo">'+portrait(a.art)+'</div>'
-+'<p class="portfolio-empty">這是示範繪師，圖片為示範圖；標示「真繪師」的卡片會顯示繪師自己上傳的相簿。</p>';
++'<p class="portfolio-empty">這是示範繪師，圖片為示範圖；標示「真繪師」的卡片會顯示繪師自己上傳的相簿。</p>'
++portfolioSimilarHtml(a);
+bindPortfolioBody(body);
 return;
 }
 var cached=portfolioCache[a.userId];
 if(cached){ body.innerHTML=portfolioHeadHtml(a)+portfolioAlbumsHtml(cached.albums)
-+portfolioReviewsHtml(cached.reviews,cached.reviewState); bindPortfolioBody(body); return; }
++portfolioReviewsHtml(cached.reviews,cached.reviewState)+portfolioSimilarHtml(a); bindPortfolioBody(body); return; }
 body.innerHTML=portfolioHeadHtml(a)+'<p class="portfolio-empty" role="status">載入作品中…</p>';
 if(typeof sb==="undefined"||!sb){
 body.innerHTML=portfolioHeadHtml(a)
-+'<p class="portfolio-empty">作品集暫時載入不了，可以先點「委託他」到聊天室跟繪師聊聊。</p>';
++'<p class="portfolio-empty">作品集暫時載入不了，可以先點「委託他」到聊天室跟繪師聊聊。</p>'
++portfolioSimilarHtml(a);
+bindPortfolioBody(body);
 return;
 }
 Promise.all([
@@ -7274,7 +7364,7 @@ portfolioCache[a.userId]={albums:albums,reviews:reviews,
 reviewState:(revRes.error? "error" : "ok")};
 if(seq!==portfolioSeq||$("portfolioModal").hidden) return;
 body.innerHTML=portfolioHeadHtml(a)+portfolioAlbumsHtml(albums)
-+portfolioReviewsHtml(reviews,revRes.error? "error" : "ok");
++portfolioReviewsHtml(reviews,revRes.error? "error" : "ok")+portfolioSimilarHtml(a);
 bindPortfolioBody(body);
 };
 if(!reviews.length){ finish(); return; }
@@ -7289,7 +7379,8 @@ finish();
 if(seq!==portfolioSeq||$("portfolioModal").hidden) return;
 body.innerHTML=portfolioHeadHtml(a)
 +'<p class="portfolio-empty">作品集載入失敗，請關閉後再點一次「看作品」重試，'
-+'或先點「委託他」到聊天室跟繪師聊聊。</p>';
++'或先點「委託他」到聊天室跟繪師聊聊。</p>'+portfolioSimilarHtml(a);
+bindPortfolioBody(body);
 });
 }
 function closeArtistPortfolio(){

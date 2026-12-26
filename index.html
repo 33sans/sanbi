@@ -2826,6 +2826,9 @@
 .work-detail img,.work-detail svg{width:100%;max-height:70vh;object-fit:contain;background:#f3ead9;border-radius:12px;display:block}
 .work-detail .wd-desc{white-space:pre-wrap;line-height:1.75}
 .wd-like-note{font-weight:700;color:#4a3620;line-height:1.65;margin:12px 0 0}
+.wd-like-info{margin:12px 0 0;border:2px solid #4a3620;border-radius:12px;
+  background:#fff8ea;color:#2b2118;padding:10px 12px;line-height:1.65;font-weight:700}
+.wd-like-info b{color:#8c2f39}
 .ord-ref-work{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 0;
   border:2px dashed var(--blue);border-radius:12px;padding:10px 12px;font-weight:700;
   background:color-mix(in srgb,var(--blue) 8%,var(--paper));color:var(--ink);overflow-wrap:anywhere}
@@ -2979,7 +2982,7 @@
 <p>下單時錢進平台，不直接進繪師帳戶。你確認交稿，平台才扣抽成撥款；沒交稿，錢不會先跑掉。</p></div>
 <span class="ledger-amt">先保管</span></div>
 <div class="ledger-row"><div><h3>標示 95 折，平台出折扣</h3>
-<p>買家付 95%，差額由平台補，繪師收入不打折。新繪師比較容易接到第一單，你也少付一點。</p></div>
+<p>買家付 95%，差額由平台補，繪師收入不打折。名額有限，你也少付一點。</p></div>
 <span class="ledger-amt">95折</span></div>
 </div>
 </div>
@@ -3105,8 +3108,8 @@
 <table class="price-table">
 <thead><tr><th>繪師等級</th><th>累計完成</th><th>抽成</th><th>福利</th></tr></thead>
 <tbody>
-<tr><td class="item">鋼鐵級繪師</td><td>入駐即是</td><td class="rate">20%</td><td>全品項可接；有機會標示 95 折（平台出折扣）優先被看見</td></tr>
-<tr><td class="item">銅級繪師</td><td>滿 10 單</td><td class="rate">18%</td><td>抽成下降；95 折曝光機會延續</td></tr>
+<tr><td class="item">鋼鐵級繪師</td><td>入駐即是</td><td class="rate">20%</td><td>全品項可接，起價地板最低</td></tr>
+<tr><td class="item">銅級繪師</td><td>滿 10 單</td><td class="rate">18%</td><td>抽成下降，起價地板提高</td></tr>
 <tr><td class="item">銀級繪師</td><td>滿 30 單</td><td class="rate">15%</td><td>等級徽章、排序優先曝光</td></tr>
 <tr><td class="item">金級繪師</td><td>滿 60 單</td><td class="rate">12%</td><td>每月封面繪師資格（平台付費）</td></tr>
 <tr><td class="item">白金級繪師</td><td>滿 100 單</td><td class="rate">10%</td><td>排序再優先</td></tr>
@@ -3963,7 +3966,7 @@
 <details class="calc-box" id="calcBox" open>
 <summary>平台試算 <span class="note">僅管理員可見 · 預算與封面費為試算值</span></summary>
 <div class="calc-inner">
-<p class="note">以各繪師等級代表品項的起價地板為代表單價；實際評估價更高時，金額等比放大。</p>
+<p class="note">以各繪師等級代表品項的起價地板為代表單價；實際評估價更高時，金額等比放大。95 折補貼由站長親自挑選給作品不錯但還沒被委託的繪師（後台手動開關），不是自動資格；占比照你實際給出的名額估。</p>
 <div class="calc">
 <div>
 <div class="field">
@@ -3982,7 +3985,7 @@
 <input type="range" id="mixFull" min="0" max="100" step="5" value="15">
 </div>
 <div class="field">
-<div class="range-row"><label for="calcNewShare">受補貼（95 折）訂單占比</label><span class="range-val" id="calcNewShareVal"></span></div>
+<div class="range-row"><label for="calcNewShare">站長挑選補貼（95 折）訂單占比</label><span class="range-val" id="calcNewShareVal"></span></div>
 <input type="range" id="calcNewShare" min="0" max="100" step="5" value="20">
 </div>
 <div class="field">
@@ -5079,21 +5082,21 @@ try{ buildStyleFilter(); buildStyleChips("dashStyles"); buildStyleChips("joinSty
 
 /* ---------- 資料（示範） ---------- */
 var ARTISTS=[
-{id:"ati", name:"阿緹", level:"新人", styles:["Q版","萌系","貼圖/表情包","獸耳","搞笑/迷因"], tags:["Q版","萌系","貼圖/表情包"], done:3, rating:5.0, status:"open", statusText:"接單中", factor:1, lowTraffic:true,
+{id:"ati", name:"阿緹", level:"新人", styles:["Q版","萌系","貼圖/表情包","獸耳","搞笑/迷因"], tags:["Q版","萌系","貼圖/表情包"], done:3, rating:5.0, status:"open", statusText:"接單中", factor:1, subsidy95:true,
 art:{img:"demo-chibi",bg:"#fde3ee",skin:"#ffe0c2",hair:"#f27ba7",hairBack:"sides",fringe:"peek",hat:"catear",hatColor:"#e85d8a",trim:"#fff1f6",coat:"#f45d3a",scarf:"#fff3d6",mitten:"#e85d8a",mouth:"cat",lashes:true,held:"cat",pants:"#5b6abf",boots:"#7a3b2e"}},
-{id:"xiaokui", name:"小葵", level:"新人", styles:["水彩","日系","日常","插畫","寵物/動物"], tags:["水彩","日系","日常"], done:2, rating:5.0, status:"open", statusText:"接單中", factor:1.2, lowTraffic:true,
+{id:"xiaokui", name:"小葵", level:"新人", styles:["水彩","日系","日常","插畫","寵物/動物"], tags:["水彩","日系","日常"], done:2, rating:5.0, status:"open", statusText:"接單中", factor:1.2, subsidy95:true,
 art:{img:"demo-watercolor",bg:"#eaf3d8",skin:"#f2c894",hair:"#6e9b3f",hairBack:"sides",fringe:"peek",hat:"beret",hatColor:"#e9a13b",flower:"#f27ba7",coat:"#4e7a5a",scarf:"#fff6e0",mitten:"#e9a13b",mouth:"open",held:"bouquet"}},
-{id:"milo", name:"米洛", level:"新人", styles:["像素","遊戲立繪","頭貼專門","機甲/科幻","少年漫"], tags:["像素","遊戲立繪","頭貼專門"], done:18, rating:4.9, status:"open", statusText:"接單中", factor:1.1, lowTraffic:true,
+{id:"milo", name:"米洛", level:"新人", styles:["像素","遊戲立繪","頭貼專門","機甲/科幻","少年漫"], tags:["像素","遊戲立繪","頭貼專門"], done:18, rating:4.9, status:"open", statusText:"接單中", factor:1.1, subsidy95:true,
 art:{img:"demo-pixel",bg:"#dce8fd",skin:"#ffdfc4",hair:"#3e63c8",hairTop:"spiky",hat:"headphones",acc:"#f2b705",coat:"#2e3a5c",hoodie:true,pixel:true,mitten:"#f2b705",mouth:"smile",held:"controller"}},
-{id:"haruko", name:"晴子", level:"進階", styles:["日系","少女漫","校園","戀愛","賽璐璐"], tags:["日系","少女漫","校園"], done:34, rating:4.9, status:"open", statusText:"接單中", factor:1.8, lowTraffic:false,
+{id:"haruko", name:"晴子", level:"進階", styles:["日系","少女漫","校園","戀愛","賽璐璐"], tags:["日系","少女漫","校園"], done:34, rating:4.9, status:"open", statusText:"接單中", factor:1.8, subsidy95:false,
 art:{img:"demo-haruko",bg:"#fdebd2",skin:"#ffe3c8",hair:"#8a5a3b",hairBack:"twin",fringe:"full",hat:"earmuffs",acc:"#d94f4f",coat:"#7c4d9e",scarf:"#ffffff",bow:"#d94f4f",mitten:"#d94f4f",mouth:"smile",lashes:true,held:"book"}},
-{id:"ashu", name:"阿樹", level:"進階", styles:["厚塗","奇幻/魔法","獸耳","半寫實","獸人"], tags:["厚塗","奇幻/魔法","獸耳"], done:64, rating:4.8, status:"queue", statusText:"排單中 · 約 7 天", factor:2, lowTraffic:false,
+{id:"ashu", name:"阿樹", level:"進階", styles:["厚塗","奇幻/魔法","獸耳","半寫實","獸人"], tags:["厚塗","奇幻/魔法","獸耳"], done:64, rating:4.8, status:"queue", statusText:"排單中 · 約 7 天", factor:2, subsidy95:false,
 art:{img:"demo-painterly",bg:"#ddeee6",skin:"#9c6642",blush:"#e88b6d",hair:"#2e2a26",hat:"hornHood",hood:"#3d6b4f",horn:"#d9b98a",coat:"#3d6b4f",furHem:true,scarf:"#c65d3b",mitten:"#c65d3b",mouth:"smile",brows:true,held:"brush",paint:"#37c8a3"}},
-{id:"luna", name:"露娜 Luna", level:"進階", styles:["Q版","日系","萌系","貼圖/表情包","Vtuber"], tags:["Q版","萌系","貼圖/表情包"], done:16, rating:5.0, status:"open", statusText:"接單中", factor:1.6, lowTraffic:false,
+{id:"luna", name:"露娜 Luna", level:"進階", styles:["Q版","日系","萌系","貼圖/表情包","Vtuber"], tags:["Q版","萌系","貼圖/表情包"], done:16, rating:5.0, status:"open", statusText:"接單中", factor:1.6, subsidy95:false,
 art:{img:"demo-luna",bg:"#e9e2f7",skin:"#ffe8d6",hair:"#7c4d9e",hairBack:"bob",fringe:"full",pin:"moon",coat:"#9b7ed9",scarf:"#ffd166",mitten:"#7c4d9e",mouth:"cat",lashes:true,held:"wand"}},
-{id:"moyan", name:"墨言", level:"精選", styles:["厚塗","半寫實","角色設計","遊戲立繪","暗黑/哥德"], tags:["厚塗","商用","立繪"], done:210, rating:5.0, status:"queue", statusText:"排單中 · 約 14 天", factor:3, lowTraffic:false, special:true,
+{id:"moyan", name:"墨言", level:"精選", styles:["厚塗","半寫實","角色設計","遊戲立繪","暗黑/哥德"], tags:["厚塗","商用","立繪"], done:210, rating:5.0, status:"queue", statusText:"排單中 · 約 14 天", factor:3, subsidy95:false, special:true,
 art:{img:"demo-moyan",bg:"#ede6da",skin:"#d9a066",hair:"#2b2724",hairBack:"bob",fringe:"full",glasses:true,coat:"#8c2f39",buttons:true,scarf:"#c9cdd6",mitten:"#5a5e6b",mouth:"flat",brows:true,held:"tablet"}},
-{id:"youzi", name:"柚子", level:"精選", styles:["日系","水彩","插畫","日常","平塗"], tags:["日系","全身","水彩"], done:178, rating:4.9, status:"closed", statusText:"暫停接單", factor:2.5, lowTraffic:false,
+{id:"youzi", name:"柚子", level:"精選", styles:["日系","水彩","插畫","日常","平塗"], tags:["日系","全身","水彩"], done:178, rating:4.9, status:"closed", statusText:"暫停接單", factor:2.5, subsidy95:false,
 art:{img:"demo-youzi",bg:"#fff0c9",skin:"#ffd9b0",hair:"#e8862e",hairBack:"sides",fringe:"peek",hat:"pompom",hatColor:"#17808a",trim:"#fff6e0",pin:"citrus",coat:"#f7e8c9",scarf:"#f2762e",mitten:"#e8862e",mouth:"open",held:"palette"}}
 ];
 /* 品項一開始全部可接（2026-12-25 使用者下令拿掉解鎖制度，改繪師等級）；
@@ -5362,8 +5365,10 @@ function loadMyRoles(){
 /* ---------- 繪師等級／下單等級（2026-12-25 使用者下令換制） ----------
    舊制「滿 15/30/50 單解鎖品項＋頭貼價格階梯」拿掉：頭貼/Q版/半身/全身
    一開始全部可接。繪師照累計完成單量升級，福利是抽成下降、起價地板
-   上升、徽章與排序優先曝光、金級以上封面資格；鋼鐵/銅級維持 95折
-   曝光優勢（資格條件不公開）。買家照完成委託數升下單等級，福利是
+   上升、徽章與排序優先曝光、金級以上封面資格。95折補貼不是等級福利、
+   也不是自動資格：站長親自挑選（作品不錯但還沒被委託的繪師才有機會），
+   管理員後台手動開關，公開頁只顯示 95折、不寫挑選方式。
+   買家照完成委託數升下單等級，福利是
    楓葉回饋加成、客服優先、95折名額優先。 */
 var ARTIST_LEVELS=[
 {name:"鋼鐵級繪師",need:0,rate:0.20,floors:{icon:200,chibi:200,half:800,full:1000}},
@@ -5588,11 +5593,11 @@ return Math.max(levelFloor(artist,pkg),assessed);
 }
 function displayPrice(artist,pkg){
 var price=assessedPrice(artist,pkg);
-return artist.lowTraffic? Math.round(price*(1-0.05)) : price;
+return artist.subsidy95? Math.round(price*(1-0.05)) : price;
 }
 function fromPriceHtml(a){
 return '<span class="from-price">頭貼 <b>'+NT(displayPrice(a,PACKAGES[0]))+'</b> 起'
-+(a.lowTraffic?' <span class="disc-note">95折後</span>':"")+"</span>";
++(a.subsidy95?' <span class="disc-note">95折後</span>':"")+"</span>";
 }
 function avatarHtml(a){
 return (a && a.coverUrl)
@@ -5793,7 +5798,7 @@ function favSnapshotOf(a){
 var prices={};
 PACKAGES.forEach(function(pk){ prices[pk.id]=displayPrice(a,pk); });
 return {prices:prices,level:artistLevel(a).index,
-status:a.status||"",low:!!a.lowTraffic};
+status:a.status||"",low:!!a.subsidy95};
 }
 function favDiffChanges(a,base){
 var cur=favSnapshotOf(a), out=[];
@@ -6971,13 +6976,13 @@ return '<th scope="col">'+escHtml(a.name)+" "+artistBadgeHtml(a)
 }).join("")+'</tr></thead><tbody>';
 html+='<tr><th scope="row">接單狀態</th>'+list.map(function(a){
 return '<td><span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span><br>'
-+levelBadgeHtml(a)+" "+escHtml(stageLabel(a))+(a.lowTraffic?' <span class="disc-note">95折</span>':"")+'</td>';
++levelBadgeHtml(a)+" "+escHtml(stageLabel(a))+(a.subsidy95?' <span class="disc-note">95折</span>':"")+'</td>';
 }).join("")+'</tr>';
 PACKAGES.forEach(function(pk){
 html+='<tr><th scope="row">'+pk.name+'起價</th>'+list.map(function(a){
 var price=displayPrice(a,pk);
 return cell(a.status!=="closed" && priceBest[pk.id]===price,
-"<b>"+NT(price)+"</b> 起"+(a.lowTraffic?' <span class="disc-note">95折後</span>':""),"價格最低");
+"<b>"+NT(price)+"</b> 起"+(a.subsidy95?' <span class="disc-note">95折後</span>':""),"價格最低");
 }).join("")+'</tr>';
 });
 html+='<tr><th scope="row">評價</th>'+list.map(function(a){
@@ -7136,7 +7141,7 @@ if(price<=matchState.budget){ score+=25; priceWhy=pkg.name+" "+NT(price)+" 起�
 else score-=Math.min(40,(price-matchState.budget)/25);
 }else priceWhy=pkg.name+" "+NT(price)+" 起";
 if(isIdVerified(a)){ score+=6; trustWhy="已通過身分驗證"; }
-if(a.lowTraffic){ score+=6; trustWhy=trustWhy? trustWhy+"・95折（平台出折扣）" : "95折（平台出折扣）"; }
+if(a.subsidy95){ score+=6; trustWhy=trustWhy? trustWhy+"・95折（平台出折扣）" : "95折（平台出折扣）"; }
 if(a.real) score+=8;
 score+=artistLevel(a).index*1.5; /* 等級高優先曝光（權重小，不壓過風格/預算） */
 try{ if(artistPerms(a).priority) score+=4; }catch(e){}
@@ -7347,7 +7352,7 @@ return !!(a&&a.real&&typeof currentUser!=="undefined"&&currentUser
 function storeSharePrices(a){
 return PACKAGES.map(function(pk){
 return pk.name+" "+NT(displayPrice(a,pk))+" 起"
-+(a.lowTraffic?"（95折後）":""); }).join("・");
++(a.subsidy95?"（95折後）":""); }).join("・");
 }
 function storeShareText(a,mode,opts){
 if(!a) return "";
@@ -7369,6 +7374,8 @@ var bits=[closed? "【暫停接單】" : "【接委託】",
 owner? "我是繪師「"+name+"」" : "推薦繪師「"+name+"」"];
 if(styles.length) bits.push(styles.slice(0,3).join("／"));
 bits.push(storeSharePrices(a));
+try{ var estS=(!closed&&typeof dueEstimateFor==="function")? dueEstimateFor(a):null;
+if(estS) bits.push("現在委託預計 "+dueDateText(estS)+" 交稿（依排單推估）"); }catch(e){}
 if(!closed) bits.push("價格先講好、全款交平台保管");
 return bits.join("・")+"\n"+(owner? "看我的店面與作品集：" : "看店面與作品集：")+url;
 }
@@ -7386,6 +7393,8 @@ if(a.rating>0) meta.push("評價 ★ "+Number(a.rating).toFixed(1));
 if(a.done>0) meta.push("已完成 "+a.done+" 單");
 if(typeof opts.works==="number"&&opts.works>0)
 meta.push("作品集 "+opts.works+" 張"+(a.real?"":"（示範）"));
+try{ var estF=(!closed&&typeof dueEstimateFor==="function")? dueEstimateFor(a):null;
+if(estF) meta.push("現在委託預計 "+dueDateText(estF)+" 交稿（約 "+estF.days+" 天後，排單 "+estF.queue+" 單推估）"); }catch(e){}
 lines.push(meta.join("・"));
 if(tagTxt) lines.push(tagTxt.replace(/。$/,""));
 if(isIdVerified(a)) lines.push("已通過三筆身分驗證（證件不公開）。");
@@ -7488,7 +7497,7 @@ var prices=PACKAGES.filter(function(pk){ return isUnlocked(a,pk); })
 items.push(["繪師等級",artistLevel(a).name+"（累計完成 "+(a.done||0)+" 單）"
 +(artistLevel(a).next? "，距"+artistLevel(a).next.name+"還差 "+artistLevel(a).toNext+" 單" : "，已是最高等級")
 +"。等級越高，起價地板越高、平台抽成越低。"]);
-items.push(["💰 價格先講好",prices+(a.lowTraffic?"（已套 95折）":"")
+items.push(["💰 價格先講好",prices+(a.subsidy95?"（已套 95折）":"")
 +"。最終金額在下單頁一次顯示，不用私訊問價。"]);
 items.push(["全款保管","委託款先全額交平台保管，確認交稿後才撥款給繪師；"
 +"需求、修改與交稿都在站內聊天室留紀錄，有爭議平台看得到。"]);
@@ -7703,7 +7712,7 @@ return '<article class="similar-card" data-similar-card="'+escHtml(b.id)+'">'
 +artistReviewTagsHtml(b,3)
 +((prefs.pkg||prefs.budget)
 ?'<div class="similar-meta"><span>'+escHtml(pricePkg.name)+' <b>'+NT(it.price)+'</b> 起'
-+(b.lowTraffic?' <span class="disc-note">95折後</span>':"")+'</span>'
++(b.subsidy95?' <span class="disc-note">95折後</span>':"")+'</span>'
 +(prefs.budget
 ?(it.within
 ?'<span class="similar-budget">✓ 在你的預算內</span>'
@@ -8121,11 +8130,43 @@ function refWorkValidFor(a){
  return refWork.uid===uid;
 }
 function clearRefWork(){ refWork=null; }
+/* 依作品分類/相簿/標題/說明推測品項：只認講明的關鍵字，
+   推不出來就回 null 誠實不猜，買家在下單頁自己選。 */
+function guessWorkPackage(w){
+ if(!w) return null;
+ var t=[w.category,w.albumTitle,w.title,w.desc].filter(Boolean).join(" ").toLowerCase();
+ var rules=[["chibi",["q版","q 版","chibi","二頭身","三頭身"]],
+  ["full",["全身","full body","fullbody","立繪","整身"]],
+  ["half",["半身","胸像","腰上","上半身","half body"]],
+  ["icon",["頭貼","頭像","大頭","icon","avatar","profile picture"]]];
+ for(var i=0;i<rules.length;i++){
+  for(var j=0;j<rules[i][1].length;j++){
+   if(t.indexOf(rules[i][1][j])>=0)
+    return PACKAGES.filter(function(pk){return pk.id===rules[i][0];})[0]||null;
+  }
+ }
+ return null;
+}
+function workLikeInfoHtml(a,w){
+ if(!a||a.status==="closed") return "";
+ var pk=guessWorkPackage(w);
+ var due="";
+ try{ due=(typeof dueEstimateText==="function")? dueEstimateText(a):""; }catch(e){}
+ var parts=[];
+ if(pk) parts.push("這張看起來像<b>「"+escHtml(pk.name)+"」</b>委託，這位繪師"
+  +escHtml(pk.name)+" <b>"+NT(displayPrice(a,pk))+" 起</b>"
+  +(a.subsidy95?"（95折後）":"")
+  +"；點「委託類似這張」會先幫你選好品項，下單頁還能改");
+ else parts.push("這張的品項還不確定，點「委託類似這張」後在下單頁自己選品項就好");
+ if(due) parts.push(escHtml(due));
+ return '<p class="wd-like-info">'+parts.join("。")+'。</p>';
+}
 function renderRefWork(a){
  var el=$("ordRefWork"); if(!el) return;
  if(!refWorkValidFor(a)){ el.hidden=true; el.innerHTML=""; return; }
  el.hidden=false;
  el.innerHTML='<span>參考作品：〈'+escHtml(refWork.title)+'〉</span>'
+  +(refWork.pkgName? '<span>已預選品項：'+escHtml(refWork.pkgName)+'（可改）</span>' : '')
   +'<span>需求已帶進聊天草稿，改好再自己送出。</span>'
   +'<button type="button" id="ordRefWorkClear">清除參考</button>';
  var btn=el.querySelector("#ordRefWorkClear");
@@ -8135,6 +8176,7 @@ function renderRefWork(a){
 }
 function refWorkDraftText(){
  var lines=["你好，我想委託類似你作品〈"+refWork.title+"〉的感覺。"];
+ if(refWork.pkgName) lines.push("・想要的品項："+refWork.pkgName+"（依這張作品推測，不對再麻煩你告訴我）");
  if(refWork.category) lines.push("・參考分類："+refWork.category);
  if(refWork.desc) lines.push("・我喜歡的是："+refWork.desc);
  lines.push("・我的角色／需求：（請補上髮型、服裝、表情、用途）");
@@ -8176,12 +8218,15 @@ function commissionLikeWork(a,w){
   return;
  }
  var uid=(typeof currentUser!=="undefined"&&currentUser)? currentUser.id : null;
+ var guessPk=guessWorkPackage(w);
  refWork={artistId:a.id,title:String(w.title||"未命名作品").slice(0,80),
   category:String(w.category||"").slice(0,40),
   desc:String(w.desc||"").replace(/\s+/g," ").trim().slice(0,80),
+  pkgId:guessPk? guessPk.id : null, pkgName:guessPk? guessPk.name : "",
   uid:uid,pendingLogin:!!(a.real&&!uid),pendingApply:true};
  selectArtist(a.id);
- if(pagePendingPkg){ try{ selectPackage(pagePendingPkg); }catch(e){} }
+ var pickPkg=guessPk? guessPk.id : pagePendingPkg;
+ if(pickPkg){ try{ selectPackage(pickPkg); }catch(e){} }
  showTab("order");
  applyRefWorkDraft();
  renderRefWork(a);
@@ -8364,7 +8409,7 @@ function renderArtistPage(){
  var priceCards=PACKAGES.map(function(pk){
   return '<div class="apage-price"><div>'+escHtml(pk.name)+'</div>'
    +'<b>'+NT(displayPrice(a,pk))+'</b> 起'
-   +(a.lowTraffic?' <span class="disc-note">95折後</span>':"")
+   +(a.subsidy95?' <span class="disc-note">95折後</span>':"")
    +(closed
      ? '<button type="button" class="btn btn-ink" disabled>暫停接單</button>'
      : '<button type="button" class="btn btn-blue" data-page-order="'+pk.id+'">選這個下單</button>')
@@ -8391,7 +8436,7 @@ function renderArtistPage(){
   +verifiedBadgeHtml(a)
   +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
   +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
-  +(a.lowTraffic?'<span class="tag tag-mint">95折</span>':"")
+  +(a.subsidy95?'<span class="tag tag-mint">95折</span>':"")
   +'</div>'
   +artistReviewTagsHtml(a,3)
   +((a.styles&&a.styles.length)
@@ -8414,7 +8459,7 @@ function renderArtistPage(){
   +'<section class="apage-card apage-frame-'+s.frame+'"><h3>品項起價（價格先講好）</h3>'
   +'<div class="apage-price-grid">'+priceCards+'</div>'
   +'<p class="note">最終金額在下單頁一次顯示；委託款先全額交平台保管，確認交稿後才撥款。'
-  +(a.lowTraffic?"標示 95 折的價格已套折扣，繪師收入不打折。":"")+'</p></section>'
+  +(a.subsidy95?"標示 95 折的價格已套折扣，繪師收入不打折。":"")+'</p></section>'
   +worksHtml
   +storeShareCardHtml(a,s)
   +'<section class="apage-card apage-frame-'+s.frame+'">'
@@ -8516,6 +8561,7 @@ function renderWorkDetail(){
   +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span></div>'
   +(w.desc? '<p class="wd-desc">'+escHtml(w.desc)+'</p>'
           : '<p class="note">這張作品還沒有詳細介紹，想知道更多可以在聊天室問繪師。</p>')
+  +workLikeInfoHtml(a,w)
   +(a.status==="closed"
     ? '<p class="wd-like-note">這位繪師暫停接單中，先收藏或設開單提醒，重新開放就能委託類似這張。</p>'
     : (a.real&&typeof currentUser!=="undefined"&&currentUser&&currentUser.id===a.userId)
@@ -8526,6 +8572,7 @@ function renderWorkDetail(){
     : (a.real&&typeof currentUser!=="undefined"&&currentUser&&currentUser.id===a.userId)
       ? ""
       : '<button type="button" class="btn btn-blue" id="wdLike">委託類似這張'
+        +(function(){ var g=guessWorkPackage(w); return g? "（"+escHtml(g.name)+"）" : ""; })()
         +(a.real?"":"（示範）")+'</button>'
         +'<button type="button" class="btn btn-ink" id="wdOrder">委託他・去下單</button>')
   +'<button type="button" class="btn btn-ink" id="wdPrev"'+(workDetailIdx<=0?" disabled":"")+'>← 上一張</button>'
@@ -8599,7 +8646,7 @@ function myPageArtist(){
  return {id:"real-"+currentUser.id,userId:currentUser.id,real:true,
   name:displayName(),done:0,rating:0,status:"open",statusText:"接單中",
   styles:(dashProfile&&dashProfile.styles)||[],
-  intro:(dashProfile&&dashProfile.intro)||"",lowTraffic:false,factor:1};
+  intro:(dashProfile&&dashProfile.intro)||"",subsidy95:!!(dashProfile&&dashProfile.subsidy_95),factor:1};
 }
 function renderPageSettings(){
  var box=$("dashPageSettings"); if(!box) return;
@@ -8793,7 +8840,7 @@ $("coverMeta").innerHTML=levelBadgeHtml(a)+"<span>評價 <b>★ "+a.rating.toFix
 +"<span>累計完成 <b>"+a.done+"</b> 單</span>"
 +fromPriceHtml(a)
 +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+"</span>"
-+(a.lowTraffic?'<span class="tag tag-mint">95折</span>':"");
++(a.subsidy95?'<span class="tag tag-mint">95折</span>':"");
 $("coverCommission").addEventListener("click",function(){
 openArtistPage(a);
 });
@@ -8827,7 +8874,7 @@ return row;
 function buildStickerCard(a){
 var card=document.createElement("article"); card.className="sticker-card";
 card.innerHTML=
-(a.lowTraffic?'<span class="sticker-95">95折</span>':"")
+(a.subsidy95?'<span class="sticker-95">95折</span>':"")
 +'<div class="sticker-thumb">'+avatarHtml(a)+'</div>'
 +'<div class="sticker-body">'
 +'<div class="sticker-name">'+escHtml(a.name)+" "+artistBadgeHtml(a)+(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)+'</div>'
@@ -8936,7 +8983,7 @@ return ARTISTS.filter(function(a){ return fastEligible(a,pkg) && fastWithinBudge
 }
 function fastPkgPriceHtml(a,pkg){
 return '<span class="from-price">'+escHtml(pkg.name)+' <b>'+NT(displayPrice(a,pkg))+'</b> 起'
-+(a.lowTraffic?' <span class="disc-note">95折後</span>':"")+"</span>";
++(a.subsidy95?' <span class="disc-note">95折後</span>':"")+"</span>";
 }
 function renderHomeFastTabs(){
 var box=$("homeFastTabs"); if(!box) return;
@@ -9293,7 +9340,7 @@ card.innerHTML=
 '<div class="thumb">'+avatarHtml(a)
 +(a.avatarEquip? '<span class="artist-avatar-chip" aria-hidden="true">'+pixelAvatarImg(a.avatarEquip)+'</span>' : "")
 +'<span class="tag level">'+stageLabel(a)+'</span>'
-+(a.lowTraffic?'<span class="tag boosted">95折</span>':"")
++(a.subsidy95?'<span class="tag boosted">95折</span>':"")
 +'</div><div class="artist-body">'
 +'<div class="artist-name">'+escHtml(a.name)+" "+levelBadgeHtml(a)+" "+artistBadgeHtml(a)
 +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)+'</div>'
@@ -9324,7 +9371,7 @@ function filterPkgPriceHtml(a){
 var pkg=findPkgById(filterPkgId);
 if(!pkg || pkg.id==="icon") return "";
 return '<span class="from-price">'+pkg.name+' <b>'+NT(displayPrice(a,pkg))+'</b> 起'
-+(a.lowTraffic?' <span class="disc-note">95折後</span>':"")+"</span>";
++(a.subsidy95?' <span class="disc-note">95折後</span>':"")+"</span>";
 }
 function artistQueueSortInfo(a){
 try{
@@ -9560,7 +9607,7 @@ return (style==="全部"||a.styles.indexOf(style)>=0) && stageMatch && searchMat
 });
 list=list.slice().sort(function(x,y){
 if(boostOn){
-var bx=(x.lowTraffic?0:1)-(y.lowTraffic?0:1);
+var bx=(x.subsidy95?0:1)-(y.subsidy95?0:1);
 if(bx) return bx;
 if(sortMode==="rec") return x.done-y.done;
 }
@@ -9741,9 +9788,9 @@ var price=assessedPrice(a,curPkg());
 /* 商用授權費用下單前與繪師確認，不在這裡偷偷乘倍數 */
 var revFee = Math.max(0, ord.rev-2)*150;
 var subtotal = price + revFee;
-var discount = a.lowTraffic? subtotal*DISCOUNT_RATE: 0;
+var discount = a.subsidy95? subtotal*DISCOUNT_RATE: 0;
 return {buyerPay:Math.round(subtotal-discount), subtotal:subtotal,
-subsidized:!!a.lowTraffic};
+subsidized:!!a.subsidy95};
 }
 function updateOrder(){
 var a=curArtist();
@@ -9755,7 +9802,7 @@ $("ordArtistName").innerHTML=escHtml(a.name)+" "+artistBadgeHtml(a);
 var ob=$("ordArtistBadge");
 ob.textContent=a.real? "真繪師" : "示範繪師";
 ob.className=a.real? "real-badge" : "demo";
-$("ord95Tag").hidden=!a.lowTraffic;
+$("ord95Tag").hidden=!a.subsidy95;
 $("ordArtistMeta").innerHTML=ratingHtml(a)
 +"<span>累計完成 <b>"+a.done+"</b> 單</span>"
 +levelBadgeHtml(a)+"<span>"+stageLabel(a)+"</span>"
@@ -12777,8 +12824,18 @@ if(!force && Date.now()-realArtistsLoadedAt<60000) return;
 realArtistsLoading=true;
 realArtistsLoadedAt=Date.now();
 sb.from("artist_profiles")
-.select("user_id,styles,intro,accepting,is_special,avg_days,max_queue,weekly_off,price_avatar,price_q,price_half,price_full")
+.select("user_id,styles,intro,accepting,is_special,avg_days,max_queue,weekly_off,price_avatar,price_q,price_half,price_full,subsidy_95")
 .eq("status","approved")
+.then(function(res){
+if(res.error && /subsidy_95/.test(res.error.message||"")){
+/* 第十六步 SQL 未跑：95折補貼開關欄位還沒開通，先退回不含該欄位的查詢
+   （此時真繪師不顯示 95折，站長開關要等 SQL 跑完才生效） */
+return sb.from("artist_profiles")
+.select("user_id,styles,intro,accepting,is_special,avg_days,max_queue,weekly_off,price_avatar,price_q,price_half,price_full")
+.eq("status","approved");
+}
+return res;
+})
 .then(function(res){
 if(res.error){
 /* 自訂價格欄位還沒開通（step11 SQL 未跑）先退回 step6 欄位 */
@@ -12893,7 +12950,7 @@ done:st.completed_orders||0,
 rating:st.avg_rating? Number(st.avg_rating) : 0,
 status:r.accepting? "open" : "closed",
 statusText:r.accepting? "接單中" : "暫停接單",
-factor:1, lowTraffic:false, special:!!r.is_special,
+factor:1, subsidy95:!!r.subsidy_95, special:!!r.is_special,
 customPrices:(function(){
 var cp={icon:r.price_avatar,chibi:r.price_q,half:r.price_half,full:r.price_full};
 var has=Object.keys(cp).some(function(k){return cp[k]!==null&&cp[k]!==undefined;});
@@ -13691,8 +13748,16 @@ var status=$("dashStatus");
 status.hidden=false; status.textContent="載入繪師後台中…"; $("dashMain").hidden=true;
 var me=currentUser.id;
 sb.from("artist_profiles")
-.select("user_id,styles,intro,accepting,status,is_special,id_verification_status,is_adult_verified,price_avatar,price_q,price_half,price_full")
+.select("user_id,styles,intro,accepting,status,is_special,id_verification_status,is_adult_verified,price_avatar,price_q,price_half,price_full,subsidy_95")
 .eq("user_id",me).maybeSingle()
+.then(function(res){
+/* 第十六步 SQL 未跑時 subsidy_95 欄位不存在，先退回不含該欄位的查詢 */
+if(res.error && /subsidy_95/.test(res.error.message||""))
+return sb.from("artist_profiles")
+.select("user_id,styles,intro,accepting,status,is_special,id_verification_status,is_adult_verified,price_avatar,price_q,price_half,price_full")
+.eq("user_id",me).maybeSingle();
+return res;
+})
 .then(function(res){
 /* step11 SQL 未跑時自訂價格欄位不存在，退回不含價格欄位的查詢 */
 if(res.error && /price_/.test(res.error.message||""))
@@ -14109,6 +14174,7 @@ if(dp){
 fresh.status=dp.accepting? "open" : "closed";
 fresh.statusText=dp.accepting? "接單中" : "暫停接單";
 fresh.special=!!dp.is_special;
+if(typeof dp.subsidy_95==="boolean") fresh.subsidy95=dp.subsidy_95;
 if(dp.styles&&dp.styles.length) fresh.styles=dp.styles;
 if(dp.id_verification_status)
 fresh.idVerified=(dp.id_verification_status==="approved");
@@ -14123,7 +14189,7 @@ styles:(p.styles&&p.styles.length)? p.styles : [],
 done:(typeof completed==="number"? completed : 0), rating:0,
 status:p.accepting? "open" : "closed",
 statusText:p.accepting? "接單中" : "暫停接單",
-special:!!p.is_special, factor:1, lowTraffic:false,
+special:!!p.is_special, factor:1, subsidy95:!!p.subsidy_95,
 real:true, idVerified:(p.id_verification_status==="approved"),
 customPrices:(typeof dashCustomPrices==="function"? dashCustomPrices() : null),
 coverUrl:null};
@@ -14131,7 +14197,7 @@ coverUrl:null};
 function promoPriceLines(a){
 return PACKAGES.filter(function(pk){ return isUnlocked(a,pk); })
 .map(function(pk){ return pk.name+" "+NT(displayPrice(a,pk))+" 起"
-+(a.lowTraffic? "（95折後）" : ""); });
++(a.subsidy95? "（95折後）" : ""); });
 }
 function promoPostText(a){
 var url=artistShareUrlById(currentUser.id);
@@ -16517,8 +16583,16 @@ function loadAdmin(){
   setBusy(btn,true,"載入中…");
   Promise.all([
     sb.from("artist_profiles")
-      .select("user_id,styles,intro,accepting,status,is_special,id_verification_status,id_front_path,id_back_path,created_at,is_adult_verified")
+      .select("user_id,styles,intro,accepting,status,is_special,id_verification_status,id_front_path,id_back_path,created_at,is_adult_verified,subsidy_95")
       .order("created_at",{ascending:false})
+      .then(function(r){
+        /* 第十六步 SQL 未跑時 subsidy_95 欄位不存在，退回不含該欄位的查詢 */
+        if(r.error && /subsidy_95/.test(r.error.message||""))
+          return sb.from("artist_profiles")
+            .select("user_id,styles,intro,accepting,status,is_special,id_verification_status,id_front_path,id_back_path,created_at,is_adult_verified")
+            .order("created_at",{ascending:false});
+        return r;
+      })
       .then(function(r){
         /* step7 SQL 未跑時欄位不存在，退回舊查詢 */
         if(r.error && /is_adult_verified/.test(r.error.message||""))
@@ -16983,7 +17057,8 @@ function renderAdminList(){
     return '<div class="adm-row"><div class="adm-row-main">'
       +'<div class="adm-row-info">'
       +'<p class="adm-name">'+escHtml(a.nickname)+" "+adminStatusTag(a)
-      +(a.is_special? ' <span class="adm-tag special">特約繪師</span>' : "")+"</p>"
+      +(a.is_special? ' <span class="adm-tag special">特約繪師</span>' : "")
+      +(a.subsidy_95? ' <span class="adm-tag special">95折補貼</span>' : "")+"</p>"
       +(styles? '<div class="tags" style="margin-top:8px">'+styles+"</div>" : "")
       +(a.intro? '<p class="adm-intro">'+escHtml(a.intro)+"</p>" : "")
       +'<p class="adm-meta"><span>接案狀態：'+(a.accepting? "開放接案":"暫停接案")
@@ -17077,7 +17152,18 @@ function adminActionsHtml(a){
     html+=adminActionBtn("adult-verify","標記已驗證成年","btn-ink");
   html+='<span class="adm-group-label">特約繪師：'+(a.is_special? "已開啟":"未開啟")+"</span>"
     +adminActionBtn(a.is_special? "special-off":"special-on",
-      a.is_special? "取消特約":"設為特約繪師","btn-ink")
+      a.is_special? "取消特約":"設為特約繪師","btn-ink");
+  /* 95折補貼（2026-12-27 站長定義）：不是自動資格，是站長看到作品不錯
+     但還沒被委託的繪師，親自挑選給的名額；這裡手動開/關，
+     公開頁只顯示 95折、不寫挑選方式。欄位未開通（第十六步 SQL 未跑）
+     時誠實標示，開關按了會失敗並提示，不假裝生效。 */
+  html+='<span class="adm-group-label">站長挑選 95折補貼：'
+    +(a.subsidy_95===true? "已開啟（公開顯示 95折，平台出折扣）"
+      : a.subsidy_95===false? "未開啟"
+      : "開通中（第十六步 SQL 未跑）")+"</span>"
+    +adminActionBtn(a.subsidy_95? "subsidy-off":"subsidy-on",
+      a.subsidy_95? "關閉 95折補貼":"給他 95折補貼名額","btn-ink")
+    +'<span class="note">補貼是你親自挑的：作品不錯但還沒被委託的繪師才有機會，不是人人自動有。開啟後買家付 95%、平台補 5%、繪師收入不打折。</span>'
     +"</div>";
   return html;
 }
@@ -17259,6 +17345,12 @@ var ADMIN_ACTIONS={
   "adult-verify":{patch:{is_adult_verified:true},title:"標記已驗證成年？",
     text:function(a){return "確認已核對「"+a.nickname+"」證件並驗證成年？系統只存「已成年」標記，之後可依申請刪除證件圖。";},
     ok:"確認標記",done:function(a){return "「"+a.nickname+"」已標記成年驗證";}},
+  "subsidy-on":{patch:{subsidy_95:true},title:"給他 95折補貼名額？",
+    text:function(a){return "把「"+a.nickname+"」標示 95折？這是你親自挑選的名額（作品不錯但還沒被委託才給），不是自動資格。開啟後買家付 95%、平台補 5%、繪師收入不打折，公開頁只顯示 95折。";},
+    ok:"確認給名額",done:function(a){return "已給「"+a.nickname+"」95折補貼名額";}},
+  "subsidy-off":{patch:{subsidy_95:false},title:"關閉 95折補貼？",danger:true,
+    text:function(a){return "關閉「"+a.nickname+"」的 95折補貼？關閉後公開頁不再顯示 95折，買家照原價付。";},
+    ok:"確認關閉",done:function(a){return "已關閉「"+a.nickname+"」的 95折補貼";}},
   "special-off":{patch:{is_special:false},title:"取消特約？",danger:true,
     text:function(a){return "取消「"+a.nickname+"」的特約身分？他將回到一般等級起價地板。";},
     ok:"確認取消",done:function(a){return "已取消「"+a.nickname+"」的特約身分";}}
@@ -17271,7 +17363,9 @@ function doAdminAction(a,actionKey){
     adminBusy=true;
     renderAdminList();
     sb.from("artist_profiles").update(def.patch).eq("user_id",a.user_id)
-      .select("user_id,status,is_special,id_verification_status")
+      .select(("subsidy_95" in def.patch)
+        ? "user_id,status,is_special,id_verification_status,subsidy_95"
+        : "user_id,status,is_special,id_verification_status")
       .then(function(res){
         if(res.error) throw res.error;
         if(!res.data || !res.data.length)
@@ -17280,12 +17374,15 @@ function doAdminAction(a,actionKey){
         a.status=row.status;
         a.is_special=row.is_special;
         a.id_verification_status=row.id_verification_status;
+        if(typeof row.subsidy_95==="boolean") a.subsidy_95=row.subsidy_95;
         if(def.patch.is_adult_verified===true) a.is_adult_verified=true;
         toast(def.done(a));
         /* 核准/停權/特約後立刻刷新找繪師，不等 60 秒節流 */
         try{ realArtistsLoadedAt=0; loadRealArtists(); }catch(e){}
       }).catch(function(err){
-        toast("操作失敗："+zhError(err));
+        if(("subsidy_95" in def.patch) && /subsidy_95/.test((err&&err.message)||""))
+          toast("95折補貼開關還沒開通：請先跑合併 SQL 第十六步，再回來開。");
+        else toast("操作失敗："+zhError(err));
       }).then(function(){
         adminBusy=false;
         renderAdminAll();

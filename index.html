@@ -2821,6 +2821,18 @@
 .apage-work img,.apage-work svg{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#f3ead9}
 .apage-work span{display:block;padding:8px 10px;font-weight:700;word-break:break-word}
 .apage-work small{display:block;padding:0 10px 10px;color:#4a3620}
+.apage-work[hidden],.apage-album[hidden]{display:none}
+.apage-work-filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.apage-work-filter{min-height:44px;border:2px solid #4a3620;background:#fff;color:#2b2118;
+  border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer}
+.apage-work-filter[aria-pressed="true"]{background:#2b2118;color:#fff8ea}
+.apage-work-filter-status{margin:0 0 12px;font-weight:700;color:#4a3620}
+.apage-work .apage-work-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 10px 10px}
+.apage-work .apage-work-pkg{display:inline-block;padding:2px 8px;border:2px solid #4a3620;
+  border-radius:999px;background:#fff8ea;color:#2b2118;font-size:.8rem;font-weight:800}
+.apage-work .apage-work-price{display:inline-block;padding:2px 0;color:#8c2f39;
+  font-size:.92rem;font-weight:900}
+.apage-work .apage-work-price .disc-note{display:inline-block;padding:0}
 .apage-album h3,.apage-card>h3{margin-top:0}
 .work-detail{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(220px,.8fr);gap:18px;align-items:start}
 .work-detail img,.work-detail svg{width:100%;max-height:70vh;object-fit:contain;background:#f3ead9;border-radius:12px;display:block}
@@ -8110,7 +8122,8 @@ function demoWorksFor(a){
  })}];
 }
 var pageArtist=null,pageAlbums=null,pageReviews=null,pageReviewState="ok",
- pageSeq=0,pagePendingPkg=null,pageReturnHash="#artists",pageFlatWorks=[];
+ pageSeq=0,pagePendingPkg=null,pageReturnHash="#artists",pageFlatWorks=[],
+ pageWorkFilter="all";
 function goOrderFromPage(a,pkgId){
  if(!a||a.status==="closed") return;
  selectArtist(a.id);
@@ -8246,6 +8259,7 @@ function openArtistPage(a,opts){
   if(cur.indexOf("#artist/")!==0 && cur!=="#artist-page") pageReturnHash=cur||"#artists";
  }
  pageArtist=a;
+ pageWorkFilter="all"; /* 換繪師/重開詳細頁，作品牆篩選回到全部 */
  pagePendingPkg=opts.pkgId||null;
  pageAlbums=null; pageReviews=null; pageReviewState="ok"; pageFlatWorks=[];
  var seq=++pageSeq;
@@ -8363,26 +8377,104 @@ function pageWorksHtml(a,s){
  if(!withItems.length)
   return '<section class="apage-card apage-frame-'+s.frame+'" id="apageWorks"><h3>作品集</h3>'
    +'<p class="note">這位繪師還沒有公開作品，可以先在聊天室問問看範例。</p></section>';
+ /* 作品牆變貨架：每張卡帶推測品項＋該品項起價（口徑同 workLikeInfoHtml），
+    牆上方依品項篩選。推不出品項誠實標未分類、不標價；暫停接單只標品項、
+    不用價格暗示可下單。 */
+ var buckets=PACKAGES.map(function(pk){return {id:pk.id,name:pk.name,count:0};});
+ buckets.push({id:"none",name:"未分類",count:0});
+ pageFlatWorks.forEach(function(w){
+  var g=guessWorkPackage(w); w.pkgId=g? g.id : "none";
+  buckets.forEach(function(b){ if(b.id===w.pkgId) b.count++; });
+ });
+ var present=buckets.filter(function(b){return b.count>0;});
+ if(pageWorkFilter!=="all"&&!present.some(function(b){return b.id===pageWorkFilter;}))
+  pageWorkFilter="all";
+ var shown=pageWorkFilter==="all"? pageFlatWorks.length
+  : present.filter(function(b){return b.id===pageWorkFilter;})[0].count;
+ var filterName=pageWorkFilter==="all"? "全部"
+  : present.filter(function(b){return b.id===pageWorkFilter;})[0].name;
+ var chips='<div class="apage-work-filters" role="group" aria-label="依推測品項篩選作品">'
+  +'<button type="button" class="apage-work-filter" data-work-filter="all" aria-pressed="'
+  +(pageWorkFilter==="all")+'">全部・'+pageFlatWorks.length+' 張</button>'
+  +present.map(function(b){
+    return '<button type="button" class="apage-work-filter" data-work-filter="'+b.id
+     +'" aria-pressed="'+(pageWorkFilter===b.id)+'">'+escHtml(b.name)+'・'+b.count+' 張</button>';
+   }).join("")+'</div>'
+  +'<p class="apage-work-filter-status" id="apageWorkFilterStatus" role="status">'
+  +(pageWorkFilter==="all"
+    ? '顯示全部 '+pageFlatWorks.length+' 張'
+    : '顯示「'+escHtml(filterName)+'」'+shown+' 張（共 '+pageFlatWorks.length+' 張）')
+  +'，品項為依作品文字推測，點進去可確認。</p>';
  var idx=0;
  return '<section class="apage-card apage-frame-'+s.frame+'" id="apageWorks"><h3>作品集</h3>'
-  +'<p class="note">共 '+pageFlatWorks.length+' 張，點任何一張看詳細介紹；喜歡哪張的感覺，點進去就能「委託類似這張」，不用自己想怎麼形容。</p>'
+  +'<p class="note">共 '+pageFlatWorks.length+' 張，每張都標了推測品項'
+  +(a.status==="closed"? "" : "與該品項起價")
+  +'，逛牆就知道大概多少錢；點任何一張看詳細介紹，喜歡哪張的感覺，點進去就能「委託類似這張」，不用自己想怎麼形容。</p>'
+  +chips
   +withItems.map(function(al){
-   return '<div class="apage-album"><h3>'+escHtml(al.title)
+   var albumVisible=al.items.some(function(it,j){
+    return pageWorkFilter==="all"
+     || pageFlatWorks[idx+j].pkgId===pageWorkFilter; });
+   return '<div class="apage-album"'+(albumVisible?"":" hidden")+'><h3>'+escHtml(al.title)
     +(al.category?' <span class="tag">'+escHtml(al.category)+'</span>':"")
     +' <span class="note">'+al.items.length+' 張</span></h3>'
     +'<div class="apage-works">'
     +al.items.map(function(it){
      var i=idx++;
+     var w=pageFlatWorks[i];
+     var pk=PACKAGES.filter(function(x){return x.id===w.pkgId;})[0]||null;
      var media=it.url
       ? '<img src="'+escHtml(it.url)+'" alt="'+escHtml(it.title||al.title)+' 作品圖" loading="lazy" decoding="async">'
       : portrait(it.demoArt||a.art);
+     var meta='<span class="apage-work-meta">'
+      +(pk
+        ? '<span class="apage-work-pkg">推測：'+escHtml(pk.name)+'</span>'
+          +(a.status==="closed"? ""
+            : '<span class="apage-work-price">'+escHtml(pk.name)+' '+NT(displayPrice(a,pk))+' 起'
+              +(a.subsidy95?' <span class="disc-note">95折後</span>':"")+'</span>')
+        : '<span class="apage-work-pkg">品項未分類</span>')
+      +'</span>';
      return '<button type="button" class="apage-work apage-frame-'+s.frame
-      +'" data-page-work="'+i+'" aria-label="看作品詳細介紹：'+escHtml(it.title||al.title)+'">'
+      +'" data-page-work="'+i+'" data-work-pkg="'+w.pkgId+'"'
+      +((pageWorkFilter==="all"||w.pkgId===pageWorkFilter)?"":" hidden")
+      +' aria-label="看作品詳細介紹：'+escHtml(it.title||al.title)+'">'
       +media+'<span>'+escHtml(it.title||al.title)+'</span>'
       +(it.desc?'<small>'+escHtml(it.desc.slice(0,60))+(it.desc.length>60?"…":"")+'</small>':"")
+      +meta
       +'</button>';
     }).join("")+'</div></div>';
   }).join("")+'</section>';
+}
+/* 篩選只動這面牆：就地切換卡片/相簿顯示，不重繪整頁、不丟圖片與焦點 */
+function applyPageWorkFilter(box){
+ if(!box) return;
+ box.querySelectorAll("[data-work-filter]").forEach(function(btn){
+  btn.setAttribute("aria-pressed",
+   String(btn.getAttribute("data-work-filter")===pageWorkFilter));
+ });
+ var shown=0;
+ box.querySelectorAll("[data-page-work]").forEach(function(card){
+  var show=pageWorkFilter==="all"
+   || card.getAttribute("data-work-pkg")===pageWorkFilter;
+  card.hidden=!show; if(show) shown++;
+ });
+ box.querySelectorAll(".apage-album").forEach(function(al){
+  var any=false;
+  al.querySelectorAll("[data-page-work]").forEach(function(c){ if(!c.hidden) any=true; });
+  al.hidden=!any;
+ });
+ var st=box.querySelector("#apageWorkFilterStatus");
+ if(st){
+  var name="全部";
+  if(pageWorkFilter!=="all"){
+   var pk=PACKAGES.filter(function(x){return x.id===pageWorkFilter;})[0];
+   name=pk? pk.name : "未分類";
+  }
+  st.textContent=(pageWorkFilter==="all"
+   ? "顯示全部 "+pageFlatWorks.length+" 張"
+   : "顯示「"+name+"」"+shown+" 張（共 "+pageFlatWorks.length+" 張）")
+   +"，品項為依作品文字推測，點進去可確認。";
+ }
 }
 function storeShareCardHtml(a,s){
 var owner=storeShareOwner(a);
@@ -8502,6 +8594,12 @@ function bindArtistPage(box,a){
  box.querySelectorAll("[data-page-order]").forEach(function(btn){
   btn.addEventListener("click",function(){
    goOrderFromPage(a,btn.getAttribute("data-page-order"));
+  });
+ });
+ box.querySelectorAll("[data-work-filter]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   pageWorkFilter=btn.getAttribute("data-work-filter")||"all";
+   applyPageWorkFilter(box);
   });
  });
  box.querySelectorAll("[data-page-work]").forEach(function(btn){

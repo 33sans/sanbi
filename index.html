@@ -1135,6 +1135,8 @@
   .review-tag{display:inline-block;background:var(--yellow);color:#20212E;border:1.5px solid var(--ink);
     border-radius:999px;padding:2px 10px;font-weight:900;font-size:.82rem}
   .review-tag-sum{margin:0 0 4px}
+  .artist-review-tags{margin-top:6px;align-items:center}
+  .artist-review-tags .review-who{font-size:.85rem}
   .review-tag-sum .review-tag{background:var(--paper);color:var(--ink)}
   .review-tag-pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .review-tag-btn{min-height:44px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);
@@ -2983,7 +2985,7 @@
 <div class="wrap">
 <div class="sec-head">
 <h2>找繪師</h2>
-<p>頭貼、Q版、半身、全身全部品項都能委託，繪師等級與起價寫在卡片上；等級與價格規則見<a href="#pricing" data-go="pricing">價格與規則</a>。不知道選誰？先用「一分鐘幫我選繪師」回答四題拿到三位推薦；猶豫不決再把 2–3 位繪師按「比較」放進比較籃，品項價格、評價、排單與交稿速度並排一次看完。</p>
+<p>頭貼、Q版、半身、全身全部品項都能委託，繪師等級與起價寫在卡片上；等級與價格規則見<a href="#pricing" data-go="pricing">價格與規則</a>。不知道選誰？先用「一分鐘幫我選繪師」回答四題拿到三位推薦；猶豫不決再把 2–3 位繪師按「比較」放進比較籃，品項價格、評價、買家最常說的口碑標籤、排單與交稿速度並排一次看完。</p>
 </div>
 <div class="match-box" id="matchBox"></div>
 <div class="fav-strip" id="watchStrip" hidden></div>
@@ -6901,6 +6903,10 @@ html+='<tr><th scope="row">評價</th>'+list.map(function(a){
 if(!(a.rating>0)) return '<td><b>新繪師</b>（尚無評價）</td>';
 return cell(a.status!=="closed" && ratingBest===-a.rating,"<b>★ "+a.rating.toFixed(1)+"</b>","評價最高");
 }).join("")+'</tr>';
+html+='<tr><th scope="row">買家最常說</th>'+list.map(function(a){
+var th=(typeof artistReviewTagsHtml==="function")? artistReviewTagsHtml(a,3) : "";
+return '<td>'+(th||"尚無標籤評價")+'</td>';
+}).join("")+'</tr>';
 html+='<tr><th scope="row">累計完成</th>'+list.map(function(a){
 return '<td><b>'+a.done+'</b> 單</td>';
 }).join("")+'</tr>';
@@ -7316,11 +7322,12 @@ items.push(["平台審核", a.idVerified===true
 }else{
 items.push(["示範繪師","這是示範資料，不接真委託；標示「真繪師」的卡片才是真人。"]);
 }
-items.push(["★ 評價累積", a.rating>0
+var tagTxt=(typeof reviewTagText==="function")? reviewTagText(a) : "";
+items.push(["★ 評價累積", (a.rating>0
 ? "★ "+a.rating.toFixed(1)+"・累計完成 "+a.done+" 單，買家評價都留在這一頁，下單前看得到。"
 : a.done>0
 ? "累計完成 "+a.done+" 單，尚無買家評價。"
-: "新繪師，尚無評價；完成委託後，評價會累積在這一頁。"]);
+: "新繪師，尚無評價；完成委託後，評價會累積在這一頁。")+tagTxt]);
 var schedTxt;
 if(a.status==="closed"){
 schedTxt="目前暫停接單，可按下方「開單提醒我」，重新開放時在站內提醒你。";
@@ -7419,6 +7426,31 @@ if(!list.length) return "";
 return '<div class="review-tags review-tag-sum" aria-label="買家最常說">'
 +'<span class="review-who">買家最常說：</span>'+list.map(function(t){
 return '<span class="review-tag">✓ '+escHtml(t)+' ×'+counts[t]+'</span>'; }).join("")+'</div>';
+}
+/* 口碑標籤帶到決策點：真繪師載入時把評價標籤彙總掛在繪師身上，
+   找繪師卡、比較籃、安心卡、同風格推薦、下單頁都直接顯示
+   「買家最常說」，不用點進作品集逐則讀。只認已知標籤、正整數計數，
+   沒資料就整段不顯示，絕不編。 */
+function topReviewTags(a,limit){
+try{
+var counts=(a&&a.reviewTagCounts)||{};
+return REVIEW_TAGS.filter(function(t){ return Number(counts[t])>0; })
+.sort(function(x,y){ return Number(counts[y])-Number(counts[x]); })
+.slice(0,limit||3)
+.map(function(t){ return {tag:t,count:Math.floor(Number(counts[t]))}; });
+}catch(e){ return []; }
+}
+function artistReviewTagsHtml(a,limit){
+var list=topReviewTags(a,limit);
+if(!list.length) return "";
+return '<div class="review-tags artist-review-tags" aria-label="買家最常說">'
++'<span class="review-who">買家最常說：</span>'+list.map(function(it){
+return '<span class="review-tag">✓ '+escHtml(it.tag)+' ×'+it.count+'</span>'; }).join("")+'</div>';
+}
+function reviewTagText(a){
+var list=topReviewTags(a,3);
+if(!list.length) return "";
+return "買家最常說："+list.map(function(it){ return it.tag+" ×"+it.count; }).join("、")+"。";
 }
 function portfolioReviewsHtml(reviews,state){
 var head='<section class="portfolio-reviews"><h4>買家評價</h4>';
@@ -7529,6 +7561,7 @@ return '<article class="similar-card" data-similar-card="'+escHtml(b.id)+'">'
 +(b.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
 +'<span class="status '+escHtml(b.status)+'">● '+escHtml(b.statusText)+'</span></div>'
 +'<div class="similar-meta">'+ratingHtml(b)+'<span>累計 <b>'+(b.done||0)+'</b> 單</span>'+fromPriceHtml(b)+'</div>'
++artistReviewTagsHtml(b,3)
 +((prefs.pkg||prefs.budget)
 ?'<div class="similar-meta"><span>'+escHtml(pricePkg.name)+' <b>'+NT(it.price)+'</b> 起'
 +(b.lowTraffic?' <span class="disc-note">95折後</span>':"")+'</span>'
@@ -8290,6 +8323,7 @@ card.innerHTML=
 +'<div class="artist-name">'+escHtml(a.name)+" "+levelBadgeHtml(a)+" "+artistBadgeHtml(a)
 +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)+'</div>'
 +'<div class="artist-meta">'+ratingHtml(a)+'<span>累計 <b>'+a.done+'</b> 單</span></div>'
++artistReviewTagsHtml(a,3)
 +'<div class="tags">'+a.tags.map(function(t){return "<span>"+escHtml(t)+"</span>";}).join("")+'</div>'
 +(a.intro?'<p class="artist-intro">'+escHtml(a.intro)+'</p>':"")
 +progressHtml
@@ -8749,7 +8783,8 @@ $("ord95Tag").hidden=!a.lowTraffic;
 $("ordArtistMeta").innerHTML=ratingHtml(a)
 +"<span>累計完成 <b>"+a.done+"</b> 單</span>"
 +levelBadgeHtml(a)+"<span>"+stageLabel(a)+"</span>"
-+'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+"</span>";
++'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+"</span>"
++artistReviewTagsHtml(a,3);
 $("chatAvatar").innerHTML=avatarHtml(a);
 $("chatArtistName").innerHTML=escHtml(a.name)+" "+artistBadgeHtml(a);
 var st=$("chatArtistStatus");
@@ -11829,9 +11864,21 @@ safe(sb.from("artist_schedule")
 safe(sb.from("user_avatar_public").select("*").in("user_id",ids)),
 /* 身分證驗證狀態只取布林用途（安心卡顯示）；讀不到就當未知，不宣稱已驗證 */
 safe(sb.from("artist_profiles").select("user_id,id_verification_status")
-.in("user_id",ids).eq("status","approved"))
+.in("user_id",ids).eq("status","approved")),
+/* 口碑標籤彙總：只讀公開評價的標籤前綴，彙總後掛到繪師卡/比較/安心卡；
+   讀不到就沒有徽章，不影響列表（上限防一次拉太多） */
+safe(sb.from("reviews").select("artist_id,comment").in("artist_id",ids)
+.like("comment","【標籤：%")
+.order("created_at",{ascending:false}).limit(1000))
 ]).then(function(results){
-var nick={}, cover={}, stats={}, queues={}, scheds={}, avatars={}, idVerified={};
+var nick={}, cover={}, stats={}, queues={}, scheds={}, avatars={}, idVerified={}, tagCounts={};
+(results[7]||[]).forEach(function(r){
+if(!r||!r.artist_id) return;
+parseReviewComment(r.comment).tags.forEach(function(t){
+if(!tagCounts[r.artist_id]) tagCounts[r.artist_id]={};
+tagCounts[r.artist_id][t]=(tagCounts[r.artist_id][t]||0)+1;
+});
+});
 (results[6]||[]).forEach(function(r){
 idVerified[r.user_id]=(r.id_verification_status==="approved"); });
 (results[5]||[]).forEach(function(u){ avatars[u.user_id]=u; });
@@ -11878,6 +11925,7 @@ return cp;
 avgDays:r.avg_days||7, maxQueue:r.max_queue||5,
 queueCount:queues[r.user_id]? queues[r.user_id].active_orders : null,
 idVerified:(r.user_id in idVerified)? idVerified[r.user_id] : null,
+reviewTagCounts:tagCounts[r.user_id]||null,
 earliestDue:queues[r.user_id]? queues[r.user_id].earliest_due_date : null,
 schedule:scheds[r.user_id]||null,
 cardBg:(avatars[r.user_id]&&avatars[r.user_id].cardbg_variant)||null,

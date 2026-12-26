@@ -428,6 +428,11 @@
   .fav-row .fav-name{font-weight:900;overflow-wrap:anywhere}
   .fav-row .fav-spacer{flex:1}
   .rank-fav{margin-top:6px;margin-left:8px}
+  .saved-search-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;
+    border-top:1.5px dashed var(--line)}
+  .saved-search-row .ss-label{font-weight:900;overflow-wrap:anywhere}
+  .saved-search-row .ss-new{font-weight:800;overflow-wrap:anywhere}
+  .saved-search-row .btn{min-height:44px}
   /* 首頁回訪面板：委託待辦/收藏接單/今日專注一頁看完，每天回來有下一步 */
   .home-return{padding:26px 0 4px}
   .home-return[hidden]{display:none}
@@ -1088,6 +1093,10 @@
   .home-review-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .home-review-foot .btn{padding:8px 16px;font-size:.9rem;min-height:44px}
   .home-reviews-note{color:var(--sub);margin-top:12px;font-size:.92rem}
+  .home-review-artist{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-top:1.5px dashed var(--line);padding-top:8px}
+  .home-review-name{border:0;background:none;padding:4px 2px;min-height:44px;font:inherit;font-weight:900;color:var(--ink);cursor:pointer;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;text-align:left}
+  .home-review-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .home-review-actions .btn,.home-review-actions .fav-btn,.home-review-actions .watch-btn{min-height:44px}
   @media (max-width:900px){.home-reviews-grid{grid-template-columns:1fr}}
   .review-box{margin-top:10px;border:1.5px dashed var(--line);border-radius:10px;padding:12px}
   .review-box h4{margin:0 0 8px;font-size:.95rem}
@@ -2883,7 +2892,7 @@
 <button type="button" class="btn btn-ink" data-go="artists">找繪師看評價</button>
 </div>
 <div class="home-reviews-grid" id="homeReviewsGrid"></div>
-<p class="home-reviews-note">每則評價都綁著一筆完成的委託；點「看他的作品」可以看該繪師的作品集與全部評價。</p>
+<p class="home-reviews-note">每則評價都綁著一筆完成的委託；點繪師名字看作品集與全部評價，接單中的繪師可以直接按「委託他」，暫停接單的可以先收藏或設開單提醒。</p>
 </div>
 </section>
 
@@ -2929,6 +2938,7 @@
 <div class="match-box" id="matchBox"></div>
 <div class="fav-strip" id="watchStrip" hidden></div>
 <div class="fav-strip" id="favStrip" hidden></div>
+<div class="fav-strip" id="savedSearchStrip" hidden></div>
 <div class="filters">
 <label class="filter-search">搜尋
 <input type="search" id="filterSearch" name="search" placeholder="名字、風格或標籤" autocomplete="off" enterkeyhint="search" aria-label="依名字、風格或標籤搜尋繪師"></label>
@@ -2956,6 +2966,7 @@
 <button type="button" class="chip" id="verifiedToggle" aria-pressed="false">只看已驗證</button>
 <button type="button" class="chip" id="boostToggle" aria-pressed="false">95折專區</button>
 <button type="button" class="chip" id="favToggle" aria-pressed="false">♥ 我的收藏</button>
+<button type="button" class="chip" id="saveSearchBtn">🔔 存下這個找法</button>
 </div>
 <div class="boost-banner" id="boostBanner">標示 95 折的繪師排到最前面。</div>
 <p class="note filter-count" id="filterResultCount" role="status" aria-live="polite"></p>
@@ -6252,7 +6263,8 @@ var a=ARTISTS.filter(function(x){ return favKeyOf(x)===id; })[0];
 if(a){ favFound.push(a); if(a.status!=="closed") favOpen++; }
 });
 var logged=!!currentUser;
-if(!logged&&!favIds.length&&!watchList.length&&!focus.has){ sec.hidden=true; grid.innerHTML=""; return; }
+var ssSummary=(typeof savedSearchSummary==="function")? savedSearchSummary() : {count:0,newTotal:0,details:[]};
+if(!logged&&!favIds.length&&!watchList.length&&!focus.has&&!ssSummary.count){ sec.hidden=true; grid.innerHTML=""; return; }
 var title=$("homeReturnTitle");
 if(title) title.textContent=logged? "回來了，"+displayName() : "回來了";
 var cards=[];
@@ -6451,6 +6463,13 @@ p:watchOpen.length
 ? verifiedFirst(watchOpen).map(function(a){ return a.name+verifiedTag(a); }).join("、")+" 已重新開放委託，趁排單還少先去委託他。"
 : "你盯著 "+watchWait+" 位暫停接單的繪師，他們一開放委託這裡就會提醒你，不用自己一直回來看。",
 btn:watchOpen.length? "去委託他":"看我的提醒",go:"artists"});
+}
+if(ssSummary.count){
+cards.push({h:"🔔 我存的找法",
+p:ssSummary.newTotal
+? "有 "+ssSummary.newTotal+" 位新符合你存的找法："+ssSummary.details.join("；")+"。趁排單還少先去看看，價格先講好。"
+: "你存了 "+ssSummary.count+" 個找法，目前暫時沒有新符合的真繪師；有人新入駐、降價或重新開放變符合，這裡就會標出來，不用每天自己翻。",
+btn:ssSummary.newTotal? "去看新符合的繪師":"看我存的找法",go:"artists"});
 }
 var pct=Math.min(100,Math.floor(focus.today/focus.goal*100));
 cards.push({h:"今日專注",
@@ -7941,6 +7960,182 @@ var vt=$("verifiedToggle");
 if(vt) vt.setAttribute("aria-pressed",verifiedOnly?"true":"false");
 }catch(e){}
 }
+
+/* 存下這個找法：買家把風格/品項/預算/接單條件存起來，之後有新符合的
+   真繪師（新入駐，或降價/重新開放後變符合）回到三筆就被標出來。
+   FB 社團只能自己每天翻文重找；這裡條件記住、好消息自己浮上來。
+   只存這台裝置、不是推播，介面明講；示範繪師不算新符合。 */
+var SAVED_SEARCH_KEY="sanbi-saved-search-v1";
+var SAVED_SEARCH_MAX=3;
+function savedSearchCondValid(c){
+if(!c||typeof c!=="object"||Array.isArray(c)) return false;
+if(typeof c.style!=="string"||c.style.length>40) return false;
+if(typeof c.stage!=="string"||c.stage.length>20) return false;
+if(c.pkg!==""&&!findPkgById(c.pkg)) return false;
+if(["","200","300","500","800","1000","1500","2000","3000"].indexOf(String(c.budget))<0) return false;
+if(typeof c.q!=="string"||c.q.length>60) return false;
+return true;
+}
+function loadSavedSearches(){
+try{
+var raw=JSON.parse(localStorage.getItem(SAVED_SEARCH_KEY)||"[]");
+if(!Array.isArray(raw)) return [];
+return raw.filter(function(x){
+return x&&typeof x==="object"&&typeof x.id==="string"&&x.id.length<=40
+&&savedSearchCondValid(x.cond)&&Array.isArray(x.seenIds);
+}).slice(0,SAVED_SEARCH_MAX).map(function(x){
+return {id:x.id,cond:{style:x.cond.style,stage:x.cond.stage,pkg:x.cond.pkg,
+budget:String(x.cond.budget),q:x.cond.q,openOnly:x.cond.openOnly===true,
+verifiedOnly:x.cond.verifiedOnly===true},
+seenIds:x.seenIds.filter(function(v){return typeof v==="string"&&v.length<=80;}).slice(0,500),
+createdAt:(typeof x.createdAt==="number"&&isFinite(x.createdAt))?x.createdAt:0};
+});
+}catch(e){ return []; }
+}
+function persistSavedSearches(list){
+try{ localStorage.setItem(SAVED_SEARCH_KEY,JSON.stringify(list.slice(0,SAVED_SEARCH_MAX))); }catch(e){}
+}
+function savedSearchLabel(c){
+var parts=[];
+if(c.q) parts.push("「"+c.q+"」");
+if(c.style&&c.style!=="全部") parts.push(c.style);
+if(c.stage&&c.stage!=="全部") parts.push(c.stage);
+var pkg=findPkgById(c.pkg);
+if(pkg) parts.push(pkg.name);
+if(c.budget) parts.push((pkg?pkg.name:"頭貼")+" NT$"+Number(c.budget).toLocaleString("zh-TW")+" 內");
+if(c.openOnly) parts.push("接單中");
+if(c.verifiedOnly) parts.push("已驗證");
+return parts.length? parts.join("・") : "全部繪師";
+}
+function savedSearchMatches(a,c){
+if(!a||!c) return false;
+var pkg=findPkgById(c.pkg);
+var budget=parseInt(c.budget,10)||0;
+var q=(c.q||"").trim().toLowerCase();
+if(c.style&&c.style!=="全部"&&(a.styles||[]).indexOf(c.style)<0) return false;
+if(c.stage&&c.stage!=="全部"){
+if(c.stage==="特約繪師"){ if(!a.special) return false; }
+else if(artistLevel(a).name!==c.stage) return false;
+}
+if(q&&[a.name||""].concat(a.styles||[],a.tags||[],[a.intro||""]).join(" ").toLowerCase().indexOf(q)<0) return false;
+if(budget&&displayPrice(a,pkg||PACKAGES[0])>budget) return false;
+if(c.openOnly&&a.status==="closed") return false;
+if(c.verifiedOnly&&!isIdVerified(a)) return false;
+return true;
+}
+function savedSearchNewArtists(entry){
+if(!entry) return [];
+return ARTISTS.filter(function(a){
+return a.real&&savedSearchMatches(a,entry.cond)&&entry.seenIds.indexOf(String(a.id))<0;
+});
+}
+function savedSearchSummary(){
+var list=loadSavedSearches();
+var total=0, details=[];
+list.forEach(function(entry){
+var fresh=savedSearchNewArtists(entry);
+if(fresh.length){ total+=fresh.length;
+details.push(savedSearchLabel(entry.cond)+"："+fresh.slice(0,3).map(function(a){return a.name;}).join("、")+(fresh.length>3?" 等":"")); }
+});
+return {count:list.length,newTotal:total,details:details};
+}
+function currentFindCond(){
+return {style:$("filterStyle")?$("filterStyle").value:"全部",
+stage:$("filterStage")?$("filterStage").value:"全部",
+pkg:$("filterPkg")?$("filterPkg").value:"",
+budget:$("filterBudget")?$("filterBudget").value:"",
+q:$("filterSearch")?$("filterSearch").value.trim().slice(0,60):"",
+openOnly:!!openOnly,verifiedOnly:!!verifiedOnly};
+}
+function saveCurrentSearch(){
+var cond=currentFindCond();
+if(savedSearchLabel(cond)==="全部繪師"){
+toast("先選一個風格、品項或預算，再存下這個找法，有新符合的繪師才提醒得到你"); return;
+}
+var list=loadSavedSearches();
+var key=JSON.stringify(cond);
+if(list.some(function(x){ return JSON.stringify(x.cond)===key; })){
+toast("這個找法已經存過了，有新符合的繪師會在這裡標出來"); return;
+}
+if(list.length>=SAVED_SEARCH_MAX){
+toast("最多存 "+SAVED_SEARCH_MAX+" 個找法，先刪掉一個舊的再存新的"); return;
+}
+var seen=ARTISTS.filter(function(a){ return a.real&&savedSearchMatches(a,cond); })
+.map(function(a){ return String(a.id); });
+list.push({id:"ss"+Date.now().toString(36),cond:cond,seenIds:seen,createdAt:Date.now()});
+persistSavedSearches(list);
+renderSavedSearchStrip();
+try{ renderHomeReturn(); }catch(e){}
+toast("已存下「"+savedSearchLabel(cond)+"」，有新符合的真繪師回到三筆就會提醒你");
+}
+function applySavedSearch(entry){
+if(!entry) return;
+var c=entry.cond;
+if($("filterStyle")) $("filterStyle").value=[].some.call($("filterStyle").options,function(o){return o.value===c.style||o.text===c.style;})?c.style:"全部";
+if($("filterStage")) $("filterStage").value=c.stage;
+if($("filterPkg")) $("filterPkg").value=c.pkg;
+if($("filterBudget")) $("filterBudget").value=String(c.budget);
+if($("filterSearch")) $("filterSearch").value=c.q;
+openOnly=c.openOnly===true; verifiedOnly=c.verifiedOnly===true;
+if($("openOnlyToggle")) $("openOnlyToggle").setAttribute("aria-pressed",openOnly?"true":"false");
+if($("verifiedToggle")) $("verifiedToggle").setAttribute("aria-pressed",verifiedOnly?"true":"false");
+favOnly=false; boostOn=false;
+if($("boostToggle")) $("boostToggle").setAttribute("aria-pressed","false");
+if($("boostBanner")) $("boostBanner").classList.remove("show");
+saveFindPrefs();
+renderArtists();
+var grid=$("artistGrid");
+if(grid&&grid.scrollIntoView) grid.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function ackSavedSearch(id){
+var list=loadSavedSearches();
+list.forEach(function(entry){
+if(entry.id!==id) return;
+entry.seenIds=ARTISTS.filter(function(a){ return a.real&&savedSearchMatches(a,entry.cond); })
+.map(function(a){ return String(a.id); });
+});
+persistSavedSearches(list);
+renderSavedSearchStrip();
+try{ renderHomeReturn(); }catch(e){}
+}
+function deleteSavedSearch(id){
+persistSavedSearches(loadSavedSearches().filter(function(x){ return x.id!==id; }));
+renderSavedSearchStrip();
+try{ renderHomeReturn(); }catch(e){}
+toast("已刪除這個找法");
+}
+function renderSavedSearchStrip(){
+var strip=$("savedSearchStrip"); if(!strip) return;
+var list=loadSavedSearches();
+if(!list.length){ strip.hidden=true; strip.innerHTML=""; return; }
+strip.hidden=false;
+strip.innerHTML='<h3>🔔 我存的找法（'+list.length+'）</h3>'
++'<p class="fav-note">有新符合的真繪師（新入駐，或降價、重新開放後變符合）會標在這裡，回到三筆才看得到（紀錄存在這台裝置、不是推播）。</p>'
++list.map(function(entry){
+var fresh=savedSearchNewArtists(entry);
+var total=ARTISTS.filter(function(a){ return a.real&&savedSearchMatches(a,entry.cond); }).length;
+return '<div class="saved-search-row" data-ss-row="'+escHtml(entry.id)+'">'
++'<span class="ss-label">'+escHtml(savedSearchLabel(entry.cond))+'</span>'
++(fresh.length
+? '<span class="fav-change">✦ 新符合 '+fresh.length+' 位：'+escHtml(fresh.slice(0,3).map(function(a){return a.name;}).join("、"))+(fresh.length>3?" 等":"")+'</span>'
+: '<span>目前符合的真繪師 '+total+' 位，暫時沒有新的</span>')
++'<span class="fav-spacer"></span>'
++'<button type="button" class="btn btn-blue btn-small" data-ss-apply="'+escHtml(entry.id)+'">套用這個找法</button>'
++(fresh.length?'<button type="button" class="btn btn-ink btn-small" data-ss-ack="'+escHtml(entry.id)+'">知道了</button>':"")
++'<button type="button" class="btn btn-ink btn-small" data-ss-del="'+escHtml(entry.id)+'">刪除</button>'
++'</div>';
+}).join("");
+strip.querySelectorAll("[data-ss-apply]").forEach(function(b){
+b.addEventListener("click",function(){
+var entry=loadSavedSearches().filter(function(x){return x.id===b.getAttribute("data-ss-apply");})[0];
+applySavedSearch(entry);
+});});
+strip.querySelectorAll("[data-ss-ack]").forEach(function(b){
+b.addEventListener("click",function(){ ackSavedSearch(b.getAttribute("data-ss-ack")); });});
+strip.querySelectorAll("[data-ss-del]").forEach(function(b){
+b.addEventListener("click",function(){ deleteSavedSearch(b.getAttribute("data-ss-del")); });});
+}
+
 function renderArtists(){
 var style=$("filterStyle").value, stage=$("filterStage").value;
 var pkgEl=$("filterPkg"), budgetEl=$("filterBudget"), sortEl=$("filterSort");
@@ -8011,6 +8206,7 @@ if(countEl) countEl.textContent=(list.length
 : "目前沒有符合的繪師")+(cond.length? "（"+cond.join("・")+"）" : "");
 try{ syncFavUi(); }catch(e){}
 try{ syncCmpUi(); }catch(e){}
+try{ renderSavedSearchStrip(); }catch(e){}
 var grid=$("artistGrid"); grid.innerHTML="";
 if(!list.length){
 grid.innerHTML='<div class="empty"><p>'+(verifiedOnly && !ARTISTS.some(isIdVerified)
@@ -8059,6 +8255,8 @@ if(verifiedOnly && !ARTISTS.some(isIdVerified))
 toast("目前還沒有標示已驗證的繪師，驗證狀態載入不到時不會假裝已驗證");
 });
 restoreFindPrefs();
+if($("saveSearchBtn")) $("saveSearchBtn").addEventListener("click",saveCurrentSearch);
+try{ renderSavedSearchStrip(); }catch(e){}
 var searchTimer=null;
 $("filterSearch").addEventListener("input",function(){
 clearTimeout(searchTimer); searchTimer=setTimeout(renderArtists,150);
@@ -11127,6 +11325,7 @@ ARTISTS=ARTISTS.filter(function(x){return !x.real;});
 renderArtists();
 try{ renderHomeGroups(); }catch(e){}
 try{ renderHomeReturn(); }catch(e){}
+try{ refreshHomeReviews(); }catch(e){}
 }
 realArtistsLoading=false;
 resolvePendingArtistShare(false);
@@ -11223,6 +11422,7 @@ try{ checkFavNewWorks(); }catch(e){}
 try{ renderMatch(); }catch(e){}
 try{ renderHomeGroups(); }catch(e){}
 try{ renderHomeReturn(); }catch(e){}
+try{ refreshHomeReviews(); }catch(e){}
 try{ if(curArtist() && curArtist().real) updateOrder(); }catch(e){}
 realArtistsLoading=false;
 resolvePendingArtistShare(false);
@@ -11237,33 +11437,59 @@ resolvePendingArtistShare(true);
    真評價直接上首頁門面，每則可直達該繪師作品集看全部評價。只讀公開 reviews，
    讀不到或尚無評價就整區隱藏，不放示範評價充數。 */
 var homeReviewsLoadedAt=0, homeReviewsLoading=false;
+var homeReviewsCache=null;
+function homeReviewArtist(uid){
+if(!uid) return null;
+return ARTISTS.filter(function(x){ return x.real && x.userId===uid; })[0]||null;
+}
+function refreshHomeReviews(){
+/* 真繪師列表晚於評價載入時，用快取重畫一次，補上等級/接單狀態/起價/委託他 */
+if(homeReviewsCache) renderHomeReviews(homeReviewsCache.rows,homeReviewsCache.nick);
+}
 function renderHomeReviews(rows,nick){
 var sec=$("homeReviewsSec"), grid=$("homeReviewsGrid");
 if(!sec||!grid) return;
-if(!rows||!rows.length){ sec.hidden=true; grid.innerHTML=""; return; }
-var sum=0;
+if(!rows||!rows.length){ homeReviewsCache=null; sec.hidden=true; grid.innerHTML=""; return; }
+homeReviewsCache={rows:rows,nick:nick||{}};
+var sum=0, openCount=0;
 grid.innerHTML=rows.map(function(r){
 var rating=Math.max(0,Math.min(5,Number(r.rating)||0)); sum+=rating;
-var artistName=(nick&&nick[r.artist_id])||"繪師";
+var a=homeReviewArtist(r.artist_id);
+var artistName=a? (a.name||"繪師") : ((nick&&nick[r.artist_id])||"繪師");
 var buyerName=(nick&&nick[r.buyer_id])||"買家";
-return '<article class="home-review-card">'
+if(a&&a.status!=="closed") openCount++;
+var artistRow=a
+? '<div class="home-review-artist"><button type="button" class="home-review-name" data-home-review-artist="'
++escHtml(String(r.artist_id||""))+'" aria-label="看'+escHtml(artistName)+'的作品集與全部評價">'+escHtml(artistName)+'</button>'
++levelBadgeHtml(a)+verifiedBadgeHtml(a)
++'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
++fromPriceHtml(a)+'</div>'
++'<div class="home-review-actions">'+favBtnHtml(a)+worksBtn(a)+commissionBtn(a)+'</div>'
+: '<div class="home-review-foot"><span class="home-review-meta">給 <b>'+escHtml(artistName)+'</b></span>'
++'<button type="button" class="btn btn-ink" data-home-review-artist="'+escHtml(String(r.artist_id||""))+'">看他的作品</button></div>';
+return '<article class="home-review-card" data-home-review-card="'+escHtml(String(r.artist_id||""))+'">'
 +'<div class="review-head"><span class="review-stars" aria-label="'+escHtml(String(rating))+' 顆星">'+starsText(rating)+'</span>'
 +(r.created_at?'<span class="review-when">'+escHtml(fmtDateTime(r.created_at))+'</span>':"")+'</div>'
 +(r.comment?'<p class="review-text">'+escHtml(r.comment)+'</p>':'<p class="review-text">（買家只留了星等，沒有寫文字）</p>')
-+'<div class="home-review-foot"><span class="home-review-meta">'+escHtml(buyerName)+' 給 <b>'+escHtml(artistName)+'</b></span>'
-+'<button type="button" class="btn btn-ink" data-home-review-artist="'+escHtml(String(r.artist_id||""))+'">看他的作品</button></div>'
++'<div class="home-review-meta">'+escHtml(buyerName)+' 完成委託後留下的評價</div>'
++artistRow
 +'</article>';
 }).join("");
 var sub=$("homeReviewsSub");
 if(sub) sub.textContent="最近 "+rows.length+" 則評價平均 "+(sum/rows.length).toFixed(1)
-+" 星，來自在三筆完成委託的買家，累積在繪師頁上，下單前就看得到。";
-grid.querySelectorAll("[data-home-review-artist]").forEach(function(btn){
++" 星，來自在三筆完成委託的買家。"
++(openCount? "其中 "+openCount+" 位繪師現在接單中，看完評價就能直接委託他。"
+: "評價累積在繪師頁上，下單前就看得到。");
+grid.querySelectorAll("[data-home-review-card]").forEach(function(card){
+var uid=card.getAttribute("data-home-review-card");
+var a=homeReviewArtist(uid);
+card.querySelectorAll("[data-home-review-artist]").forEach(function(btn){
 btn.addEventListener("click",function(){
-var uid=btn.getAttribute("data-home-review-artist");
-var a=ARTISTS.filter(function(x){ return x.real && x.userId===uid; })[0];
 if(a && typeof openArtistPortfolio==="function") openArtistPortfolio(a,btn);
 else toast("這位繪師目前不在繪師列表上，先到找繪師看看其他繪師的評價");
 });
+});
+if(a){ bindWorks(card,a); bindCommission(card,a); bindFav(card,a); }
 });
 sec.hidden=false;
 }
@@ -12847,6 +13073,126 @@ return '<div class="review-item"><div class="review-head">'
 +'</div>';
 }).join("")+'</div>';
 }
+/* 第一單來了慶祝：開店準備全勾之後，繪師最需要被接住的一刻是
+   第一筆真委託單進來——原本只混在「需要你處理」一行待付款裡，
+   新手不知道先回聊天、等保管再開工、交稿確認才撥款的順序。
+   狀態機（本機、依帳號分開）：看過 0 單之後出現第一筆未取消的
+   委託單才慶祝；第一次看到就已有訂單只建基準、不假慶祝舊單；
+   訂單讀不到（null）不改狀態；慶祝中的單被取消就重新武裝，
+   下一筆再慶祝；按「知道了」才收起，沒按重新整理還在。 */
+var FIRST_ORDER_KEY="sanbi-first-order-celebrate-v1";
+var FIRST_ORDER_STATUSES=["pending_payment","paid","in_progress",
+"delivered","completed","disputed"];
+function firstOrderMap(){
+try{
+var raw=JSON.parse(localStorage.getItem(FIRST_ORDER_KEY)||"null");
+if(!raw||typeof raw!=="object"||Array.isArray(raw)) return {};
+var out={};
+Object.keys(raw).forEach(function(k){
+var v=raw[k];
+if(k&&k.length<=80&&typeof v==="string"
+&&(v==="none"||v==="done"
+||(v.indexOf("open:")===0&&v.length>5&&v.length<=85))) out[k]=v; });
+return out;
+}catch(e){ return {}; }
+}
+function firstOrderSave(map){
+try{ localStorage.setItem(FIRST_ORDER_KEY,JSON.stringify(map)); }
+catch(e){}
+}
+function firstOrderPick(orders){
+var rows=(orders||[]).filter(function(o){
+return o&&FIRST_ORDER_STATUSES.indexOf(o.status)>=0; });
+rows.sort(function(a,b){
+var ta=Date.parse(a.created_at||"")||0, tb=Date.parse(b.created_at||"")||0;
+if(ta!==tb) return ta-tb;
+return String(a.id||"")<String(b.id||"")? -1 : 1; });
+return rows[0]||null;
+}
+function firstOrderState(uid,orders){
+if(!uid||orders===null||orders===undefined) return null;
+var pick=firstOrderPick(orders), map=firstOrderMap(), cur=map[uid];
+if(!pick){
+if(cur===undefined||(typeof cur==="string"&&cur.indexOf("open:")===0)){
+map[uid]="none"; firstOrderSave(map); }
+return null;
+}
+if(cur===undefined){ map[uid]="done"; firstOrderSave(map); return null; }
+if(cur==="done") return null;
+if(cur==="none"||cur!=="open:"+String(pick.id||"")){
+map[uid]="open:"+String(pick.id||""); firstOrderSave(map); }
+return pick;
+}
+function firstOrderDismiss(uid){
+if(!uid||!currentUser||currentUser.id!==uid) return;
+var map=firstOrderMap(); map[uid]="done"; firstOrderSave(map);
+try{ loadDashOverview(); }catch(e){}
+}
+function firstOrderShareText(){
+return "我在三筆 SANBI 接到第一筆委託了！"
++"我是繪師「"+displayName()+"」，價格先講好、全款交平台保管、"
++"確認交稿才撥款，看作品集與委託我："
++artistShareUrlById(currentUser.id);
+}
+function dashFirstOrderHtml(orders,nick){
+if(!currentUser||!dashProfile) return "";
+var o=firstOrderState(currentUser.id,orders);
+if(!o) return "";
+var buyer=(nick&&nick[o.buyer_id])||"買家";
+var type=PKG_BY_TYPE[o.commission_type]||o.commission_type||"委託";
+var statusLine, steps;
+if(o.status==="pending_payment"){
+statusLine="目前狀態是<b>待付款</b>：先回聊天跟買家確認需求、"
++"交稿時間與細節；等平台通知款項已交平台保管後再開工，"
++"付款前不用先畫，也不要私下收款。";
+steps=["回聊天確認需求與交稿時間，溝通都留在站內有紀錄",
+"等平台保管通知再開工，款項由平台保管不用催買家匯款",
+"交稿後買家確認，平台就撥款給你，評價也會公開累積"];
+}else if(o.status==="paid"||o.status==="in_progress"){
+statusLine="款項已交平台保管，你可以安心開工；進度或交稿日有變，"
++"先在聊天跟買家講一聲。";
+steps=["在聊天確認需求與交稿時間，溝通都留在站內有紀錄",
+"照排單進度繪製，交稿日有變先更新並告知買家",
+"交稿後買家確認，平台就撥款給你，評價也會公開累積"];
+}else if(o.status==="delivered"){
+statusLine="你已經交稿，正在等買家確認；買家確認後平台就會撥款。";
+steps=["在聊天禮貌提醒買家確認交稿",
+"買家確認後平台撥款，不用自己催款",
+"邀請買家留評價，口碑會公開在作品集與首頁評價牆"];
+}else if(o.status==="completed"){
+statusLine="第一筆委託已經完成，評價會公開累積在你的作品集。";
+steps=["邀請買家留評價，口碑會公開在作品集與首頁評價牆",
+"複製分享文字貼回 FB，讓更多客人知道你已開張",
+"保持開放委託與排單狀態更新，下一單進得來"];
+}else{
+statusLine="這筆委託目前爭議中，先在聊天保留溝通紀錄，"
++"平台會依站內紀錄協助處理。";
+steps=["溝通都留在站內聊天，紀錄完整",
+"不要私下退款或收款，等平台協助處理",
+"有疑問寫信給平台：33bluemoday33@gmail.com"];
+}
+return '<div class="dash-milestone" data-first-order="'
++escHtml(String(o.id||""))+'">'
++'<h3>🎉 第一單來了！</h3>'
++'<p>買家 <b>'+escHtml(buyer)+'</b> 委託了 <b>'+escHtml(type)+'</b>'
++(o.artist_payout_twd? '，完成後實收 <b>'+NT(o.artist_payout_twd)+'</b>' : "")
++(o.created_at? '（建立於 '+escHtml(fmtDateTime(o.created_at))+'）' : "")
++'。'+statusLine+'</p>'
++'<ul class="dash-trust-list">'
++steps.map(function(t,i){
+return '<li><b>'+(i+1)+'.</b> '+escHtml(t)+'</li>'; }).join("")
++'</ul>'
++'<div class="dash-milestone-row">'
++'<button type="button" class="btn btn-blue" data-first-order-chat>'
++'回聊天確認需求</button>'
++(o.id? '<button type="button" class="btn btn-ink" data-first-order-jump="'
++escHtml(String(o.id))+'">直達這筆訂單</button>' : "")
++'<button type="button" class="btn btn-ink" data-first-order-share>'
++'複製「接到第一單」分享文字</button>'
++'<button type="button" class="btn btn-ink" data-first-order-dismiss>'
++'知道了</button>'
++'</div></div>';
+}
 function renderDashOverview(orders,stats,nick,extra){
 var box=$("dashOverview"); if(!box || !dashProfile) return;
 var p=dashProfile;
@@ -12888,7 +13234,8 @@ var ladderHtml=p.is_special
 : '<p class="sched-line">目前起價地板：頭貼 <b>'+NT(myLv.floors.icon)+'</b>・Q版 <b>'
 +NT(myLv.floors.chibi)+'</b>・半身 <b>'+NT(myLv.floors.half)+'</b>・全身 <b>'
 +NT(myLv.floors.full)+'</b> 起，全品項都能接</p>';
-box.innerHTML=dashAttentionHtml(orders,nick||{})
+box.innerHTML=dashFirstOrderHtml(orders,nick||{})
++dashAttentionHtml(orders,nick||{})
 +dashMilestoneHtml(completed,rate)
 +dashReadinessHtml(extra? extra.works : null,completed)
 +dashTrustHtml()
@@ -13049,6 +13396,29 @@ var me=findArtistByShareId(readyUid);
 if(me){ openArtistPortfolio(me,readyPreviewBtn); return; }
 toast("你的公開卡片載入中，稍後再預覽；專屬連結本身可以直接分享");
 if(typeof loadRealArtists==="function") loadRealArtists(true);
+});
+/* 第一單慶祝卡動作：換帳號後不動作，避免把上一個帳號的
+   訂單、分享文字送出去。 */
+var firstOrderUid=currentUser? currentUser.id : null;
+var firstOrderGuard=function(){
+return currentUser&&currentUser.id===firstOrderUid; };
+var firstOrderChatBtn=box.querySelector("[data-first-order-chat]");
+if(firstOrderChatBtn) firstOrderChatBtn.addEventListener("click",function(){
+if(firstOrderGuard()) showView("messages");
+});
+var firstOrderJumpBtn=box.querySelector("[data-first-order-jump]");
+if(firstOrderJumpBtn) firstOrderJumpBtn.addEventListener("click",function(){
+if(firstOrderGuard())
+jumpToDashOrder(firstOrderJumpBtn.getAttribute("data-first-order-jump"));
+});
+var firstOrderShareBtn=box.querySelector("[data-first-order-share]");
+if(firstOrderShareBtn) firstOrderShareBtn.addEventListener("click",function(){
+if(firstOrderGuard()) copyShareText(firstOrderShareText(),
+"分享文字已複製，貼到 FB 讓更多客人知道你已開張");
+});
+var firstOrderDismissBtn=box.querySelector("[data-first-order-dismiss]");
+if(firstOrderDismissBtn) firstOrderDismissBtn.addEventListener("click",function(){
+if(firstOrderGuard()) firstOrderDismiss(firstOrderUid);
 });
 var trustPreviewBtn=box.querySelector("[data-trust-preview]");
 if(trustPreviewBtn) trustPreviewBtn.addEventListener("click",function(){

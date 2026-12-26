@@ -2813,6 +2813,9 @@
 .apage-price{border:2px solid rgba(43,33,24,.35);border-radius:12px;padding:12px;background:#fff}
 .apage-price b{font-size:1.15rem}
 .apage-price .btn{width:100%;margin-top:8px;min-height:44px}
+.apage-share-card pre,.apage-share-box pre{white-space:pre-wrap;word-break:break-word;background:#fff;color:#2b2118;border:2px solid rgba(43,33,24,.35);border-radius:12px;padding:14px 16px;line-height:1.75;font:inherit;margin:10px 0}
+.apage-share-box{border:2px dashed var(--line);border-radius:14px;padding:12px;margin-top:14px}
+.apage-share-box h4{margin:0 0 4px}
 .apage-works{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .apage-work{padding:0;text-align:left;background:#fff;color:#2b2118;cursor:pointer;overflow:hidden}
 .apage-work img,.apage-work svg{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#f3ead9}
@@ -7330,19 +7333,81 @@ function(){ return done(copyTextFallback(text)); });
 }
 return Promise.resolve(done(copyTextFallback(text)));
 }
+/* 店面分享卡：詳細介紹頁（專屬店面）做好了，分享出去的卻只是一條
+   連結——FB/LINE 上沒人知道這位繪師畫什麼、多少錢、現在接不接單，
+   還要點進來才看得到。這裡把店面真資料（等級、風格、四品項起價、
+   接單狀態、評價與口碑標籤、吉祥物）整理成可直接貼的文案：
+   完整版貼 FB、簡短版傳 LINE/私訊。本人分享用第一人稱、訪客推薦
+   用第三人稱；暫停接單、示範繪師、未驗證都照實講，沒資料的欄位
+   直接省略，絕不編數字。只複製/交給系統分享，不自動發文。 */
+function storeShareOwner(a){
+return !!(a&&a.real&&typeof currentUser!=="undefined"&&currentUser
+&&currentUser.id===a.userId);
+}
+function storeSharePrices(a){
+return PACKAGES.map(function(pk){
+return pk.name+" "+NT(displayPrice(a,pk))+" 起"
++(a.lowTraffic?"（95折後）":""); }).join("・");
+}
+function storeShareText(a,mode,opts){
+if(!a) return "";
+opts=opts||{};
+var owner=(opts.owner!==undefined)? !!opts.owner : storeShareOwner(a);
+var closed=a.status==="closed";
+var name=a.name||"繪師";
+var url=artistShareUrl(a);
+var styles=(Array.isArray(a.styles)?a.styles:[]).slice(0,6);
+var tagTxt="";
+try{ tagTxt=(typeof reviewTagText==="function")? reviewTagText(a) : ""; }catch(e){}
+var mascot="";
+try{
+var st=opts.settings||((typeof pageSettingsFor==="function")? pageSettingsFor(a) : null);
+if(st&&st.mascot!=="none"&&st.mascotName) mascot=String(st.mascotName).slice(0,30);
+}catch(e){}
+if(mode==="short"){
+var bits=[closed? "【暫停接單】" : "【接委託】",
+owner? "我是繪師「"+name+"」" : "推薦繪師「"+name+"」"];
+if(styles.length) bits.push(styles.slice(0,3).join("／"));
+bits.push(storeSharePrices(a));
+if(!closed) bits.push("價格先講好、全款交平台保管");
+return bits.join("・")+"\n"+(owner? "看我的店面與作品集：" : "看店面與作品集：")+url;
+}
+var lines=[closed
+? "【暫停接單】"+(owner? "我是繪師「"+name+"」，目前在三筆 SANBI 暫停接單，重新開放後會再公告！"
+  : "繪師「"+name+"」目前在三筆 SANBI 暫停接單，可以先收藏他的店面，重新開放再委託！")
+: "【接委託】"+(owner? "我是繪師「"+name+"」，在三筆 SANBI 開放委託！"
+  : "推薦繪師「"+name+"」，在三筆 SANBI 開放委託！")];
+if(!a.real) lines.push("（示範繪師，資料為示範）");
+if(styles.length) lines.push("風格："+styles.join("／"));
+lines.push("品項與起價："+storeSharePrices(a));
+var meta=["繪師等級："+artistLevel(a).name,
+"目前狀態："+(a.statusText||(closed?"暫停接單":"接單中"))];
+if(a.rating>0) meta.push("評價 ★ "+Number(a.rating).toFixed(1));
+if(a.done>0) meta.push("已完成 "+a.done+" 單");
+if(typeof opts.works==="number"&&opts.works>0)
+meta.push("作品集 "+opts.works+" 張"+(a.real?"":"（示範）"));
+lines.push(meta.join("・"));
+if(tagTxt) lines.push(tagTxt.replace(/。$/,""));
+if(isIdVerified(a)) lines.push("已通過三筆身分驗證（證件不公開）。");
+if(mascot) lines.push("店面吉祥物「"+mascot+"」也在頁面上等你。");
+lines.push("價格先講好、全款先交平台保管、確認交稿才撥款，不用私訊來回問價。");
+lines.push((owner? "看我的店面、作品集與委託我：" : "看店面、作品集與委託他：")+url);
+lines.push("#接委託 #繪師委託 #三筆SANBI");
+return lines.join("\n");
+}
 function shareArtistLink(a){
 if(!a) return;
 var url=artistShareUrl(a);
 var title=(a.name||"繪師")+"｜三筆 SANBI";
-var text="我在三筆 SANBI 看到繪師「"+(a.name||"繪師")+"」，點連結直接看詳細介紹、作品集和起價：";
+var text=storeShareText(a,"full");
 if(navigator.share){
 navigator.share({title:title,text:text,url:url}).catch(function(err){
 if(err && err.name==="AbortError") return; /* 使用者取消分享，不吵他 */
-copyShareText(url);
+copyShareText(text,"分享文案已複製，貼到 FB 或 LINE 就能招客");
 });
 return;
 }
-copyShareText(url);
+copyShareText(text,"分享文案已複製，貼到 FB 或 LINE 就能招客");
 }
 /* 深連結進來時真繪師可能還沒載入完：先記下，等 loadRealArtists
    完成再開；真的找不到（未核准/停權/連結錯誤）就誠實告知。 */
@@ -8274,6 +8339,23 @@ function pageWorksHtml(a,s){
     }).join("")+'</div></div>';
   }).join("")+'</section>';
 }
+function storeShareCardHtml(a,s){
+var owner=storeShareOwner(a);
+var works=(pageAlbums===null)? null : pageFlatWorks.length;
+var full=storeShareText(a,"full",{settings:s,works:works});
+return '<section class="apage-card apage-frame-'+s.frame+' apage-share-card">'
++'<h3>'+(owner? "分享我的店面" : "分享這位繪師的店面")+'</h3>'
++'<p class="note">不用自己打文案：下面這張分享卡自動帶'
++(owner? "你的" : "這位繪師的")
++'等級、風格、品項起價、接單狀態與口碑，複製貼到 FB 或 LINE，'
++'朋友點連結就直接進店面看作品集。價格或狀態改了，分享卡也會跟著更新。</p>'
++'<pre aria-label="店面分享卡預覽">'+escHtml(full)+'</pre>'
++'<div class="apage-actions">'
++'<button type="button" class="btn btn-blue" data-store-share="full">複製完整版（貼 FB）</button>'
++'<button type="button" class="btn btn-ink" data-store-share="short">複製簡短版（傳 LINE）</button>'
++'<button type="button" class="btn btn-ink" data-store-share="native">分享…</button>'
++'</div></section>';
+}
 function renderArtistPage(){
  var box=$("artistPageBody"); if(!box||!pageArtist) return;
  var a=pageArtist, s=pageSettingsFor(a);
@@ -8290,6 +8372,7 @@ function renderArtistPage(){
  }).join("");
  var sched="";
  try{ sched=scheduleLineHtml(a); }catch(e){}
+ var worksHtml=pageWorksHtml(a,s);
  box.innerHTML=
   '<div class="apage" style="'+pageBgStyle(s)+'">'
   +'<div class="apage-back"><button type="button" class="btn btn-ink btn-small" id="apageBack">← 回去選其他繪師</button>'
@@ -8332,7 +8415,8 @@ function renderArtistPage(){
   +'<div class="apage-price-grid">'+priceCards+'</div>'
   +'<p class="note">最終金額在下單頁一次顯示；委託款先全額交平台保管，確認交稿後才撥款。'
   +(a.lowTraffic?"標示 95 折的價格已套折扣，繪師收入不打折。":"")+'</p></section>'
-  +pageWorksHtml(a,s)
+  +worksHtml
+  +storeShareCardHtml(a,s)
   +'<section class="apage-card apage-frame-'+s.frame+'">'
   +(pageReviews===null
     ? '<h3>買家評價</h3><p class="note" role="status">載入評價中…</p>'
@@ -8351,6 +8435,16 @@ function bindArtistPage(box,a){
  });
  var share=box.querySelector("#apageShare");
  if(share) share.addEventListener("click",function(){ shareArtistLink(a); });
+ box.querySelectorAll("[data-store-share]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   var mode=btn.getAttribute("data-store-share");
+   if(mode==="native"){ shareArtistLink(a); return; }
+   var works=(pageAlbums===null)? null : pageFlatWorks.length;
+   copyShareText(storeShareText(a,mode,{works:works}),
+    mode==="short"? "簡短版分享文案已複製，貼到 LINE 就能傳給朋友"
+                  : "完整版分享文案已複製，貼到 FB 就能招客");
+  });
+ });
  bindFav(box,a);
  try{ bindCmp(box,a); }catch(e){}
  box.querySelectorAll("[data-watch]").forEach(function(btn){
@@ -8554,7 +8648,13 @@ function renderPageSettings(){
   +'<div class="dash-row"><button type="button" class="btn btn-blue" id="pageSaveSettings">儲存店面設定</button>'
   +'<button type="button" class="btn btn-ink" id="pagePreviewBtn">預覽買家頁面</button>'
   +'<span class="note" id="pageSettingsNote" role="status" aria-live="polite"></span></div>'
-  +'<div class="apage-preview" id="pagePreviewBox" aria-label="店面即時預覽"></div>';
+  +'<div class="apage-preview" id="pagePreviewBox" aria-label="店面即時預覽"></div>'
+  +'<div class="apage-share-box"><h4>店面分享卡（貼到 FB／LINE 招客）</h4>'
+  +'<p class="note">改吉祥物名字或介紹，下面的分享文案馬上跟著更新；複製貼出去，朋友點連結就直接進你的店面。</p>'
+  +'<pre id="pageSharePreview" aria-label="店面分享卡預覽"></pre>'
+  +'<div class="dash-row"><button type="button" class="btn btn-blue" id="pageShareFull">複製完整版（貼 FB）</button>'
+  +'<button type="button" class="btn btn-ink" id="pageShareShort">複製簡短版（傳 LINE）</button>'
+  +'<span class="note" id="pageShareNote" role="status" aria-live="polite"></span></div></div>';
  bindPageSettings(box,a);
  paintPagePreview(a);
 }
@@ -8572,6 +8672,17 @@ function paintPagePreview(a){
   +(s.introLong? '<p class="apage-intro">'+escHtml(s.introLong.slice(0,160))
     +(s.introLong.length>160?"…":"")+'</p>' : '<p class="note">自我介紹長文會顯示在這裡。</p>')
   +'</div>'+pageMascotHtml(s)+'</div></section></div>';
+ var sharePre=$("pageSharePreview");
+ if(sharePre){
+  var isPublic=ARTISTS.some(function(x){return x.real&&x.userId===a.userId;});
+  sharePre.textContent=storeShareText(a,"full",{settings:s,owner:true});
+  var note=$("pageShareNote");
+  if(note) note.textContent=isPublic? ""
+   : "你的繪師資料還沒公開上架，審核通過後這張分享卡的連結才會有效。";
+  ["pageShareFull","pageShareShort"].forEach(function(id){
+   var b=$(id); if(b) b.disabled=!isPublic;
+  });
+ }
 }
 function pageSettingsNote(msg){
  var n=$("pageSettingsNote"); if(n) n.textContent=msg||"";
@@ -8650,6 +8761,16 @@ function bindPageSettings(box,a){
     : "店面設定已儲存並同步，買家看得到你的新店面了。");
   }).catch(function(){
    pageSettingsNote("已存在這台裝置；雲端同步未就緒（需站長跑完合併 SQL 第十五步）。");
+  });
+ });
+ [["#pageShareFull","full"],["#pageShareShort","short"]].forEach(function(cfg){
+  var b=box.querySelector(cfg[0]);
+  if(!b) return;
+  b.addEventListener("click",function(){
+   if(!currentUser||currentUser.id!==a.userId) return;
+   copyShareText(storeShareText(a,cfg[1],{settings:pageEditSettings,owner:true}),
+    cfg[1]==="short"? "簡短版分享文案已複製，貼到 LINE 就能傳給朋友"
+                    : "完整版分享文案已複製，貼到 FB 就能招客");
   });
  });
  var prev=box.querySelector("#pagePreviewBtn");
@@ -14023,6 +14144,9 @@ lines.push("繪師等級："+artistLevel(a).name);
 lines.push("目前狀態："+(a.statusText||(a.status==="closed"?"暫停接單":"接單中"))
 +(a.rating>0? "・評價 ★ "+Number(a.rating).toFixed(1) : "")
 +(a.done>0? "・已完成 "+a.done+" 單" : ""));
+var promoTags="";
+try{ promoTags=(typeof reviewTagText==="function")? reviewTagText(a) : ""; }catch(e){}
+if(promoTags) lines.push(promoTags.replace(/。$/,""));
 if(isIdVerified(a)) lines.push("已通過三筆身分驗證（證件不公開），買家在站上看得到已驗證徽章。");
 lines.push("價格先講好、全款先交平台保管、確認交稿才撥款，不用私訊來回問價。");
 lines.push("看作品集與委託我："+url);

@@ -226,6 +226,10 @@
   .passport-rebate h4{margin:0 0 6px;font-size:1rem}
   .passport-rebate p{margin:0 0 8px;line-height:1.65;overflow-wrap:anywhere}
   .passport-rebate .btn{min-height:44px}
+  .dash-income{border:2px dashed var(--line);border-radius:12px;padding:12px;margin:12px 0 0}
+  .dash-income h4{margin:0 0 6px;font-size:1rem}
+  .dash-income p{margin:0 0 8px;line-height:1.65;overflow-wrap:anywhere}
+  .dash-income .btn{min-height:44px}
   /* 繪師等級／下單等級徽章 */
   .level-badge{display:inline-block;padding:1px 8px;border:1.5px solid var(--ink);
     border-radius:99px;font-size:.78rem;font-weight:800;line-height:1.5;vertical-align:middle;
@@ -13542,6 +13546,55 @@ return '<li><b>'+(i+1)+'.</b> '+escHtml(t)+'</li>'; }).join("")
 +'知道了</button>'
 +'</div></div>';
 }
+/* 繪師個人化收入預覽：後台明明有真完成數與單額，升級收益卻要自己換算。
+   用已完成訂單平均單額（price_twd 優先、無效金額跳過）算下一單約實拿、
+   升下一級同金額每單多拿、照最近 30 天完成量每月約多拿；目前有效抽成
+   已低於下一級時誠實講升級不會再降抽成（起價地板仍會提高）。
+   口徑只用 ARTIST_LEVELS 與 commissionRate，不另定數字。 */
+function dashIncomePreview(orders,completed,ratePct){
+var amounts=[],recent=0,now=Date.now();
+(orders||[]).forEach(function(o){
+if(!o||o.status!=="completed") return;
+var v=(o.price_twd!==null&&o.price_twd!==undefined)? o.price_twd : o.buyer_paid_twd;
+var n=Number(v);
+if(isFinite(n)&&n>0) amounts.push(Math.min(n,10000000));
+var t=Date.parse(o.confirmed_at||o.updated_at||o.created_at||"");
+if(isFinite(t)&&now-t>=0&&now-t<=30*86400000) recent++;
+});
+if(!amounts.length) return null;
+var avg=Math.round(amounts.reduce(function(a,b){return a+b;},0)/amounts.length);
+var lv=artistLevel({done:completed});
+var rate=(typeof ratePct==="number"&&isFinite(ratePct))? ratePct/100 : lv.rate;
+var perOrder=Math.round(avg*(1-rate));
+var nextText="",gainPer=0;
+if(lv.next){
+var nextRate=Math.min(rate,lv.next.rate);
+gainPer=Math.round(avg*(rate-nextRate));
+if(gainPer>0) nextText="再完成 "+lv.toNext+" 單升「"+lv.next.name
++"」，抽成降到 "+Math.round(nextRate*100)+"%，同金額每單約多拿 "+NT(gainPer)
++(recent>0? "；照最近 30 天完成 "+recent+" 單估，每月約多拿 "+NT(gainPer*recent)+"。" : "。")
++(lv.next.name==="金級繪師"? "金級以上還有每月封面繪師資格。" : "");
+else nextText="再完成 "+lv.toNext+" 單升「"+lv.next.name
++"」；你目前的有效抽成已不高於下一級，升級主要讓起價地板提高（頭貼 "
++NT(lv.next.floors.icon)+" 起、半身 "+NT(lv.next.floors.half)+" 起、全身 "
++NT(lv.next.floors.full)+" 起）。";
+}else nextText="你已是最高等級，抽成最低；接下來每一單都在累積評價與口碑。";
+return {doneCount:amounts.length,avg:avg,perOrder:perOrder,recent:recent,
+ratePct:Math.round(rate*100),gainPer:gainPer,nextText:nextText};
+}
+function dashIncomeHtml(orders,completed,ratePct){
+if(orders===null||orders===undefined) return "";
+var pv=dashIncomePreview(orders,completed,ratePct);
+var body=pv
+? "照你已完成 "+completed+" 單（有金額紀錄 "+pv.doneCount+" 單）、平均每單 "
++NT(pv.avg)+" 估：下一單完成約實拿 "+NT(pv.perOrder)+"（目前抽成 "+pv.ratePct
++"%，另得訂單金額 1% 等值楓葉，站內使用）。"+pv.nextText
+: "完成第一筆委託後，這裡會用你的平均單額算下一單約實拿多少、升下一級每單多拿多少，不用自己換算。現在也可以先用試算看看。";
+return '<div class="dash-income"><h4>💰 你的下一級收入預覽</h4><p>'
++escHtml(body)+'</p><button type="button" class="btn btn-blue btn-small" '
++'data-dash-income-calc>'+(pv? "用我的數字試算 →" : "先用試算看看 →")
++'</button></div>';
+}
 function renderDashOverview(orders,stats,nick,extra){
 var box=$("dashOverview"); if(!box || !dashProfile) return;
 var p=dashProfile;
@@ -13601,7 +13654,7 @@ box.innerHTML=dashFirstOrderHtml(orders,nick||{})
 +'<div class="dash-stat"><div class="k">本月收入（實收）</div><div class="v">'+NT(incomeMonth)+'</div>'
 +'<div class="d">累計收入 '+NT(incomeTotal)+'</div></div>'
 +'</div>'
-+'<div class="panel"><h3>繪師等級與起價地板</h3>'+ladderHtml+unlockHtml
++'<div class="panel"><h3>繪師等級與起價地板</h3>'+ladderHtml+unlockHtml+dashIncomeHtml(orders,completed,rate)
 +'<div class="dash-row" style="margin-top:16px"><span class="flabel">接案狀態</span>'
 +'<div class="seg" id="dashAccepting">'
 +'<button type="button" data-accepting="open" aria-pressed="'+(!!p.accepting)+'">開放委託<small>買家可以下單</small></button>'
@@ -13617,6 +13670,22 @@ if(shareCopyBtn) shareCopyBtn.addEventListener("click",function(){
 var url=shareInput? shareInput.value : artistShareUrlById(currentUser.id);
 copyShareText(url,"連結已複製，貼到 FB 就能讓買家直接看到你的作品集")
 .then(function(ok){ if(!ok && shareInput){ shareInput.focus(); shareInput.select(); } });
+});
+var incomeBtn=box.querySelector("[data-dash-income-calc]");
+if(incomeBtn) incomeBtn.addEventListener("click",function(){
+var pv=dashIncomePreview(orders,completed,rate);
+var dEl=document.getElementById("earnDone"),
+aEl=document.getElementById("earnAmount"),
+mEl=document.getElementById("earnPerMonth");
+if(dEl) dEl.value=completed;
+if(aEl&&pv) aEl.value=pv.avg;
+if(mEl&&pv&&pv.recent>0) mEl.value=pv.recent;
+if(typeof renderEarnCalc==="function") renderEarnCalc();
+showTab("special-artist");
+var calc=document.getElementById("earnCalc");
+if(calc){ try{ calc.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){} }
+toast(pv? "已帶入你的完成數與平均單額，改單量就能看不同接案量的實拿"
+: "已帶入你的完成數，填每單金額就能看實拿");
 });
 var promoCanvas=box.querySelector("#dashPromoCanvas");
 if(promoCanvas && currentUser){

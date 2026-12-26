@@ -2822,6 +2822,13 @@
 .work-detail{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(220px,.8fr);gap:18px;align-items:start}
 .work-detail img,.work-detail svg{width:100%;max-height:70vh;object-fit:contain;background:#f3ead9;border-radius:12px;display:block}
 .work-detail .wd-desc{white-space:pre-wrap;line-height:1.75}
+.wd-like-note{font-weight:700;color:#4a3620;line-height:1.65;margin:12px 0 0}
+.ord-ref-work{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 0;
+  border:2px dashed var(--blue);border-radius:12px;padding:10px 12px;font-weight:700;
+  background:color-mix(in srgb,var(--blue) 8%,var(--paper));color:var(--ink);overflow-wrap:anywhere}
+.ord-ref-work[hidden]{display:none}
+.ord-ref-work button{min-height:44px;border:2px solid var(--ink);background:var(--paper);
+  color:var(--ink);border-radius:10px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer}
 .apage-settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .apage-swatches{display:flex;gap:8px;flex-wrap:wrap}
 .apage-swatch{width:44px;height:44px;border-radius:10px;border:3px solid rgba(43,33,24,.35);cursor:pointer;padding:0}
@@ -3208,6 +3215,7 @@
 <div>
 <div class="artist-fixed-name"><span id="ordArtistName"></span><span class="demo" id="ordArtistBadge">示範繪師</span><span class="tag tag-95" id="ord95Tag" hidden>95折</span></div>
 <p class="artist-fixed-meta" id="ordArtistMeta"></p>
+<p class="ord-ref-work" id="ordRefWork" hidden></p>
 <button type="button" class="change-artist" data-go="artists">想換一位？回找繪師</button>
 </div>
 </div>
@@ -8036,6 +8044,88 @@ function goOrderFromPage(a,pkgId){
  showTab("order");
  toast("已帶入繪師 "+a.name+"，在聊天室跟他說說需求吧");
 }
+/* ---------- 委託類似這張：作品集直接變委託需求 ----------
+   FB 社團看到喜歡的圖，要自己截圖、私訊形容半天；這裡點一下就把
+   參考作品帶進聊天草稿（不自動送出）與需求小幫手，下單頁也記得
+   參考的是哪張。換繪師/換帳號作廢，不串到別的訂單。 */
+var refWork=null;
+function refWorkValidFor(a){
+ if(!refWork||!a||refWork.artistId!==a.id) return false;
+ var uid=(typeof currentUser!=="undefined"&&currentUser)? currentUser.id : null;
+ if(refWork.pendingLogin) return !uid||uid===refWork.uid;
+ return refWork.uid===uid;
+}
+function clearRefWork(){ refWork=null; }
+function renderRefWork(a){
+ var el=$("ordRefWork"); if(!el) return;
+ if(!refWorkValidFor(a)){ el.hidden=true; el.innerHTML=""; return; }
+ el.hidden=false;
+ el.innerHTML='<span>參考作品：〈'+escHtml(refWork.title)+'〉</span>'
+  +'<span>需求已帶進聊天草稿，改好再自己送出。</span>'
+  +'<button type="button" id="ordRefWorkClear">清除參考</button>';
+ var btn=el.querySelector("#ordRefWorkClear");
+ if(btn) btn.addEventListener("click",function(){
+  clearRefWork(); renderRefWork(a); toast("已清除參考作品");
+ });
+}
+function refWorkDraftText(){
+ var lines=["你好，我想委託類似你作品〈"+refWork.title+"〉的感覺。"];
+ if(refWork.category) lines.push("・參考分類："+refWork.category);
+ if(refWork.desc) lines.push("・我喜歡的是："+refWork.desc);
+ lines.push("・我的角色／需求：（請補上髮型、服裝、表情、用途）");
+ lines.push("再麻煩你確認這樣能不能畫、最終金額與排單時間，謝謝！");
+ return lines.join("\n");
+}
+function applyRefWorkDraft(){
+ if(!refWork||!refWork.pendingApply) return;
+ var a=(typeof curArtist==="function")? curArtist() : null;
+ if(!refWorkValidFor(a)) return;
+ if(a.real && !(typeof currentUser!=="undefined"&&currentUser)) return; /* 等登入接續 */
+ refWork.pendingApply=false;
+ var input=$("chatInput");
+ if(input && input.value.indexOf("〈"+refWork.title+"〉")<0){
+  var text=refWorkDraftText();
+  input.value=input.value.trim()? input.value.replace(/\s+$/,"")+"\n\n"+text : text;
+  try{ autoGrowChat(); }catch(e){}
+ }
+ try{
+  if(typeof reqHelpers!=="undefined"&&reqHelpers.chat&&reqHelpers.chat.inputs.ref){
+   var ref=reqHelpers.chat.inputs.ref;
+   if(!ref.value.trim()||ref.value.indexOf(refWork.title)>=0){
+    ref.value="參考作品〈"+refWork.title+"〉，想要類似的感覺";
+    if(typeof reqSave==="function") reqSave("chat");
+    if(typeof reqRefresh==="function") reqRefresh("chat");
+   }
+  }
+ }catch(e){}
+ renderRefWork(a);
+}
+function commissionLikeWork(a,w){
+ if(!a||!w) return;
+ if(a.status==="closed"){
+  toast("這位繪師暫停接單中，可以先收藏或設開單提醒，重新開放再委託類似這張");
+  return;
+ }
+ if(a.real&&typeof currentUser!=="undefined"&&currentUser&&currentUser.id===a.userId){
+  toast("這是你自己的作品，不能委託自己");
+  return;
+ }
+ var uid=(typeof currentUser!=="undefined"&&currentUser)? currentUser.id : null;
+ refWork={artistId:a.id,title:String(w.title||"未命名作品").slice(0,80),
+  category:String(w.category||"").slice(0,40),
+  desc:String(w.desc||"").replace(/\s+/g," ").trim().slice(0,80),
+  uid:uid,pendingLogin:!!(a.real&&!uid),pendingApply:true};
+ selectArtist(a.id);
+ if(pagePendingPkg){ try{ selectPackage(pagePendingPkg); }catch(e){} }
+ showTab("order");
+ applyRefWorkDraft();
+ renderRefWork(a);
+ if(!a.real) toast("示範繪師：草稿只留在這個頁面，不會真的送出；改好可以按送出看示範回覆");
+ else if(!uid) toast("先登入，登入後參考作品草稿會自動帶進聊天框，不用重點");
+ else toast("已帶入參考作品草稿，檢查改好再自己按送出");
+ var input=$("chatInput");
+ if(input&&!$("chatForm").hidden) input.focus({preventScroll:true});
+}
 function openArtistPage(a,opts){
  opts=opts||{};
  if(!a) return;
@@ -8165,7 +8255,7 @@ function pageWorksHtml(a,s){
    +'<p class="note">這位繪師還沒有公開作品，可以先在聊天室問問看範例。</p></section>';
  var idx=0;
  return '<section class="apage-card apage-frame-'+s.frame+'" id="apageWorks"><h3>作品集</h3>'
-  +'<p class="note">共 '+pageFlatWorks.length+' 張，點任何一張看詳細介紹。</p>'
+  +'<p class="note">共 '+pageFlatWorks.length+' 張，點任何一張看詳細介紹；喜歡哪張的感覺，點進去就能「委託類似這張」，不用自己想怎麼形容。</p>'
   +withItems.map(function(al){
    return '<div class="apage-album"><h3>'+escHtml(al.title)
     +(al.category?' <span class="tag">'+escHtml(al.category)+'</span>':"")
@@ -8332,12 +8422,21 @@ function renderWorkDetail(){
   +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span></div>'
   +(w.desc? '<p class="wd-desc">'+escHtml(w.desc)+'</p>'
           : '<p class="note">這張作品還沒有詳細介紹，想知道更多可以在聊天室問繪師。</p>')
+  +(a.status==="closed"
+    ? '<p class="wd-like-note">這位繪師暫停接單中，先收藏或設開單提醒，重新開放就能委託類似這張。</p>'
+    : (a.real&&typeof currentUser!=="undefined"&&currentUser&&currentUser.id===a.userId)
+      ? '<p class="wd-like-note">這是你的作品預覽：買家在這裡會看到「委託類似這張」，點了就把這張帶進聊天需求。</p>'
+      : '<p class="wd-like-note">喜歡這張的感覺？不用截圖形容，點下面就把這張帶進聊天草稿，改好再自己送出。</p>')
   +'<div class="apage-actions">'
+  +(a.status==="closed"? watchBtnHtml(a)
+    : (a.real&&typeof currentUser!=="undefined"&&currentUser&&currentUser.id===a.userId)
+      ? ""
+      : '<button type="button" class="btn btn-blue" id="wdLike">委託類似這張'
+        +(a.real?"":"（示範）")+'</button>'
+        +'<button type="button" class="btn btn-ink" id="wdOrder">委託他・去下單</button>')
   +'<button type="button" class="btn btn-ink" id="wdPrev"'+(workDetailIdx<=0?" disabled":"")+'>← 上一張</button>'
   +'<button type="button" class="btn btn-ink" id="wdNext"'
   +(workDetailIdx>=pageFlatWorks.length-1?" disabled":"")+'>下一張 →</button>'
-  +(a.status==="closed"? watchBtnHtml(a)
-    : '<button type="button" class="btn btn-blue" id="wdOrder">委託他・去下單</button>')
   +'</div></div></div></section></div>';
  var back=box.querySelector("#wdBack");
  if(back) back.addEventListener("click",function(){ renderArtistPage(); window.scrollTo(0,0); });
@@ -8347,6 +8446,8 @@ function renderWorkDetail(){
  if(next) next.addEventListener("click",function(){ openWorkDetail(workDetailIdx+1); });
  var order=box.querySelector("#wdOrder");
  if(order) order.addEventListener("click",function(){ goOrderFromPage(a,pagePendingPkg); });
+ var like=box.querySelector("#wdLike");
+ if(like) like.addEventListener("click",function(){ commissionLikeWork(a,w); });
  box.querySelectorAll("[data-watch]").forEach(function(btn){
   btn.addEventListener("click",function(){ toggleWatchArtist(a); });
  });
@@ -9483,6 +9584,7 @@ seg.appendChild(b);
 function selectArtist(id){
 var a=ARTISTS.filter(function(x){return x.id===id;})[0];
 if(!a) return;
+if(typeof refWork!=="undefined"&&refWork&&refWork.artistId!==id) clearRefWork();
 if(ord.artistId===id){ updateOrder(); setupOrderChat(a); return; }
 closeChatSub(orderChat); orderChat.convId=null; orderChat.artistUserId=null;
 ord.artistId=id;
@@ -9554,6 +9656,8 @@ $("finalSummary").innerHTML=
 +'<div class="row"><span>修改次數</span><span>'+ord.rev+' 次'+(ord.rev>2?"（含加購 "+(ord.rev-2)+" 次）":"（已包含）")+'</span></div>';
 renderOrderSchedule(a);
 try{ if(typeof reqHelperSyncOrder==="function") reqHelperSyncOrder(); }catch(e){}
+try{ if(typeof applyRefWorkDraft==="function") applyRefWorkDraft(); }catch(e){}
+try{ if(typeof renderRefWork==="function") renderRefWork(a); }catch(e){}
 renderEscrowStatus();
 try{ renderCreateOrder(a); }catch(e){}
 }
@@ -12514,6 +12618,12 @@ $("msgLayout").classList.remove("chat-open");
 $("messages").classList.remove("chat-open");
 }catch(e){}
 chats={};
+try{
+if(typeof refWork!=="undefined"&&refWork){
+if(refWork.pendingLogin&&uidNow){ refWork.uid=uidNow; refWork.pendingLogin=false; }
+else clearRefWork();
+}
+}catch(e){}
 try{ if(typeof reqHelperAccountChange==="function") reqHelperAccountChange(); }catch(e){}
 try{ if(typeof replyHelperAccountChange==="function") replyHelperAccountChange(); }catch(e){}
 /* 換帳號/登出：專注計時、session、待坐下自動開始都不能留給下一個人

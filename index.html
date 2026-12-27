@@ -751,6 +751,18 @@
     line-height:1.65;background:var(--paper);border:1.5px dashed var(--line);border-radius:10px;padding:12px}
   .req-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
   .req-actions .btn{min-height:48px}
+  .char-cards{border:1.5px dashed var(--line);border-radius:12px;padding:12px;margin:0 0 12px;background:var(--paper)}
+  .char-cards h4{margin:0 0 6px;font-size:.98rem}
+  .char-cards-note{color:var(--sub);font-size:.88rem;line-height:1.6;margin:0 0 10px}
+  .char-card-list{display:grid;gap:8px;margin:0 0 10px}
+  .char-card-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
+  .char-card-row b{overflow-wrap:anywhere;margin-right:auto}
+  .char-card-row button{min-height:44px}
+  .char-card-empty{color:var(--sub);font-size:.9rem;margin:0}
+  .char-card-save{display:flex;gap:8px;flex-wrap:wrap}
+  .char-card-save input{flex:1 1 160px;min-width:0;font:inherit;font-size:16px;border:1.5px solid var(--line);
+    border-radius:10px;background:var(--paper);color:var(--ink);padding:10px 12px;min-height:48px}
+  .char-card-save .btn{min-height:48px}
   @media (max-width:600px){.req-grid{grid-template-columns:1fr}.req-help{padding:10px 10px 0}}
   .chat-attach-preview{display:flex;align-items:center;gap:12px;padding:12px 16px 0;background:var(--paper)}
   .chat-attach-preview img{width:56px;height:56px;object-fit:cover;border-radius:10px;
@@ -10173,6 +10185,112 @@ reqRefresh(prefix);
 }
 function reqHelperSyncOrder(){ reqLoad("chat"); }
 function reqHelperSyncMchat(){ reqLoad("mchat"); }
+/* ---------- 我的角色設定卡（設定存一次，委託誰都帶得走） ----------
+   FB 私訊委託最煩的是同一個角色設定每換一位繪師就要重打一遍，
+   還常漏講禁忌。這裡把角色與外觀／參考圖說明／不要出現的存成
+   設定卡（最多 8 張，只存這台裝置），下次委託任何繪師在需求
+   小幫手按「帶入這張」就填好，氛圍與交稿時間仍逐單填。
+   帶入只填表單、不自動送出；換帳號/登出跟需求草稿一起清除，
+   不留在共用裝置上給下一個人。 */
+var CHAR_CARDS_KEY="sanbi-char-cards-v1", CHAR_CARDS_MAX=8;
+function charCardsLoad(){
+var out=[];
+try{
+var raw=JSON.parse(localStorage.getItem(CHAR_CARDS_KEY)||"[]");
+if(Array.isArray(raw)) raw.forEach(function(c){
+if(!c || typeof c!=="object" || Array.isArray(c)) return;
+var name=(typeof c.name==="string")? c.name.trim().slice(0,30) : "";
+var look=(typeof c.look==="string")? c.look.trim().slice(0,600) : "";
+if(!name || !look) return;
+out.push({id:(typeof c.id==="string"&&c.id)? c.id.slice(0,40) : "c"+out.length,
+name:name,look:look,
+ref:(typeof c.ref==="string")? c.ref.trim().slice(0,600) : "",
+avoid:(typeof c.avoid==="string")? c.avoid.trim().slice(0,600) : ""});
+});
+}catch(e){}
+return out.slice(0,CHAR_CARDS_MAX);
+}
+function charCardsStore(list){
+try{ localStorage.setItem(CHAR_CARDS_KEY,JSON.stringify(list.slice(0,CHAR_CARDS_MAX))); return true; }
+catch(e){ return false; }
+}
+function charCardText(c){
+var lines=["我的角色設定卡「"+c.name+"」","・角色與外觀："+c.look];
+if(c.ref) lines.push("・參考圖說明："+c.ref);
+if(c.avoid) lines.push("・不要出現的："+c.avoid);
+return lines.join("\n");
+}
+function charCardsRender(prefix){
+var h=reqHelpers[prefix]; if(!h || !h.charList) return;
+var cards=charCardsLoad();
+h.charList.innerHTML="";
+if(!cards.length){
+var em=document.createElement("p"); em.className="char-card-empty";
+em.textContent="還沒有設定卡。先在下方填好「角色與外觀」（禁忌與參考說明也可以一起），取個名字存起來，下次委託誰都不用重打。";
+h.charList.appendChild(em); return;
+}
+cards.forEach(function(c){
+var row=document.createElement("div"); row.className="char-card-row";
+var b=document.createElement("b"); b.textContent=c.name; row.appendChild(b);
+function mk(label,cls,fn){
+var btn=document.createElement("button"); btn.type="button";
+btn.className=cls; btn.textContent=label;
+btn.setAttribute("aria-label",label+"設定卡"+c.name);
+btn.addEventListener("click",function(){ fn(c); });
+row.appendChild(btn);
+}
+mk("帶入這張","btn btn-blue btn-small",function(card){ charCardApply(prefix,card); });
+mk("複製文字","btn btn-ink btn-small",function(card){
+var text=charCardText(card);
+function done(ok){ toast(ok? "設定卡文字已複製，貼到哪裡都能用" : "複製失敗，請用「帶入這張」後從表單複製"); }
+if(navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(function(){ done(true); },function(){ done(false); });
+}else done(false);
+});
+mk("刪除","btn btn-ink btn-small",function(card){
+if(!confirm("刪除設定卡「"+card.name+"」？刪了就救不回來。")) return;
+charCardsStore(charCardsLoad().filter(function(x){ return x.id!==card.id; }));
+charCardsRenderAll();
+toast("已刪除設定卡「"+card.name+"」");
+});
+h.charList.appendChild(row);
+});
+}
+function charCardsRenderAll(){ Object.keys(reqHelpers).forEach(charCardsRender); }
+function charCardApply(prefix,card){
+var h=reqHelpers[prefix]; if(!h) return;
+var cur={look:h.inputs.look.value.trim(),ref:h.inputs.ref.value.trim(),avoid:h.inputs.avoid.value.trim()};
+var clash=(cur.look&&cur.look!==card.look)||(cur.ref&&cur.ref!==card.ref)||(cur.avoid&&cur.avoid!==card.avoid);
+if(clash && !confirm("表單裡已經有填好的內容，帶入「"+card.name+"」會蓋掉角色與外觀／參考圖說明／不要出現的。要繼續嗎？")) return;
+h.inputs.look.value=card.look;
+h.inputs.ref.value=card.ref;
+h.inputs.avoid.value=card.avoid;
+if(h.charName) h.charName.value=card.name;
+reqSave(prefix); reqRefresh(prefix);
+toast("已帶入設定卡「"+card.name+"」，氛圍與交稿時間再補上就好");
+}
+function charCardSaveFrom(prefix){
+var h=reqHelpers[prefix]; if(!h) return;
+var name=h.charName? h.charName.value.trim().slice(0,30) : "";
+var look=h.inputs.look.value.trim();
+if(!look){ toast("先填「角色與外觀」，設定卡才有內容可存"); h.inputs.look.focus(); return; }
+if(!name){ toast("幫設定卡取個名字，下次才認得出來"); if(h.charName) h.charName.focus(); return; }
+var cards=charCardsLoad();
+var card={id:"c"+Date.now().toString(36),name:name,look:look,
+ref:h.inputs.ref.value.trim(),avoid:h.inputs.avoid.value.trim()};
+var same=-1;
+cards.forEach(function(c,i){ if(c.name===name) same=i; });
+if(same>=0){
+if(!confirm("已經有一張叫「"+name+"」的設定卡，要用現在填的內容更新它嗎？")) return;
+card.id=cards[same].id; cards[same]=card;
+}else{
+if(cards.length>=CHAR_CARDS_MAX){ toast("設定卡最多 "+CHAR_CARDS_MAX+" 張，先刪一張再存"); return; }
+cards.push(card);
+}
+if(!charCardsStore(cards)){ toast("這台裝置存不下設定卡，請檢查瀏覽器儲存空間"); return; }
+charCardsRenderAll();
+toast("已存好設定卡「"+name+"」，下次委託任何繪師都能一鍵帶入");
+}
 function reqHelperAccountChange(){
 try{
 var kill=[];
@@ -10180,6 +10298,7 @@ for(var i=0;i<localStorage.length;i++){
 var k=localStorage.key(i);
 if(k && k.indexOf("sanbi-req-")===0) kill.push(k);
 }
+kill.push(CHAR_CARDS_KEY);
 kill.forEach(function(k){ localStorage.removeItem(k); });
 }catch(e){}
 Object.keys(reqHelpers).forEach(function(prefix){
@@ -10187,7 +10306,8 @@ var h=reqHelpers[prefix]; h.key=null;
 REQ_FIELDS.forEach(function(f){ h.inputs[f.k].value=""; });
 h.deadline.value="";
 h.panel.hidden=true; h.toggle.setAttribute("aria-expanded","false");
-reqRefresh(prefix);
+if(h.charName) h.charName.value="";
+reqRefresh(prefix); charCardsRender(prefix);
 });
 }
 function buildReqHelper(prefix,beforeEl,opts){
@@ -10205,6 +10325,27 @@ intro.textContent="照下面填，繪師一次就看懂，不用在私訊裡來�
 panel.appendChild(intro);
 var context=document.createElement("p"); context.className="req-help-context";
 context.id=prefix+"ReqContext"; panel.appendChild(context);
+var charBox=document.createElement("div"); charBox.className="char-cards";
+charBox.id=prefix+"CharCards";
+var charTitle=document.createElement("h4"); charTitle.textContent="我的角色設定卡";
+charBox.appendChild(charTitle);
+var charNote=document.createElement("p"); charNote.className="char-cards-note";
+charNote.textContent="角色設定存一次，委託哪位繪師都一鍵帶入，不用每次私訊重打。只存在這台裝置，換帳號或登出會清除；帶入只填表單，不會自動送出。";
+charBox.appendChild(charNote);
+var charList=document.createElement("div"); charList.className="char-card-list";
+charList.id=prefix+"CharCardList"; charBox.appendChild(charList);
+var charSaveRow=document.createElement("div"); charSaveRow.className="char-card-save";
+var charName=document.createElement("input"); charName.type="text";
+charName.id=prefix+"CharCardName"; charName.name=prefix+"-char-card-name";
+charName.maxLength=30; charName.autocomplete="off";
+charName.placeholder="設定卡名字（例：小櫻・制服版）";
+charName.setAttribute("aria-label","設定卡名字");
+var charSaveBtn=document.createElement("button"); charSaveBtn.type="button";
+charSaveBtn.className="btn btn-ink"; charSaveBtn.id=prefix+"CharCardSave";
+charSaveBtn.textContent="存成設定卡";
+charSaveRow.appendChild(charName); charSaveRow.appendChild(charSaveBtn);
+charBox.appendChild(charSaveRow);
+panel.appendChild(charBox);
 var grid=document.createElement("div"); grid.className="req-grid";
 var h={wrap:wrap,toggle:toggle,panel:panel,context:context,inputs:{},key:null,
 convId:(opts&&opts.convId)||null,name:(opts&&opts.name)||""};
@@ -10254,9 +10395,12 @@ actions.appendChild(insert); actions.appendChild(clear); panel.appendChild(actio
 wrap.appendChild(toggle); wrap.appendChild(panel);
 beforeEl.parentNode.insertBefore(wrap,beforeEl);
 reqHelpers[prefix]=h;
+h.charList=charList; h.charName=charName;
+charSaveBtn.addEventListener("click",function(){ charCardSaveFrom(prefix); });
+charCardsRender(prefix);
 toggle.addEventListener("click",function(){
 var open=panel.hidden;
-if(open) reqLoad(prefix,true); /* 強制重讀草稿：浮動窗與訊息頁共用同一份，跨介面編輯要同步 */
+if(open){ reqLoad(prefix,true); charCardsRender(prefix); } /* 強制重讀草稿：浮動窗與訊息頁共用同一份，跨介面編輯要同步 */
 panel.hidden=!open;
 toggle.setAttribute("aria-expanded",open?"true":"false");
 if(open){ var first=h.inputs.look; if(first) first.focus({preventScroll:true}); }

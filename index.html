@@ -789,6 +789,14 @@
     border-radius:999px;padding:1px 10px;font-size:.82rem;font-weight:900;white-space:nowrap}
   .gift-plan-days.urgent{background:var(--coral);color:#fff}
   .home-return-card .gift-plan-row .btn{margin-left:0}
+  .gift-fav-box{border-top:1.5px dashed var(--line);margin-top:10px;padding-top:10px}
+  .gift-fav-box h4{margin:0 0 4px;font-size:.96rem;color:var(--ink)}
+  .gift-fav-note{color:var(--sub);font-size:.88rem;line-height:1.6;margin:0 0 6px}
+  .gift-fav-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:8px;font-size:.92rem}
+  .gift-fav-row b{overflow-wrap:anywhere}
+  .gift-fav-row .btn{min-height:44px;margin-top:0;margin-left:auto}
+  .gift-fav-fit{background:var(--yellow);color:#20212E;border:1.5px solid var(--ink);border-radius:999px;padding:1px 10px;font-size:.82rem;font-weight:900;white-space:nowrap}
+  .gift-fav-fit.late{background:var(--paper);color:var(--ink)}
   @media (max-width:600px){.req-grid{grid-template-columns:1fr}.req-help{padding:10px 10px 0}.gift-fields{grid-template-columns:1fr}}
   .chat-attach-preview{display:flex;align-items:center;gap:12px;padding:12px 16px 0;background:var(--paper)}
   .chat-attach-preview img{width:56px;height:56px;object-fit:cover;border-radius:10px;
@@ -6840,7 +6848,11 @@ return '<div class="gift-plan-row"><b>送給「'+escHtml(g.to)+'」'
 +'<button type="button" class="btn btn-ink btn-small" data-gift-done="'+escHtml(g.id)+'">完成</button>'
 +'</div>';
 }).join("")
-+(giftPlans.length>3? '<p>另外還有 '+(giftPlans.length-3)+' 個送禮計畫，在需求小幫手的送禮區看得到全部。</p>' : "")
+ +(giftPlans.length>3? '<p>另外還有 '+(giftPlans.length-3)+' 個送禮計畫，在需求小幫手的送禮區看得到全部。</p>' : "")
++(function(){
+var near=giftPlans.filter(function(g){ var d=giftPlanDays(g.date); return d>=0&&d<=21; })[0];
+return near? giftFavHtml(near,giftPlanDays(near.date),favFound) : "";
+})()
 +'<div class="home-priority-foot">'
 +'<button type="button" class="btn btn-blue btn-small" data-home-go="artists">去找繪師委託</button>'
 +'</div>';
@@ -6940,6 +6952,15 @@ giftPlansStore(giftPlansLoad().filter(function(g){ return g.id!==plan.id; }));
 giftPlansRenderAll();
 renderHomeReturn();
 toast("送禮計畫完成，驚喜送出去了");
+});
+});
+grid.querySelectorAll("[data-gift-artist]").forEach(function(b){
+b.addEventListener("click",function(){
+var key=b.getAttribute("data-gift-artist");
+var a=ARTISTS.filter(function(x){ return favKeyOf(x)===key; })[0];
+if(!a) return;
+giftPendingPlan={planId:b.getAttribute("data-gift-plan"),artistKey:key};
+openArtistPage(a);
 });
 });
 grid.querySelectorAll("[data-passport-dismiss]").forEach(function(b){
@@ -10386,6 +10407,55 @@ return miss;
    首頁「回來了」自動倒數並依剩餘天數給下一步；委託時在需求小幫手
    一鍵帶入，不用重打。FB 社團沒有地方記這種事，只能靠自己記。 */
 var GIFT_PLANS_MAX=12;
+/* 送禮計畫 × 收藏繪師：倒數 21 天內，首頁直接列收藏中接單的人，
+   依交稿推估排「趕得上」在前；點下去先進店面（流程不變），
+   進下單頁時計畫自動帶入需求小幫手，不用重打、不自動送出。 */
+var giftPendingPlan=null;
+function giftFavCandidates(days,favList){
+var out=[];
+(favList||[]).forEach(function(a){
+if(!a || a.status==="closed") return;
+var est=null;
+try{ est=(typeof dueEstimateFor==="function")? dueEstimateFor(a) : null; }catch(e){}
+var fit=est? (est.days<=days? 0 : 2) : 1;
+out.push({a:a,est:est,fit:fit});
+});
+out.sort(function(x,y){
+return x.fit-y.fit
+|| ((y.a.real?1:0)-(x.a.real?1:0))
+|| ((x.est?x.est.days:9999)-(y.est?y.est.days:9999))
+|| ((y.a.rating||0)-(x.a.rating||0));
+});
+return out;
+}
+function giftFavHtml(plan,days,favList){
+if(days<0 || days>21) return "";
+var cands=giftFavCandidates(days,favList);
+var head='<div class="gift-fav-box"><h4>♥ 你收藏的繪師，誰趕得上這份禮？</h4>';
+if(!favList || !favList.length){
+return head+'<p class="gift-fav-note">你還沒有收藏繪師。先去找繪師收藏喜歡的風格，接近送達日時這裡會直接列出接單中、交稿推估趕得上的人。</p></div>';
+}
+if(!cands.length){
+return head+'<p class="gift-fav-note">你收藏的繪師目前都暫停接單，先去找繪師看看其他接單中的人，別讓驚喜遲到。</p></div>';
+}
+var rows=cands.slice(0,3).map(function(c){
+var a=c.a, est=c.est;
+var fitTxt=est? (c.fit===0? "✓ 推估趕得上" : "推估可能趕不上")
+: "日程未載入，先聊天確認";
+var estTxt=est? "現在委託預計 "+dueDateText(est)+" 交稿（約 "+est.days+" 天後，依排單推估"+(est.demo?"，示範日程":"")+"）"
+: "交稿時間還沒載入";
+return '<div class="gift-fav-row"><b>'+escHtml(a.name||"繪師")+escHtml(verifiedTag(a))+'</b>'
++(a.real? "" : '<span>（示範繪師）</span>')
++'<span class="gift-fav-fit'+(c.fit===2? " late" : "")+'">'+fitTxt+'</span>'
++'<span>'+escHtml(estTxt)+'</span>'
++'<span>頭貼 '+NT(displayPrice(a,PACKAGES[0]))+' 起'+(a.subsidy95?'（95折後）':"")+'</span>'
++'<button type="button" class="btn btn-blue btn-small" data-gift-artist="'+escHtml(favKeyOf(a))+'" data-gift-plan="'+escHtml(plan.id)+'">看店面委託</button>'
++'</div>';
+}).join("");
+var more=cands.length>3? '<p class="gift-fav-note">收藏中接單的另外還有 '+(cands.length-3)+' 位，去找繪師的收藏清單看全部。</p>' : "";
+return head+'<p class="gift-fav-note">依現在委託的交稿推估排序，趕得上的排前面；點「看店面委託」先看作品集，送禮計畫會自動帶入需求小幫手，不用重打。</p>'
++rows+more+'</div>';
+}
 function giftPlansLoad(){
 var out=[];
 try{
@@ -10614,7 +10684,19 @@ if(h.giftInArt) h.giftInArt.checked=v.giftInArt===1;
 giftSyncUi(h);
 reqRefresh(prefix);
 }
-function reqHelperSyncOrder(){ reqLoad("chat"); }
+function reqHelperSyncOrder(){
+reqLoad("chat");
+try{
+if(giftPendingPlan){
+var a=curArtist();
+if(a && favKeyOf(a)===giftPendingPlan.artistKey){
+var plan=giftPlansLoad().filter(function(g){ return g.id===giftPendingPlan.planId; })[0];
+giftPendingPlan=null;
+if(plan) giftPlanApply("chat",plan);
+}
+}
+}catch(e){}
+}
 function reqHelperSyncMchat(){ reqLoad("mchat"); }
 /* ---------- 我的角色設定卡（設定存一次，委託誰都帶得走） ----------
    FB 私訊委託最煩的是同一個角色設定每換一位繪師就要重打一遍，
@@ -10738,6 +10820,7 @@ if(k && k.indexOf("sanbi-req-")===0) kill.push(k);
 }
 kill.push(CHAR_CARDS_KEY);
 kill.push("sanbi-gift-plans-v1");
+giftPendingPlan=null;
 kill.forEach(function(k){ localStorage.removeItem(k); });
 }catch(e){}
 Object.keys(reqHelpers).forEach(function(prefix){

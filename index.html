@@ -2939,6 +2939,61 @@
   body{background-color:#3A2A18;background-blend-mode:multiply}
   .hero-vertical{color:color-mix(in srgb,var(--ink) 80%,transparent)}
 }
+
+  /* ============================================================
+     ★ 對比防呆規則（2026-12-27 使用者定調，之後每輪必守）★
+     1. 深色背景的區塊/卡片/標籤/按鈕，要加淺色外框或描邊；
+        淺色背景的，要加深色外框。邊界在任何模式都要分得出來。
+     2. 新增區塊/卡片/標籤/按鈕/徽章，必須在淺色與深色模式
+        都量文字對比（一般字 ≥4.5:1、標題更高），不憑感覺。
+     3. 固定底色（不隨模式翻）的容器是「主題島」：裡面若用到
+        var(--bg/--paper/--ink/--sub/--line/--coral…) 元件，必須
+        在容器上把變數釘成該島的值，否則深色模式底翻深、
+        字繼承固定深色，就會深底深字看不到（安心卡事故）。
+     4. 會翻色的底（--coral/--blue/--yellow 深色變淺）配固定
+        淺字時，深色模式必須把字改深，逐一檢查不可漏。
+     ============================================================ */
+  /* 店面頁是固定奶油底淺色島：釘住變數，內嵌的安心卡/評價/
+     標籤/按鈕在深色模式也維持淺底深字，不再深底深字 */
+  .apage{--bg:#EFE4CC;--paper:#FBF4E2;--ink:#251A10;--sub:#4A3620;
+    --line:#D8C39C;--blue:#27436B;--coral:#B23A24;--yellow:#DFA83C;
+    --mint:#718F57;--mint-d:#3E5C34;
+    border:2px solid rgba(43,33,24,.45)}
+  .apage-card{border:1.5px solid rgba(43,33,24,.38)}
+  .apage .btn-blue{color:#FFF3E0}
+  .apage .disc-note{color:#B23A24}
+  .apage .status.queue{color:#8A5A00}
+  .apage .status.open{color:#3E5C34}
+  /* 安心卡標題明寫顏色，不靠繼承（任何容器裡都跟底同模式） */
+  .apage .fav-btn[aria-pressed="true"]{color:#FFF6E8;border-color:#8F2F1C}
+  .apage .real-badge{color:#fff}
+  .wd-like-note{color:var(--sub)}
+  .trust-card{color:var(--ink)}
+  .trust-card h4,.trust-item b{color:var(--ink)}
+  .trust-item{border:1.5px solid color-mix(in srgb,var(--ink) 38%,var(--line))}
+  /* 等級徽章固定淺底：字固定深色（深色模式不再淺字壓淺底） */
+  .level-badge{color:#2b2118;border-color:rgba(43,33,24,.55)}
+  .level-badge.lv7{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  /* mint 底徽章/已選 chip：底固定淺綠、深字深框，兩模式都 ≥7:1 */
+  .verified-badge{background:#A8C48E;border:1.5px solid #4E6B3E}
+  .chip[aria-pressed="true"]{background:#A8C48E}
+  /* 深底區塊加淺色外框（使用者規則）：小鎮橫幅 */
+  .town-band{outline:2px solid rgba(251,244,226,.5);outline-offset:-2px;
+    border-top:2px solid rgba(251,244,226,.35)}
+  @media (prefers-color-scheme:dark){
+    /* --coral 深色變淺，配奶油字的元件字改深（2.31→6.86:1），
+       邊框同步改深，邊界分得出來 */
+    .sticker-month,.chat-send,.park-sit,.hero-seal,.ladder .step:nth-child(7),
+    .fav-btn[aria-pressed="true"],.gift-plan-days.urgent,.weekly-off-row button[aria-pressed="true"],
+    .adm-tag.special,.adm-tag.stuck,.review-home-badge,
+    .nav-badge,.conv-unread,.dock-unread{color:#2E1608;border-color:#2E1608}
+    .ladder .step:nth-child(7) span{color:#4A1E0E}
+    .real-badge{color:#14152A}
+    .cal-day.st-off{background:#4A2E2E;color:#E8CFCF}
+    .chat-date-sep{color:#251A10}
+    .fav-change,.star-btn.on{color:#3A2A08}
+    .fast-rank{color:#F2D492}
+  }
 </style>
 </head>
 <body>

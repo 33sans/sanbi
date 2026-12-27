@@ -797,6 +797,9 @@
   .gift-fav-row .btn{min-height:44px;margin-top:0;margin-left:auto}
   .gift-fav-fit{background:var(--yellow);color:#20212E;border:1.5px solid var(--ink);border-radius:999px;padding:1px 10px;font-size:.82rem;font-weight:900;white-space:nowrap}
   .gift-fav-fit.late{background:var(--paper);color:var(--ink)}
+  .festival-save-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .festival-save-row .btn{min-height:44px;margin-top:0;border:2px solid var(--ink)}
+  .festival-saved{color:var(--ink);font-weight:700;font-size:.9rem;line-height:1.6;margin:8px 0 0}
   @media (max-width:600px){.req-grid{grid-template-columns:1fr}.req-help{padding:10px 10px 0}.gift-fields{grid-template-columns:1fr}}
   .chat-attach-preview{display:flex;align-items:center;gap:12px;padding:12px 16px 0;background:var(--paper)}
   .chat-attach-preview img{width:56px;height:56px;object-fit:cover;border-radius:10px;
@@ -6789,16 +6792,64 @@ return x.fit-y.fit || x.rel-y.rel
 return {list:out,pausedRel:pausedRel,
 hasRel:out.some(function(c){ return c.rel<3; })};
 }
+/* 節日一鍵存成送禮計畫：節日卡看到檔期就存進計畫本，之後送禮
+   倒數、收藏/合作推薦、需求小幫手帶入全部接續，不用自己記日期
+   再手動建計畫。計畫帶 fest 標記＋每年重複，母親節每年自動算
+   五月第二個週日（不固定月日）；已存過的不重複存，卡片直接講明
+   送給誰，點繪師委託時收禮人也一起自動帶入。 */
+var FESTIVAL_NAMES=["元旦","情人節","母親節","父親節","聖誕節"];
+function festivalSavedPlan(fest,plans){
+if(!fest||!Array.isArray(plans)) return null;
+for(var i=0;i<plans.length;i++){ var g=plans[i];
+if(g&&g.fest===fest.name&&typeof giftPlanDate==="function"&&giftPlanDate(g)===fest.date) return g; }
+return null;
+}
+function festivalSaveRowHtml(fest,plans,label){
+var saved=festivalSavedPlan(fest,plans);
+if(saved) return '<p class="festival-saved">✓ '+escHtml(fest.name)
++'已存成送禮計畫（送給「'+escHtml(saved.to)+'」），首頁送禮倒數會一起提醒，每年自動再提醒。</p>';
+return '<div class="festival-save-row"><button type="button" class="btn btn-blue btn-small" data-festival-save="'
++escHtml(fest.name)+'" data-festival-save-date="'+escHtml(fest.date)+'">'
++escHtml(label)+'</button><span class="gift-fav-note">存起來後首頁幫你倒數，接近時列出趕得上的收藏繪師。</span></div>';
+}
+function festivalSavePlan(name,date){
+var fest=festivalUpcoming().filter(function(f){ return f.name===name&&f.date===date; })[0];
+if(!fest){ toast("這個節日日期已經更新了，重新整理後再存"); return false; }
+var plans=(typeof giftPlansLoad==="function")? giftPlansLoad() : [];
+if(festivalSavedPlan(fest,plans)){ toast(fest.name+"已經存成送禮計畫了，首頁送禮倒數看得到"); return false; }
+var suggest={"母親節":"媽媽","父親節":"爸爸","情人節":"另一半","聖誕節":"朋友","元旦":"朋友"}[fest.name]||"";
+var to=prompt("存成送禮計畫：這份"+fest.name+"禮物（"+fest.date+"）是送給誰？填稱呼就好。",suggest);
+if(to===null) return false;
+to=String(to).trim().slice(0,30);
+if(!to){ toast("先填收禮人稱呼，計畫才知道是送給誰"); return false; }
+if(plans.length>=(typeof GIFT_PLANS_MAX!=="undefined"?GIFT_PLANS_MAX:12)){
+toast("送禮計畫最多 12 個，先完成或刪除一個再存"); return false; }
+var plan={id:"g"+Date.now().toString(36),to:to,occ:"節日祝福",date:fest.date,
+secret:1,msg:"",inArt:0,yearly:1,fest:fest.name};
+plans.push(plan);
+if(typeof giftPlansStore!=="function"||!giftPlansStore(plans)){
+toast("這台裝置存不下送禮計畫，請檢查瀏覽器儲存空間"); return false; }
+if(typeof giftPlansRenderAll==="function") giftPlansRenderAll();
+if(typeof renderHomeReturn==="function") renderHomeReturn();
+toast("已存好"+fest.name+"送禮計畫（送給「"+to+"」，"
++giftPlanDaysLabel(fest.days)+"），每年首頁都會再提醒");
+return true;
+}
 function festivalHomeHtml(){
 var up=festivalUpcoming();
 if(!up.length||up[0].days>60) return "";
 var near=up[0];
+var festPlans=[];
+try{ if(typeof giftPlansLoad==="function") festPlans=giftPlansLoad(); }catch(e){}
+var nearSaved=festivalSavedPlan(near,festPlans);
 var html='<p>下一個送禮檔期：<b>'+escHtml(near.name)+" "+escHtml(near.date)+'</b>（'
 +escHtml(giftPlanDaysLabel(near.days))+'）。'+escHtml(festivalAdvice(near.days))
-+'常見委託：'+escHtml(near.idea)+'。</p>';
++'常見委託：'+escHtml(near.idea)+'。</p>'
++festivalSaveRowHtml(near,festPlans,"存成送禮計畫（"+near.name+"）");
 if(up[1]&&up[1].days<=90){
 html+='<p>再下一個是 '+escHtml(up[1].name)+" "+escHtml(up[1].date)+'（'
-+escHtml(giftPlanDaysLabel(up[1].days))+'），想提早準備也可以先收藏繪師。</p>';
++escHtml(giftPlanDaysLabel(up[1].days))+'），想提早準備也可以先收藏繪師。</p>'
++festivalSaveRowHtml(up[1],festPlans,"先存"+up[1].name+"計畫");
 }
 if(near.days<=45){
 var festCoop=[];
@@ -6818,7 +6869,8 @@ html+='<p class="gift-fav-note">目前沒有接單中的繪師可列，先去找
 html+='<div class="gift-fav-box"><h4>🎨 接單中的繪師，誰趕得上'+escHtml(near.name)+'？</h4>'
 +'<p class="gift-fav-note">依現在委託的交稿推估排序，趕得上的排前面'
 +(festRes.hasRel? '；同樣趕得上時，你合作過、收藏過的人排在前面，熟人不用重新找、不用重新問價' : '')
-+'。點「看店面委託」先看作品集，進下單頁需求小幫手會自動切送禮模式、帶入節日日期，收禮人填上就能聊。</p>'
++'。點「看店面委託」先看作品集，進下單頁需求小幫手會自動切送禮模式、帶入節日日期'
++(nearSaved? '與收禮人「'+escHtml(nearSaved.to)+'」，不用重打' : '，收禮人填上就能聊')+'。</p>'
 +cands.slice(0,3).map(function(c){
 var a=c.a,est=c.est;
 var fitTxt=est? (c.fit===0? "✓ 推估趕得上" : "推估可能趕不上")
@@ -6833,7 +6885,8 @@ return '<div class="gift-fav-row"><b>'+escHtml(a.name||"繪師")+escHtml(verifie
 +'<span>'+escHtml(estTxt)+'</span>'
 +'<span>頭貼 '+NT(displayPrice(a,PACKAGES[0]))+' 起'+(a.subsidy95?'（95折後）':"")+'</span>'
 +'<button type="button" class="btn btn-blue btn-small" data-festival-artist="'+escHtml(favKeyOf(a))
-+'" data-festival-date="'+escHtml(near.date)+'" data-festival-name="'+escHtml(near.name)+'">看店面委託</button>'
++'" data-festival-date="'+escHtml(near.date)+'" data-festival-name="'+escHtml(near.name)+'"'
++(nearSaved? ' data-festival-plan="'+escHtml(nearSaved.id)+'"' : "")+'>看店面委託</button>'
 +'</div>';
 }).join("")
 +(cands.length>3? '<p class="gift-fav-note">接單中的另外還有 '+(cands.length-3)+' 位，去找繪師看全部。</p>' : "")
@@ -7185,12 +7238,21 @@ giftPendingPlan={planId:b.getAttribute("data-gift-plan"),artistKey:key};
 openArtistPage(a);
 });
 });
+grid.querySelectorAll("[data-festival-save]").forEach(function(b){
+b.addEventListener("click",function(){
+festivalSavePlan(b.getAttribute("data-festival-save"),
+b.getAttribute("data-festival-save-date"));
+});
+});
 grid.querySelectorAll("[data-festival-artist]").forEach(function(b){
 b.addEventListener("click",function(){
 var key=b.getAttribute("data-festival-artist");
 var a=ARTISTS.filter(function(x){ return favKeyOf(x)===key; })[0];
 if(!a) return;
-giftPendingFestival={date:b.getAttribute("data-festival-date"),
+var savedPlanId=b.getAttribute("data-festival-plan");
+if(savedPlanId){ giftPendingPlan={planId:savedPlanId,artistKey:key};
+giftPendingFestival=null; }
+else giftPendingFestival={date:b.getAttribute("data-festival-date"),
 name:b.getAttribute("data-festival-name")||"節日",artistKey:key};
 openArtistPage(a);
 });
@@ -10766,7 +10828,8 @@ if(!to || !date || isNaN(new Date(date+"T00:00:00").getTime())) return;
 out.push({id:(typeof g.id==="string"&&g.id)? g.id.slice(0,40) : "g"+out.length,
 to:to,occ:GIFT_OCCASIONS.indexOf(g.occ)>0? g.occ : "",date:date,
 secret:g.secret===1?1:0,inArt:g.inArt===1?1:0,
-msg:(typeof g.msg==="string")? g.msg.trim().slice(0,200) : "",yearly:g.yearly===1?1:0});
+msg:(typeof g.msg==="string")? g.msg.trim().slice(0,200) : "",yearly:g.yearly===1?1:0,
+fest:(typeof FESTIVAL_NAMES!=="undefined"&&FESTIVAL_NAMES.indexOf(g.fest)>=0)? g.fest : ""});
 });
 }catch(e){}
 out.sort(function(a,b){ var ea=giftPlanDate(a),eb=giftPlanDate(b); return ea<eb? -1 : ea>eb? 1 : 0; });
@@ -10792,7 +10855,11 @@ function giftPlanDate(g){
 if(!g) return "";
 var date=g.date;
 if(g.yearly===1){ var today=giftTodayStr(),guard=0;
-while(date<today&&guard++<5) date=giftPlanNextYear(date); }
+if(g.fest==="母親節"){
+var y=+date.slice(0,4);
+while(guard++<6){ var md=festivalDateOf(y,{mothers:1});
+if(md>=today){ date=md; break; } y++; }
+}else while(date<today&&guard++<5) date=giftPlanNextYear(date); }
 return date;
 }
 function giftPlanDaysOf(g){ return giftPlanDays(giftPlanDate(g)); }

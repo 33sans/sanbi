@@ -2853,6 +2853,9 @@
 .wd-like-info{margin:12px 0 0;border:2px solid #4a3620;border-radius:12px;
   background:#fff8ea;color:#2b2118;padding:10px 12px;line-height:1.65;font-weight:700}
 .wd-like-info b{color:#8c2f39}
+.wd-card-pick{margin:12px 0 0;border:2px solid #4a3620;border-radius:12px;
+  background:#fff8ea;color:#2b2118;padding:10px 12px}
+.wd-card-pick p{margin:0 0 8px;font-weight:800;line-height:1.6}
 .ord-ref-work{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 0;
   border:2px dashed var(--blue);border-radius:12px;padding:10px 12px;font-weight:700;
   background:color-mix(in srgb,var(--blue) 8%,var(--paper));color:var(--ink);overflow-wrap:anywhere}
@@ -8186,17 +8189,79 @@ function workLikeInfoHtml(a,w){
  if(due) parts.push(escHtml(due));
  return '<p class="wd-like-info">'+parts.join("。")+'。</p>';
 }
+/* 委託類似這張 × 我的角色設定卡：參考作品與角色設定一次到位，
+   不用點完還去需求小幫手重打。只記卡片 id、帶入當下才讀卡片，
+   換帳號清除設定卡後舊卡不會被偷帶進草稿。 */
+function refWorkCardById(id){
+ if(!id) return null;
+ try{
+  var cs=(typeof charCardsLoad==="function")? charCardsLoad() : [];
+  for(var i=0;i<cs.length;i++) if(cs[i].id===id) return cs[i];
+ }catch(e){}
+ return null;
+}
+function refWorkCard(){ return refWork? refWorkCardById(refWork.cardId) : null; }
+function refWorkCardLines(card){
+ var lines=["・我的角色設定卡「"+card.name+"」","・角色與外觀："+card.look];
+ if(card.ref) lines.push("・參考圖說明："+card.ref);
+ if(card.avoid) lines.push("・不要出現的："+card.avoid);
+ return lines;
+}
+function fillReqFromRefCard(card){
+ try{
+  var h=(typeof reqHelpers!=="undefined")? reqHelpers.chat : null;
+  if(!h||!card) return;
+  if(!h.inputs.look.value.trim()) h.inputs.look.value=card.look;
+  if(card.avoid&&!h.inputs.avoid.value.trim()) h.inputs.avoid.value=card.avoid;
+  if(h.charName&&!h.charName.value.trim()) h.charName.value=card.name;
+ }catch(e){}
+}
+/* 下單頁事後加卡：草稿裡的待補行直接換成設定卡，沒有待補行就接在後面 */
+function addRefWorkCard(a,id){
+ var card=refWorkCardById(id);
+ if(!card||!refWorkValidFor(a)){ toast("這張設定卡已不在這台裝置，沒有帶入"); renderRefWork(a); return; }
+ var input=$("chatInput");
+ var marker="我的角色設定卡「"+card.name+"」";
+ if(input&&input.value.indexOf(marker)<0){
+  var text=refWorkCardLines(card).join("\n");
+  var placeholder="・我的角色／需求：（請補上髮型、服裝、表情、用途）";
+  var next=input.value.indexOf(placeholder)>=0
+   ? input.value.replace(placeholder,text)
+   : (input.value.trim()? input.value.replace(/\s+$/,"")+"\n\n"+text : text);
+  if(next.length>2000){ toast("加上設定卡會超過聊天框 2000 字，先縮短草稿再加"); return; }
+  input.value=next;
+  try{ autoGrowChat(); }catch(e){}
+ }
+ refWork.cardId=card.id;
+ fillReqFromRefCard(card);
+ try{
+  if(typeof reqSave==="function") reqSave("chat");
+  if(typeof reqRefresh==="function") reqRefresh("chat");
+ }catch(e){}
+ renderRefWork(a);
+ toast("已把設定卡「"+card.name+"」加進草稿，檢查改好再自己送出");
+}
 function renderRefWork(a){
  var el=$("ordRefWork"); if(!el) return;
  if(!refWorkValidFor(a)){ el.hidden=true; el.innerHTML=""; return; }
  el.hidden=false;
+ var card=refWorkCard();
+ var cards=[];
+ try{ cards=(typeof charCardsLoad==="function")? charCardsLoad() : []; }catch(e){}
  el.innerHTML='<span>參考作品：〈'+escHtml(refWork.title)+'〉</span>'
   +(refWork.pkgName? '<span>已預選品項：'+escHtml(refWork.pkgName)+'（可改）</span>' : '')
+  +(card? '<span>已帶入設定卡「'+escHtml(card.name)+'」</span>'
+    : cards.map(function(c){
+       return '<button type="button" data-ref-card="'+escHtml(c.id)+'">加上設定卡「'+escHtml(c.name)+'」</button>';
+      }).join(""))
   +'<span>需求已帶進聊天草稿，改好再自己送出。</span>'
   +'<button type="button" id="ordRefWorkClear">清除參考</button>';
  var btn=el.querySelector("#ordRefWorkClear");
  if(btn) btn.addEventListener("click",function(){
   clearRefWork(); renderRefWork(a); toast("已清除參考作品");
+ });
+ el.querySelectorAll("[data-ref-card]").forEach(function(b){
+  b.addEventListener("click",function(){ addRefWorkCard(a,b.getAttribute("data-ref-card")); });
  });
 }
 function refWorkDraftText(){
@@ -8204,7 +8269,9 @@ function refWorkDraftText(){
  if(refWork.pkgName) lines.push("・想要的品項："+refWork.pkgName+"（依這張作品推測，不對再麻煩你告訴我）");
  if(refWork.category) lines.push("・參考分類："+refWork.category);
  if(refWork.desc) lines.push("・我喜歡的是："+refWork.desc);
- lines.push("・我的角色／需求：（請補上髮型、服裝、表情、用途）");
+ var card=refWorkCard();
+ if(card) lines=lines.concat(refWorkCardLines(card));
+ else lines.push("・我的角色／需求：（請補上髮型、服裝、表情、用途）");
  lines.push("再麻煩你確認這樣能不能畫、最終金額與排單時間，謝謝！");
  return lines.join("\n");
 }
@@ -8214,25 +8281,37 @@ function applyRefWorkDraft(){
  if(!refWorkValidFor(a)) return;
  if(a.real && !(typeof currentUser!=="undefined"&&currentUser)) return; /* 等登入接續 */
  refWork.pendingApply=false;
+ var card=refWorkCard();
  var input=$("chatInput");
  if(input && input.value.indexOf("〈"+refWork.title+"〉")<0){
   var text=refWorkDraftText();
   input.value=input.value.trim()? input.value.replace(/\s+$/,"")+"\n\n"+text : text;
   try{ autoGrowChat(); }catch(e){}
+ }else if(input&&card&&input.value.indexOf("我的角色設定卡「"+card.name+"」")<0){
+  /* 草稿早就在了（之前沒選卡）：把設定卡補進去，不重複整段參考作品 */
+  var cardText=refWorkCardLines(card).join("\n");
+  var placeholder="・我的角色／需求：（請補上髮型、服裝、表情、用途）";
+  var next=input.value.indexOf(placeholder)>=0
+   ? input.value.replace(placeholder,cardText)
+   : input.value.replace(/\s+$/,"")+"\n\n"+cardText;
+  if(next.length<=2000){ input.value=next; try{ autoGrowChat(); }catch(e){} }
  }
  try{
   if(typeof reqHelpers!=="undefined"&&reqHelpers.chat&&reqHelpers.chat.inputs.ref){
    var ref=reqHelpers.chat.inputs.ref;
    if(!ref.value.trim()||ref.value.indexOf(refWork.title)>=0){
-    ref.value="參考作品〈"+refWork.title+"〉，想要類似的感覺";
-    if(typeof reqSave==="function") reqSave("chat");
-    if(typeof reqRefresh==="function") reqRefresh("chat");
+    ref.value="參考作品〈"+refWork.title+"〉，想要類似的感覺"
+     +(card&&card.ref? "；"+card.ref : "");
    }
+   fillReqFromRefCard(card);
+   if(typeof reqSave==="function") reqSave("chat");
+   if(typeof reqRefresh==="function") reqRefresh("chat");
   }
  }catch(e){}
  renderRefWork(a);
+ return card;
 }
-function commissionLikeWork(a,w){
+function commissionLikeWork(a,w,cardId){
  if(!a||!w) return;
  if(a.status==="closed"){
   toast("這位繪師暫停接單中，可以先收藏或設開單提醒，重新開放再委託類似這張");
@@ -8248,15 +8327,20 @@ function commissionLikeWork(a,w){
   category:String(w.category||"").slice(0,40),
   desc:String(w.desc||"").replace(/\s+/g," ").trim().slice(0,80),
   pkgId:guessPk? guessPk.id : null, pkgName:guessPk? guessPk.name : "",
+  cardId:cardId||null,
   uid:uid,pendingLogin:!!(a.real&&!uid),pendingApply:true};
  selectArtist(a.id);
  var pickPkg=guessPk? guessPk.id : pagePendingPkg;
  if(pickPkg){ try{ selectPackage(pickPkg); }catch(e){} }
  showTab("order");
- applyRefWorkDraft();
+ var appliedCard=applyRefWorkDraft();
  renderRefWork(a);
  if(!a.real) toast("示範繪師：草稿只留在這個頁面，不會真的送出；改好可以按送出看示範回覆");
- else if(!uid) toast("先登入，登入後參考作品草稿會自動帶進聊天框，不用重點");
+ else if(!uid) toast(cardId
+  ? "先登入，登入後參考作品與設定卡草稿會自動帶進聊天框，不用重點"
+  : "先登入，登入後參考作品草稿會自動帶進聊天框，不用重點");
+ else if(appliedCard) toast("已帶入參考作品＋設定卡「"+appliedCard.name+"」草稿，檢查改好再自己按送出");
+ else if(cardId) toast("已帶入參考作品草稿（設定卡已不在這台裝置，沒有帶入），檢查改好再自己按送出");
  else toast("已帶入參考作品草稿，檢查改好再自己按送出");
  var input=$("chatInput");
  if(input&&!$("chatForm").hidden) input.focus({preventScroll:true});
@@ -8643,6 +8727,23 @@ function bindArtistPage(box,a){
  if(findBtn) findBtn.addEventListener("click",function(){ showView("artists"); });
 }
 var workDetailIdx=0;
+function wdCardPickHtml(a){
+ if(!a||a.status==="closed") return "";
+ if(a.real&&typeof currentUser!=="undefined"&&currentUser&&currentUser.id===a.userId) return "";
+ var cards=[];
+ try{ cards=(typeof charCardsLoad==="function")? charCardsLoad() : []; }catch(e){}
+ if(!cards.length)
+  return '<p class="wd-like-note">小提示：下單頁「需求小幫手」可以把角色設定存成設定卡，下次委託類似這張就能一鍵帶入，不用重打。</p>';
+ return '<div class="wd-card-pick" id="wdCardPick">'
+  +'<p>用我的角色設定卡一起委託（可選）：選一張，參考作品＋角色設定一次帶進聊天草稿。</p>'
+  +'<div class="apage-choice-row">'
+  +'<button type="button" class="apage-choice" data-wd-card="" aria-pressed="true">不用設定卡</button>'
+  +cards.map(function(c){
+    return '<button type="button" class="apage-choice" data-wd-card="'+escHtml(c.id)
+     +'" aria-pressed="false">'+escHtml(c.name)+'</button>';
+   }).join("")
+  +'</div></div>';
+}
 function openWorkDetail(i){
  if(!pageFlatWorks.length) return;
  workDetailIdx=Math.max(0,Math.min(pageFlatWorks.length-1,i||0));
@@ -8677,6 +8778,7 @@ function renderWorkDetail(){
     : (a.real&&typeof currentUser!=="undefined"&&currentUser&&currentUser.id===a.userId)
       ? '<p class="wd-like-note">這是你的作品預覽：買家在這裡會看到「委託類似這張」，點了就把這張帶進聊天需求。</p>'
       : '<p class="wd-like-note">喜歡這張的感覺？不用截圖形容，點下面就把這張帶進聊天草稿，改好再自己送出。</p>')
+  +wdCardPickHtml(a)
   +'<div class="apage-actions">'
   +(a.status==="closed"? watchBtnHtml(a)
     : (a.real&&typeof currentUser!=="undefined"&&currentUser&&currentUser.id===a.userId)
@@ -8697,8 +8799,17 @@ function renderWorkDetail(){
  if(next) next.addEventListener("click",function(){ openWorkDetail(workDetailIdx+1); });
  var order=box.querySelector("#wdOrder");
  if(order) order.addEventListener("click",function(){ goOrderFromPage(a,pagePendingPkg); });
+ var wdCardId="";
+ box.querySelectorAll("[data-wd-card]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   wdCardId=btn.getAttribute("data-wd-card")||"";
+   box.querySelectorAll("[data-wd-card]").forEach(function(b){
+    b.setAttribute("aria-pressed",b===btn?"true":"false");
+   });
+  });
+ });
  var like=box.querySelector("#wdLike");
- if(like) like.addEventListener("click",function(){ commissionLikeWork(a,w); });
+ if(like) like.addEventListener("click",function(){ commissionLikeWork(a,w,wdCardId||null); });
  box.querySelectorAll("[data-watch]").forEach(function(btn){
   btn.addEventListener("click",function(){ toggleWatchArtist(a); });
  });

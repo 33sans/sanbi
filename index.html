@@ -6699,6 +6699,41 @@ if(days<=21) return "現在委託剛好，排單與修改都還有餘裕。";
 if(days<=45) return "可以開始挑繪師了，先收藏喜歡的風格。";
 return "先記著，接近時首頁會列出趕得上的繪師。";
 }
+/* 節日卡個人化：同樣趕得上的繪師裡，你合作過、收藏過的人排前面——
+   熟人不用重新找、不用重新問價，節日禮物最怕來不及也最怕踩雷。
+   交稿推估仍是第一順位（趕不上的熟人不會擠掉趕得上的陌生人）；
+   暫停接單的熟人不佔位，只誠實註明人數。合作紀錄讀不到就只用收藏，
+   都沒有就維持全站排序，不假裝個人化。 */
+function festivalCandidates(days,artists,favKeyList,coopList){
+var coopMap={};
+(coopList||[]).forEach(function(g){
+if(!g||typeof g.artistId!=="string"||!g.artistId) return;
+var n=Math.floor(Number(g.count)||0);
+if(n>0) coopMap[g.artistId]=Math.max(coopMap[g.artistId]||0,n);
+});
+var favSet={};
+(favKeyList||[]).forEach(function(k){ if(typeof k==="string"&&k) favSet[k]=1; });
+var out=[],pausedRel=0;
+(artists||[]).forEach(function(a){
+if(!a) return;
+var key=favKeyOf(a),isFav=!!favSet[key],coopCount=coopMap[key]||0;
+if(a.status==="closed"){ if(isFav||coopCount) pausedRel++; return; }
+var est=null;
+try{ est=(typeof dueEstimateFor==="function")? dueEstimateFor(a) : null; }catch(e){}
+var fit=est? (est.days<=days? 0 : 2) : 1;
+var rel=(coopCount&&isFav)? 0 : coopCount? 1 : isFav? 2 : 3;
+out.push({a:a,est:est,fit:fit,rel:rel,isFav:isFav,coopCount:coopCount});
+});
+out.sort(function(x,y){
+return x.fit-y.fit || x.rel-y.rel
+|| ((y.a.real?1:0)-(x.a.real?1:0))
+|| ((x.est?x.est.days:9999)-(y.est?y.est.days:9999))
+|| y.coopCount-x.coopCount
+|| ((y.a.rating||0)-(x.a.rating||0));
+});
+return {list:out,pausedRel:pausedRel,
+hasRel:out.some(function(c){ return c.rel<3; })};
+}
 function festivalHomeHtml(){
 var up=festivalUpcoming();
 if(!up.length||up[0].days>60) return "";
@@ -6711,12 +6746,24 @@ html+='<p>再下一個是 '+escHtml(up[1].name)+" "+escHtml(up[1].date)+'（'
 +escHtml(giftPlanDaysLabel(up[1].days))+'），想提早準備也可以先收藏繪師。</p>';
 }
 if(near.days<=45){
-var cands=(typeof giftFavCandidates==="function")? giftFavCandidates(near.days,ARTISTS) : [];
+var festCoop=[];
+try{
+if(typeof currentUser!=="undefined"&&currentUser
+&&typeof homeReturnOrders!=="undefined"&&homeReturnOrders
+&&homeReturnOrders.uid===currentUser.id
+&&homeReturnOrders.state==="ok"&&homeReturnOrders.counts)
+festCoop=homeReturnOrders.counts.coop||[];
+}catch(e){}
+var festRes=festivalCandidates(near.days,ARTISTS,
+(typeof favIds!=="undefined")? favIds : [],festCoop);
+var cands=festRes.list;
 if(!cands.length){
 html+='<p class="gift-fav-note">目前沒有接單中的繪師可列，先去找繪師看看，別讓節日禮物遲到。</p>';
 }else{
 html+='<div class="gift-fav-box"><h4>🎨 接單中的繪師，誰趕得上'+escHtml(near.name)+'？</h4>'
-+'<p class="gift-fav-note">依現在委託的交稿推估排序，趕得上的排前面；點「看店面委託」先看作品集，進下單頁需求小幫手會自動切送禮模式、帶入節日日期，收禮人填上就能聊。</p>'
++'<p class="gift-fav-note">依現在委託的交稿推估排序，趕得上的排前面'
++(festRes.hasRel? '；同樣趕得上時，你合作過、收藏過的人排在前面，熟人不用重新找、不用重新問價' : '')
++'。點「看店面委託」先看作品集，進下單頁需求小幫手會自動切送禮模式、帶入節日日期，收禮人填上就能聊。</p>'
 +cands.slice(0,3).map(function(c){
 var a=c.a,est=c.est;
 var fitTxt=est? (c.fit===0? "✓ 推估趕得上" : "推估可能趕不上")
@@ -6725,6 +6772,8 @@ var estTxt=est? "現在委託預計 "+dueDateText(est)+" 交稿（約 "+est.days
 : "交稿時間還沒載入";
 return '<div class="gift-fav-row"><b>'+escHtml(a.name||"繪師")+escHtml(verifiedTag(a))+'</b>'
 +(a.real? "" : '<span>（示範繪師）</span>')
++(c.coopCount? '<span>🤝 合作 '+c.coopCount+' 次</span>' : "")
++(c.isFav? '<span>♥ 已收藏</span>' : "")
 +'<span class="gift-fav-fit'+(c.fit===2? " late" : "")+'">'+fitTxt+'</span>'
 +'<span>'+escHtml(estTxt)+'</span>'
 +'<span>頭貼 '+NT(displayPrice(a,PACKAGES[0]))+' 起'+(a.subsidy95?'（95折後）':"")+'</span>'
@@ -6733,6 +6782,7 @@ return '<div class="gift-fav-row"><b>'+escHtml(a.name||"繪師")+escHtml(verifie
 +'</div>';
 }).join("")
 +(cands.length>3? '<p class="gift-fav-note">接單中的另外還有 '+(cands.length-3)+' 位，去找繪師看全部。</p>' : "")
++(festRes.pausedRel? '<p class="gift-fav-note">你收藏或合作過的繪師裡有 '+festRes.pausedRel+' 位目前暫停接單，沒有列進來；等他們重新開放，首頁會提醒你。</p>' : "")
 +'</div>';
 }
 }

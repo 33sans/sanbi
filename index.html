@@ -2846,6 +2846,20 @@
 .apage-work span{display:block;padding:8px 10px;font-weight:700;word-break:break-word}
 .apage-work small{display:block;padding:0 10px 10px;color:#4a3620}
 .apage-work[hidden],.apage-album[hidden]{display:none}
+.apage-work-wrap{display:flex;flex-direction:column;gap:8px;min-width:0}
+.apage-work-wrap[hidden]{display:none}
+.apage-work-wrap .apage-work{flex:1;width:100%}
+.apage-work-like{min-height:44px;width:100%;border:2px solid #2b2118;border-radius:10px;
+  background:#2b2118;color:#fff8ea;font:inherit;font-weight:900;cursor:pointer;padding:8px 10px}
+.wall-card-pick{border:2px solid #4a3620;border-radius:12px;background:#fff8ea;color:#2b2118;padding:10px 12px}
+.wall-card-pick[hidden]{display:none}
+.wall-card-pick p{margin:10px 0 8px;font-weight:800;line-height:1.6}
+.wall-card-pick .wd-like-info{margin-top:0}
+.wall-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.wall-card-actions button{min-height:44px;border:2px solid #2b2118;border-radius:10px;
+  font:inherit;font-weight:900;cursor:pointer;padding:8px 14px}
+.wall-card-go{background:#2b2118;color:#fff8ea}
+.wall-card-cancel{background:#fff;color:#2b2118}
 .apage-work-filters{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
 .apage-work-filter{min-height:44px;border:2px solid #4a3620;background:#fff;color:#2b2118;
   border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer}
@@ -8517,7 +8531,7 @@ function pageWorksHtml(a,s){
  return '<section class="apage-card apage-frame-'+s.frame+'" id="apageWorks"><h3>作品集</h3>'
   +'<p class="note">共 '+pageFlatWorks.length+' 張，每張都標了推測品項'
   +(a.status==="closed"? "" : "與該品項起價")
-  +'，逛牆就知道大概多少錢；點任何一張看詳細介紹，喜歡哪張的感覺，點進去就能「委託類似這張」，不用自己想怎麼形容。</p>'
+  +'，逛牆就知道大概多少錢；點卡片看詳細介紹，喜歡哪張的感覺，也可以直接按卡片下方的「委託類似這張」，不用截圖、不用自己想怎麼形容。</p>'
   +chips
   +withItems.map(function(al){
    var albumVisible=al.items.some(function(it,j){
@@ -8542,14 +8556,24 @@ function pageWorksHtml(a,s){
               +(a.subsidy95?' <span class="disc-note">95折後</span>':"")+'</span>')
         : '<span class="apage-work-pkg">品項未分類</span>')
       +'</span>';
-     return '<button type="button" class="apage-work apage-frame-'+s.frame
-      +'" data-page-work="'+i+'" data-work-pkg="'+w.pkgId+'"'
-      +((pageWorkFilter==="all"||w.pkgId===pageWorkFilter)?"":" hidden")
+     var canLike=a.status!=="closed"
+      &&!(a.real&&typeof currentUser!=="undefined"&&currentUser&&currentUser.id===a.userId);
+     var cardHidden=(pageWorkFilter==="all"||w.pkgId===pageWorkFilter)?"":" hidden";
+     return '<div class="apage-work-wrap" data-work-wrap="'+i+'"'+cardHidden+'>'
+      +'<button type="button" class="apage-work apage-frame-'+s.frame
+      +'" data-page-work="'+i+'" data-work-pkg="'+w.pkgId+'"'+cardHidden
       +' aria-label="看作品詳細介紹：'+escHtml(it.title||al.title)+'">'
       +media+'<span>'+escHtml(it.title||al.title)+'</span>'
       +(it.desc?'<small>'+escHtml(it.desc.slice(0,60))+(it.desc.length>60?"…":"")+'</small>':"")
       +meta
-      +'</button>';
+      +'</button>'
+      +(canLike
+        ? '<button type="button" class="apage-work-like" data-work-like="'+i+'"'
+          +' aria-label="委託類似這張：'+escHtml(it.title||al.title)+'">委託類似這張'
+          +(pk?"（"+escHtml(pk.name)+"）":"")+(a.real?"":"（示範）")+'</button>'
+          +'<div class="wall-card-pick" data-wall-pick="'+i+'" hidden></div>'
+        : "")
+      +'</div>';
     }).join("")+'</div></div>';
   }).join("")+'</section>';
 }
@@ -8565,6 +8589,7 @@ function applyPageWorkFilter(box){
   var show=pageWorkFilter==="all"
    || card.getAttribute("data-work-pkg")===pageWorkFilter;
   card.hidden=!show; if(show) shown++;
+  var wrap=card.closest("[data-work-wrap]"); if(wrap) wrap.hidden=!show;
  });
  box.querySelectorAll(".apage-album").forEach(function(al){
   var any=false;
@@ -8721,6 +8746,11 @@ function bindArtistPage(box,a){
    btn.disabled=true;
   });
  });
+ box.querySelectorAll("[data-work-like]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   wallLikeStart(box,a,Number(btn.getAttribute("data-work-like")));
+  });
+ });
  /* 同風格推薦：看作品/委託他都先進對方詳細頁 */
  box.querySelectorAll("[data-similar-card]").forEach(function(card){
   var b=ARTISTS.filter(function(x){return String(x.id)===card.getAttribute("data-similar-card");})[0];
@@ -8755,6 +8785,54 @@ function wdCardPickHtml(a){
      +'" aria-pressed="false">'+escHtml(c.name)+'</button>';
    }).join("")
   +'</div></div>';
+}
+/* 作品牆卡片直接委託類似這張：不用先進單張頁。有設定卡先在卡片
+   下方輕量選卡（可取消），沒卡直接走；選完與單張頁共用
+   commissionLikeWork，品項推測/起價/95折/交稿/草稿口徑完全一致，
+   絕不自動送出。 */
+function wallLikeStart(box,a,i){
+ var w=pageFlatWorks[i]; if(!box||!a||!w) return;
+ var cards=[];
+ try{ cards=(typeof charCardsLoad==="function")? charCardsLoad() : []; }catch(e){}
+ if(!cards.length){ commissionLikeWork(a,w,null); return; }
+ var panel=box.querySelector('[data-wall-pick="'+i+'"]');
+ if(!panel){ commissionLikeWork(a,w,null); return; }
+ box.querySelectorAll("[data-wall-pick]").forEach(function(pn){
+  if(pn!==panel){ pn.hidden=true; pn.innerHTML=""; }
+ });
+ panel.dataset.cardId="";
+ panel.innerHTML=workLikeInfoHtml(a,w)
+  +'<p>用我的角色設定卡一起委託（可選）：選一張，參考作品＋角色設定一次帶進聊天草稿。</p>'
+  +'<div class="apage-choice-row">'
+  +'<button type="button" class="apage-choice" data-wall-card="" aria-pressed="true">不用設定卡</button>'
+  +cards.map(function(c){
+    return '<button type="button" class="apage-choice" data-wall-card="'+escHtml(c.id)
+     +'" aria-pressed="false">'+escHtml(c.name)+'</button>';
+   }).join("")
+  +'</div>'
+  +'<div class="wall-card-actions">'
+  +'<button type="button" class="wall-card-go" data-wall-go>帶入草稿</button>'
+  +'<button type="button" class="wall-card-cancel" data-wall-cancel>取消</button>'
+  +'</div>';
+ panel.hidden=false;
+ panel.querySelectorAll("[data-wall-card]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   panel.dataset.cardId=btn.getAttribute("data-wall-card")||"";
+   panel.querySelectorAll("[data-wall-card]").forEach(function(b){
+    b.setAttribute("aria-pressed",b===btn?"true":"false");
+   });
+  });
+ });
+ var go=panel.querySelector("[data-wall-go]");
+ if(go) go.addEventListener("click",function(){
+  commissionLikeWork(a,w,panel.dataset.cardId||null);
+ });
+ var cancel=panel.querySelector("[data-wall-cancel]");
+ if(cancel) cancel.addEventListener("click",function(){
+  panel.hidden=true; panel.innerHTML="";
+ });
+ var first=panel.querySelector("[data-wall-card]");
+ if(first) first.focus({preventScroll:true});
 }
 function openWorkDetail(i){
  if(!pageFlatWorks.length) return;

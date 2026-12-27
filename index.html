@@ -6838,9 +6838,9 @@ cards.push({h:"🎨 繪師待辦",p:abody,btn:abtn,go:"artist-dashboard",dashOrd
 if(giftPlans.length){
 var giftHtml='<p>送禮計畫幫你記著，接近送達日就開始委託，驚喜不遲到。</p>'
 +giftPlans.slice(0,3).map(function(g){
-var days=giftPlanDays(g.date);
+var days=giftPlanDaysOf(g);
 return '<div class="gift-plan-row"><b>送給「'+escHtml(g.to)+'」'
-+(g.occ? "・"+escHtml(g.occ) : "")+'・'+escHtml(g.date)+'</b>'
++(g.occ? "・"+escHtml(g.occ) : "")+'・'+escHtml(giftPlanDate(g))+(g.yearly===1? "・每年重複" : "")+'</b>'
 +'<span class="gift-plan-days'+(days<=7? " urgent" : "")+'">'
 +escHtml(giftPlanDaysLabel(days))+'</span>'
 +'<span>'+escHtml(giftPlanAdvice(days))+'</span>'
@@ -6850,8 +6850,8 @@ return '<div class="gift-plan-row"><b>送給「'+escHtml(g.to)+'」'
 }).join("")
  +(giftPlans.length>3? '<p>另外還有 '+(giftPlans.length-3)+' 個送禮計畫，在需求小幫手的送禮區看得到全部。</p>' : "")
 +(function(){
-var near=giftPlans.filter(function(g){ var d=giftPlanDays(g.date); return d>=0&&d<=21; })[0];
-return near? giftFavHtml(near,giftPlanDays(near.date),favFound) : "";
+var near=giftPlans.filter(function(g){ var d=giftPlanDaysOf(g); return d>=0&&d<=21; })[0];
+return near? giftFavHtml(near,giftPlanDaysOf(near),favFound) : "";
 })()
 +'<div class="home-priority-foot">'
 +'<button type="button" class="btn btn-blue btn-small" data-home-go="artists">去找繪師委託</button>'
@@ -6947,6 +6947,15 @@ grid.querySelectorAll("[data-gift-done]").forEach(function(b){
 b.addEventListener("click",function(){
 var plan=giftPlansLoad().filter(function(g){ return g.id===b.getAttribute("data-gift-done"); })[0];
 if(!plan) return;
+if(plan.yearly===1){
+var next=giftPlanNextYear(giftPlanDate(plan));
+if(!confirm("把送給「"+plan.to+"」的今年送禮標記完成？這是每年重複的計畫，會自動排到明年 "+next+"，首頁到時再提醒。")) return;
+giftPlansStore(giftPlansLoad().map(function(g){ if(g.id===plan.id) g.date=next; return g; }));
+giftPlansRenderAll();
+renderHomeReturn();
+toast("今年的驚喜送出去了，明年 "+next+" 首頁會再提醒你");
+return;
+}
 if(!confirm("把送給「"+plan.to+"」的送禮計畫標記完成並移除？")) return;
 giftPlansStore(giftPlansLoad().filter(function(g){ return g.id!==plan.id; }));
 giftPlansRenderAll();
@@ -10468,10 +10477,10 @@ if(!to || !date || isNaN(new Date(date+"T00:00:00").getTime())) return;
 out.push({id:(typeof g.id==="string"&&g.id)? g.id.slice(0,40) : "g"+out.length,
 to:to,occ:GIFT_OCCASIONS.indexOf(g.occ)>0? g.occ : "",date:date,
 secret:g.secret===1?1:0,inArt:g.inArt===1?1:0,
-msg:(typeof g.msg==="string")? g.msg.trim().slice(0,200) : ""});
+msg:(typeof g.msg==="string")? g.msg.trim().slice(0,200) : "",yearly:g.yearly===1?1:0});
 });
 }catch(e){}
-out.sort(function(a,b){ return a.date<b.date? -1 : a.date>b.date? 1 : 0; });
+out.sort(function(a,b){ var ea=giftPlanDate(a),eb=giftPlanDate(b); return ea<eb? -1 : ea>eb? 1 : 0; });
 return out.slice(0,GIFT_PLANS_MAX);
 }
 function giftPlansStore(list){
@@ -10483,6 +10492,21 @@ var t=new Date(giftTodayStr()+"T00:00:00").getTime();
 var d=new Date(dateStr+"T00:00:00").getTime();
 return Math.round((d-t)/86400000);
 }
+/* 每年重複：生日/紀念日過了自動展延到下一年同月同日，
+   首頁倒數永遠指向下一次；2/29 非閏年以 2/28 計。 */
+function giftPlanNextYear(dateStr){
+var y=+dateStr.slice(0,4)+1,m=dateStr.slice(5,7),d=dateStr.slice(8,10);
+if(m==="02"&&d==="29"&&!((y%4===0&&y%100!==0)||y%400===0)) d="28";
+return y+"-"+m+"-"+d;
+}
+function giftPlanDate(g){
+if(!g) return "";
+var date=g.date;
+if(g.yearly===1){ var today=giftTodayStr(),guard=0;
+while(date<today&&guard++<5) date=giftPlanNextYear(date); }
+return date;
+}
+function giftPlanDaysOf(g){ return giftPlanDays(giftPlanDate(g)); }
 function giftPlanDaysLabel(days){
 if(days<0) return "已過 "+(-days)+" 天";
 if(days===0) return "就是今天";
@@ -10499,7 +10523,8 @@ return "先存著，接近時首頁會提醒你開始委託。";
 }
 function giftPlanText(g){
 var lines=["送禮計畫：送給「"+g.to+"」"+(g.occ?"（"+g.occ+"）":""),
-"・希望送達日期："+g.date+"（"+giftPlanDaysLabel(giftPlanDays(g.date))+"）"];
+"・希望送達日期："+giftPlanDate(g)+"（"+giftPlanDaysLabel(giftPlanDaysOf(g))+"）"];
+if(g.yearly===1) lines.push("・每年重複：生日/紀念日到了自動展延下一年，首頁會再提醒。");
 if(g.secret) lines.push("・驚喜保密：送出前不要公開曝光，也不要聯絡收禮人。");
 if(g.msg) lines.push("・祝福小卡文字：「"+g.msg+"」"+(g.inArt?"（畫進圖裡）":"（自己附上）"));
 return lines.join("\n");
@@ -10514,10 +10539,10 @@ em.textContent="還沒有送禮計畫。填好收禮人與送達日期後存起�
 h.giftPlanList.appendChild(em); return;
 }
 plans.forEach(function(g){
-var days=giftPlanDays(g.date);
+var days=giftPlanDaysOf(g);
 var row=document.createElement("div"); row.className="gift-plan-row";
 var b=document.createElement("b");
-b.textContent="送給「"+g.to+"」"+(g.occ?"・"+g.occ:"")+"・"+g.date;
+b.textContent="送給「"+g.to+"」"+(g.occ?"・"+g.occ:"")+"・"+giftPlanDate(g)+(g.yearly===1?"・每年重複":"");
 row.appendChild(b);
 var chip=document.createElement("span");
 chip.className="gift-plan-days"+(days<=7?" urgent":"");
@@ -10547,7 +10572,8 @@ var h=reqHelpers[prefix]; if(!h) return;
 h.giftOn=true;
 if(h.giftTo) h.giftTo.value=plan.to;
 if(h.giftOcc) h.giftOcc.value=plan.occ;
-if(h.giftDate) h.giftDate.value=plan.date;
+if(h.giftDate) h.giftDate.value=giftPlanDate(plan);
+if(h.giftYearly) h.giftYearly.checked=plan.yearly===1;
 if(h.giftSecret) h.giftSecret.checked=plan.secret===1;
 if(h.giftMsg) h.giftMsg.value=plan.msg;
 if(h.giftInArt) h.giftInArt.checked=plan.inArt===1;
@@ -10563,9 +10589,9 @@ if(!v.giftDate){ toast("先選希望送達日期，首頁才能幫你倒數"); i
 if(v.giftDate<giftTodayStr()){ toast("送達日期已經過了，改成未來的日期再存"); if(h.giftDate) h.giftDate.focus(); return; }
 var plans=giftPlansLoad();
 var plan={id:"g"+Date.now().toString(36),to:v.giftTo,occ:v.giftOcc,date:v.giftDate,
-secret:v.giftSecret,inArt:v.giftInArt,msg:v.giftMsg};
+secret:v.giftSecret,inArt:v.giftInArt,msg:v.giftMsg,yearly:(h.giftYearly&&h.giftYearly.checked)?1:0};
 var same=-1;
-plans.forEach(function(g,i){ if(g.to===plan.to&&g.occ===plan.occ&&g.date===plan.date) same=i; });
+plans.forEach(function(g,i){ if(g.to===plan.to&&g.occ===plan.occ&&(g.date===plan.date||(g.yearly===1&&plan.yearly===1&&g.date.slice(5)===plan.date.slice(5)))) same=i; });
 if(same>=0){
 if(!confirm("已經有一個送給「"+plan.to+"」"+(plan.occ?"（"+plan.occ+"）":"")+"、"+plan.date+" 的計畫，要用現在填的內容更新它嗎？")) return;
 plan.id=plans[same].id; plans[same]=plan;
@@ -10576,7 +10602,7 @@ plans.push(plan);
 if(!giftPlansStore(plans)){ toast("這台裝置存不下送禮計畫，請檢查瀏覽器儲存空間"); return; }
 giftPlansRenderAll();
 if(typeof renderHomeReturn==="function") renderHomeReturn();
-toast("已存好送禮計畫，首頁會幫你倒數（"+giftPlanDaysLabel(giftPlanDays(plan.date))+"）");
+toast("已存好送禮計畫，首頁會幫你倒數（"+giftPlanDaysLabel(giftPlanDaysOf(plan))+"）"+(plan.yearly===1?"，每年都會再提醒":""));
 }
 var reqHelpers={};
 function reqDraftKey(prefix){
@@ -10940,9 +10966,16 @@ giftPlanWrap.id=prefix+"GiftPlanWrap"; giftPlanWrap.hidden=true;
 var giftPlanSaveBtn=document.createElement("button"); giftPlanSaveBtn.type="button";
 giftPlanSaveBtn.className="btn btn-ink"; giftPlanSaveBtn.id=prefix+"GiftPlanSave";
 giftPlanSaveBtn.textContent="存成送禮計畫（首頁倒數提醒）";
+var giftYearlyLab=document.createElement("label"); giftYearlyLab.className="gift-check";
+var giftYearly=document.createElement("input"); giftYearly.type="checkbox";
+giftYearly.id=prefix+"GiftYearly"; giftYearly.name=prefix+"-gift-yearly";
+var giftYearlySpan=document.createElement("span");
+giftYearlySpan.textContent="每年重複（生日／紀念日）：過了自動展延下一年，首頁每年再提醒";
+giftYearlyLab.appendChild(giftYearly); giftYearlyLab.appendChild(giftYearlySpan);
+giftPlanWrap.appendChild(giftYearlyLab);
 giftPlanWrap.appendChild(giftPlanSaveBtn);
 var giftPlanNote=document.createElement("p"); giftPlanNote.className="gift-plan-note";
-giftPlanNote.textContent="計畫只存在這台裝置，換帳號或登出會清除；接近送達日時首頁「回來了」會提醒你開始委託。";
+giftPlanNote.textContent="計畫只存在這台裝置，換帳號或登出會清除；接近送達日時首頁「回來了」會提醒你開始委託。勾每年重複的計畫不會消失，按完成會自動排到明年。";
 giftPlanWrap.appendChild(giftPlanNote);
 var giftPlanList=document.createElement("div"); giftPlanList.className="gift-plan-list";
 giftPlanList.id=prefix+"GiftPlanList";
@@ -11003,7 +11036,7 @@ h.giftOn=false; h.giftFields=giftFields;
 h.giftSelfBtn=giftSelfBtn; h.giftOnBtn=giftOnBtn;
 h.giftTo=giftTo; h.giftOcc=giftOcc; h.giftDate=giftDate;
 h.giftSecret=giftSecret; h.giftMsg=giftMsg; h.giftInArt=giftInArt;
-h.giftPlanWrap=giftPlanWrap; h.giftPlanList=giftPlanList;
+h.giftPlanWrap=giftPlanWrap; h.giftPlanList=giftPlanList; h.giftYearly=giftYearly;
 charSaveBtn.addEventListener("click",function(){ charCardSaveFrom(prefix); });
 charCardsRender(prefix);
 giftPlanSaveBtn.addEventListener("click",function(){ giftPlanSaveFrom(prefix); });
@@ -11028,7 +11061,7 @@ clear.addEventListener("click",function(){
 REQ_FIELDS.forEach(function(f){ h.inputs[f.k].value=""; });
 h.deadline.value="";
 h.giftOn=false; giftTo.value=""; giftOcc.value=""; giftDate.value="";
-giftSecret.checked=false; giftMsg.value=""; giftInArt.checked=false;
+giftSecret.checked=false; giftMsg.value=""; giftInArt.checked=false; giftYearly.checked=false;
 giftSyncUi(h);
 reqSave(prefix); reqRefresh(prefix);
 toast("需求小幫手已清空");

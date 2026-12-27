@@ -763,7 +763,19 @@
   .char-card-save input{flex:1 1 160px;min-width:0;font:inherit;font-size:16px;border:1.5px solid var(--line);
     border-radius:10px;background:var(--paper);color:var(--ink);padding:10px 12px;min-height:48px}
   .char-card-save .btn{min-height:48px}
-  @media (max-width:600px){.req-grid{grid-template-columns:1fr}.req-help{padding:10px 10px 0}}
+  .gift-box{border:1.5px dashed var(--line);border-radius:12px;padding:12px;margin:0 0 12px;background:var(--paper)}
+  .gift-box h4{margin:0 0 6px;font-size:.98rem}
+  .gift-note{color:var(--sub);font-size:.88rem;line-height:1.6;margin:0 0 10px}
+  .gift-toggle{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+  .gift-toggle button{min-height:44px;border:2px solid var(--ink);border-radius:999px;background:var(--bg);
+    color:var(--ink);font:inherit;font-weight:900;padding:8px 18px}
+  .gift-toggle button[aria-pressed="true"]{background:var(--blue);color:#fff}
+  .gift-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+  .gift-fields[hidden]{display:none}
+  .gift-check{display:flex;gap:10px;align-items:flex-start;font-weight:700;line-height:1.55;min-height:44px}
+  .gift-check input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--blue)}
+  .gift-warn{color:var(--coral);font-weight:900}
+  @media (max-width:600px){.req-grid{grid-template-columns:1fr}.req-help{padding:10px 10px 0}.gift-fields{grid-template-columns:1fr}}
   .chat-attach-preview{display:flex;align-items:center;gap:12px;padding:12px 16px 0;background:var(--paper)}
   .chat-attach-preview img{width:56px;height:56px;object-fit:cover;border-radius:10px;
     border:2px solid var(--ink);flex:none}
@@ -10216,6 +10228,20 @@ var REQ_FIELDS=[
 {k:"extra",label:"其他補充",ph:"尺寸、檔案格式、想先問繪師的…",wide:true}
 ];
 var REQ_DEADLINES=["","不急，依繪師排單就好","希望兩週內","希望一個月內","有特定日期（寫在其他補充）"];
+/* 送禮委託：FB 私訊送禮最常漏講收禮人/場合/送達日/保密，
+   驚喜被提前曝光或生日過了才交稿。這裡在需求小幫手整理成
+   草稿的一部分：只帶入聊天框、不自動送出，日期已過會擋下。 */
+var GIFT_OCCASIONS=["","生日","紀念日","節日祝福","畢業","感謝","應援／慶祝","其他"];
+function giftTodayStr(){ var d=new Date(); function z(n){ return (n<10?"0":"")+n; }
+return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); }
+function giftMissing(v){
+if(!v.gift) return [];
+var miss=[];
+if(!v.giftTo) miss.push("收禮人稱呼");
+if(!v.giftOcc) miss.push("送禮場合");
+if(!v.giftDate) miss.push("希望送達日期");
+return miss;
+}
 var reqHelpers={};
 function reqDraftKey(prefix){
 try{
@@ -10232,6 +10258,13 @@ REQ_FIELDS.forEach(function(f){ v[f.k]=h.inputs[f.k].value.trim(); });
 v.deadline=h.deadline.value;
 if(h.item) v.item=h.item.value;
 if(h.usage) v.usage=h.usage.value;
+v.gift=h.giftOn?1:0;
+v.giftTo=h.giftTo? h.giftTo.value.trim() : "";
+v.giftOcc=h.giftOcc? h.giftOcc.value : "";
+v.giftDate=h.giftDate? h.giftDate.value : "";
+v.giftSecret=(h.giftSecret&&h.giftSecret.checked)?1:0;
+v.giftMsg=h.giftMsg? h.giftMsg.value.trim() : "";
+v.giftInArt=(h.giftInArt&&h.giftInArt.checked)?1:0;
 return v;
 }
 function reqMissing(v){
@@ -10252,6 +10285,12 @@ lines.push("・修改次數："+ord.rev+" 次");
 lines.push("你好，我想委託"+(v.item||"")+"，需求整理如下：");
 if(v.usage) lines.push("・用途："+v.usage);
 }
+if(v.gift){
+lines.push("・這是送禮委託：送給「"+(v.giftTo||"（收禮人待補）")+"」"+(v.giftOcc?"（"+v.giftOcc+"）":""));
+if(v.giftDate) lines.push("・希望送達日期："+v.giftDate+" 前完成，我要趕在那天送出");
+if(v.giftSecret) lines.push("・驚喜保密：送出前請不要在公開社群提前曝光成品，也不要聯絡收禮人，謝謝！");
+if(v.giftMsg) lines.push("・祝福小卡文字：「"+v.giftMsg+"」"+(v.giftInArt?"（請把這句畫進圖裡）":"（交稿時我會自己附上，不用畫進圖裡）"));
+}
 REQ_FIELDS.slice(0,2).forEach(function(f){ if(v[f.k]) lines.push("・"+f.label+"："+v[f.k]); });
 if(v.deadline) lines.push("・希望交稿時間："+v.deadline);
 REQ_FIELDS.slice(2).forEach(function(f){ if(v[f.k]) lines.push("・"+f.label+"："+v[f.k]); });
@@ -10261,9 +10300,16 @@ return lines.join("\n");
 function reqRefresh(prefix){
 var h=reqHelpers[prefix]; if(!h) return;
 var v=reqValues(h), miss=reqMissing(v), done=6-miss.length;
+var giftNote="";
+if(v.gift){
+var gm=giftMissing(v);
+if(v.giftDate && v.giftDate<giftTodayStr()) giftNote=" <span class=\"gift-warn\">送禮日期已經過了，確認一下是不是選錯年。</span>";
+else if(gm.length) giftNote=" 送禮還缺："+escHtml(gm.join("、"))+"。";
+else giftNote=" 送禮資訊齊了，驚喜交給繪師一起守。";
+}
 h.progress.innerHTML="<b>已填 "+done+"／6</b>"+(miss.length
 ? "，還缺："+escHtml(miss.join("、"))+"（缺的也可以之後在聊天補）"
-: "，六項都齊了，帶入聊天框檢查後就能送出。");
+: "，六項都齊了，帶入聊天框檢查後就能送出。")+giftNote;
 h.preview.textContent=reqText(prefix);
 if(prefix==="chat"){
 var a=curArtist(), p=curPkg();
@@ -10292,6 +10338,14 @@ h.inputs[f.k].value=(typeof v[f.k]==="string")? v[f.k].slice(0,600) : "";
 h.deadline.value=REQ_DEADLINES.indexOf(v.deadline)>=0? v.deadline : "";
 if(h.item) h.item.value=["頭貼","Q版頭貼","半身","全身"].indexOf(v.item)>=0? v.item : "頭貼";
 if(h.usage) h.usage.value=["個人使用","商用（授權費用下單前確認）","還沒決定"].indexOf(v.usage)>=0? v.usage : "個人使用";
+h.giftOn=v.gift===1;
+if(h.giftTo) h.giftTo.value=(typeof v.giftTo==="string")? v.giftTo.slice(0,30) : "";
+if(h.giftOcc) h.giftOcc.value=GIFT_OCCASIONS.indexOf(v.giftOcc)>=0? v.giftOcc : "";
+if(h.giftDate) h.giftDate.value=(typeof v.giftDate==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v.giftDate))? v.giftDate : "";
+if(h.giftSecret) h.giftSecret.checked=v.giftSecret===1;
+if(h.giftMsg) h.giftMsg.value=(typeof v.giftMsg==="string")? v.giftMsg.slice(0,200) : "";
+if(h.giftInArt) h.giftInArt.checked=v.giftInArt===1;
+giftSyncUi(h);
 reqRefresh(prefix);
 }
 function reqHelperSyncOrder(){ reqLoad("chat"); }
@@ -10402,6 +10456,12 @@ if(!charCardsStore(cards)){ toast("這台裝置存不下設定卡，請檢查瀏
 charCardsRenderAll();
 toast("已存好設定卡「"+name+"」，下次委託任何繪師都能一鍵帶入");
 }
+function giftSyncUi(h){
+if(!h || !h.giftFields) return;
+h.giftFields.hidden=!h.giftOn;
+if(h.giftSelfBtn) h.giftSelfBtn.setAttribute("aria-pressed",h.giftOn?"false":"true");
+if(h.giftOnBtn) h.giftOnBtn.setAttribute("aria-pressed",h.giftOn?"true":"false");
+}
 function reqHelperAccountChange(){
 try{
 var kill=[];
@@ -10418,6 +10478,14 @@ REQ_FIELDS.forEach(function(f){ h.inputs[f.k].value=""; });
 h.deadline.value="";
 h.panel.hidden=true; h.toggle.setAttribute("aria-expanded","false");
 if(h.charName) h.charName.value="";
+h.giftOn=false;
+if(h.giftTo) h.giftTo.value="";
+if(h.giftOcc) h.giftOcc.value="";
+if(h.giftDate) h.giftDate.value="";
+if(h.giftSecret) h.giftSecret.checked=false;
+if(h.giftMsg) h.giftMsg.value="";
+if(h.giftInArt) h.giftInArt.checked=false;
+giftSyncUi(h);
 reqRefresh(prefix); charCardsRender(prefix);
 });
 }
@@ -10457,6 +10525,65 @@ charSaveBtn.textContent="存成設定卡";
 charSaveRow.appendChild(charName); charSaveRow.appendChild(charSaveBtn);
 charBox.appendChild(charSaveRow);
 panel.appendChild(charBox);
+var giftBox=document.createElement("div"); giftBox.className="gift-box";
+giftBox.id=prefix+"GiftBox";
+var giftTitle=document.createElement("h4"); giftTitle.textContent="這張是送給別人的嗎？";
+giftBox.appendChild(giftTitle);
+var giftNoteEl=document.createElement("p"); giftNoteEl.className="gift-note";
+giftNoteEl.textContent="送禮委託把收禮人、場合、送達日期與保密一次講清楚，驚喜不提前曝光、生日不遲到。只整理進草稿，不會自動送出。";
+giftBox.appendChild(giftNoteEl);
+var giftToggle=document.createElement("div"); giftToggle.className="gift-toggle";
+giftToggle.setAttribute("role","group"); giftToggle.setAttribute("aria-label","委託對象");
+var giftSelfBtn=document.createElement("button"); giftSelfBtn.type="button";
+giftSelfBtn.id=prefix+"GiftSelf"; giftSelfBtn.textContent="委託給自己";
+giftSelfBtn.setAttribute("aria-pressed","true");
+var giftOnBtn=document.createElement("button"); giftOnBtn.type="button";
+giftOnBtn.id=prefix+"GiftOn"; giftOnBtn.textContent="送禮委託";
+giftOnBtn.setAttribute("aria-pressed","false");
+giftToggle.appendChild(giftSelfBtn); giftToggle.appendChild(giftOnBtn);
+giftBox.appendChild(giftToggle);
+var giftFields=document.createElement("div"); giftFields.className="gift-fields";
+giftFields.id=prefix+"GiftFields"; giftFields.hidden=true;
+function giftField(labelText,control,wide){
+var field=document.createElement("div");
+field.className="req-field"+(wide?" wide":"");
+var lab=document.createElement("label");
+lab.setAttribute("for",control.id); lab.textContent=labelText;
+field.appendChild(lab); field.appendChild(control);
+giftFields.appendChild(field); return control;
+}
+var giftTo=document.createElement("input"); giftTo.type="text";
+giftTo.id=prefix+"GiftTo"; giftTo.name=prefix+"-gift-to";
+giftTo.maxLength=30; giftTo.autocomplete="off";
+giftTo.placeholder="例：小櫻（朋友）";
+giftField("收禮人稱呼",giftTo,false);
+var giftOcc=document.createElement("select");
+giftOcc.id=prefix+"GiftOcc"; giftOcc.name=prefix+"-gift-occ";
+GIFT_OCCASIONS.forEach(function(o){
+var op=document.createElement("option"); op.value=o;
+op.textContent=o||"還沒決定"; giftOcc.appendChild(op);
+});
+giftField("送禮場合",giftOcc,false);
+var giftDate=document.createElement("input"); giftDate.type="date";
+giftDate.id=prefix+"GiftDate"; giftDate.name=prefix+"-gift-date";
+giftField("希望送達日期（這天前完成）",giftDate,false);
+var giftMsg=document.createElement("textarea");
+giftMsg.id=prefix+"GiftMsg"; giftMsg.name=prefix+"-gift-msg";
+giftMsg.rows=2; giftMsg.maxLength=200; giftMsg.autocomplete="off";
+giftMsg.placeholder="例：生日快樂！這張圖是我們一起的回憶。";
+giftField("祝福小卡文字（可選）",giftMsg,true);
+function giftCheck(id,text){
+var lab=document.createElement("label"); lab.className="gift-check";
+var cb=document.createElement("input"); cb.type="checkbox";
+cb.id=id; cb.name=id;
+var span=document.createElement("span"); span.textContent=text;
+lab.appendChild(cb); lab.appendChild(span);
+giftFields.appendChild(lab); return cb;
+}
+var giftSecret=giftCheck(prefix+"GiftSecret","驚喜保密：送出前不要公開曝光、不要聯絡收禮人");
+var giftInArt=giftCheck(prefix+"GiftInArt","祝福小卡文字請畫進圖裡（不勾就是交稿後我自己附上）");
+giftBox.appendChild(giftFields);
+panel.appendChild(giftBox);
 var grid=document.createElement("div"); grid.className="req-grid";
 var h={wrap:wrap,toggle:toggle,panel:panel,context:context,inputs:{},key:null,
 convId:(opts&&opts.convId)||null,name:(opts&&opts.name)||""};
@@ -10507,6 +10634,10 @@ wrap.appendChild(toggle); wrap.appendChild(panel);
 beforeEl.parentNode.insertBefore(wrap,beforeEl);
 reqHelpers[prefix]=h;
 h.charList=charList; h.charName=charName;
+h.giftOn=false; h.giftFields=giftFields;
+h.giftSelfBtn=giftSelfBtn; h.giftOnBtn=giftOnBtn;
+h.giftTo=giftTo; h.giftOcc=giftOcc; h.giftDate=giftDate;
+h.giftSecret=giftSecret; h.giftMsg=giftMsg; h.giftInArt=giftInArt;
 charSaveBtn.addEventListener("click",function(){ charCardSaveFrom(prefix); });
 charCardsRender(prefix);
 toggle.addEventListener("click",function(){
@@ -10521,16 +10652,25 @@ REQ_FIELDS.forEach(function(f){ h.inputs[f.k].addEventListener("input",onInput);
 h.deadline.addEventListener("change",onInput);
 if(h.item) h.item.addEventListener("change",onInput);
 if(h.usage) h.usage.addEventListener("change",onInput);
+giftSelfBtn.addEventListener("click",function(){ h.giftOn=false; giftSyncUi(h); onInput(); });
+giftOnBtn.addEventListener("click",function(){ h.giftOn=true; giftSyncUi(h); onInput(); giftTo.focus({preventScroll:true}); });
+[giftTo,giftMsg].forEach(function(el){ el.addEventListener("input",onInput); });
+[giftOcc,giftDate,giftSecret,giftInArt].forEach(function(el){ el.addEventListener("change",onInput); });
 clear.addEventListener("click",function(){
 REQ_FIELDS.forEach(function(f){ h.inputs[f.k].value=""; });
 h.deadline.value="";
+h.giftOn=false; giftTo.value=""; giftOcc.value=""; giftDate.value="";
+giftSecret.checked=false; giftMsg.value=""; giftInArt.checked=false;
+giftSyncUi(h);
 reqSave(prefix); reqRefresh(prefix);
 toast("需求小幫手已清空");
 });
 insert.addEventListener("click",function(){
 var v=reqValues(h);
-var filled=REQ_FIELDS.some(function(f){ return !!v[f.k]; }) || !!v.deadline;
+var filled=REQ_FIELDS.some(function(f){ return !!v[f.k]; }) || !!v.deadline || !!v.giftTo;
 if(!filled){ toast("先填至少一項，繪師才知道你想要什麼"); h.inputs.look.focus(); return; }
+if(v.gift && !v.giftTo){ toast("送禮委託先填收禮人稱呼，繪師才知道這張圖是給誰的"); giftTo.focus(); return; }
+if(v.gift && v.giftDate && v.giftDate<giftTodayStr()){ toast("送禮日期已經過了，改成未來的日期再帶入"); giftDate.focus(); return; }
 var input=$(prefix+"Input"); if(!input) return;
 var text=reqText(prefix);
 var next=input.value.trim()? input.value.replace(/\s+$/,"")+"\n\n"+text : text;

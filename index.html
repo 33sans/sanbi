@@ -6506,7 +6506,8 @@ var applyRows=function(rows){
 if(!currentUser||currentUser.id!==me) return;
 var c={total:0,pending_payment:0,paid:0,in_progress:0,delivered:0,disputed:0,completed:0,
 overdue:0,overdueMax:0,soon:0,soonLabel:"",soonDays:null,pendingLong:0,
-nearestLabel:"",nearestDays:null,urgentId:null,urgentBy:{}};
+nearestLabel:"",nearestDays:null,urgentId:null,urgentBy:{},coop:[]};
+var coopMap={};
 /* 買家最急的那筆（與「我的委託」排序同口徑：已交稿等確認→爭議
    →逾交稿最久→快到期最近→待付款等最久），首頁按鈕直達那一列 */
 var urgent={delivered:null,disputed:null,overdue:null,soon:null,pending:null};
@@ -6519,6 +6520,16 @@ var now=Date.now();
 (rows||[]).forEach(function(o){
 c.total++; if(c.hasOwnProperty(o.status)) c[o.status]++;
 var createdMs=Date.parse(o.created_at||"")||now;
+/* 合作過的繪師彙總（完成單）：送禮計畫接近時首頁直接列出來回購，
+   不用翻「我的委託」找人；只記次數與最近品項，不帶金額。 */
+if(o.status==="completed"&&typeof o.artist_id==="string"&&o.artist_id){
+var cg=coopMap[o.artist_id];
+if(!cg){ cg={artistId:o.artist_id,count:0,latestAt:0,latestType:""};
+coopMap[o.artist_id]=cg; c.coop.push(cg); }
+cg.count++;
+if(createdMs>=cg.latestAt){ cg.latestAt=createdMs;
+cg.latestType=(typeof o.commission_type==="string")? o.commission_type : ""; }
+}
 if(o.status==="delivered") urgent.delivered=olderB(urgent.delivered,o,createdMs);
 else if(o.status==="disputed") urgent.disputed=olderB(urgent.disputed,o,createdMs);
 var w=null;
@@ -6551,13 +6562,13 @@ homeReturnOrders={uid:me,state:"error",counts:null,at:Date.now()};
 renderHomeReturn();
 };
 try{
-sb.from("orders").select("id,status,created_at,due_date").eq("buyer_id",me).limit(100)
+sb.from("orders").select("id,status,created_at,due_date,artist_id,commission_type").eq("buyer_id",me).limit(100)
 .then(function(res){
 if(!currentUser||currentUser.id!==me) return;
 if(!res.error){ applyRows(res.data); return; }
 /* due_date 欄位未開通（合併 SQL 未跑）：退回只讀狀態，
    不宣稱逾交稿／快到期，其餘待辦照常顯示 */
-sb.from("orders").select("id,status,created_at").eq("buyer_id",me).limit(100)
+sb.from("orders").select("id,status,created_at,artist_id,commission_type").eq("buyer_id",me).limit(100)
 .then(function(r2){
 if(!currentUser||currentUser.id!==me) return;
 if(r2.error) fail(); else applyRows(r2.data);
@@ -6849,9 +6860,20 @@ return '<div class="gift-plan-row"><b>送給「'+escHtml(g.to)+'」'
 +'</div>';
 }).join("")
  +(giftPlans.length>3? '<p>另外還有 '+(giftPlans.length-3)+' 個送禮計畫，在需求小幫手的送禮區看得到全部。</p>' : "")
-+(function(){
-var near=giftPlans.filter(function(g){ var d=giftPlanDaysOf(g); return d>=0&&d<=21; })[0];
-return near? giftFavHtml(near,giftPlanDaysOf(near),favFound) : "";
+ +(function(){
+var near=giftPlans.filter(function(g){ var d=giftPlanDaysOf(g); return d>=0&&d<=45; })[0];
+if(!near) return "";
+var nd=giftPlanDaysOf(near),out="",coopKeys=[];
+if(logged&&homeReturnOrders.uid===currentUser.id
+&&homeReturnOrders.state==="ok"&&homeReturnOrders.counts){
+out+=giftCoopHtml(near,nd,homeReturnOrders.counts.coop||[],favIds);
+coopKeys=giftCoopShownKeys(homeReturnOrders.counts.coop||[],nd);
+}else if(logged&&(homeReturnOrders.uid!==currentUser.id
+||homeReturnOrders.state==="idle")){
+refreshHomeReturnOrders();
+}
+if(nd<=21) out+=giftFavHtml(near,nd,favFound,coopKeys);
+return out;
 })()
 +'<div class="home-priority-foot">'
 +'<button type="button" class="btn btn-blue btn-small" data-home-go="artists">去找繪師委託</button>'
@@ -10420,10 +10442,11 @@ var GIFT_PLANS_MAX=12;
    依交稿推估排「趕得上」在前；點下去先進店面（流程不變），
    進下單頁時計畫自動帶入需求小幫手，不用重打、不自動送出。 */
 var giftPendingPlan=null;
-function giftFavCandidates(days,favList){
+function giftFavCandidates(days,favList,excludeKeys){
 var out=[];
 (favList||[]).forEach(function(a){
 if(!a || a.status==="closed") return;
+if(excludeKeys&&excludeKeys.indexOf(favKeyOf(a))>=0) return;
 var est=null;
 try{ est=(typeof dueEstimateFor==="function")? dueEstimateFor(a) : null; }catch(e){}
 var fit=est? (est.days<=days? 0 : 2) : 1;
@@ -10437,14 +10460,17 @@ return x.fit-y.fit
 });
 return out;
 }
-function giftFavHtml(plan,days,favList){
+function giftFavHtml(plan,days,favList,excludeKeys){
 if(days<0 || days>21) return "";
-var cands=giftFavCandidates(days,favList);
+var cands=giftFavCandidates(days,favList,excludeKeys);
 var head='<div class="gift-fav-box"><h4>♥ 你收藏的繪師，誰趕得上這份禮？</h4>';
 if(!favList || !favList.length){
 return head+'<p class="gift-fav-note">你還沒有收藏繪師。先去找繪師收藏喜歡的風格，接近送達日時這裡會直接列出接單中、交稿推估趕得上的人。</p></div>';
 }
 if(!cands.length){
+if(excludeKeys&&excludeKeys.length&&giftFavCandidates(days,favList).length){
+return head+'<p class="gift-fav-note">你收藏中接單、趕得上的人已經列在上面「合作過的繪師」裡，不重複列；點上面的「看店面委託」就可以，送禮計畫會自動帶入。</p></div>';
+}
 return head+'<p class="gift-fav-note">你收藏的繪師目前都暫停接單，先去找繪師看看其他接單中的人，別讓驚喜遲到。</p></div>';
 }
 var rows=cands.slice(0,3).map(function(c){
@@ -10463,6 +10489,68 @@ return '<div class="gift-fav-row"><b>'+escHtml(a.name||"繪師")+escHtml(verifie
 }).join("");
 var more=cands.length>3? '<p class="gift-fav-note">收藏中接單的另外還有 '+(cands.length-3)+' 位，去找繪師的收藏清單看全部。</p>' : "";
 return head+'<p class="gift-fav-note">依現在委託的交稿推估排序，趕得上的排前面；點「看店面委託」先看作品集，送禮計畫會自動帶入需求小幫手，不用重打。</p>'
++rows+more+'</div>';
+}
+/* 送禮計畫 × 合作過的繪師：生日/紀念日每年都有，去年委託過、
+   合作順利的人是最省事的回購選擇。計畫 45 天內首頁送禮卡直接
+   列完成過訂單的繪師（接單中、交稿推估趕得上的排前面，暫停的
+   誠實標示不給委託鈕），帶合作次數與上次品項起價；點下去先進
+   店面，送禮計畫自動帶入需求小幫手。FB 社團連去年找誰畫的都要
+   翻私訊，這裡打開首頁就排好。訂單讀不到就不顯示，不假裝。 */
+function giftCoopCandidates(coop,days){
+var out=[];
+(coop||[]).forEach(function(g){
+if(!g||typeof g.artistId!=="string"||!g.artistId) return;
+var count=Math.floor(Number(g.count)||0);
+if(!(count>0)) return;
+var a=null;
+try{ a=artistByUserId(g.artistId); }catch(e){}
+if(!a) return;
+var open=a.status!=="closed";
+var est=null;
+if(open){ try{ est=(typeof dueEstimateFor==="function")? dueEstimateFor(a) : null; }catch(e){} }
+var fit=!open? 3 : (est? (est.days<=days? 0 : 2) : 1);
+out.push({a:a,count:count,latestType:(typeof g.latestType==="string")? g.latestType : "",
+latestAt:Number(g.latestAt)||0,est:est,fit:fit,open:open});
+});
+out.sort(function(x,y){
+return x.fit-y.fit || y.count-x.count || y.latestAt-x.latestAt
+|| ((y.a.rating||0)-(x.a.rating||0));
+});
+return out;
+}
+function giftCoopShownKeys(coop,days){
+return giftCoopCandidates(coop,days).slice(0,3).map(function(c){ return favKeyOf(c.a); });
+}
+function giftCoopHtml(plan,days,coop,favKeyList){
+if(days<0||days>45||!coop||!coop.length) return "";
+var cands=giftCoopCandidates(coop,days);
+var head='<div class="gift-fav-box"><h4>🤝 合作過的繪師，今年也找他？</h4>';
+if(!cands.length){
+return head+'<p class="gift-fav-note">你合作過的繪師目前不在公開列表裡，暫時不能直接再委託；先看看下面收藏的繪師，或去找繪師挑新的風格。</p></div>';
+}
+var typeName={avatar:"頭貼",q_avatar:"Q版頭貼",half:"半身",full:"全身"};
+var pkgId={avatar:"icon",q_avatar:"chibi",half:"half",full:"full"};
+var rows=cands.slice(0,3).map(function(c){
+var a=c.a,est=c.est;
+var pkg=PACKAGES.filter(function(x){ return x.id===pkgId[c.latestType]; })[0]||PACKAGES[0];
+var fitTxt=!c.open? "暫停接單中"
+: est? (c.fit===0? "✓ 推估趕得上" : "推估可能趕不上")
+: "日程未載入，先聊天確認";
+var estTxt=!c.open? "重新開放再委託，驚喜別遲到"
+: est? "現在委託預計 "+dueDateText(est)+" 交稿（約 "+est.days+" 天後，依排單推估）"
+: "交稿時間還沒載入";
+return '<div class="gift-fav-row"><b>'+escHtml(a.name||"繪師")+escHtml(verifiedTag(a))+'</b>'
++((favKeyList&&favKeyList.indexOf(favKeyOf(a))>=0)? '<span>♥ 已收藏</span>' : "")
++'<span class="gift-fav-fit'+(c.fit>=2? " late" : "")+'">'+fitTxt+'</span>'
++'<span>合作 '+c.count+' 次'+(typeName[c.latestType]? "・上次委託"+typeName[c.latestType] : "")+'</span>'
++'<span>'+escHtml(estTxt)+'</span>'
++(c.open? '<span>'+pkg.name+' '+NT(displayPrice(a,pkg))+' 起'+(a.subsidy95?'（95折後）':"")+'</span>'
++'<button type="button" class="btn btn-blue btn-small" data-gift-artist="'+escHtml(favKeyOf(a))+'" data-gift-plan="'+escHtml(plan.id)+'">看店面委託</button>' : "")
++'</div>';
+}).join("");
+var more=cands.length>3? '<p class="gift-fav-note">合作過的另外還有 '+(cands.length-3)+' 位，在「我的委託」的合作過的繪師看全部。</p>' : "";
+return head+'<p class="gift-fav-note">合作過的人不用重新找、不用重新問價：依交稿推估排趕得上的在前面，點「看店面委託」先看作品集，送禮計畫會自動帶入需求小幫手，不用重打。</p>'
 +rows+more+'</div>';
 }
 function giftPlansLoad(){

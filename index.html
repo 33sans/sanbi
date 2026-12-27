@@ -2908,6 +2908,15 @@
 .work-detail{grid-template-columns:1fr}
 .apage-works{grid-template-columns:repeat(2,1fr)}
 }
+/* ===== 2026-12-27 字體對比根因修復（使用者截圖：首頁大標看不到）=====
+   根因：第三輪 body 紙紋 webp 無條件套用，蓋掉深色模式的深底漸層，
+   深色模式淺字（--ink #F2E5CB）壓在淺紙紋上對比僅約 1.0:1。
+   修法：深色模式把紙紋以 multiply 疊在深棕底上（紙紋保留、底變深），
+   之後新增 body 背景圖層必須同時給深色模式版本，不可只給淺色。 */
+@media (prefers-color-scheme:dark){
+  body{background-color:#3A2A18;background-blend-mode:multiply}
+  .hero-vertical{color:color-mix(in srgb,var(--ink) 80%,transparent)}
+}
 </style>
 </head>
 <body>

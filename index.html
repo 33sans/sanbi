@@ -19771,10 +19771,10 @@ var park={
 function parkSeats(){
   var out=[];
   PARK_TABLES.forEach(function(t){
-    out.push({id:t.id+"-w",table:t,x:t.x-78,y:t.y+4,face:"right",standX:t.x-112,standY:t.y+10});
-    out.push({id:t.id+"-e",table:t,x:t.x+78,y:t.y+4,face:"left",standX:t.x+112,standY:t.y+10});
-    out.push({id:t.id+"-n",table:t,x:t.x-30,y:t.y-52,face:"down",standX:t.x-30,standY:t.y-88});
-    out.push({id:t.id+"-s",table:t,x:t.x+30,y:t.y+56,face:"up",standX:t.x+30,standY:t.y+94});
+    out.push({id:t.id+"-w",table:t,x:t.x-58,y:t.y+2,face:"right",standX:t.x-104,standY:t.y+8});
+    out.push({id:t.id+"-e",table:t,x:t.x+58,y:t.y+2,face:"left",standX:t.x+104,standY:t.y+8});
+    out.push({id:t.id+"-n",table:t,x:t.x-34,y:t.y-30,face:"down",standX:t.x-34,standY:t.y-96});
+    out.push({id:t.id+"-s",table:t,x:t.x+34,y:t.y+64,face:"up",standX:t.x+34,standY:t.y+104});
   });
   return out;
 }
@@ -19983,12 +19983,12 @@ function parkCharSprite(eq,pose,frame,face){
   var cloth=gc?gc.c1:(PARK_CLOTH_C[eq.clothes]||"#3B4BD8"), clothD=parkShade(cloth,.74);
   var accC=ga?ga.c1:null,accC2=ga?ga.c2:null;
   var skin="#FFDFC4", skinD="#E8B98F", pants="#3E4478", shoe="#7A3B2E";
-  var bob=(pose==="walk"&&frame===1)?-1:0;
+  var bob=pose==="sit"? 2+(frame===1?1:0) : ((pose==="walk"&&frame===1)?-1:0);
   /* 腿 */
   if(pose==="sit"){
-    px(5,17,3,2,pants); px(10,17,3,2,pants);
-    px(5,19,2,3,pants); px(11,19,2,3,pants);
-    px(4,21,3,1,shoe); px(11,21,3,1,shoe);
+    px(4,17,5,2,pants); px(9,17,5,2,pants); /* 大腿水平擱在椅面上 */
+    px(4,19,3,2,pants); px(11,19,3,2,pants); /* 小腿垂下 */
+    px(3,21,4,1,shoe); px(11,21,4,1,shoe);
   }else if(pose==="walk"){
     var s=frame===0?1:-1;
     px(6+s,16,2,5,pants); px(10-s,16,2,5,pants);
@@ -20012,8 +20012,10 @@ function parkCharSprite(eq,pose,frame,face){
   /* 手臂 */
   if(pose==="sit"){
     var ty=frame===0?0:1;
-    px(3,11+bob,2,4,cloth); px(13,11+bob,2,4,cloth);
-    px(4,15+bob+ty,3,1,skin); px(11,15+bob+(1-ty),3,1,skin);
+    px(3,11+bob,2,3,cloth); px(13,11+bob,2,3,cloth);
+    px(5,14+bob+ty,3,1,skin); px(10,14+bob+(1-ty),3,1,skin); /* 雙手往前寫字交替 */
+    px(6,16,6,2,"#FFF6E0"); px(8,16,1,2,"#C9A86A"); /* 腿上的書/筆記本 */
+    px(10,16+ty,1,1,"#C2432B"); /* 筆尖 */
   }else if(pose==="walk"){
     var sw=frame===0?1:-1;
     px(3,11+bob+sw,2,4,cloth); px(13,11+bob-sw,2,4,cloth);
@@ -20133,18 +20135,18 @@ function parkDrawChair(g,seat,highlight,time){
   if(seat.face==="down"||seat.face==="up"){
     g.fillStyle="rgba(30,60,35,.28)";
     g.beginPath(); g.ellipse(x,y+16,22,7,0,0,7); g.fill();
-    var back=seat.face==="down"?12:-16;
-    parkPx(g,x-19,y-6,38,12,"#B97F4E");
-    parkPx(g,x-15,y-4,30,7,"#FF8A7A");
-    parkPx(g,x-19,y+5,38,4,"#8A5A33");
-    parkPx(g,x-16,y+9,6,13,"#6E4525"); parkPx(g,x+10,y+9,6,13,"#6E4525");
-    parkPx(g,x-17,y+back-9,34,10,"#A9713F");
-    parkPx(g,x-17,y+back-9,34,3,"#C98F5A");
+    var back=seat.face==="down"?-24:6; /* 椅背在背後：北座朝南背在北、南座朝北背在南 */
+    parkPx(g,x-19,y-14,38,12,"#B97F4E");
+    parkPx(g,x-15,y-12,30,7,"#FF8A7A");
+    parkPx(g,x-19,y-3,38,4,"#8A5A33");
+    parkPx(g,x-16,y+1,6,13,"#6E4525"); parkPx(g,x+10,y+1,6,13,"#6E4525");
+    parkPx(g,x-17,y+back,34,10,"#A9713F");
+    parkPx(g,x-17,y+back,34,3,"#C98F5A");
   }
   if(highlight){
     g.strokeStyle="rgba(242,183,5,"+(0.65+Math.sin(time/180)*0.3)+")";
     g.lineWidth=4; g.setLineDash([8,6]);
-    g.beginPath(); g.ellipse(x,y+4,30,20,0,0,7); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.ellipse(x,y-2,30,20,0,0,7); g.stroke(); g.setLineDash([]);
   }
 }
 function parkDrawTable(g,t,time){
@@ -20211,23 +20213,51 @@ function parkDrawLabel(g,x,y,text,focus,badge){
     g.closePath(); g.fill();
   }
 }
+function parkEntitySortY(e){
+  var seat=e.sitting? parkSeatById(e.sitting) : null;
+  if(seat) return seat.table.y+30; /* 坐著的人畫在桌子素材之後，才不會被陽傘/椅子整個人蓋住 */
+  if(e.glide) return e.y+24;
+  return e.y;
+}
+function parkGlide(e,fx,fy,tx,ty,pose){
+  if(Math.hypot(tx-fx,ty-fy)>170){ e.glide=null; return; }
+  e.glide={fx:fx,fy:fy,tx:tx,ty:ty,t0:park.t,dur:380,pose:pose};
+}
 function parkDrawEntity(g,e,eq,name,opts){
   opts=opts||{};
-  var pose=e.sitting? "sit" : (e.moving? "walk":"idle");
-  var frame=e.moving||e.sitting? (Math.floor(park.t/(e.sitting?420:170))%2) : 0;
-  var spr=parkCharSprite(eq,pose,frame,e.face||"down");
+  var seat=e.sitting? parkSeatById(e.sitting) : null;
+  var dx=e.x, dy=e.y, glidePose=null, gt=1;
+  if(e.glide){
+    gt=(park.t-e.glide.t0)/e.glide.dur;
+    if(gt>=1) e.glide=null;
+    else{
+      var k=gt*gt*(3-2*gt);
+      dx=e.glide.fx+(e.glide.tx-e.glide.fx)*k;
+      dy=e.glide.fy+(e.glide.ty-e.glide.fy)*k-Math.sin(gt*Math.PI)*5;
+      glidePose=e.glide.pose;
+    }
+  }
+  var sitting=!!seat||(glidePose==="sit"&&gt>=0.35);
+  var pose=sitting? "sit" : ((e.moving||glidePose)? "walk":"idle");
+  var frame=(e.moving||sitting||glidePose)? (Math.floor(park.t/(sitting?420:170))%2) : 0;
+  var spr=parkCharSprite(eq,pose,frame,seat? seat.face : (e.face||"down"));
+  var dir=seat? (seat.face==="left"?-1:1) : (e.dir||1);
   g.fillStyle="rgba(30,60,35,.34)";
-  g.beginPath(); g.ellipse(e.x+7,e.y+5,25,8,0,0,7); g.fill();
+  g.beginPath(); g.ellipse(dx+(sitting?2:7),dy+5,sitting?20:25,sitting?6:8,0,0,7); g.fill();
   g.fillStyle="rgba(30,60,35,.4)";
-  g.beginPath(); g.ellipse(e.x+2,e.y+4,15,5,0,0,7); g.fill();
+  g.beginPath(); g.ellipse(dx+2,dy+4,15,5,0,0,7); g.fill();
   g.save();
-  g.translate(Math.round(e.x),Math.round(e.y));
-  if((e.dir||1)<0) g.scale(-1,1);
+  if(seat&&seat.face==="down"){ /* 北座在桌後：桌面以下（臀腿）被桌子遮住，只露上半身 */
+    g.beginPath(); g.rect(dx-42,dy-132,84,106); g.clip();
+  }
+  g.translate(Math.round(dx),Math.round(dy));
+  if(dir<0) g.scale(-1,1);
   g.imageSmoothingEnabled=false;
   g.drawImage(spr,-34,-78,68,82);
   if(opts.me){
     try{
-      [["hair",-30,-84,60,60],["accessory",-30,-84,60,60],["clothes",-30,-44,60,60]]
+      var oy=sitting?8:0; /* 衣櫃自訂圖跟著坐姿下沉，不浮在頭上 */
+      [["hair",-30,-84+oy,60,60],["accessory",-30,-84+oy,60,60],["clothes",-30,-44+oy,60,60]]
       .forEach(function(cfg){
         var it=game.equipped[cfg[0]]? gameItemById(game.equipped[cfg[0]]) : null;
         if(it&&!it.variant&&it.image_url){
@@ -20238,12 +20268,12 @@ function parkDrawEntity(g,e,eq,name,opts){
     }catch(e){}
   }
   g.restore();
-  if(name) parkDrawLabel(g,e.x,e.y-98,name,opts.focus,opts.badge||null);
+  if(name) parkDrawLabel(g,dx,dy-(sitting?92:98),name,opts.focus,opts.badge||null);
   if(opts.me){
     g.fillStyle="#F2B705";
-    var bobY=Math.sin(park.t/240)*3;
-    g.beginPath(); g.moveTo(e.x-8,e.y-120+bobY); g.lineTo(e.x+8,e.y-120+bobY);
-    g.lineTo(e.x,e.y-110+bobY); g.closePath(); g.fill();
+    var bobY=Math.sin(park.t/240)*3, ay=dy-(sitting?112:120)+bobY;
+    g.beginPath(); g.moveTo(dx-8,ay); g.lineTo(dx+8,ay);
+    g.lineTo(dx,ay+10); g.closePath(); g.fill();
   }
 }
 var dwParkImgCache={};
@@ -20386,7 +20416,7 @@ function parkRender(){
   }
   /* NPC（示範） */
   park.npcs.forEach(function(n){
-    draw.push({y:n.y,fn:function(){
+    draw.push({y:parkEntitySortY(n),fn:function(){
       parkDrawPet(g,n.petX,n.petY,n.eq.pet,n.dir,n.moving);
       parkDrawEntity(g,n,n.eq,"示範・"+n.name,{focus:n.focusing});
       if(n.bubble&&park.t<n.bubble.until) parkDrawBubble(g,n.x,n.y-138,n.bubble.text);
@@ -20395,14 +20425,14 @@ function parkRender(){
   /* 線上玩家 */
   Object.keys(park.remote).forEach(function(k){
     var r=park.remote[k];
-    draw.push({y:r.y,fn:function(){
+    draw.push({y:parkEntitySortY(r),fn:function(){
       parkDrawPet(g,r.petX,r.petY,r.eq.pet,r.dir,r.moving);
       parkDrawEntity(g,r,r.eq,r.name,{focus:r.focusing,badge:r.badge});
       if(r.bubble&&park.t<r.bubble.until) parkDrawBubble(g,r.x,r.y-138,r.bubble.text);
     }});
   });
   var p=park.player;
-  draw.push({y:p.y,fn:function(){
+  draw.push({y:parkEntitySortY(p),fn:function(){
     parkDrawPet(g,p.petX,p.petY,parkMyEquip().pet,p.dir,p.moving);
     parkDrawEntity(g,p,parkMyEquip(),
       currentUser? displayName():"你（訪客）",
@@ -20447,17 +20477,18 @@ function parkMakeNpcs(){
 }
 function parkNpcSit(n,seatId,secs){
   var s=parkSeatById(seatId); if(!s||parkSeatTaken(seatId,n.id)) return;
+  parkGlide(n,n.x,n.y,s.x,s.y,"sit");
   n.x=s.x; n.y=s.y; n.sitting=seatId; n.face=s.face;
   n.dir=s.face==="left"?-1:1; n.moving=false; n.focusing=true;
   n.state="sit"; n.until=park.t+secs*1000;
-  n.petX=s.x-38; n.petY=s.y+12;
+  n.petX=s.x+(s.face==="left"?42:-42); n.petY=s.y+16;
 }
 function parkNpcTick(n,dt){
   if(n.state==="sit"){
     if(park.t>n.until){
       var s=parkSeatById(n.sitting);
       n.sitting=null; n.focusing=false; n.state="wander"; n.target=null;
-      if(s){ n.x=s.standX; n.y=s.standY; }
+      if(s){ parkGlide(n,n.x,n.y,s.standX,s.standY,"stand"); n.x=s.standX; n.y=s.standY; }
       n.until=park.t+3000+Math.random()*5000;
     }
     return;
@@ -20507,9 +20538,10 @@ function parkNearestSeat(){
 function parkSit(seat){
   var p=park.player;
   if(!seat||parkSeatTaken(seat.id,"me")){ toast("這個座位有人坐了，換一張椅子吧"); return; }
+  parkGlide(p,p.x,p.y,seat.x,seat.y,"sit");
   p.sitting=seat.id; p.x=seat.x; p.y=seat.y; p.face=seat.face;
   p.dir=seat.face==="left"?-1:1; p.moving=false; p.target=null; p.pendingSeat=null;
-  p.petX=seat.x-40; p.petY=seat.y+14;
+  p.petX=seat.x+(seat.face==="left"?42:-42); p.petY=seat.y+16;
   parkSyncSitBtn(); parkSend(true);
   toast("坐好了，可以開始專注，或跟同桌的人一起辦公");
   if(park.pendingFocus){
@@ -20523,7 +20555,10 @@ function parkStand(){
   var seat=parkSeatById(p.sitting);
   var wasFocusing=game.running;
   p.sitting=null;
-  if(seat && !parkCollides(seat.standX,seat.standY)){ p.x=seat.standX; p.y=seat.standY; }
+  if(seat && !parkCollides(seat.standX,seat.standY)){
+    parkGlide(p,p.x,p.y,seat.standX,seat.standY,"stand");
+    p.x=seat.standX; p.y=seat.standY;
+  }
   parkSyncSitBtn(); parkSend(true);
   if(wasFocusing){
     toast("站起來了，這次專注先結算");
@@ -20618,9 +20653,11 @@ function parkRemoteTick(dt){
     var r=park.remote[k];
     if(r.sittingSeat){
       var s=parkSeatById(r.sittingSeat);
-      if(s){ r.x=s.x; r.y=s.y; r.face=s.face; }
+      if(s){ r.x=s.x; r.y=s.y; r.face=s.face; r.dir=s.face==="left"?-1:1; }
+      r.sitting=r.sittingSeat;
       r.moving=false;
     }else{
+      r.sitting=null;
       var dx=r.tx-r.x, dy=r.ty-r.y, dist=Math.hypot(dx,dy);
       if(dist>3){
         var sp=Math.min(dist,Math.max(60,dist*5)*dt);
@@ -20659,6 +20696,11 @@ function parkApplyRemote(d){
     park.remote[d.id]=r;
   }
   r.name=String(d.name||"玩家").slice(0,24);
+  if(seat&&r.sittingSeat!==seat){
+    var gs=parkSeatById(seat); if(gs) parkGlide(r,r.x,r.y,gs.x,gs.y,"sit");
+  }else if(!seat&&r.sittingSeat){
+    parkGlide(r,r.x,r.y,x,y,"stand");
+  }
   r.tx=x; r.ty=y; r.dir=(Number(d.dir)<0?-1:1);
   r.face=(["down","up","left","right"].indexOf(d.face)>=0)? d.face : "down";
   r.seat=seat; r.sittingSeat=seat;

@@ -6663,6 +6663,90 @@ if(r2.error) fail(); else applyRows(r2.data);
 homeReturnArtist={uid:me,state:"error",counts:null,at:Date.now()};
 }
 }
+
+/* 節日檔期倒數：生日靠送禮計畫記，元旦/情人節/母親節/父親節/聖誕節
+   是大家共同的送禮檔期，FB 社團只能等賣家自己發文、買家自己算
+   還來不來得及。這裡首頁自動倒數下一個節日，45 天內直接列接單中、
+   交稿推估趕得上的繪師；點下去先進店面，進下單頁需求小幫手自動
+   切送禮模式帶入場合與日期（收禮人自己填），不自動送出。 */
+var giftPendingFestival=null;
+function festivalDateOf(year,f){
+if(f.mothers){ var d=new Date(year,4,1); var firstSun=1+((7-d.getDay())%7);
+return year+"-05-"+(firstSun+7<10?"0":"")+(firstSun+7); }
+return year+"-"+f.md;
+}
+function festivalUpcoming(todayStr){
+var today=(typeof todayStr==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(todayStr))? todayStr : giftTodayStr();
+var y=+today.slice(0,4),defs=[
+{name:"元旦",md:"01-01",idea:"跨年賀圖、年曆頭貼"},
+{name:"情人節",md:"02-14",idea:"情侶圖、Q版雙人"},
+{name:"母親節",mothers:1,idea:"媽媽的肖像、感謝卡圖"},
+{name:"父親節",md:"08-08",idea:"爸爸的肖像、感謝卡圖"},
+{name:"聖誕節",md:"12-25",idea:"聖誕賀圖、交換禮物圖"}];
+var out=[];
+defs.forEach(function(f){
+var date=festivalDateOf(y,f);
+if(date<today) date=festivalDateOf(y+1,f);
+out.push({name:f.name,date:date,idea:f.idea,days:Math.round((new Date(date+"T00:00:00")-new Date(today+"T00:00:00"))/86400000)});
+});
+out.sort(function(a,b){ return a.days-b.days; });
+return out;
+}
+function festivalAdvice(days){
+if(days===0) return "就是今天，成品送出前守住驚喜。";
+if(days<=7) return "時間很緊，先找排單短的繪師確認能不能趕上。";
+if(days<=21) return "現在委託剛好，排單與修改都還有餘裕。";
+if(days<=45) return "可以開始挑繪師了，先收藏喜歡的風格。";
+return "先記著，接近時首頁會列出趕得上的繪師。";
+}
+function festivalHomeHtml(){
+var up=festivalUpcoming();
+if(!up.length||up[0].days>60) return "";
+var near=up[0];
+var html='<p>下一個送禮檔期：<b>'+escHtml(near.name)+" "+escHtml(near.date)+'</b>（'
++escHtml(giftPlanDaysLabel(near.days))+'）。'+escHtml(festivalAdvice(near.days))
++'常見委託：'+escHtml(near.idea)+'。</p>';
+if(up[1]&&up[1].days<=90){
+html+='<p>再下一個是 '+escHtml(up[1].name)+" "+escHtml(up[1].date)+'（'
++escHtml(giftPlanDaysLabel(up[1].days))+'），想提早準備也可以先收藏繪師。</p>';
+}
+if(near.days<=45){
+var cands=(typeof giftFavCandidates==="function")? giftFavCandidates(near.days,ARTISTS) : [];
+if(!cands.length){
+html+='<p class="gift-fav-note">目前沒有接單中的繪師可列，先去找繪師看看，別讓節日禮物遲到。</p>';
+}else{
+html+='<div class="gift-fav-box"><h4>🎨 接單中的繪師，誰趕得上'+escHtml(near.name)+'？</h4>'
++'<p class="gift-fav-note">依現在委託的交稿推估排序，趕得上的排前面；點「看店面委託」先看作品集，進下單頁需求小幫手會自動切送禮模式、帶入節日日期，收禮人填上就能聊。</p>'
++cands.slice(0,3).map(function(c){
+var a=c.a,est=c.est;
+var fitTxt=est? (c.fit===0? "✓ 推估趕得上" : "推估可能趕不上")
+: "日程未載入，先聊天確認";
+var estTxt=est? "現在委託預計 "+dueDateText(est)+" 交稿（約 "+est.days+" 天後，依排單推估"+(est.demo?"，示範日程":"")+"）"
+: "交稿時間還沒載入";
+return '<div class="gift-fav-row"><b>'+escHtml(a.name||"繪師")+escHtml(verifiedTag(a))+'</b>'
++(a.real? "" : '<span>（示範繪師）</span>')
++'<span class="gift-fav-fit'+(c.fit===2? " late" : "")+'">'+fitTxt+'</span>'
++'<span>'+escHtml(estTxt)+'</span>'
++'<span>頭貼 '+NT(displayPrice(a,PACKAGES[0]))+' 起'+(a.subsidy95?'（95折後）':"")+'</span>'
++'<button type="button" class="btn btn-blue btn-small" data-festival-artist="'+escHtml(favKeyOf(a))
++'" data-festival-date="'+escHtml(near.date)+'" data-festival-name="'+escHtml(near.name)+'">看店面委託</button>'
++'</div>';
+}).join("")
++(cands.length>3? '<p class="gift-fav-note">接單中的另外還有 '+(cands.length-3)+' 位，去找繪師看全部。</p>' : "")
++'</div>';
+}
+}
+return html;
+}
+function festivalApply(prefix,fest){
+var h=reqHelpers[prefix]; if(!h||!fest) return;
+h.giftOn=true;
+if(h.giftOcc) h.giftOcc.value="節日祝福";
+if(h.giftDate) h.giftDate.value=fest.date;
+giftSyncUi(h); reqSave(prefix); reqRefresh(prefix);
+toast("已帶入"+fest.name+"送禮委託（"+fest.date+"），填上收禮人與角色設定就能帶入聊天框");
+}
+
 function renderHomeReturn(){
 var sec=$("homeReturn"),grid=$("homeReturnGrid");
 if(!sec||!grid) return;
@@ -6676,7 +6760,8 @@ if(a){ favFound.push(a); if(a.status!=="closed") favOpen++; }
 var logged=!!currentUser;
 var ssSummary=(typeof savedSearchSummary==="function")? savedSearchSummary() : {count:0,newTotal:0,details:[]};
 var giftPlans=(typeof giftPlansLoad==="function")? giftPlansLoad() : [];
-if(!logged&&!favIds.length&&!watchList.length&&!focus.has&&!ssSummary.count&&!giftPlans.length){ sec.hidden=true; grid.innerHTML=""; return; }
+var festHtml=(typeof festivalHomeHtml==="function")? festivalHomeHtml() : "";
+if(!logged&&!favIds.length&&!watchList.length&&!focus.has&&!ssSummary.count&&!giftPlans.length&&!festHtml){ sec.hidden=true; grid.innerHTML=""; return; }
 var title=$("homeReturnTitle");
 if(title) title.textContent=logged? "回來了，"+displayName() : "回來了";
 var cards=[];
@@ -6880,6 +6965,7 @@ return out;
 +'</div>';
 cards.push({h:"🎁 送禮倒數",html:giftHtml});
 }
+if(festHtml) cards.push({h:"🎉 節日檔期倒數",html:festHtml});
 if(favIds.length){
 var names=verifiedFirst(favFound).slice(0,3).map(function(a){ return a.name+verifiedTag(a); }).join("、");
 var newWorks=favNewWorkArtists();
@@ -6991,6 +7077,16 @@ var key=b.getAttribute("data-gift-artist");
 var a=ARTISTS.filter(function(x){ return favKeyOf(x)===key; })[0];
 if(!a) return;
 giftPendingPlan={planId:b.getAttribute("data-gift-plan"),artistKey:key};
+openArtistPage(a);
+});
+});
+grid.querySelectorAll("[data-festival-artist]").forEach(function(b){
+b.addEventListener("click",function(){
+var key=b.getAttribute("data-festival-artist");
+var a=ARTISTS.filter(function(x){ return favKeyOf(x)===key; })[0];
+if(!a) return;
+giftPendingFestival={date:b.getAttribute("data-festival-date"),
+name:b.getAttribute("data-festival-name")||"節日",artistKey:key};
 openArtistPage(a);
 });
 });
@@ -10809,6 +10905,13 @@ giftPendingPlan=null;
 if(plan) giftPlanApply("chat",plan);
 }
 }
+if(giftPendingFestival){
+var fa=curArtist();
+if(fa && favKeyOf(fa)===giftPendingFestival.artistKey){
+var fest=giftPendingFestival; giftPendingFestival=null;
+festivalApply("chat",fest);
+}
+}
 }catch(e){}
 }
 function reqHelperSyncMchat(){ reqLoad("mchat"); }
@@ -10935,6 +11038,7 @@ if(k && k.indexOf("sanbi-req-")===0) kill.push(k);
 kill.push(CHAR_CARDS_KEY);
 kill.push("sanbi-gift-plans-v1");
 giftPendingPlan=null;
+giftPendingFestival=null;
 kill.forEach(function(k){ localStorage.removeItem(k); });
 }catch(e){}
 Object.keys(reqHelpers).forEach(function(prefix){

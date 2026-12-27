@@ -2142,6 +2142,27 @@
     border-radius:999px;transition:width .4s ease}
   .lofi-week-row.done .lofi-week-fill{background:linear-gradient(90deg,#FFD94D,#F2B705)}
   .lofi-week-review{font-size:.82rem;font-weight:700;color:#6B4A2F;margin-top:8px}
+  /* 專注月曆：固定淺底島，深字＋深色外框（深淺防呆）；各階底色配深字
+     對比實測 6.52:1 以上（#57B894 最低），棕字只用在淺底摘要 */
+  .lofi-month{margin-top:12px;text-align:left;background:#FFFDF4;border:1.5px solid #CDB37E;
+    border-radius:12px;padding:10px 12px}
+  .lofi-month-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    font-weight:900;color:#2B2118;font-size:.9rem}
+  .lofi-month-head .cnt{color:#6B4A2F}
+  .lofi-month-sum{font-size:.82rem;font-weight:700;color:#6B4A2F;margin:4px 0 8px;overflow-wrap:anywhere}
+  .lofi-month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .lofi-month-dow{font-size:.72rem;font-weight:900;color:#6B4A2F;text-align:center;padding:2px 0}
+  .lofi-month-cell{border:1.5px solid #6B4A2F;border-radius:8px;background:#F3E7C8;color:#2B2118;
+    min-height:40px;padding:3px 2px;text-align:center;font-weight:900;font-size:.82rem;line-height:1.15}
+  .lofi-month-cell .m{display:block;font-size:.64rem;font-weight:800;color:#2B2118}
+  .lofi-month-cell.lv1{background:#DDEBC8}
+  .lofi-month-cell.lv2{background:#A9CC92}
+  .lofi-month-cell.lv3{background:#57B894}
+  .lofi-month-cell.lv4{background:#FFD94D}
+  .lofi-month-cell.future{background:#EDE4D3;color:#6B4A2F;border-style:dashed}
+  .lofi-month-cell.today{outline:3px solid #C2432B;outline-offset:1px}
+  .lofi-month-cell.blank{border-color:transparent;background:transparent}
+  .lofi-month-legend{font-size:.74rem;font-weight:700;color:#6B4A2F;margin-top:8px;overflow-wrap:anywhere}
   .lofi-week-celebrate{margin-top:10px;background:#FFF3D6;border:2px dashed #B97F4E;
     border-radius:12px;padding:10px 12px;text-align:left}
   .lofi-week-celebrate[hidden]{display:none}
@@ -6525,7 +6546,8 @@ try{ box.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){}
 setTimeout(function(){ box.classList.remove("queue-focus"); },6000);
 }
 function homeFocusLocal(){
-var out={today:0,goal:50,streak:0,has:false,weekTotal:0,weekTarget:250,weekDone:0};
+var out={today:0,goal:50,streak:0,has:false,weekTotal:0,weekTarget:250,weekDone:0,
+monthTotal:0,monthActive:0,monthGoalDays:0};
 try{
 var d=JSON.parse(localStorage.getItem("sanbi-lofi-stats-v1")||"{}");
 if(!d||typeof d!=="object"||!d.days||typeof d.days!=="object") return out;
@@ -6551,6 +6573,11 @@ wkTotal+=wn; if(wn>0) wkActive++; if(wn>=out.goal) wkGoalDays++;
 }
 out.weekTotal=wkTotal; out.weekTarget=out.goal*5;
 out.weekDone=(wkTotal>=out.weekTarget?1:0)+(wkActive>=4?1:0)+(wkGoalDays>=3?1:0);
+var mLast=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+for(var mi=1;mi<=mLast;mi++){
+var mn=days[key(new Date(now.getFullYear(),now.getMonth(),mi))]||0;
+out.monthTotal+=mn; if(mn>0) out.monthActive++; if(mn>=out.goal) out.monthGoalDays++;
+}
 }catch(e){}
 return out;
 }
@@ -7167,7 +7194,8 @@ p:(focus.today>=focus.goal
 ? "今日目標 "+focus.goal+" 分鐘已達成（"+focus.today+" 分）・連續 "+focus.streak+" 天。明天再來把連續接下去。"
 : "今日已專注 "+focus.today+"／"+focus.goal+" 分鐘，還差 "+(focus.goal-focus.today)
 +" 分鐘達標・連續 "+focus.streak+" 天。坐下來聽 lofi，滿 60 分鐘得 1 片楓葉。")
-+(focus.has? "本週挑戰完成 "+focus.weekDone+"／3（本週 "+focus.weekTotal+"／"+focus.weekTarget+" 分）。" : ""),
++(focus.has? "本週挑戰完成 "+focus.weekDone+"／3（本週 "+focus.weekTotal+"／"+focus.weekTarget+" 分）。" : "")
++(focus.has? "本月專注 "+focus.monthTotal+" 分・"+focus.monthActive+" 天有專注・"+focus.monthGoalDays+" 天達標，去專注小鎮看月曆把這個月填滿。" : ""),
 bar:pct,btn:"去專注小鎮",go:"focus"});
 grid.innerHTML=cards.map(function(card){
 if(card.html) return '<div class="home-return-card'+(card.cls? " "+escHtml(card.cls) : "")+'"><h3>'+escHtml(card.h)+'</h3>'+card.html+'</div>';
@@ -21857,6 +21885,61 @@ function lofiRenderWeek(){
     }
   }
 }
+/* ----- 專注月曆（把連續與累積看得見） -----
+   今日/每週之外再給「這個月」的形狀：哪天專注、哪天達標一格一格
+   填滿，斷掉也看得出從哪天接回來。FB 社團回來只有貼文流，這裡
+   有自己的月曆。純本機紀錄、純紀念、不發楓葉，規則不變。 */
+function lofiMonthData(offsetMonths,now){
+  now=(now&&typeof now.getFullYear==="function"&&isFinite(now))? new Date(now.getTime()) : new Date();
+  var goal=LOFI_GOALS.indexOf(Number(lofi.stats.goal))>=0? Number(lofi.stats.goal) : 50;
+  var first=new Date(now.getFullYear(),now.getMonth()+(offsetMonths||0),1);
+  var lastDay=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  var cells=[],total=0,active=0,goalDays=0,best=0;
+  for(var d=1;d<=lastDay;d++){
+    var dt=new Date(first.getFullYear(),first.getMonth(),d);
+    var n=Math.max(0,Math.floor(Number(lofi.stats.days[lofiDayKey(dt)])||0));
+    var future=dt>new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    if(!future){ total+=n; if(n>0) active++; if(n>=goal) goalDays++; if(n>best) best=n; }
+    cells.push({day:d,minutes:future?0:n,future:future,
+      today:lofiDayKey(dt)===lofiDayKey(now),
+      level:future||n<=0?0:(n>=goal?4:(n>=goal*0.75?3:(n>=goal*0.4?2:1)))});
+  }
+  var tiers=[5,10,15,20],nextTier=null;
+  for(var ti=0;ti<tiers.length;ti++) if(goalDays<tiers[ti]){ nextTier=tiers[ti]; break; }
+  return {year:first.getFullYear(),month:first.getMonth()+1,goal:goal,cells:cells,
+    total:total,active:active,goalDays:goalDays,best:best,nextTier:nextTier,
+    lead:(first.getDay()+6)%7};
+}
+function lofiRenderMonth(){
+  var grid=$("lofiMonthGrid"); if(!grid) return;
+  var cur=lofiMonthData(0),prev=lofiMonthData(-1);
+  var title=$("lofiMonthTitle"),cnt=$("lofiMonthCount"),sum=$("lofiMonthSum");
+  if(title) title.textContent="📅 "+cur.year+" 年 "+cur.month+" 月專注月曆";
+  if(cnt) cnt.textContent=cur.goalDays+" 天達標";
+  if(sum){
+    var diff=cur.total-prev.total;
+    sum.textContent=cur.active
+      ? "本月專注 "+cur.total+" 分・"+cur.active+" 天有專注・"+cur.goalDays
+        +" 天達標（每日目標 "+cur.goal+" 分）・單日最高 "+cur.best+" 分。"
+        +(prev.total>0
+          ? "上月全月 "+prev.total+" 分，本月"+(diff>=0? "已多 "+diff+" 分。" : "還差 "+(-diff)+" 分追上上月。")
+          : "上月沒有專注紀錄，這個月從第一格開始填。")
+        +(cur.nextTier? "再達標 "+(cur.nextTier-cur.goalDays)+" 天，本月就滿 "+cur.nextTier+" 天達標。" : "本月達標天數已滿 20 天，整個月都很穩。")
+      : "這個月還沒有專注紀錄。坐下來專注一次，今天這一格就會亮起來（每日目標 "+cur.goal+" 分）。";
+  }
+  var html=["一","二","三","四","五","六","日"].map(function(x){
+    return '<div class="lofi-month-dow" aria-hidden="true">週'+x+'</div>'; }).join("");
+  for(var i=0;i<cur.lead;i++) html+='<div class="lofi-month-cell blank" aria-hidden="true"></div>';
+  html+=cur.cells.map(function(c){
+    var label=cur.month+" 月 "+c.day+" 日"+(c.future? "，還沒到"
+      : c.minutes>0? "，專注 "+c.minutes+" 分鐘"+(c.level===4? "，達標" : "")
+      : "，沒有專注紀錄")+(c.today? "，今天" : "");
+    return '<div class="lofi-month-cell lv'+c.level+(c.future?" future":"")
+      +(c.today?" today":"")+'" role="gridcell" title="'+label+'" aria-label="'+label+'">'
+      +c.day+(c.minutes>0? '<span class="m">'+c.minutes+' 分</span>' : "")+'</div>';
+  }).join("");
+  grid.innerHTML=html;
+}
 function lofiRenderStats(){
   var s=lofiStatsCalc();
   var goal=LOFI_GOALS.indexOf(Number(lofi.stats.goal))>=0? Number(lofi.stats.goal) : 50;
@@ -21911,6 +21994,7 @@ function lofiRenderStats(){
   var sc=$("lofiShareCard"), scv=$("lofiShareCanvas");
   if(sc&&scv&&!sc.hidden) drawLofiShareCard(scv);
   try{ lofiRenderWeek(); }catch(e){}
+  try{ lofiRenderMonth(); }catch(e){}
 }
 
 /* ----- 成就分享卡（把專注成果帶出去、把人帶回來） -----
@@ -21926,7 +22010,10 @@ function lofiShareData(){
     name=String(displayName()||name).slice(0,24); }catch(e){}
   var now=new Date();
   var wk=lofiWeekData(0), lastWk=lofiWeekData(-1), challenges=lofiWeekChallenges();
+  var mon=lofiMonthData(0);
   return {name:name,today:s.today,week:s.week,streak:s.streak,total:m.total,
+    month:{label:mon.year+" 年 "+mon.month+" 月",total:mon.total,
+      active:mon.active,goalDays:mon.goalDays},
     goal:goal,goalDone:s.today>=goal,unlocked:unlocked,
     weekRange:(wk.start.getMonth()+1)+"/"+wk.start.getDate()+"（週一）– "
       +(wk.end.getMonth()+1)+"/"+wk.end.getDate()+"（週日）",
@@ -21959,6 +22046,8 @@ function lofiShareText(d){
       lines.push("上週沒有專注紀錄，這週從第一分鐘開始累積。");
     }
   }
+  if(d.month) lines.push(d.month.label+"專注月曆：本月 "+d.month.total+" 分鐘・"
+    +d.month.active+" 天有專注・"+d.month.goalDays+" 天達標。");
   if(d.unlocked.length)
     lines.push("已解鎖成就 "+d.unlocked.length+"／"+LOFI_ACH.length+"："
       +d.unlocked.map(function(a){return a.icon+" "+a.name;}).join("、"));
@@ -22725,6 +22814,13 @@ function lofiInitUI(wrap){
       +'<div class="lofi-share-btns">'
       +'<button type="button" id="lofiWeekShareBtn">產生本週挑戰分享卡</button>'
       +'</div>'
+      +'</div>'
+      +'<div class="lofi-month" id="lofiMonth">'
+      +'<div class="lofi-month-head"><span id="lofiMonthTitle">專注月曆</span>'
+      +'<span class="cnt" id="lofiMonthCount"></span></div>'
+      +'<div class="lofi-month-sum" id="lofiMonthSum"></div>'
+      +'<div class="lofi-month-grid" id="lofiMonthGrid" role="grid" aria-label="本月每日專注分鐘"></div>'
+      +'<div class="lofi-month-legend">顏色越深專注越多；金色＝當天達標。月曆只用這台裝置的本機紀錄，純紀念、不發楓葉。</div>'
       +'</div>'
       +'<div class="lofi-ach" id="lofiAch">'
       +'<div class="lofi-ach-head"><span>專注成就</span><span id="lofiAchCount">0／12</span></div>'

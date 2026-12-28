@@ -6676,6 +6676,8 @@ return '<p>'+escHtml(d.year+" 年 "+d.month+" 月結算完成，本月節奏「"
 +escHtml(r[1])+'</b></li>'; }).join("")
 +'</ul><p>'+escHtml(focusMonthSettleNext(d))+'</p>'
 +'<div class="home-priority-foot">'
++'<button type="button" class="btn btn-blue btn-small" data-focus-month-share="1">分享結算圖</button>'
++'<button type="button" class="btn btn-blue btn-small" data-focus-month-image="1">下載結算圖</button>'
 +'<button type="button" class="btn btn-blue btn-small" data-focus-month-copy="1">複製月結算</button>'
 +'<button type="button" class="btn btn-ink btn-small" data-home-go="focus">去專注小鎮</button>'
 +'<button type="button" class="btn btn-ink btn-small" data-focus-month-dismiss="'
@@ -7508,6 +7510,100 @@ fallback();
 },"image/png");
 }
 
+/* 專注月結算分享圖：沿用年度回顧的簡約 4:5 版式（留白、墨線
+   山形、紅點、字做主角），月初把上個月收成一張圖，貼限動／FB
+   帶朋友一起來專注。數字與結算卡同源，圖上不出現身分；純前端
+   canvas 不上傳、不發楓葉。分享降級同回顧圖：能帶圖帶圖、只能
+   文字就文字、完全不支援改下載、自己取消不硬塞。 */
+function focusMonthSettleRows(d){
+var rows=[["專注總分鐘",d.total+" 分鐘"],
+["有專注／達標",d.active+" 天／"+d.goalDays+" 天"],
+["最長連續",d.longestRun+" 天"],
+["單日最高",d.best+" 分鐘（"+d.month+" 月 "+d.bestDay+" 日）"],
+["本月節奏","「"+d.tier+"」"]];
+if(d.diff!==null) rows.push(["跟再上個月比",
+d.diff>=0? "多 "+d.diff+" 分鐘" : "少 "+(-d.diff)+" 分鐘"]);
+return rows;
+}
+function focusMonthSettleImageSpec(d){
+return {title:d.month+" 月專注月結算",
+subtitle:d.year+" 年 "+d.month+" 月，我在三筆 SANBI 的專注",
+rows:focusMonthSettleRows(d),next:focusMonthSettleNext(d),
+foot:"坐下來專注・聽 lofi・滿 60 分鐘得 1 片楓葉",
+file:"sanbi-"+d.key+"-focus-month.png"};
+}
+function focusMonthSettleSharePayload(d){
+return {title:d.year+" 年 "+d.month+" 月專注月結算｜三筆 SANBI",
+text:focusMonthSettleText(d),
+url:"https://33sans.github.io/sanbi/#focus"};
+}
+function downloadFocusMonthImage(){
+var data=null;
+try{ data=focusMonthSettleData(new Date()); }catch(e){}
+if(!data){ toast("專注月結算目前沒有可做成圖的紀錄"); return; }
+var spec=focusMonthSettleImageSpec(data),canvas=null;
+try{ canvas=drawYearReviewCanvas(spec); }catch(e){}
+if(!canvas){ toast("這台裝置沒辦法產圖，先用「複製月結算」分享"); return; }
+var done=function(href){
+var a=document.createElement("a");
+a.href=href; a.download=spec.file;
+document.body.appendChild(a); a.click(); a.remove();
+toast("結算圖已下載，貼到 FB 或限動就可以");
+};
+if(canvas.toBlob){
+canvas.toBlob(function(blob){
+if(!blob){ try{ done(canvas.toDataURL("image/png")); }
+catch(e){ toast("產圖失敗，先用「複製月結算」分享"); } return; }
+var url=URL.createObjectURL(blob); done(url);
+setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+},"image/png");
+}else{
+try{ done(canvas.toDataURL("image/png")); }
+catch(e){ toast("產圖失敗，先用「複製月結算」分享"); }
+}
+}
+function shareFocusMonthImage(){
+var data=null;
+try{ data=focusMonthSettleData(new Date()); }catch(e){}
+if(!data){ toast("專注月結算目前沒有可分享的紀錄"); return; }
+var spec=focusMonthSettleImageSpec(data),canvas=null;
+try{ canvas=drawYearReviewCanvas(spec); }catch(e){}
+if(!canvas||!canvas.toBlob){
+if(navigator.share){
+navigator.share(focusMonthSettleSharePayload(data))
+.catch(function(err){ if(err&&err.name==="AbortError") return;
+toast("這台裝置沒辦法產圖，先用「複製月結算」分享"); });
+}else toast("這台裝置沒辦法產圖，先用「複製月結算」分享");
+return;
+}
+canvas.toBlob(function(blob){
+if(!blob){ downloadFocusMonthImage(); return; }
+var file=null;
+try{ file=new File([blob],spec.file,{type:"image/png"}); }catch(e){}
+var payload=focusMonthSettleSharePayload(data);
+var fallback=function(){
+var url=URL.createObjectURL(blob),a=document.createElement("a");
+a.href=url; a.download=spec.file;
+document.body.appendChild(a); a.click(); a.remove();
+setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+toast("這台裝置不能直接分享圖，已改下載，貼到 FB 或限動就可以");
+};
+if(file&&navigator.share&&navigator.canShare
+&&navigator.canShare({files:[file]})){
+payload.files=[file];
+navigator.share(payload).catch(function(err){
+if(err&&err.name==="AbortError") return; fallback(); });
+return;
+}
+if(navigator.share){
+navigator.share(payload).catch(function(err){
+if(err&&err.name==="AbortError") return; fallback(); });
+return;
+}
+fallback();
+},"image/png");
+}
+
 function renderHomeReturn(){
 var sec=$("homeReturn"),grid=$("homeReturnGrid");
 if(!sec||!grid) return;
@@ -7927,6 +8023,12 @@ try{ data=focusMonthSettleData(new Date()); }catch(e){}
 if(!data){ toast("專注月結算目前沒有可複製的紀錄"); return; }
 copyShareText(focusMonthSettleText(data),"月結算已複製，貼到想分享的地方就可以");
 });
+});
+grid.querySelectorAll("[data-focus-month-share]").forEach(function(b){
+b.addEventListener("click",function(){ shareFocusMonthImage(); });
+});
+grid.querySelectorAll("[data-focus-month-image]").forEach(function(b){
+b.addEventListener("click",function(){ downloadFocusMonthImage(); });
 });
 grid.querySelectorAll("[data-focus-month-dismiss]").forEach(function(b){
 b.addEventListener("click",function(){

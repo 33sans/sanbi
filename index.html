@@ -7070,6 +7070,7 @@ return '<p>這一年在三筆累積的都在這裡，不用翻聊天紀錄拼湊
 +'</ul><p>下一步：'+escHtml(yearReviewNext(data))+'</p>'
 +'<div class="home-priority-foot">'
 +'<button type="button" class="btn btn-blue btn-small" data-year-copy="1">複製年度回顧</button>'
++'<button type="button" class="btn btn-blue btn-small" data-year-share="1">分享回顧圖</button>'
 +'<button type="button" class="btn btn-blue btn-small" data-year-image="1">下載分享圖</button>'
 +'<button type="button" class="btn btn-ink btn-small" data-home-go="focus">去專注小鎮</button>'
 +'<button type="button" class="btn btn-ink btn-small" data-home-go="artists">找繪師委託</button>'
@@ -7242,6 +7243,7 @@ return '<p>這一年接的單、收的評價都在這裡，複製貼出去就是
 +'</ul><p>下一步：'+escHtml(artistYearNext(data))+'</p>'
 +'<div class="home-priority-foot">'
 +'<button type="button" class="btn btn-blue btn-small" data-artist-year-copy="1">複製繪師年度回顧</button>'
++'<button type="button" class="btn btn-blue btn-small" data-artist-year-share="1">分享回顧圖</button>'
 +'<button type="button" class="btn btn-blue btn-small" data-artist-year-image="1">下載分享圖</button>'
 +'<button type="button" class="btn btn-ink btn-small" data-home-go="artist-dashboard">去繪師後台</button>'
 +'</div>';
@@ -7352,6 +7354,64 @@ setTimeout(function(){ URL.revokeObjectURL(url); },4000);
 try{ done(canvas.toDataURL("image/png")); }
 catch(e){ toast("產圖失敗，先用「複製年度回顧」分享"); }
 }
+}
+
+/* 分享回顧圖：手機一鍵把圖＋文案＋連結送進系統分享（FB／限動／
+   LINE 不用先下載再找圖）。支援度誠實降級：能帶檔案就帶圖，
+   只能分享文字就分享文字，完全不支援就改下載；使用者自己取消
+   （AbortError）不硬塞下載。圖與文案同源於回顧卡，不含買家身分，
+   繪師版連結直達店面、暫停接單文案照實講先收藏。 */
+function yearReviewSharePayload(kind,data){
+if(kind==="artist"){
+var self=data.self;
+return {title:data.year+" 繪師年度回顧｜三筆 SANBI",
+text:artistYearText(data),
+url:self? artistShareUrl(self) : "https://33sans.github.io/sanbi/"};
+}
+return {title:data.year+" 年度回顧｜三筆 SANBI",
+text:yearReviewText(data),url:"https://33sans.github.io/sanbi/"};
+}
+function shareYearReviewImage(kind){
+var data=null;
+try{ data=kind==="artist"? artistYearData(new Date())
+: yearReviewData(new Date()); }catch(e){}
+if(!data){ toast("年度回顧目前沒有可分享的紀錄"); return; }
+var spec=yearReviewImageSpec(kind,data),canvas=null;
+try{ canvas=drawYearReviewCanvas(spec); }catch(e){}
+if(!canvas||!canvas.toBlob){
+if(navigator.share){
+navigator.share(yearReviewSharePayload(kind,data))
+.catch(function(err){ if(err&&err.name==="AbortError") return;
+toast("這台裝置沒辦法產圖，先用「複製年度回顧」分享"); });
+}else toast("這台裝置沒辦法產圖，先用「複製年度回顧」分享");
+return;
+}
+canvas.toBlob(function(blob){
+if(!blob){ downloadYearReviewImage(kind); return; }
+var file=null;
+try{ file=new File([blob],spec.file,{type:"image/png"}); }catch(e){}
+var payload=yearReviewSharePayload(kind,data);
+var fallback=function(){
+var url=URL.createObjectURL(blob),a=document.createElement("a");
+a.href=url; a.download=spec.file;
+document.body.appendChild(a); a.click(); a.remove();
+setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+toast("這台裝置不能直接分享圖，已改下載，貼到 FB 或限動就可以");
+};
+if(file&&navigator.share&&navigator.canShare
+&&navigator.canShare({files:[file]})){
+payload.files=[file];
+navigator.share(payload).catch(function(err){
+if(err&&err.name==="AbortError") return; fallback(); });
+return;
+}
+if(navigator.share){
+navigator.share(payload).catch(function(err){
+if(err&&err.name==="AbortError") return; fallback(); });
+return;
+}
+fallback();
+},"image/png");
 }
 
 function renderHomeReturn(){
@@ -7754,6 +7814,12 @@ b.addEventListener("click",function(){ downloadYearReviewImage("buyer"); });
 });
 grid.querySelectorAll("[data-artist-year-image]").forEach(function(b){
 b.addEventListener("click",function(){ downloadYearReviewImage("artist"); });
+});
+grid.querySelectorAll("[data-year-share]").forEach(function(b){
+b.addEventListener("click",function(){ shareYearReviewImage("buyer"); });
+});
+grid.querySelectorAll("[data-artist-year-share]").forEach(function(b){
+b.addEventListener("click",function(){ shareYearReviewImage("artist"); });
 });
 grid.querySelectorAll("[data-passport-copy]").forEach(function(b){
 b.addEventListener("click",function(){

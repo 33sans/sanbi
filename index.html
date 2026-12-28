@@ -6593,6 +6593,100 @@ out.monthTotal+=mn; if(mn>0) out.monthActive++; if(mn>=out.goal) out.monthGoalDa
 }catch(e){}
 return out;
 }
+/* ---------- 專注月結算（每月月初的回來理由） ----------
+   專注月曆把這個月填滿，跨月後上個月就沉下去了；月初 7 天內
+   首頁把上個月收成一張結算卡：總分鐘、達標天數、最長連續、
+   跟再上個月比，並給本月一個小目標。FB 社團回來只有貼文流，
+   這裡每個月都有自己的結算與下一步。純本機紀錄、純紀念、
+   不發楓葉，規則不變；按「知道了」當月不再出現。 */
+var FOCUS_MONTH_SETTLE_KEY="sanbi-focus-month-settle-v1";
+function focusMonthStats(days,goal,year,monthIndex){
+var last=new Date(year,monthIndex+1,0).getDate();
+var out={total:0,active:0,goalDays:0,best:0,bestDay:0,run:0,longestRun:0};
+for(var d=1;d<=last;d++){
+var k=year+"-"+String(monthIndex+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+var n=Math.max(0,Math.floor(Number(days[k])||0));
+out.total+=n;
+if(n>0){ out.active++; out.run++; if(out.run>out.longestRun) out.longestRun=out.run; }
+else out.run=0;
+if(n>=goal) out.goalDays++;
+if(n>out.best){ out.best=n; out.bestDay=d; }
+}
+return out;
+}
+function focusMonthSettleData(now){
+now=(now&&typeof now.getFullYear==="function"&&isFinite(now))? new Date(now.getTime()) : new Date();
+if(now.getDate()>7) return null;
+var days={},goal=50;
+try{
+var raw=JSON.parse(localStorage.getItem("sanbi-lofi-stats-v1")||"{}");
+if(!raw||typeof raw!=="object"||!raw.days||typeof raw.days!=="object") return null;
+Object.keys(raw.days).forEach(function(k){
+var n=Number(raw.days[k]);
+if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&isFinite(n)&&n>0) days[k]=Math.floor(n);
+});
+if([25,50,100,180].indexOf(Number(raw.goal))>=0) goal=Number(raw.goal);
+}catch(e){ return null; }
+var prev=new Date(now.getFullYear(),now.getMonth()-1,1);
+var key=prev.getFullYear()+"-"+String(prev.getMonth()+1).padStart(2,"0");
+try{ if(localStorage.getItem(FOCUS_MONTH_SETTLE_KEY)===key) return null; }catch(e){}
+var st=focusMonthStats(days,goal,prev.getFullYear(),prev.getMonth());
+if(st.total<=0) return null;
+var prev2=new Date(now.getFullYear(),now.getMonth()-2,1);
+var st2=focusMonthStats(days,goal,prev2.getFullYear(),prev2.getMonth());
+var tier=st.goalDays>=20? "穩如山" : st.goalDays>=15? "很穩"
+: st.goalDays>=10? "節奏成形" : st.goalDays>=5? "開始成形" : "第一步踏穩";
+return {key:key,year:prev.getFullYear(),month:prev.getMonth()+1,goal:goal,
+total:st.total,active:st.active,goalDays:st.goalDays,best:st.best,
+bestDay:st.bestDay,longestRun:st.longestRun,tier:tier,
+diff:st2.total>0? st.total-st2.total : null,
+nextTarget:st.goalDays>=20? 20 : Math.min(20,Math.max(3,st.goalDays+2))};
+}
+function focusMonthSettleNext(d){
+return d.goalDays>=20
+? "本月目標：維持 20 天達標，穩住就好。"
+: "本月小目標：達標 "+d.nextTarget+" 天（比上月多 "+(d.nextTarget-d.goalDays)
++" 天），一天一格慢慢填。";
+}
+function focusMonthSettleText(d){
+var lines=["我的 "+d.year+" 年 "+d.month+" 月三筆 SANBI 專注月結算"];
+lines.push("・專注 "+d.total+" 分鐘・"+d.active+" 天有專注・"+d.goalDays
++" 天達標（每日目標 "+d.goal+" 分鐘）");
+lines.push("・最長連續 "+d.longestRun+" 天・單日最高 "+d.best+" 分鐘（"
++d.month+" 月 "+d.bestDay+" 日）・本月節奏「"+d.tier+"」");
+if(d.diff!==null) lines.push(d.diff>=0
+? "・比再上個月多專注 "+d.diff+" 分鐘"
+: "・比再上個月少 "+(-d.diff)+" 分鐘，這個月追回來");
+lines.push(focusMonthSettleNext(d));
+lines.push("坐下來專注、聽 lofi、滿 60 分鐘得 1 片楓葉："
++"https://33sans.github.io/sanbi/#focus");
+return lines.join("\n");
+}
+function focusMonthSettleHtml(d){
+var rows=[["專注總分鐘",d.total+" 分鐘"],
+["有專注／達標",d.active+" 天／"+d.goalDays+" 天"],
+["最長連續",d.longestRun+" 天"],
+["單日最高",d.best+" 分鐘（"+d.month+" 月 "+d.bestDay+" 日）"]];
+if(d.diff!==null) rows.push(["跟再上個月比",
+d.diff>=0? "多 "+d.diff+" 分鐘" : "少 "+(-d.diff)+" 分鐘"]);
+return '<p>'+escHtml(d.year+" 年 "+d.month+" 月結算完成，本月節奏「"
++d.tier+"」。上個月填滿的每一格都算數，這個月從第一格接著填。")+'</p>'
++'<ul class="year-review-stats">'
++rows.map(function(r){ return '<li><span>'+escHtml(r[0])+'</span><b>'
++escHtml(r[1])+'</b></li>'; }).join("")
++'</ul><p>'+escHtml(focusMonthSettleNext(d))+'</p>'
++'<div class="home-priority-foot">'
++'<button type="button" class="btn btn-blue btn-small" data-focus-month-copy="1">複製月結算</button>'
++'<button type="button" class="btn btn-ink btn-small" data-home-go="focus">去專注小鎮</button>'
++'<button type="button" class="btn btn-ink btn-small" data-focus-month-dismiss="'
++escHtml(d.key)+'">知道了</button>'
++'</div>';
+}
+function focusMonthSettleDismiss(key){
+if(!/^\d{4}-\d{2}$/.test(String(key||""))) return;
+try{ localStorage.setItem(FOCUS_MONTH_SETTLE_KEY,String(key)); }catch(e){}
+renderHomeReturn();
+}
 function refreshHomeReturnOrders(){
 if(!sb||!currentUser) return;
 var me=currentUser.id;
@@ -7680,6 +7774,11 @@ p:ssSummary.newTotal
 : "你存了 "+ssSummary.count+" 個找法，目前暫時沒有新符合的真繪師；有人新入駐、降價或重新開放變符合，這裡就會標出來，不用每天自己翻。",
 btn:ssSummary.newTotal? "去看新符合的繪師":"看我存的找法",go:"artists"});
 }
+/* 專注月結算：月初 7 天內把上個月收成慶祝卡（純紀念、不發楓葉） */
+var fmData=null;
+try{ fmData=focusMonthSettleData(new Date()); }catch(e){}
+if(fmData) cards.push({h:"📅 "+fmData.month+" 月專注月結算",
+html:focusMonthSettleHtml(fmData),cls:"year-review"});
 var pct=Math.min(100,Math.floor(focus.today/focus.goal*100));
 cards.push({h:"今日專注",
 p:(focus.today>=focus.goal
@@ -7820,6 +7919,19 @@ b.addEventListener("click",function(){ shareYearReviewImage("buyer"); });
 });
 grid.querySelectorAll("[data-artist-year-share]").forEach(function(b){
 b.addEventListener("click",function(){ shareYearReviewImage("artist"); });
+});
+grid.querySelectorAll("[data-focus-month-copy]").forEach(function(b){
+b.addEventListener("click",function(){
+var data=null;
+try{ data=focusMonthSettleData(new Date()); }catch(e){}
+if(!data){ toast("專注月結算目前沒有可複製的紀錄"); return; }
+copyShareText(focusMonthSettleText(data),"月結算已複製，貼到想分享的地方就可以");
+});
+});
+grid.querySelectorAll("[data-focus-month-dismiss]").forEach(function(b){
+b.addEventListener("click",function(){
+focusMonthSettleDismiss(b.getAttribute("data-focus-month-dismiss"));
+});
 });
 grid.querySelectorAll("[data-passport-copy]").forEach(function(b){
 b.addEventListener("click",function(){

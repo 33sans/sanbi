@@ -810,6 +810,22 @@
   .festival-save-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
   .festival-save-row .btn{min-height:44px;margin-top:0;border:2px solid var(--ink)}
   .festival-saved{color:var(--ink);font-weight:700;font-size:.9rem;line-height:1.6;margin:8px 0 0}
+  /* 跨年專注約定：固定淺底島＋深色外框，深字對比 15:1 以上（深淺防呆） */
+  .newyear-pledge{background:#FFFDF4;color:#20212E;border:2px solid #20212E;
+    border-radius:12px;padding:10px 12px;margin-top:8px}
+  .newyear-pledge p{color:#20212E;margin:0 0 8px;line-height:1.6}
+  .newyear-cells{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+  .newyear-cell{border:2px solid #20212E;border-radius:10px;background:#FFFFFF;
+    color:#20212E;padding:8px 10px;line-height:1.5}
+  .newyear-cell b{display:block;font-size:1rem}
+  .newyear-cell span{color:#3F4652;font-size:.88rem;font-weight:700}
+  .newyear-cell.done{background:#FFD94D}
+  .newyear-cell.done span{color:#20212E}
+  .newyear-pick{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .newyear-pick button{min-height:44px;border:2px solid #20212E;border-radius:999px;
+    background:#FFFFFF;color:#20212E;font:inherit;font-weight:900;padding:8px 16px;cursor:pointer}
+  .newyear-pick button[aria-pressed="true"]{background:#20212E;color:#FFFFFF}
+  @media (max-width:600px){.newyear-cells{grid-template-columns:1fr}}
   @media (max-width:600px){.req-grid{grid-template-columns:1fr}.req-help{padding:10px 10px 0}.gift-fields{grid-template-columns:1fr}}
   .chat-attach-preview{display:flex;align-items:center;gap:12px;padding:12px 16px 0;background:var(--paper)}
   .chat-attach-preview img{width:56px;height:56px;object-fit:cover;border-radius:10px;
@@ -6689,6 +6705,93 @@ if(!/^\d{4}-\d{2}$/.test(String(key||""))) return;
 try{ localStorage.setItem(FOCUS_MONTH_SETTLE_KEY,String(key)); }catch(e){}
 renderHomeReturn();
 }
+/* ---------- 跨年專注約定（12/26–1/7） ----------
+   年底最容易斷掉的就是連續紀錄：12/31 的最後一格、1/1 的第一格
+   中間隔著跨年夜。首頁這幾天把兩格並排，先立約（各專注幾分鐘），
+   跨年後自動對照本機紀錄驗收，邀朋友一起坐進專注小鎮。
+   FB 社團跨年只有洗版貼文；這裡有倒數、約定與驗收。純本機、
+   純紀念、不發楓葉，楓葉規則不變。 */
+var NEWYEAR_PLEDGE_KEY="sanbi-newyear-pledge-v1";
+var NEWYEAR_PLEDGE_OPTS=[25,50,60,100];
+function newYearPledgeData(now){
+now=(now&&typeof now.getFullYear==="function"&&isFinite(now))? new Date(now.getTime()) : new Date();
+var m=now.getMonth(),d=now.getDate(),phase=null,year=null;
+if(m===11&&d>=26){ phase="before"; year=now.getFullYear(); }
+else if(m===0&&d<=7){ phase="after"; year=now.getFullYear()-1; }
+else return null;
+var days={};
+try{
+var raw=JSON.parse(localStorage.getItem("sanbi-lofi-stats-v1")||"{}");
+if(raw&&typeof raw==="object"&&raw.days&&typeof raw.days==="object"){
+Object.keys(raw.days).forEach(function(k){
+var n=Number(raw.days[k]);
+if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&isFinite(n)&&n>0) days[k]=Math.floor(n);
+});}
+}catch(e){}
+var pledge=0;
+try{
+var pr=JSON.parse(localStorage.getItem(NEWYEAR_PLEDGE_KEY)||"null");
+if(pr&&pr.year===year&&NEWYEAR_PLEDGE_OPTS.indexOf(Number(pr.minutes))>=0)
+pledge=Number(pr.minutes);
+}catch(e){}
+var lastMin=days[year+"-12-31"]||0, firstMin=days[(year+1)+"-01-01"]||0;
+return {phase:phase,year:year,nextYear:year+1,
+daysLeft:phase==="before"? 31-d : 0,pledge:pledge,
+lastMin:lastMin,firstMin:firstMin,
+lastDone:pledge>0&&lastMin>=pledge,firstDone:pledge>0&&firstMin>=pledge};
+}
+function newYearPledgeSet(minutes){
+var n=Number(minutes),cur=newYearPledgeData(new Date());
+if(!cur||NEWYEAR_PLEDGE_OPTS.indexOf(n)<0) return false;
+try{ localStorage.setItem(NEWYEAR_PLEDGE_KEY,
+JSON.stringify({year:cur.year,minutes:n})); }catch(e){}
+renderHomeReturn();
+toast("約好了：12/31 與 1/1 各專注 "+n+" 分鐘，跨年後首頁幫你驗收");
+return true;
+}
+function newYearPledgeText(d){
+if(d.phase==="after"&&d.pledge&&d.lastDone&&d.firstDone)
+return "跨年約定完成：我在三筆 SANBI 專注小鎮，"+d.year+" 年最後一天專注 "
++d.lastMin+" 分鐘、"+d.nextYear+" 年第一天專注 "+d.firstMin
++" 分鐘，連續沒有斷。新的一年一起坐下來專注：https://33sans.github.io/sanbi/#focus";
+var head=d.phase==="before"
+? "跨年倒數 "+d.daysLeft+" 天，我跟自己約好："
+: "新年第一週，我跟自己約好：";
+var goal=d.pledge? "12/31 與 1/1 各專注 "+d.pledge+" 分鐘"
+: "12/31 與 1/1 都坐下來專注";
+return head+goal+"，把 "+d.year+" 的最後一格和 "+d.nextYear
++" 的第一格接起來。你也來三筆 SANBI 專注小鎮一起跨年："
++"https://33sans.github.io/sanbi/#focus";
+}
+function newYearPledgeHtml(d){
+var cell=function(label,min,done){
+return '<div class="newyear-cell'+(done?" done":"")+'"><b>'+escHtml(label)
++(done?" ✓":"")+'</b><span>'+(min>0? "已專注 "+min+" 分鐘"
++(d.pledge? "／約定 "+d.pledge+" 分鐘":"") : "還沒開始")+'</span></div>';
+};
+var lead=d.phase==="before"
+? "離跨年還有 "+d.daysLeft+" 天。先約好 "+d.year+" 年的最後一格、"
++d.nextYear+" 年的第一格，連續紀錄跨年不斷。"
+: (d.pledge&&d.lastDone&&d.firstDone
+? "跨年約定完成，兩格都接上了，連續紀錄沒有斷。"
+: "新年第一週，看看跨年那兩格接上了沒；還沒約的現在補約也算數。");
+return '<div class="newyear-pledge"><p>'+escHtml(lead)+'</p>'
++'<div class="newyear-cells">'
++cell(d.year+" 年最後一格（12/31）",d.lastMin,d.lastDone)
++cell(d.nextYear+" 年第一格（1/1）",d.firstMin,d.firstDone)
++'</div><p>'+(d.pledge? "已約定：兩天各專注 "+d.pledge+" 分鐘，可改選。"
+: "選一個約定分鐘數，跨年後首頁自動對照紀錄驗收。")+'</p>'
++'<div class="newyear-pick" role="group" aria-label="跨年專注約定分鐘數">'
++NEWYEAR_PLEDGE_OPTS.map(function(n){
+return '<button type="button" data-newyear-pledge="'+n+'" aria-pressed="'
++(d.pledge===n?"true":"false")+'">各 '+n+' 分鐘</button>';
+}).join("")
++'</div><div class="home-priority-foot">'
++'<button type="button" class="btn btn-blue btn-small" data-home-go="focus">去專注小鎮</button>'
++'<button type="button" class="btn btn-ink btn-small" data-newyear-copy="1">複製邀請文案</button>'
++'</div></div>';
+}
+
 function refreshHomeReturnOrders(){
 if(!sb||!currentUser) return;
 var me=currentUser.id;
@@ -7618,7 +7721,9 @@ var logged=!!currentUser;
 var ssSummary=(typeof savedSearchSummary==="function")? savedSearchSummary() : {count:0,newTotal:0,details:[]};
 var giftPlans=(typeof giftPlansLoad==="function")? giftPlansLoad() : [];
 var festHtml=(typeof festivalHomeHtml==="function")? festivalHomeHtml() : "";
-if(!logged&&!favIds.length&&!watchList.length&&!focus.has&&!ssSummary.count&&!giftPlans.length&&!festHtml){ sec.hidden=true; grid.innerHTML=""; return; }
+var nyData=null;
+try{ nyData=newYearPledgeData(new Date()); }catch(e){}
+if(!logged&&!favIds.length&&!watchList.length&&!focus.has&&!ssSummary.count&&!giftPlans.length&&!festHtml&&!nyData){ sec.hidden=true; grid.innerHTML=""; return; }
 var title=$("homeReturnTitle");
 if(title) title.textContent=logged? "回來了，"+displayName() : "回來了";
 var cards=[];
@@ -7788,6 +7893,8 @@ abtn="看訂單／排單"; adash=true;
 }
 cards.push({h:"🎨 繪師待辦",p:abody,btn:abtn,go:"artist-dashboard",dashOrders:adash,dashOrderId:aorder});
 }
+if(nyData) cards.push({h:"🎆 跨年專注約定",
+html:newYearPledgeHtml(nyData),cls:"year-review"});
 var yrData=null;
 try{ yrData=yearReviewData(new Date()); }catch(e){}
 if(yrData) cards.push({h:"🎆 "+yrData.year+" 年度回顧",
@@ -7807,6 +7914,7 @@ return '<div class="gift-plan-row"><b>送給「'+escHtml(g.to)+'」'
 +'<span class="gift-plan-days'+(days<=7? " urgent" : "")+'">'
 +escHtml(giftPlanDaysLabel(days))+'</span>'
 +'<span>'+escHtml(giftPlanAdvice(days))+'</span>'
++(days>=0? '<button type="button" class="btn btn-ink btn-small" data-gift-ics="'+escHtml(g.id)+'" aria-label="把送禮計畫加入行事曆，提前 21 天提醒開始委託">📅 加入行事曆</button>' : "")
 +'<button type="button" class="btn btn-ink btn-small" data-gift-copy="'+escHtml(g.id)+'">複製計畫</button>'
 +'<button type="button" class="btn btn-ink btn-small" data-gift-done="'+escHtml(g.id)+'">完成</button>'
 +'</div>';
@@ -7915,6 +8023,12 @@ if(b.getAttribute("data-home-dash-orders")){
 try{ dashTab="orders"; }catch(e){}
 }
 showView(b.getAttribute("data-home-go"));
+});
+});
+grid.querySelectorAll("[data-gift-ics]").forEach(function(b){
+b.addEventListener("click",function(){
+var plan=giftPlansLoad().filter(function(g){ return g.id===b.getAttribute("data-gift-ics"); })[0];
+if(plan) giftCalendarDownload(plan);
 });
 });
 grid.querySelectorAll("[data-gift-copy]").forEach(function(b){
@@ -8033,6 +8147,19 @@ b.addEventListener("click",function(){ downloadFocusMonthImage(); });
 grid.querySelectorAll("[data-focus-month-dismiss]").forEach(function(b){
 b.addEventListener("click",function(){
 focusMonthSettleDismiss(b.getAttribute("data-focus-month-dismiss"));
+});
+});
+grid.querySelectorAll("[data-newyear-pledge]").forEach(function(b){
+b.addEventListener("click",function(){
+newYearPledgeSet(b.getAttribute("data-newyear-pledge"));
+});
+});
+grid.querySelectorAll("[data-newyear-copy]").forEach(function(b){
+b.addEventListener("click",function(){
+var data=null;
+try{ data=newYearPledgeData(new Date()); }catch(e){}
+if(!data){ toast("跨年約定目前不在活動期間"); return; }
+copyShareText(newYearPledgeText(data),"邀請文案已複製，貼給想一起跨年專注的人");
 });
 });
 grid.querySelectorAll("[data-passport-copy]").forEach(function(b){
@@ -11607,6 +11734,117 @@ var REQ_FIELDS=[
 {k:"extra",label:"其他補充",ph:"尺寸、檔案格式、想先問繪師的…",wide:true}
 ];
 var REQ_DEADLINES=["","不急，依繪師排單就好","希望兩週內","希望一個月內","有特定日期（寫在其他補充）"];
+/* ---------- 交稿日／送禮日加入行事曆（.ics） ----------
+   FB 委託的日期散在私訊裡，交稿日與生日都靠自己記；三筆已有
+   預計交稿日與送禮計畫，這裡再把提醒送進使用者自己的行事曆：
+   訂單交稿日前 3 天與前一天早上提醒，送禮計畫提前 21 天提醒
+   「可以開始委託了」＋送達前 3 天。純前端產 .ics 檔下載匯入，
+   不上傳、不改資料庫；保密送禮計畫不寫收禮人與祝福文字，
+   行事曆被別人看到也不爆驚喜。金額不寫進行事曆。 */
+function icsEscape(t){
+return String(t==null?"":t).replace(/\\/g,"\\\\").replace(/;/g,"\\;")
+.replace(/,/g,"\\,").replace(/\r\n|\r|\n/g,"\\n");
+}
+function icsDateOk(d){
+if(typeof d!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+var y=+d.slice(0,4),m=+d.slice(5,7),dd=+d.slice(8,10);
+var dt=new Date(Date.UTC(y,m-1,dd));
+return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===dd;
+}
+function icsNextDay(d){
+var dt=new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)+1));
+function z(n){ return (n<10?"0":"")+n; }
+return dt.getUTCFullYear()+"-"+z(dt.getUTCMonth()+1)+"-"+z(dt.getUTCDate());
+}
+function icsBuild(ev){
+if(!ev||!icsDateOk(ev.date)||!ev.title) return "";
+var stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+var lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//SANBI//sanbi//ZH-TW",
+"CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT",
+"UID:"+icsEscape(ev.uid||("sanbi-"+ev.date))+"@33sans.github.io",
+"DTSTAMP:"+stamp,
+"DTSTART;VALUE=DATE:"+ev.date.replace(/-/g,""),
+"DTEND;VALUE=DATE:"+icsNextDay(ev.date).replace(/-/g,"")];
+if(ev.rrule) lines.push("RRULE:"+ev.rrule);
+lines.push("SUMMARY:"+icsEscape(ev.title));
+if(ev.desc) lines.push("DESCRIPTION:"+icsEscape(ev.desc));
+if(ev.url) lines.push("URL:"+ev.url);
+(ev.alarms||[]).forEach(function(a){
+lines.push("BEGIN:VALARM","ACTION:DISPLAY",
+"DESCRIPTION:"+icsEscape(a.text||ev.title),
+"TRIGGER:"+a.trigger,"END:VALARM");
+});
+lines.push("END:VEVENT","END:VCALENDAR");
+return lines.join("\r\n")+"\r\n";
+}
+function icsDownload(filename,text){
+try{
+var blob=new Blob([text],{type:"text/calendar;charset=utf-8"});
+var url=URL.createObjectURL(blob);
+var a=document.createElement("a"); a.href=url; a.download=filename;
+document.body.appendChild(a); a.click(); a.remove();
+setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} },4000);
+toast("行事曆檔已下載，打開它就能加入你的行事曆，提醒會自動跳出來");
+return true;
+}catch(e){ toast("這個瀏覽器產不出行事曆檔，先用複製計畫記下來"); return false; }
+}
+function orderCalendarEvent(o,perspective,counterpartName){
+if(!o||["paid","in_progress"].indexOf(o.status)<0) return null;
+var m=String(o.due_date||"").match(/^(\d{4}-\d{2}-\d{2})/);
+if(!m||!icsDateOk(m[1])) return null;
+if(m[1]<giftTodayStr()) return null;
+var type=(typeof PKG_BY_TYPE!=="undefined"&&PKG_BY_TYPE[o.commission_type])
+||o.commission_type||"委託";
+var who=String(counterpartName||"").slice(0,40);
+var title=perspective==="artist"
+? "三筆交稿日："+type+(who?"（買家 "+who+"）":"")
+: "三筆委託交稿日："+type+(who?"・"+who:"");
+return {uid:"sanbi-order-"+String(o.id||m[1]).replace(/[^A-Za-z0-9_-]/g,"").slice(0,60)
++"-"+perspective,
+date:m[1],title:title,
+desc:(perspective==="artist"
+? "今天是這筆委託的預計交稿日。交稿前先在三筆聊天室跟買家確認，買家確認後平台才撥款。"
+: "今天是這筆委託的預計交稿日。回三筆「我的委託」看進度，收到交稿記得確認，確認後平台才撥款給繪師。")
++"\nhttps://33sans.github.io/sanbi/",
+url:"https://33sans.github.io/sanbi/",
+alarms:[{trigger:"-P3D",text:"三天後交稿："+title},
+{trigger:"-PT15H",text:"明天交稿："+title}]};
+}
+function orderCalendarBtn(o,perspective,counterpartName){
+var ev=orderCalendarEvent(o,perspective,counterpartName);
+if(!ev) return null;
+var b=document.createElement("button"); b.type="button";
+b.className="btn btn-ink btn-small"; b.textContent="📅 加入行事曆";
+b.setAttribute("aria-label","把預計交稿日 "+ev.date+" 加入行事曆（提前 3 天與前一天提醒）");
+b.addEventListener("click",function(){
+icsDownload("sanbi-order-"+ev.date+".ics",icsBuild(ev));
+});
+return b;
+}
+function giftCalendarEvent(g){
+if(!g) return null;
+var date=giftPlanDate(g);
+if(!icsDateOk(date)||date<giftTodayStr()) return null;
+var secret=!!g.secret;
+var title=secret? "🎁 驚喜送禮計畫（保密）"
+: "🎁 送禮計畫：送給「"+String(g.to||"").slice(0,30)+"」"
++(g.occ?"（"+g.occ+"）":"");
+var desc=secret
+? "驚喜送達日到了，成品送出前記得守住保密。回三筆看送禮倒數與合作過的繪師：\nhttps://33sans.github.io/sanbi/"
+: "希望送達日。提前 21 天會先提醒你開始委託，排單與修改都還有餘裕。回三筆看送禮倒數、收藏與合作過的繪師誰趕得上：\nhttps://33sans.github.io/sanbi/"
++(g.msg? "\n祝福小卡：「"+String(g.msg).slice(0,200)+"」" : "");
+var ev={uid:"sanbi-gift-"+String(g.id||date).replace(/[^A-Za-z0-9_-]/g,"").slice(0,60),
+date:date,title:title,desc:desc,url:"https://33sans.github.io/sanbi/",
+alarms:[{trigger:"-P21D",text:"可以開始委託了："+title+"（21 天後送達，現在委託排單剛好）"},
+{trigger:"-P3D",text:"三天後送達："+title}]};
+if(g.yearly===1&&!g.fest) ev.rrule="FREQ=YEARLY";
+return ev;
+}
+function giftCalendarDownload(g){
+var ev=giftCalendarEvent(g);
+if(!ev){ toast("這個計畫的日期已經過了，改個新日期再加入行事曆"); return false; }
+return icsDownload("sanbi-gift-"+ev.date+".ics",icsBuild(ev));
+}
 /* 送禮委託：FB 私訊送禮最常漏講收禮人/場合/送達日/保密，
    驚喜被提前曝光或生日過了才交稿。這裡在需求小幫手整理成
    草稿的一部分：只帶入聊天框、不自動送出，日期已過會擋下。 */
@@ -11837,6 +12075,7 @@ btn.addEventListener("click",function(){ fn(g); });
 row.appendChild(btn);
 }
 mk("帶入","btn btn-blue btn-small",function(plan){ giftPlanApply(prefix,plan); });
+if(days>=0) mk("📅 加入行事曆","btn btn-ink btn-small",function(plan){ giftCalendarDownload(plan); });
 mk("刪除","btn btn-ink btn-small",function(plan){
 if(!confirm("刪除送給「"+plan.to+"」的送禮計畫？刪了就救不回來。")) return;
 giftPlansStore(giftPlansLoad().filter(function(x){ return x.id!==plan.id; }));
@@ -13454,7 +13693,7 @@ empty.appendChild(ep); empty.appendChild(eb); list.appendChild(empty);
 try{ focusPendingMyOrder(list,me); }catch(e){}
 return;
 }
-status.textContent="共 "+orders.length+" 筆委託單（需要你處理的排最上面）。";
+status.textContent="共 "+orders.length+" 筆委託單（需要你處理的排最上面）。有預計交稿日的單可按「📅 加入行事曆」，提前 3 天與前一天自動提醒，不用回站盯日期。";
 var attnNow=Date.now();
 var attn=orders.filter(function(o){ return buyerOrderNeedsAttn(o,attnNow); });
 if(attn.length){
@@ -13556,6 +13795,8 @@ actions.appendChild(orderReceiptBtn(o,
 {perspective:"buyer",counterpartName:nick[o.artist_id]||"繪師"},main));
 var inquiryBtn=buyerInquiryBtn(o,nick[o.artist_id]||"繪師",main);
 if(inquiryBtn) actions.appendChild(inquiryBtn);
+var calBtn=orderCalendarBtn(o,"buyer",nick[o.artist_id]||"繪師");
+if(calBtn) actions.appendChild(calBtn);
 if(o.status==="completed" || o.status==="cancelled"){
 var reorderBtn=reorderBtnFor(o, o.status==="completed"? "再委託一次" : "重新委託");
 if(reorderBtn) actions.appendChild(reorderBtn);
@@ -15832,6 +16073,8 @@ receiptWrap.className="my-order-actions"; receiptWrap.style.marginTop="8px";
 var receiptBtn=orderReceiptBtn(o,
 {perspective:"artist",counterpartName:nick[o.buyer_id]||"買家"},main);
 receiptWrap.appendChild(receiptBtn);
+var artistCalBtn=orderCalendarBtn(o,"artist",nick[o.buyer_id]||"買家");
+if(artistCalBtn) receiptWrap.appendChild(artistCalBtn);
 main.appendChild(receiptWrap);
 var receiptPanel=main.querySelector("#"+receiptBtn.getAttribute("aria-controls"));
 if(receiptPanel) main.appendChild(receiptPanel);

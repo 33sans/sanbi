@@ -7773,8 +7773,12 @@ return '<div class="match-row" data-match-row="'+escHtml(favKeyOf(a))+'">'
 : '<p class="match-note">目前沒有接單中、能接'+escHtml(pkg.name)+'的繪師。換個品項再配對看看，或去下方列表逛逛。</p>'))
 +'<div class="match-actions">'
 +(matchState.due? '<button type="button" class="btn btn-blue" id="matchToFind">在找繪師看全部趕得上的</button>' : "")
++(typeof matchSearchSaved==="function"&&matchSearchSaved()
+? '<button type="button" class="btn btn-blue" id="matchSaveSearch" aria-pressed="true">✓ 已存成找法，新符合會提醒你</button>'
+: '<button type="button" class="btn btn-blue" id="matchSaveSearch">🔔 把配對條件存成找法</button>')
 +'<button type="button" class="btn btn-ink" id="matchEdit">修改條件</button>'
-+'<button type="button" class="btn" id="matchReset">重新配對</button></div>';
++'<button type="button" class="btn" id="matchReset">重新配對</button></div>'
++'<p class="match-note" style="margin-top:10px">存成找法後，之後有新符合這組條件的真繪師（新入駐，或降價、重新開放後變符合），回到三筆就會在「我存的找法」和首頁標出來，不用每天自己翻（紀錄存在這台裝置、不是推播）。</p>';
 recs.forEach(function(r){
 var row=box.querySelector('[data-match-row="'+CSS.escape(favKeyOf(r.a))+'"]');
 if(!row) return;
@@ -7792,6 +7796,11 @@ try{ if(typeof saveFindPrefs==="function") saveFindPrefs(); }catch(e){}
 try{ renderArtists(); }catch(e){}
 var grid=$("artistGrid"); if(grid) grid.scrollIntoView({behavior:"smooth",block:"start"});
 toast("已用希望交稿日篩好，只列依排單推估趕得上的繪師");
+});
+var msBtn=$("matchSaveSearch");
+if(msBtn) msBtn.addEventListener("click",function(){
+if(typeof saveMatchSearch==="function") saveMatchSearch();
+renderMatch();
 });
 $("matchEdit").addEventListener("click",function(){
 matchState.open=true; matchSave(); renderMatch(); });
@@ -10220,6 +10229,9 @@ if(c.pkg!==""&&!findPkgById(c.pkg)) return false;
 if(["","200","300","500","800","1000","1500","2000","3000"].indexOf(String(c.budget))<0) return false;
 if(typeof c.q!=="string"||c.q.length>60) return false;
 if(c.due!==undefined&&c.due!==""&&!dueFilterParse(c.due)) return false;
+if(c.styles!==undefined&&(!Array.isArray(c.styles)||c.styles.length>3
+||c.styles.some(function(st){ return typeof st!=="string"||!st||st.length>20; }))) return false;
+if(c.sort!==undefined&&["","rec","price","rating","done","queue","fast","due"].indexOf(c.sort)<0) return false;
 return true;
 }
 function loadSavedSearches(){
@@ -10230,9 +10242,13 @@ return raw.filter(function(x){
 return x&&typeof x==="object"&&typeof x.id==="string"&&x.id.length<=40
 &&savedSearchCondValid(x.cond)&&Array.isArray(x.seenIds);
 }).slice(0,SAVED_SEARCH_MAX).map(function(x){
-return {id:x.id,cond:{style:x.cond.style,stage:x.cond.stage,pkg:x.cond.pkg,
+return {id:x.id,cond:{style:x.cond.style,
+styles:Array.isArray(x.cond.styles)?x.cond.styles.filter(function(st,i,arr){return arr.indexOf(st)===i;}).slice(0,3):[],
+stage:x.cond.stage,pkg:x.cond.pkg,
 budget:String(x.cond.budget),q:x.cond.q,due:(typeof x.cond.due==="string"?x.cond.due:""),openOnly:x.cond.openOnly===true,
-verifiedOnly:x.cond.verifiedOnly===true},
+verifiedOnly:x.cond.verifiedOnly===true,
+sort:(typeof x.cond.sort==="string"&&x.cond.sort!=="rec")?x.cond.sort:"",
+fromMatch:x.cond.fromMatch===true},
 seenIds:x.seenIds.filter(function(v){return typeof v==="string"&&v.length<=80;}).slice(0,500),
 createdAt:(typeof x.createdAt==="number"&&isFinite(x.createdAt))?x.createdAt:0};
 });
@@ -10241,10 +10257,13 @@ createdAt:(typeof x.createdAt==="number"&&isFinite(x.createdAt))?x.createdAt:0};
 function persistSavedSearches(list){
 try{ localStorage.setItem(SAVED_SEARCH_KEY,JSON.stringify(list.slice(0,SAVED_SEARCH_MAX))); }catch(e){}
 }
+var SAVED_SEARCH_SORT_LABELS={price:"價格低到高",rating:"評價高到低",done:"完成單多",queue:"排單少",fast:"交稿快",due:"預計交稿日早"};
 function savedSearchLabel(c){
 var parts=[];
+if(c.fromMatch) parts.push("配對條件");
 if(c.q) parts.push("「"+c.q+"」");
-if(c.style&&c.style!=="全部") parts.push(c.style);
+if(Array.isArray(c.styles)&&c.styles.length) parts.push(c.styles.join("／"));
+else if(c.style&&c.style!=="全部") parts.push(c.style);
 if(c.stage&&c.stage!=="全部") parts.push(c.stage);
 var pkg=findPkgById(c.pkg);
 if(pkg) parts.push(pkg.name);
@@ -10252,6 +10271,7 @@ if(c.budget) parts.push((pkg?pkg.name:"頭貼")+" NT$"+Number(c.budget).toLocale
 if(c.due) parts.push(dueFilterLabel(c.due));
 if(c.openOnly) parts.push("接單中");
 if(c.verifiedOnly) parts.push("已驗證");
+if(c.sort&&SAVED_SEARCH_SORT_LABELS[c.sort]) parts.push(SAVED_SEARCH_SORT_LABELS[c.sort]+"優先");
 return parts.length? parts.join("・") : "全部繪師";
 }
 function savedSearchMatches(a,c){
@@ -10259,7 +10279,9 @@ if(!a||!c) return false;
 var pkg=findPkgById(c.pkg);
 var budget=parseInt(c.budget,10)||0;
 var q=(c.q||"").trim().toLowerCase();
-if(c.style&&c.style!=="全部"&&(a.styles||[]).indexOf(c.style)<0) return false;
+if(Array.isArray(c.styles)&&c.styles.length){
+if(!c.styles.some(function(st){ return (a.styles||[]).indexOf(st)>=0; })) return false;
+}else if(c.style&&c.style!=="全部"&&(a.styles||[]).indexOf(c.style)<0) return false;
 if(c.stage&&c.stage!=="全部"){
 if(c.stage==="特約繪師"){ if(!a.special) return false; }
 else if(artistLevel(a).name!==c.stage) return false;
@@ -10299,20 +10321,24 @@ pkg:$("filterPkg")?$("filterPkg").value:"",
 budget:$("filterBudget")?$("filterBudget").value:"",
 q:$("filterSearch")?$("filterSearch").value.trim().slice(0,60):"",
 due:$("filterDue")?$("filterDue").value:"",
-openOnly:!!openOnly,verifiedOnly:!!verifiedOnly};
+openOnly:!!openOnly,verifiedOnly:!!verifiedOnly,
+styles:[],sort:($("filterSort")&&$("filterSort").value!=="rec")?$("filterSort").value:"",fromMatch:false};
 }
-function saveCurrentSearch(){
-var cond=currentFindCond();
-if(savedSearchLabel(cond)==="全部繪師"){
-toast("先選一個風格、品項、預算或希望交稿日，再存下這個找法，有新符合的繪師才提醒得到你"); return;
+function savedSearchKey(cond,ignoreDue){
+var c={style:cond.style||"全部",styles:Array.isArray(cond.styles)?cond.styles.slice():[],
+stage:cond.stage||"全部",pkg:cond.pkg||"",budget:String(cond.budget||""),q:cond.q||"",
+due:ignoreDue?"":(cond.due||""),openOnly:cond.openOnly===true,verifiedOnly:cond.verifiedOnly===true,
+sort:(cond.sort&&cond.sort!=="rec")?cond.sort:"",fromMatch:cond.fromMatch===true};
+return JSON.stringify(c);
 }
+function saveSearchCond(cond,ignoreDueDup){
 var list=loadSavedSearches();
-var key=JSON.stringify(cond);
-if(list.some(function(x){ return JSON.stringify(x.cond)===key; })){
-toast("這個找法已經存過了，有新符合的繪師會在這裡標出來"); return;
+var key=savedSearchKey(cond,ignoreDueDup);
+if(list.some(function(x){ return savedSearchKey(x.cond,ignoreDueDup)===key; })){
+toast("這個找法已經存過了，有新符合的繪師會在這裡標出來"); return false;
 }
 if(list.length>=SAVED_SEARCH_MAX){
-toast("最多存 "+SAVED_SEARCH_MAX+" 個找法，先刪掉一個舊的再存新的"); return;
+toast("最多存 "+SAVED_SEARCH_MAX+" 個找法，先刪掉一個舊的再存新的"); return false;
 }
 var seen=ARTISTS.filter(function(a){ return a.real&&savedSearchMatches(a,cond); })
 .map(function(a){ return String(a.id); });
@@ -10321,11 +10347,39 @@ persistSavedSearches(list);
 renderSavedSearchStrip();
 try{ renderHomeReturn(); }catch(e){}
 toast("已存下「"+savedSearchLabel(cond)+"」，有新符合的真繪師回到三筆就會提醒你");
+return true;
+}
+/* 配對條件存成找法：五題答案（品項/預算/最多 3 種風格/最重視/期限）
+   直接變成會提醒的找法——配對完不用自己再去找繪師重選一遍存。
+   多風格是任一符合（與配對評分同口徑）；最重視換成找繪師排序；
+   期限換算成交稿日（與希望交稿日同口徑，過期後不再宣稱新符合）。 */
+function matchSearchCond(){
+var sortMap={balanced:"",price:"price",rating:"rating",queue:"queue",fast:"fast"};
+return {style:"全部",styles:matchState.styles.slice(0,3),stage:"全部",
+pkg:matchState.pkg,budget:matchState.budget?String(matchState.budget):"",q:"",
+due:matchState.due?matchDueDateStr(matchState.due):"",
+openOnly:true,verifiedOnly:false,sort:sortMap[matchState.priority]||"",fromMatch:true};
+}
+function matchSearchSaved(){
+var key=savedSearchKey(matchSearchCond(),true);
+return loadSavedSearches().some(function(x){ return savedSearchKey(x.cond,true)===key; });
+}
+function saveMatchSearch(){
+return saveSearchCond(matchSearchCond(),true);
+}
+function saveCurrentSearch(){
+var cond=currentFindCond();
+if(savedSearchLabel(cond)==="全部繪師"){
+toast("先選一個風格、品項、預算或希望交稿日，再存下這個找法，有新符合的繪師才提醒得到你"); return;
+}
+saveSearchCond(cond,false);
 }
 function applySavedSearch(entry){
 if(!entry) return;
 var c=entry.cond;
-if($("filterStyle")) $("filterStyle").value=[].some.call($("filterStyle").options,function(o){return o.value===c.style||o.text===c.style;})?c.style:"全部";
+var applyStyle=(Array.isArray(c.styles)&&c.styles.length)?c.styles[0]:c.style;
+if($("filterStyle")) $("filterStyle").value=[].some.call($("filterStyle").options,function(o){return o.value===applyStyle||o.text===applyStyle;})?applyStyle:"全部";
+if($("filterSort")) $("filterSort").value=(c.sort&&["price","rating","done","queue","fast","due"].indexOf(c.sort)>=0)?c.sort:(c.due?"due":"rec");
 if($("filterStage")) $("filterStage").value=c.stage;
 if($("filterPkg")) $("filterPkg").value=c.pkg;
 if($("filterBudget")) $("filterBudget").value=String(c.budget);
@@ -10341,6 +10395,8 @@ saveFindPrefs();
 renderArtists();
 var grid=$("artistGrid");
 if(grid&&grid.scrollIntoView) grid.scrollIntoView({behavior:"smooth",block:"start"});
+if(Array.isArray(c.styles)&&c.styles.length>1)
+toast("找繪師列表一次篩一種風格，先套用「"+c.styles[0]+"」；這個找法的新符合提醒仍照 "+c.styles.length+" 種風格任一符合");
 }
 function ackSavedSearch(id){
 var list=loadSavedSearches();

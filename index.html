@@ -526,7 +526,7 @@
     border:1.5px solid var(--ink);border-radius:999px;padding:2px 10px;
     font-size:.82rem;overflow-wrap:anywhere}
   .fav-change-ack{min-height:44px}
-  /* 一分鐘配對：回答四題就推薦三位，不用逐篇翻文、私訊問價問排單 */
+  /* 一分鐘配對：回答五題就推薦三位，不用逐篇翻文、私訊問價問排單 */
   .match-box{border:2px solid var(--ink);border-radius:var(--radius);background:var(--paper);
     padding:16px 18px;margin-bottom:18px;box-shadow:var(--shadow)}
   .match-box h3{margin:0 0 4px;font-size:1.08rem}
@@ -3219,7 +3219,7 @@
 <div class="wrap">
 <div class="sec-head">
 <h2>找繪師</h2>
-<p>頭貼、Q版、半身、全身全部品項都能委託，繪師等級與起價寫在卡片上；等級與價格規則見<a href="#pricing" data-go="pricing">價格與規則</a>。有期限就先選「希望交稿日」，只列依排單推估趕得上的繪師，不用逐位私訊問。不知道選誰？先用「一分鐘幫我選繪師」回答四題拿到三位推薦；猶豫不決再把 2–3 位繪師按「比較」放進比較籃，品項價格、評價、買家最常說的口碑標籤、排單與交稿速度並排一次看完。</p>
+<p>頭貼、Q版、半身、全身全部品項都能委託，繪師等級與起價寫在卡片上；等級與價格規則見<a href="#pricing" data-go="pricing">價格與規則</a>。有期限就先選「希望交稿日」，只列依排單推估趕得上的繪師，不用逐位私訊問。不知道選誰？先用「一分鐘幫我選繪師」回答五題拿到三位推薦；猶豫不決再把 2–3 位繪師按「比較」放進比較籃，品項價格、評價、買家最常說的口碑標籤、排單與交稿速度並排一次看完。</p>
 </div>
 <div class="match-box" id="matchBox"></div>
 <div class="fav-strip" id="watchStrip" hidden></div>
@@ -7558,23 +7558,25 @@ return "現在委託預計 "+dueDateText(est)+" 交稿（約 "+est.days+" 天後
 
 /* ---------- 一分鐘幫我選繪師（配對嚮導） ----------
    FB 社團選人只能逐篇翻貼文、私訊逐一問價問排單；三筆價格、評價、
-   排單本來就公開，回答四題（品項/預算/風格/最重視什麼）直接推薦
+   排單本來就公開，回答五題（品項/預算/風格/最重視什麼/希望多久交稿）直接推薦
    三位接單中、能接該品項的繪師並講明理由，一鍵看作品或委託他。
    答案存這台裝置，下次回來推薦還在；不編造數據，日程未載入就明講。 */
 var MATCH_KEY="sanbi-match-v1";
 var MATCH_STYLES=["Q版","日系","萌系","厚塗","水彩","像素","獸耳","少女漫","少年漫","奇幻/魔法","Vtuber","貼圖/表情包"];
 var MATCH_BUDGETS=[0,200,300,500,800,1000,1500,3000];
+var MATCH_DUES=[0,7,14,30,60]; /* 希望交稿期限（天）；0=不限，與找繪師希望交稿日同一推估口徑 */
 var MATCH_PRIORITIES=[
 {id:"balanced",label:"綜合最好"},{id:"price",label:"價格優先"},
 {id:"rating",label:"評價優先"},{id:"queue",label:"排單少優先"},{id:"fast",label:"交稿快優先"}];
 function matchSanitize(d){
-var out={pkg:"icon",budget:0,styles:[],priority:"balanced",done:false,open:false};
+var out={pkg:"icon",budget:0,styles:[],priority:"balanced",due:0,done:false,open:false};
 if(!d||typeof d!=="object"||Array.isArray(d)) return out;
 if(PACKAGES.some(function(pk){ return pk.id===d.pkg; })) out.pkg=d.pkg;
 if(MATCH_BUDGETS.indexOf(Number(d.budget))>=0) out.budget=Number(d.budget);
 if(Array.isArray(d.styles)) out.styles=d.styles.filter(function(st,i,arr){
 return MATCH_STYLES.indexOf(st)>=0 && arr.indexOf(st)===i; }).slice(0,3);
 if(MATCH_PRIORITIES.some(function(x){ return x.id===d.priority; })) out.priority=d.priority;
+if(MATCH_DUES.indexOf(Number(d.due))>=0) out.due=Number(d.due);
 out.done=d.done===true; out.open=d.open===true;
 return out;
 }
@@ -7588,6 +7590,15 @@ try{ localStorage.setItem(MATCH_KEY,JSON.stringify(matchState)); }catch(e){}
 }
 function matchPkg(){
 return PACKAGES.filter(function(pk){ return pk.id===matchState.pkg; })[0]||PACKAGES[0];
+}
+function matchDueDateStr(days){
+var d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+days);
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function matchDueLabel(days){
+if(!days) return "交稿時間不限";
+var d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+days);
+return "希望 "+days+" 天內交稿（"+(d.getMonth()+1)+"/"+d.getDate()+" 前）";
 }
 function matchScore(a,pkg){
 var price=displayPrice(a,pkg), score=0;
@@ -7617,17 +7628,35 @@ else score+=(a.rating>0? a.rating*4 : 14)-Math.min(16,price/120)
 if(a.rating>0) ratingWhy="評價 ★ "+a.rating.toFixed(1)+"・完成 "+(a.done||0)+" 單";
 else ratingWhy="新繪師，正在累積第一批評價";
 ratingWhy=artistLevel(a).name+"・"+ratingWhy;
-if(est) dueWhy="排單 "+est.queue+" 單・現在委託預計 "+dueDateText(est)+" 交稿（約 "+est.days+" 天後，推估）";
+if(est&&matchState.due&&est.days<=matchState.due){ score+=18;
+dueWhy="✓ 推估趕得上你的期限・排單 "+est.queue+" 單・現在委託預計 "+dueDateText(est)+" 交稿（約 "+est.days+" 天後，推估）"; }
+else if(est) dueWhy="排單 "+est.queue+" 單・現在委託預計 "+dueDateText(est)+" 交稿（約 "+est.days+" 天後，推估）";
 else if(info) dueWhy="排單 "+info.queue+" 單・約 "+info.avg+" 天交稿";
 else dueWhy="日程開通中，委託前先聊聊確認時間";
 var why=[styleWhy,priceWhy,dueWhy,trustWhy,ratingWhy].filter(Boolean);
 return {a:a,price:price,score:score,why:why.slice(0,5),dueDays:est? est.days : null,
 over:!!matchState.budget&&price>matchState.budget};
 }
-function matchRecommend(){
+function matchEligible(){
 var pkg=matchPkg();
 return ARTISTS.filter(function(a){
 return a.status!=="closed" && isUnlocked(a,pkg);
+});
+}
+function matchNearestDue(){
+var best=null;
+matchEligible().forEach(function(a){
+var est=dueEstimateFor(a);
+if(est&&(!best||est.days<best.days)) best=est;
+});
+return best;
+}
+function matchRecommend(){
+var pkg=matchPkg();
+return matchEligible().filter(function(a){
+if(!matchState.due) return true;
+var est=dueEstimateFor(a); /* 日程未載入/暫停不假裝趕得上 */
+return !!est&&est.days<=matchState.due;
 }).map(function(a){ return matchScore(a,pkg); })
 .sort(function(x,y){
 return (x.over?1:0)-(y.over?1:0) || y.score-x.score
@@ -7645,7 +7674,7 @@ var box=$("matchBox"); if(!box) return;
 var pkg=matchPkg();
 if(!matchState.open && !matchState.done){
 box.innerHTML='<h3>一分鐘幫我選繪師</h3>'
-+'<p class="match-note">回答四題——想委託什麼、預算多少、喜歡什麼風格、最重視什麼——'
++'<p class="match-note">回答五題——想委託什麼、預算多少、喜歡什麼風格、最重視什麼、希望多久交稿——'
 +'直接推薦三位現在接單中、能接這個品項的繪師，價格與排單都講清楚，不用逐一私訊問。</p>'
 +'<div class="match-actions"><button type="button" class="btn btn-blue" id="matchStart">開始配對</button></div>';
 $("matchStart").addEventListener("click",function(){
@@ -7673,6 +7702,10 @@ return matchChip("style",st,st,matchState.styles.indexOf(st)>=0); }).join("")
 +MATCH_PRIORITIES.map(function(x){
 return matchChip("priority",x.id,x.label,matchState.priority===x.id); }).join("")
 +'</div></div>'
++'<div class="match-q"><b>5. 希望多久交稿？</b><div class="match-chips">'
++MATCH_DUES.map(function(dd){
+return matchChip("due",dd,dd? dd+" 天內":"不限",matchState.due===dd); }).join("")
++'</div><p class="match-note" style="margin:8px 0 0">依目前排單推估篩選；日程還沒載入的繪師不會被算成趕得上。</p></div>'
 +'<div class="match-actions">'
 +'<button type="button" class="btn btn-blue" id="matchGo">看我的三位推薦</button>'
 +(matchState.done? '<button type="button" class="btn btn-ink" id="matchBack">回到推薦結果</button>' : "")
@@ -7696,6 +7729,9 @@ matchSave(); renderMatch();
 box.querySelectorAll("[data-match-priority]").forEach(function(b){
 b.addEventListener("click",function(){ matchState.priority=b.getAttribute("data-match-priority"); matchSave(); renderMatch(); });
 });
+box.querySelectorAll("[data-match-due]").forEach(function(b){
+b.addEventListener("click",function(){ matchState.due=Number(b.getAttribute("data-match-due")); matchSave(); renderMatch(); });
+});
 $("matchGo").addEventListener("click",function(){
 matchState.open=false; matchState.done=true; matchSave(); renderMatch();
 var h=box.querySelector("h3"); if(h){ h.setAttribute("tabindex","-1"); h.focus(); }
@@ -7709,7 +7745,8 @@ return;
 var recs=matchRecommend();
 var cond=pkg.name+(matchState.budget? "・預算 "+NT(matchState.budget)+" 內" : "・預算不限")
 +(matchState.styles.length? "・"+matchState.styles.join("、") : "")
-+"・"+MATCH_PRIORITIES.filter(function(x){ return x.id===matchState.priority; })[0].label;
++"・"+MATCH_PRIORITIES.filter(function(x){ return x.id===matchState.priority; })[0].label
++(matchState.due? "・"+matchDueLabel(matchState.due)+"，依排單推估" : "");
 var medals=["🥇","🥈","🥉"];
 box.innerHTML='<h3>為你推薦的三位繪師</h3>'
 +'<p class="match-note">依你的條件（'+escHtml(cond)+'）從接單中、能接'+escHtml(pkg.name)
@@ -7727,8 +7764,15 @@ return '<div class="match-row" data-match-row="'+escHtml(favKeyOf(a))+'">'
 +favBtnHtml(a)+cmpBtnHtml(a)+worksBtn(a)+commissionBtn(a)
 +'</div>';
 }).join("")
-: '<p class="match-note">目前沒有接單中、能接'+escHtml(pkg.name)+'的繪師。換個品項再配對看看，或去下方列表逛逛。</p>')
+: (matchState.due
+? '<p class="match-note">目前沒有依排單推估趕得上「'+escHtml(matchDueLabel(matchState.due))
++'」、又能接'+escHtml(pkg.name)+'的繪師（日程未載入的不算趕得上）。'
++(function(){ var nd=matchNearestDue(); return nd
+? "最快的一位推估約 "+nd.days+" 天後交稿（"+dueDateText(nd)+"）；把期限放寬一點再配對，或去下方找繪師用希望交稿日看全部。"
+: "把期限放寬一點再配對，或去下方列表逛逛。"; })()+'</p>'
+: '<p class="match-note">目前沒有接單中、能接'+escHtml(pkg.name)+'的繪師。換個品項再配對看看，或去下方列表逛逛。</p>'))
 +'<div class="match-actions">'
++(matchState.due? '<button type="button" class="btn btn-blue" id="matchToFind">在找繪師看全部趕得上的</button>' : "")
 +'<button type="button" class="btn btn-ink" id="matchEdit">修改條件</button>'
 +'<button type="button" class="btn" id="matchReset">重新配對</button></div>';
 recs.forEach(function(r){
@@ -7739,6 +7783,15 @@ var comm=row.querySelector("[data-commission]");
 if(comm) comm.addEventListener("click",function(){
 openArtistPage(r.a,{pkgId:pkg.id});
 });
+});
+var toFind=$("matchToFind");
+if(toFind) toFind.addEventListener("click",function(){
+var dueEl=$("filterDue"); if(dueEl) dueEl.value=matchDueDateStr(matchState.due);
+var pkgEl=$("filterPkg"); if(pkgEl) pkgEl.value=pkg.id;
+try{ if(typeof saveFindPrefs==="function") saveFindPrefs(); }catch(e){}
+try{ renderArtists(); }catch(e){}
+var grid=$("artistGrid"); if(grid) grid.scrollIntoView({behavior:"smooth",block:"start"});
+toast("已用希望交稿日篩好，只列依排單推估趕得上的繪師");
 });
 $("matchEdit").addEventListener("click",function(){
 matchState.open=true; matchSave(); renderMatch(); });

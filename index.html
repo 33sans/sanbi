@@ -7070,6 +7070,172 @@ return '<p>這一年在三筆累積的都在這裡，不用翻聊天紀錄拼湊
 +'<button type="button" class="btn btn-ink btn-small" data-home-go="artists">找繪師委託</button>'
 +'</div>';
 }
+/* ---------- 年度回顧・繪師版（12 月～1 月 15 日） ----------
+   買家版回顧收的是消費累積；繪師版收的是接單累積：這一年完成
+   幾單、服務幾位買家、收到幾則評價、買家最常說什麼、離下一級
+   還差幾單，一鍵複製成招客文案帶店面連結。FB 社團的讚美沉在
+   留言裡、完成單數沒人記得；三筆把口碑收成一張卡，繪師貼出去
+   就是下一年第一波客人。只用本人帳號已載入的訂單與評價，讀不到
+   就省略該行，絕不編數字；買家只計人數、不顯示身分。純紀念，
+   不發楓葉、不改規則數字（等級/抽成只讀 ARTIST_LEVELS）。 */
+var artistYearState={uid:null,state:"idle",agg:null,at:0};
+function artistYearAggregate(rows,reviews,year){
+var out={year:year,completedYear:0,completedAll:0,buyersYear:0,
+topType:"",topTypeN:0,reviewsYear:null,ratingYear:null,tags:[]};
+var buyers={},types={},tagCounts={};
+(rows||[]).forEach(function(o){
+if(!o||o.status!=="completed") return;
+out.completedAll++;
+var ms=Date.parse(o.created_at||"");
+if(!ms||new Date(ms).getFullYear()!==year) return;
+out.completedYear++;
+if(typeof o.buyer_id==="string"&&o.buyer_id) buyers[o.buyer_id]=1;
+var t=(typeof o.commission_type==="string")? o.commission_type : "";
+if(t) types[t]=(types[t]||0)+1;
+});
+out.buyersYear=Object.keys(buyers).length;
+Object.keys(types).forEach(function(t){
+if(types[t]>out.topTypeN){ out.topTypeN=types[t]; out.topType=t; }});
+if(Array.isArray(reviews)){
+var rn=0,rsum=0;
+reviews.forEach(function(r){
+if(!r) return;
+var ms=Date.parse(r.created_at||"");
+if(!ms||new Date(ms).getFullYear()!==year) return;
+rn++;
+var rating=Number(r.rating);
+if(isFinite(rating)&&rating>=1&&rating<=5) rsum+=rating;
+try{
+if(typeof parseReviewComment==="function")
+parseReviewComment(r.comment).tags.forEach(function(t){
+tagCounts[t]=(tagCounts[t]||0)+1; });
+}catch(e){}
+});
+out.reviewsYear=rn;
+out.ratingYear=rn? Math.round(rsum/rn*10)/10 : null;
+var known=(typeof REVIEW_TAGS!=="undefined"&&Array.isArray(REVIEW_TAGS))
+? REVIEW_TAGS : Object.keys(tagCounts);
+out.tags=known.filter(function(t){ return tagCounts[t]>0; })
+.sort(function(x,y){ return tagCounts[y]-tagCounts[x]; })
+.slice(0,3).map(function(t){ return {tag:t,count:tagCounts[t]}; });
+}
+return out;
+}
+function artistYearSelf(){
+try{
+if(!currentUser||typeof ARTISTS==="undefined") return null;
+return ARTISTS.filter(function(a){
+return a&&a.real&&a.userId===currentUser.id; })[0]||null;
+}catch(e){ return null; }
+}
+function artistYearData(now){
+var win=yearReviewWindow(now);
+if(!win||!currentUser||!hasArtistProfile) return null;
+if(artistYearState.uid!==currentUser.id
+||artistYearState.state!=="ok"||!artistYearState.agg) return null;
+var agg=artistYearState.agg;
+if(agg.year!==win.year) return null;
+if(!(agg.completedYear>0||(agg.reviewsYear||0)>0)) return null;
+var self=artistYearSelf();
+var doneAll=Math.max(agg.completedAll,
+self? Math.max(0,Math.floor(Number(self.done)||0)) : 0);
+return {year:win.year,agg:agg,self:self,doneAll:doneAll,
+level:levelOf(ARTIST_LEVELS,doneAll)};
+}
+function refreshArtistYear(){
+if(!sb||!currentUser||!hasArtistProfile) return;
+if(!yearReviewWindow(new Date())) return;
+var me=currentUser.id;
+if(artistYearState.uid===me&&(artistYearState.state==="loading"
+||Date.now()-artistYearState.at<60000)) return;
+artistYearState={uid:me,state:"loading",agg:null,at:Date.now()};
+var win=yearReviewWindow(new Date());
+var safe=function(q){ return Promise.resolve(q).then(
+function(r){ return r; },function(){ return {data:null,error:true}; }); };
+try{
+Promise.all([
+safe(sb.from("orders")
+.select("status,created_at,buyer_id,commission_type")
+.eq("artist_id",me).limit(500)),
+safe(sb.from("reviews").select("rating,comment,created_at")
+.eq("artist_id",me).limit(500))
+]).then(function(res){
+if(!currentUser||currentUser.id!==me) return;
+if(res[0].error){
+artistYearState={uid:me,state:"error",agg:null,at:Date.now()};
+return;
+}
+/* 評價讀不到只省略評價行，接單彙總照常，不假裝沒評價 */
+var reviews=res[1].error? null : (res[1].data||[]);
+artistYearState={uid:me,state:"ok",at:Date.now(),
+agg:artistYearAggregate(res[0].data||[],reviews,win.year)};
+renderHomeReturn();
+});
+}catch(e){
+artistYearState={uid:me,state:"error",agg:null,at:Date.now()};
+}
+}
+function artistYearTypeLabel(t){
+try{
+if(typeof PKG_BY_TYPE!=="undefined"&&PKG_BY_TYPE[t]) return PKG_BY_TYPE[t];
+}catch(e){}
+return t;
+}
+function artistYearNext(data){
+var lv=data.level;
+if(lv.next) return "再完成 "+lv.toNext+" 單，升為「"+lv.next.name
++"」，抽成降到 "+Math.round(lv.next.rate*100)+"%";
+return "已是最高等級「"+lv.name+"」，把口碑分享出去，讓明年的客人先找到你";
+}
+function artistYearText(data){
+var agg=data.agg,self=data.self;
+var lines=["我的 "+data.year+" 三筆 SANBI 繪師年度回顧"];
+if(agg.completedYear>0)
+lines.push("・這一年建立、已完成的委託 "+agg.completedYear+" 筆"
++(agg.buyersYear? "，服務 "+agg.buyersYear+" 位買家" : ""));
+if(data.doneAll>0)
+lines.push("・累計完成 "+data.doneAll+" 單，目前是「"+data.level.name+"」");
+if(agg.reviewsYear)
+lines.push("・收到 "+agg.reviewsYear+" 則評價"
++(agg.ratingYear? "，平均 ★ "+agg.ratingYear.toFixed(1) : ""));
+if(agg.tags.length)
+lines.push("・買家最常說："+agg.tags.map(function(it){
+return it.tag+" ×"+it.count; }).join("、"));
+var closed=self&&self.status==="closed";
+lines.push(closed
+? "目前暫停接單，重新開放會再公告，可以先收藏我的店面。"
+: "新的一年也開放委託：價格先講好、全款交平台保管、確認交稿才撥款。");
+lines.push((self? "看我的店面、作品集與委託我：" : "三筆 SANBI：")
++(self? artistShareUrl(self) : "https://33sans.github.io/sanbi/"));
+lines.push("#接委託 #繪師委託 #三筆SANBI");
+return lines.join("\n");
+}
+function artistYearHtml(data){
+var agg=data.agg,rows=[];
+if(agg.completedYear>0)
+rows.push(["這一年建立、已完成的接單",agg.completedYear+" 筆"
++(agg.buyersYear? "・服務 "+agg.buyersYear+" 位買家" : "")]);
+if(agg.topType&&agg.topTypeN>=2)
+rows.push(["最常接的品項",artistYearTypeLabel(agg.topType)
++"・"+agg.topTypeN+" 筆"]);
+if(data.doneAll>0)
+rows.push(["累計完成・繪師等級",data.doneAll+" 單・"+data.level.name]);
+if(agg.reviewsYear!==null)
+rows.push(["這一年收到的評價",agg.reviewsYear+" 則"
++(agg.ratingYear? "・平均 ★ "+agg.ratingYear.toFixed(1) : "")]);
+if(agg.tags.length)
+rows.push(["買家最常說",agg.tags.map(function(it){
+return it.tag+" ×"+it.count; }).join("、")]);
+return '<p>這一年接的單、收的評價都在這裡，複製貼出去就是明年的招客文案。</p>'
++'<ul class="year-review-stats">'
++rows.map(function(r){ return '<li><span>'+escHtml(r[0])+'</span><b>'
++escHtml(r[1])+'</b></li>'; }).join("")
++'</ul><p>下一步：'+escHtml(artistYearNext(data))+'</p>'
++'<div class="home-priority-foot">'
++'<button type="button" class="btn btn-blue btn-small" data-artist-year-copy="1">複製繪師年度回顧</button>'
++'<button type="button" class="btn btn-ink btn-small" data-home-go="artist-dashboard">去繪師後台</button>'
++'</div>';
+}
 function renderHomeReturn(){
 var sec=$("homeReturn"),grid=$("homeReturnGrid");
 if(!sec||!grid) return;
@@ -7258,6 +7424,12 @@ var yrData=null;
 try{ yrData=yearReviewData(new Date()); }catch(e){}
 if(yrData) cards.push({h:"🎆 "+yrData.year+" 年度回顧",
 html:yearReviewHtml(yrData),cls:"year-review"});
+/* 繪師版年度回顧：有繪師身分才讀本人接單/評價彙總，讀到才出卡 */
+try{ refreshArtistYear(); }catch(e){}
+var ayrData=null;
+try{ ayrData=artistYearData(new Date()); }catch(e){}
+if(ayrData) cards.push({h:"🎨 "+ayrData.year+" 繪師年度回顧",
+html:artistYearHtml(ayrData),cls:"year-review"});
 if(giftPlans.length){
 var giftHtml='<p>送禮計畫幫你記著，接近送達日就開始委託，驚喜不遲到。</p>'
 +giftPlans.slice(0,3).map(function(g){
@@ -7449,6 +7621,14 @@ var data=null;
 try{ data=yearReviewData(new Date()); }catch(e){}
 if(!data){ toast("年度回顧目前沒有可複製的紀錄"); return; }
 copyShareText(yearReviewText(data),"年度回顧已複製，貼到想分享的地方就可以");
+});
+});
+grid.querySelectorAll("[data-artist-year-copy]").forEach(function(b){
+b.addEventListener("click",function(){
+var data=null;
+try{ data=artistYearData(new Date()); }catch(e){}
+if(!data){ toast("繪師年度回顧目前沒有可複製的紀錄"); return; }
+copyShareText(artistYearText(data),"繪師年度回顧已複製，貼到想分享的地方就可以");
 });
 });
 grid.querySelectorAll("[data-passport-copy]").forEach(function(b){

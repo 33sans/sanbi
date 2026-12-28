@@ -1474,6 +1474,41 @@
   .dash-promo-fresh{margin:10px 0 0;font-size:.92rem;font-weight:800;line-height:1.6;overflow-wrap:anywhere}
   .dash-promo-fresh.paused{color:var(--coral)}
   .dash-promo-fresh .wait{color:var(--sub);font-weight:400}
+  /* 開單公告產生器：固定淺底島＋深色外框（深色模式再加淺色外圈），
+     主字 #20212E/#FFF6E9=14.87:1、次字 #3D4157=9.37:1、錯誤 #9E2B1F=6.96:1 */
+  .dash-announce{margin-top:16px;border:2px solid #20212E;border-radius:14px;
+    background:#FFF6E9;color:#20212E;padding:16px}
+  @media (prefers-color-scheme:dark){
+    .dash-announce{box-shadow:0 0 0 2px #F2F3FA}}
+  .dash-announce h5{margin:0 0 4px;font-size:1rem;color:#20212E}
+  .dash-announce .ann-note{margin:0;color:#3D4157;font-size:.92rem;line-height:1.65}
+  .dash-announce .ann-grid{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .dash-announce .ann-field{display:flex;flex-direction:column;gap:4px;font-weight:700}
+  .dash-announce .ann-field input[type="number"],
+  .dash-announce .ann-field input[type="date"],
+  .dash-announce .ann-field input[type="text"]{min-height:48px;padding:10px 12px;
+    border:2px solid #20212E;border-radius:12px;background:#FFFFFF;color:#20212E;
+    font:inherit;max-width:100%}
+  .dash-announce .ann-note-field{flex:1 1 220px}
+  .dash-announce .ann-pkgs{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;
+    border:0;padding:0}
+  .dash-announce .ann-pkgs legend{font-weight:700;margin-bottom:6px;color:#20212E}
+  .dash-announce .ann-pkg{display:inline-flex;align-items:center;gap:8px;min-height:48px;
+    padding:10px 16px;border:2px solid #20212E;border-radius:999px;background:#FFFFFF;
+    color:#20212E;font-weight:700;cursor:pointer}
+  .dash-announce .ann-pkg input{width:20px;height:20px;accent-color:#20212E}
+  .dash-announce .ann-pkg:has(input:checked){background:#20212E;color:#FFF6E9}
+  .dash-announce .ann-status{margin:12px 0 0;font-weight:800;color:#0E5A4C;line-height:1.6}
+  .dash-announce .ann-status.err{color:#9E2B1F}
+  .dash-announce .ann-preview{margin:12px 0 0;padding:14px;border:2px solid #20212E;
+    border-radius:12px;background:#FFFFFF;color:#20212E;white-space:pre-wrap;
+    overflow-wrap:anywhere;font:inherit;font-size:.95rem;line-height:1.7}
+  .dash-announce .ann-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .dash-announce .ann-btn{min-height:48px;padding:12px 20px;border:2px solid #20212E;
+    border-radius:10px;background:#FFFFFF;color:#20212E;font-weight:700;font-size:1rem}
+  .dash-announce .ann-btn.primary{background:#20212E;color:#FFF6E9}
+  .dash-announce .ann-btn[aria-pressed="true"]{background:#20212E;color:#FFF6E9}
+  .dash-announce .ann-btn[disabled]{opacity:.45;cursor:not-allowed}
   .portfolio-foot .btn{min-height:44px}
   .dash-reviews{margin-top:20px}
   .dash-reviews h3{margin:0 0 4px}
@@ -5560,7 +5595,8 @@ function loadMyRoles(){
    也不是自動資格：站長親自挑選（作品不錯但還沒被委託的繪師才有機會），
    管理員後台手動開關，公開頁只顯示 95折、不寫挑選方式。
    買家照完成委託數升下單等級，福利是
-   楓葉回饋加成、客服優先、95折名額優先。 */
+   楓葉回饋加成與客服優先（95折名額由站長親自挑選繪師，
+   與下單等級無關，不寫優先取得）。 */
 var ARTIST_LEVELS=[
 {name:"鋼鐵級繪師",need:0,rate:0.20,floors:{icon:200,chibi:200,half:800,full:1000}},
 {name:"銅級繪師",need:10,rate:0.18,floors:{icon:250,chibi:250,half:900,full:1200}},
@@ -12373,6 +12409,7 @@ if(k && k.indexOf("sanbi-req-")===0) kill.push(k);
 }
 kill.push(CHAR_CARDS_KEY);
 kill.push("sanbi-gift-plans-v1");
+kill.push("sanbi-opening-announce-v1");
 giftPendingPlan=null;
 giftPendingFestival=null;
 kill.forEach(function(k){ localStorage.removeItem(k); });
@@ -16645,6 +16682,297 @@ lines.push("看作品集與委託我："+url);
 lines.push("#接委託 #繪師委託 #三筆SANBI");
 return lines.join("\n");
 }
+/* ---------- 繪師開單公告產生器（招客工具包放大） ----------
+   繪師在 FB 開單最常被問「還有名額嗎、幾號截止、多少錢、多久交稿」，
+   貼文沉下去就沒人看。這裡讓繪師在後台填本輪名額/截止日/品項，
+   一鍵複製 FB 長版與 LINE/限動短版公告，價格/等級/評價/交稿推估
+   用站上真資料自動帶入，把 FB 客人帶回店面。設定只存這台裝置
+   （換帳號/登出由 reqHelperAccountChange 清除），不改資料庫、
+   不假裝跨裝置同步；公告靠複製貼出，不自動送出任何訊息。
+   暫停接單/已截止都照實講，不假裝開放。 */
+var ANNOUNCE_KEY="sanbi-opening-announce-v1";
+var ANNOUNCE_NOTE_MAX=60;
+function announceDateStr(d){
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")
++"-"+String(d.getDate()).padStart(2,"0");
+}
+function announceParseDate(s){
+if(typeof s!=="string") return null;
+var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s.trim());
+if(!m) return null;
+var d=new Date(+m[1],+m[2]-1,+m[3]);
+if(d.getFullYear()!==+m[1]||d.getMonth()!==+m[2]-1||d.getDate()!==+m[3])
+return null;
+return d;
+}
+function announceToday(){
+var t=new Date(); t.setHours(0,0,0,0); return t;
+}
+function announceDefault(){
+var d=announceToday(); d.setDate(d.getDate()+7);
+return {slots:3,deadline:announceDateStr(d),
+pkgs:PACKAGES.map(function(pk){ return pk.id; }),note:""};
+}
+/* 讀存檔逐欄驗證：壞掉的欄位退回預設，不讓舊/壞資料弄壞後台。
+   過去的截止日保留（要顯示已截止），格式壞掉才退預設。 */
+function announceSanitize(raw){
+var out=announceDefault();
+if(!raw||typeof raw!=="object"||Array.isArray(raw)) return out;
+var slots=Number(raw.slots);
+if(Number.isInteger(slots)&&slots>=1&&slots<=20) out.slots=slots;
+if(announceParseDate(raw.deadline)) out.deadline=String(raw.deadline).trim();
+if(Array.isArray(raw.pkgs)){
+var ids=PACKAGES.map(function(pk){ return pk.id; });
+var picked=ids.filter(function(id){ return raw.pkgs.indexOf(id)>=0; });
+if(picked.length) out.pkgs=picked;
+}
+if(typeof raw.note==="string")
+out.note=raw.note.replace(/\s+/g," ").trim().slice(0,ANNOUNCE_NOTE_MAX);
+return out;
+}
+function announceLoad(){
+try{ return announceSanitize(JSON.parse(localStorage.getItem(ANNOUNCE_KEY)||"null")); }
+catch(e){ return announceDefault(); }
+}
+function announceSave(cfg){
+try{ localStorage.setItem(ANNOUNCE_KEY,JSON.stringify(announceSanitize(cfg)));
+return true; }catch(e){ return false; }
+}
+/* 表單驗證：名額/日期格式/60 天上限/品項沒選都擋下；
+   截止日已過不是格式錯誤，而是已截止狀態（文案照實講）。 */
+function announceValidate(raw,today){
+today=today||announceToday();
+var errors=[],value=announceDefault();
+var slots=Number(raw&&raw.slots);
+if(!Number.isInteger(slots)||slots<1||slots>20)
+errors.push("本輪名額要填 1–20 的整數");
+else value.slots=slots;
+var dl=announceParseDate(raw&&raw.deadline);
+if(!dl) errors.push("截止日期格式不對，請選一個日期");
+else{
+var days=Math.round((dl-today)/86400000);
+if(days>60) errors.push("截止日期最多選 60 天內");
+value.deadline=announceDateStr(dl);
+value.daysLeft=days;
+value.expired=days<0;
+}
+var ids=PACKAGES.map(function(pk){ return pk.id; });
+var picked=(raw&&Array.isArray(raw.pkgs))
+? ids.filter(function(id){ return raw.pkgs.indexOf(id)>=0; }) : [];
+if(!picked.length) errors.push("至少選一個可接品項");
+else value.pkgs=picked;
+value.note=(raw&&typeof raw.note==="string")
+? raw.note.replace(/\s+/g," ").trim().slice(0,ANNOUNCE_NOTE_MAX) : "";
+if(value.daysLeft===undefined){ value.daysLeft=0; value.expired=false; }
+return {ok:!errors.length,errors:errors,value:value,
+expired:!!value.expired,daysLeft:value.daysLeft};
+}
+function announcePriceText(a,cfg){
+return PACKAGES.filter(function(pk){ return cfg.pkgs.indexOf(pk.id)>=0; })
+.map(function(pk){ return pk.name+" "+NT(displayPrice(a,pk))+" 起"
++(a.subsidy95? "（95折後）" : ""); }).join("・");
+}
+function announceDeadlineText(cfg){
+var dl=announceParseDate(cfg.deadline);
+if(!dl) return "";
+var label=(dl.getMonth()+1)+"/"+dl.getDate();
+if(cfg.expired) return label+" 已截止";
+if(cfg.daysLeft===0) return "今天（"+label+"）截止";
+if(cfg.daysLeft===1) return "明天（"+label+"）截止，還剩 1 天";
+return label+" 截止，還剩 "+cfg.daysLeft+" 天";
+}
+/* 公告文案：mode="fb" 長版、"short" LINE/限動短版。
+   只用真資料：沒評價不寫、交稿推估不到就寫先聊天確認、不編日期。 */
+function announceText(a,rawCfg,mode,opts){
+opts=opts||{};
+var v=announceValidate(rawCfg,opts.today);
+var cfg=v.value;
+var name=(a&&a.name)||"繪師";
+var closed=!a||a.status==="closed";
+var demo=!!(a&&(a.demo||a.real===false));
+var url=opts.url||(currentUser? artistShareUrlById(currentUser.id) : "");
+var levelTxt=artistLevel(a||{done:0}).name
++((a&&a.special)? "・特約繪師" : "");
+var reviewCount=(typeof opts.reviewCount==="number")? opts.reviewCount
+: (a&&typeof a.reviewCount==="number"? a.reviewCount : 0);
+var avg=(typeof opts.avg==="number")? opts.avg
+: (a&&typeof a.rating==="number"? a.rating : 0);
+var reviewTxt=(reviewCount>0&&avg>0)
+? "評價 ★ "+Number(avg).toFixed(1)+"（"+reviewCount+" 則）" : "";
+var etaTxt="";
+if(!closed&&!cfg.expired){
+var est=null;
+try{ est=(typeof dueEstimateFor==="function")? dueEstimateFor(a) : null; }
+catch(e){}
+etaTxt=est? "現在委託預計 "+dueDateText(est)+" 交稿（依排單推估）"
+: "預計交稿先聊天確認排單";
+}
+var demoTxt=demo? "（示範繪師，示範資料）" : "";
+if(mode==="short"){
+if(closed) return "【暫停接單】我是繪師「"+name+"」"+demoTxt
++"，目前暫停接單，可先收藏店面或設開單提醒，重新開放會再公告。\n"
++"看我的店面："+url;
+if(cfg.expired) return "【本輪開單已截止】我是繪師「"+name+"」"+demoTxt
++"，這輪 "+announceDeadlineText(cfg)
++"，可先收藏店面或設開單提醒，下一輪開放會再公告。\n看我的店面："+url;
+var bits=["【開單中】我是繪師「"+name+"」"+demoTxt,
+"本輪 "+cfg.slots+" 個名額・"+announceDeadlineText(cfg),
+announcePriceText(a,cfg)];
+if(etaTxt) bits.push(etaTxt);
+bits.push("價格先講好・全款交平台保管・確認交稿才撥款");
+return bits.join("・")+"\n看作品集與委託我："+url;
+}
+var lines=[];
+if(closed){
+lines.push("【暫停接單】我是繪師「"+name+"」"+demoTxt+"（"+levelTxt+"），目前在三筆 SANBI 暫停接單。");
+lines.push("可以先收藏我的店面或設開單提醒，重新開放委託後會再公告，不用一直私訊問。");
+if(reviewTxt) lines.push(reviewTxt+"，評價都公開在店面，買家下單前看得到。");
+}else if(cfg.expired){
+lines.push("【本輪開單已截止】我是繪師「"+name+"」"+demoTxt+"（"+levelTxt+"），這輪委託 "+announceDeadlineText(cfg)+"。");
+lines.push("可以先收藏我的店面或設開單提醒，下一輪開放會再公告；想先聊需求也可以到店面找我。");
+if(reviewTxt) lines.push(reviewTxt+"，評價都公開在店面，買家下單前看得到。");
+}else{
+lines.push("【開單中】我是繪師「"+name+"」"+demoTxt+"（"+levelTxt+"），在三筆 SANBI 開放委託！");
+lines.push("本輪名額："+cfg.slots+" 個・"+announceDeadlineText(cfg)
++"・目前狀態："+((a&&a.statusText)||"接單中"));
+lines.push("可接品項與起價："+announcePriceText(a,cfg));
+if(etaTxt) lines.push(etaTxt+"。");
+if(reviewTxt) lines.push(reviewTxt+"，評價都公開在店面，買家下單前看得到。");
+}
+if(cfg.note) lines.push(cfg.note);
+lines.push("價格先講好・全款交平台保管・確認交稿才撥款，不用私訊來回問價。");
+lines.push("看作品集與委託我："+url);
+lines.push("#接委託 #繪師委託 #三筆SANBI");
+return lines.join("\n");
+}
+function dashAnnounceHtml(){
+var cfg=announceLoad();
+var today=announceToday();
+var maxD=new Date(today); maxD.setDate(maxD.getDate()+60);
+var pkgHtml=PACKAGES.map(function(pk){
+return '<label class="ann-pkg"><input type="checkbox" data-announce-pkg="'
++pk.id+'"'+(cfg.pkgs.indexOf(pk.id)>=0? " checked" : "")+">"
++escHtml(pk.name)+"</label>";
+}).join("");
+return '<div class="dash-announce" id="dashAnnounce">'
++'<h5>開單公告產生器</h5>'
++'<p class="ann-note">填本輪名額與截止日，一鍵複製公告貼到 FB／LINE，'
++'客人不用再私訊問還有沒有名額、幾號截止、多少錢。設定只存在這台裝置'
++'（換帳號或登出會清除），公告靠你複製貼出，不會自動送出。</p>'
++'<div class="ann-grid">'
++'<label class="ann-field">本輪名額（1–20）'
++'<input type="number" id="announceSlots" min="1" max="20" step="1" '
++'inputmode="numeric" value="'+cfg.slots+'"></label>'
++'<label class="ann-field">截止日期（60 天內）'
++'<input type="date" id="announceDeadline" min="'+announceDateStr(today)
++'" max="'+announceDateStr(maxD)+'" value="'+escHtml(cfg.deadline)+'"></label>'
++'<label class="ann-field ann-note-field">一句話補充（選填，'
++ANNOUNCE_NOTE_MAX+' 字內）'
++'<input type="text" id="announceNote" maxlength="'+ANNOUNCE_NOTE_MAX
++'" value="'+escHtml(cfg.note)+'" placeholder="例：這輪以 Q版與頭貼為主">'
++'</label></div>'
++'<fieldset class="ann-pkgs"><legend>可接品項</legend>'+pkgHtml+'</fieldset>'
++'<p class="ann-status" id="announceStatus" aria-live="polite"></p>'
++'<div class="ann-row" role="group" aria-label="預覽版本">'
++'<button type="button" class="ann-btn" data-announce-mode="fb" '
++'aria-pressed="true">預覽 FB 長版</button>'
++'<button type="button" class="ann-btn" data-announce-mode="short" '
++'aria-pressed="false">預覽 LINE 短版</button></div>'
++'<pre class="ann-preview" id="announcePreview" aria-label="開單公告預覽"></pre>'
++'<div class="ann-row">'
++'<button type="button" class="ann-btn primary" data-announce-copy="fb">'
++'複製 FB 長版公告</button>'
++'<button type="button" class="ann-btn" data-announce-copy="short">'
++'複製 LINE／限動短版</button></div></div>';
+}
+var dashAnnounceCtx=null;
+function announceReadForm(box){
+var slotsEl=box.querySelector("#announceSlots");
+var dlEl=box.querySelector("#announceDeadline");
+var noteEl=box.querySelector("#announceNote");
+var pkgs=[];
+box.querySelectorAll("[data-announce-pkg]").forEach(function(cb){
+if(cb.checked) pkgs.push(cb.getAttribute("data-announce-pkg"));
+});
+return {slots:slotsEl? slotsEl.value : "",
+deadline:dlEl? dlEl.value : "",pkgs:pkgs,
+note:noteEl? noteEl.value : ""};
+}
+function refreshDashAnnounce(){
+var ctx=dashAnnounceCtx;
+if(!ctx||!currentUser||currentUser.id!==ctx.uid) return null;
+var box=document.getElementById("dashAnnounce");
+if(!box) return null;
+var v=announceValidate(announceReadForm(box));
+var status=box.querySelector("#announceStatus");
+var preview=box.querySelector("#announcePreview");
+box.querySelectorAll("[data-announce-copy]").forEach(function(b){
+b.disabled=!v.ok;
+});
+if(!v.ok){
+if(status){ status.className="ann-status err";
+status.textContent=v.errors.join("；")+"，改好才會存、才能複製。"; }
+if(preview) preview.textContent="設定還沒填好，改好上方欄位就會即時預覽公告。";
+return v;
+}
+announceSave(v.value);
+var a=promoArtistData(ctx.completed);
+var text=announceText(a,v.value,ctx.mode,{
+reviewCount:(ctx.stats&&typeof ctx.stats.review_count==="number")
+? ctx.stats.review_count : undefined,
+avg:(ctx.stats&&typeof ctx.stats.avg_rating==="number")
+? ctx.stats.avg_rating : undefined});
+if(preview) preview.textContent=text;
+if(status){
+status.className="ann-status"+((v.expired||a.status==="closed")? " err" : "");
+status.textContent=a.status==="closed"
+? "你目前暫停接單，公告會照實寫暫停接單，不會假裝開放。"
+: v.expired
+? "截止日已過，公告會寫本輪已截止；要再開單請改成之後的日期。"
+: "已存好（這台裝置），公告帶的是最新價格與接單狀態，複製貼出就能招客。";
+}
+return v;
+}
+function bindDashAnnounce(box,completed,stats,uid){
+var wrap=box.querySelector("#dashAnnounce");
+if(!wrap||!uid) return;
+dashAnnounceCtx={uid:uid,completed:completed,stats:stats||null,mode:"fb"};
+wrap.querySelectorAll("input").forEach(function(el){
+el.addEventListener("input",refreshDashAnnounce);
+el.addEventListener("change",refreshDashAnnounce);
+});
+wrap.querySelectorAll("[data-announce-mode]").forEach(function(b){
+b.addEventListener("click",function(){
+if(!currentUser||currentUser.id!==uid) return;
+dashAnnounceCtx.mode=b.getAttribute("data-announce-mode")==="short"
+? "short" : "fb";
+wrap.querySelectorAll("[data-announce-mode]").forEach(function(x){
+x.setAttribute("aria-pressed",
+x.getAttribute("data-announce-mode")===dashAnnounceCtx.mode
+? "true" : "false");
+});
+refreshDashAnnounce();
+});
+});
+wrap.querySelectorAll("[data-announce-copy]").forEach(function(b){
+b.addEventListener("click",function(){
+if(!currentUser||currentUser.id!==uid) return;
+var v=refreshDashAnnounce();
+if(!v||!v.ok){ toast("先把名額、截止日與品項填好，才能複製公告"); return; }
+var mode=b.getAttribute("data-announce-copy")==="short"? "short" : "fb";
+var a=promoArtistData(completed);
+var text=announceText(a,v.value,mode,{
+reviewCount:(stats&&typeof stats.review_count==="number")
+? stats.review_count : undefined,
+avg:(stats&&typeof stats.avg_rating==="number")
+? stats.avg_rating : undefined});
+copyShareText(text,mode==="short"
+? "LINE 短版公告已複製，貼到 LINE 或限動就能招客"
+: "FB 長版公告已複製，貼到 FB 再附招客圖卡就能開單");
+});
+});
+refreshDashAnnounce();
+}
 /* 招客圖卡新鮮度：預覽原本在概覽載入當下畫一次，之後改暱稱/風格
    （資料設定）、改價格、切接單狀態，若沒重進概覽，預覽與下載/分享/
    複製文案用的還是舊資料，貼回 FB 就招到錯的單。這裡讓預覽可隨時
@@ -16684,6 +17012,7 @@ fresh.innerHTML="圖卡現在寫的是："+escHtml(promoFreshSummary(a))
 : "。下載、分享、複製文案都會用這份最新資料。")
 +' <span class="wait">（'+hh+":"+mm+" 更新）</span>";
 }
+try{ if(typeof refreshDashAnnounce==="function") refreshDashAnnounce(); }catch(e){}
 if(a.coverUrl&&dashPromoCover.url!==a.coverUrl){
 var img=new Image(); img.crossOrigin="anonymous";
 img.onload=function(){
@@ -16971,7 +17300,7 @@ return '<div class="panel dash-share"><h3>分享我的委託頁</h3>'
 +'<button type="button" class="btn btn-blue" data-promo-download>下載招客圖卡</button>'
 +'<button type="button" class="btn btn-ink" data-promo-share>分享圖卡＋文案</button>'
 +'<button type="button" class="btn btn-ink" data-promo-copy>複製 FB 貼文文案</button>'
-+'</div></div></div>';
++'</div>'+dashAnnounceHtml()+'</div></div>';
 }
 /* 買家給你的評價：概覽原本只有平均分，看不到留言。
    評價公開顯示在作品集，這裡讓繪師自己也看得到最近幾則。
@@ -17364,6 +17693,7 @@ var a=refreshDashPromo("copy");
 if(a) copyShareText(promoPostText(a),
 "FB 貼文文案已複製（最新價格與接單狀態），貼上再附招客圖卡就能發文");
 });
+bindDashAnnounce(box,completed,stats,promoUid);
 }
 var reviewSpotUid=currentUser? currentUser.id : null;
 var reviewSpotGuard=function(){ return currentUser && currentUser.id===reviewSpotUid; };

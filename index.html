@@ -6246,6 +6246,7 @@ return est.days<=limit? 0 : 2;
    還要自己記著重打；三筆講一次，委託時自動帶著走。 */
 var favPendingPick=null;
 var favPickCardId=null;
+var giftPickCardId=null;
 function favPickCards(){
 try{ return ((typeof charCardsLoad==="function")? charCardsLoad() : []).filter(function(c){ return /^[A-Za-z0-9_-]+$/.test(c.id); }); }
 catch(e){ return []; }
@@ -8396,6 +8397,7 @@ return '<div class="gift-plan-row"><b>送給「'+escHtml(g.to)+'」'
 var near=giftPlans.filter(function(g){ var d=giftPlanDaysOf(g); return d>=0&&d<=45; })[0];
 if(!near) return "";
 var nd=giftPlanDaysOf(near),out="",coopKeys=[];
+try{ out+=giftPickCardHtml(); }catch(e){}
 if(logged&&homeReturnOrders.uid===currentUser.id
 &&homeReturnOrders.state==="ok"&&homeReturnOrders.counts){
 out+=giftCoopHtml(near,nd,homeReturnOrders.counts.coop||[],favIds);
@@ -8570,12 +8572,21 @@ renderHomeReturn();
 toast("送禮計畫完成，驚喜送出去了");
 });
 });
+grid.querySelectorAll("[data-gift-pick-card]").forEach(function(b){
+b.addEventListener("click",function(){
+var id=b.getAttribute("data-gift-pick-card");
+giftPickCardId=(giftPickCardId===id)? null : id;
+renderHomeReturn();
+var again=grid.querySelector('[data-gift-pick-card="'+id+'"]');
+if(again) again.focus();
+});
+});
 grid.querySelectorAll("[data-gift-artist]").forEach(function(b){
 b.addEventListener("click",function(){
 var key=b.getAttribute("data-gift-artist");
 var a=ARTISTS.filter(function(x){ return favKeyOf(x)===key; })[0];
 if(!a) return;
-giftPendingPlan={planId:b.getAttribute("data-gift-plan"),artistKey:key};
+giftPendingPlan={planId:b.getAttribute("data-gift-plan"),artistKey:key,cardId:giftPickCardId};
 openArtistPage(a);
 });
 });
@@ -12384,6 +12395,60 @@ var GIFT_PLANS_MAX=12;
    依交稿推估排「趕得上」在前；點下去先進店面（流程不變），
    進下單頁時計畫自動帶入需求小幫手，不用重打、不自動送出。 */
 var giftPendingPlan=null;
+/* 送禮推薦 × 角色設定卡：首頁送禮卡先選一張設定卡，點推薦繪師
+   先進店面（流程不變），進下單頁連送禮計畫與角色設定一起帶入
+   需求小幫手，不用重打、不自動送出；已填不同內容不覆蓋，卡已
+   不在裝置上誠實講明。FB 社團送禮委託連角色設定都要翻私訊重貼，
+   三筆講一次、帶著走。 */
+function giftPickSelCard(){
+try{
+var sel=favPickCards().filter(function(c){ return c.id===giftPickCardId; })[0]||null;
+if(!sel) giftPickCardId=null;
+return sel;
+}catch(e){ return null; }
+}
+function giftPickCardHtml(){
+try{
+var cards=favPickCards(), sel=giftPickSelCard();
+if(!cards.length) return '<p class="gift-fav-note">還沒有角色設定卡？進下單頁在需求小幫手存一張，下次送禮推薦就能連角色設定一起帶，不用重打。</p>';
+return '<p class="gift-fav-note">順便帶角色設定卡（可選）：選一張，再點下面任一推薦繪師的「看店面委託」，進下單頁會連送禮計畫與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。</p>'
++'<div class="fav-pick-cards" role="group" aria-label="送禮推薦順便帶角色設定卡">'
++cards.map(function(c){
+return '<button type="button" class="fav-pick-card-btn" data-gift-pick-card="'+escHtml(c.id)+'"'
++' aria-pressed="'+(sel&&c.id===sel.id? "true" : "false")+'">設定卡「'+escHtml(c.name)+'」</button>';
+}).join("")+'</div>';
+}catch(e){ return ""; }
+}
+function giftPickBtnLabel(){
+var sel=giftPickSelCard();
+return sel? '帶設定卡「'+escHtml(sel.name)+'」看店面委託' : '看店面委託';
+}
+function giftPickCardApply(prefix,cardId){
+var h=(typeof reqHelpers!=="undefined")? reqHelpers[prefix] : null;
+if(!h||typeof cardId!=="string"||!cardId||cardId.length>40) return false;
+var card=favPickCards().filter(function(c){ return c.id===cardId; })[0]||null;
+var msg,ok=false;
+if(!card) msg="已帶入送禮計畫；設定卡已不在這台裝置，沒有帶入，角色設定再補上就好";
+else{
+var clash=(h.inputs.look.value.trim()&&h.inputs.look.value.trim()!==card.look)
+||(h.inputs.ref.value.trim()&&h.inputs.ref.value.trim()!==card.ref)
+||(h.inputs.avoid.value.trim()&&h.inputs.avoid.value.trim()!==card.avoid);
+if(clash) msg="已帶入送禮計畫；設定卡「"+card.name+"」沒有覆蓋你已填的內容，可在需求小幫手手動帶入";
+else{
+h.inputs.look.value=card.look;
+h.inputs.ref.value=card.ref;
+h.inputs.avoid.value=card.avoid;
+if(h.charName) h.charName.value=card.name;
+reqSave(prefix); reqRefresh(prefix);
+msg="已帶入送禮計畫＋設定卡「"+card.name+"」到需求小幫手，檢查後自己送出，不會自動送出";
+ok=true;
+}
+}
+/* 延一拍顯示：進下單頁的通用 toast 在同步之後才跳，不延會被蓋掉，
+   使用者就看不到送禮計畫＋設定卡到底帶入了沒。 */
+setTimeout(function(){ toast(msg); },0);
+return ok;
+}
 function giftFavCandidates(days,favList,excludeKeys){
 var out=[];
 (favList||[]).forEach(function(a){
@@ -12426,7 +12491,7 @@ return '<div class="gift-fav-row"><b>'+escHtml(a.name||"繪師")+escHtml(verifie
 +'<span class="gift-fav-fit'+(c.fit===2? " late" : "")+'">'+fitTxt+'</span>'
 +'<span>'+escHtml(estTxt)+'</span>'
 +'<span>頭貼 '+NT(displayPrice(a,PACKAGES[0]))+' 起'+(a.subsidy95?'（95折後）':"")+'</span>'
-+'<button type="button" class="btn btn-blue btn-small" data-gift-artist="'+escHtml(favKeyOf(a))+'" data-gift-plan="'+escHtml(plan.id)+'">看店面委託</button>'
++'<button type="button" class="btn btn-blue btn-small" data-gift-artist="'+escHtml(favKeyOf(a))+'" data-gift-plan="'+escHtml(plan.id)+'">'+giftPickBtnLabel()+'</button>'
 +'</div>';
 }).join("");
 var more=cands.length>3? '<p class="gift-fav-note">收藏中接單的另外還有 '+(cands.length-3)+' 位，去找繪師的收藏清單看全部。</p>' : "";
@@ -12488,7 +12553,7 @@ return '<div class="gift-fav-row"><b>'+escHtml(a.name||"繪師")+escHtml(verifie
 +'<span>合作 '+c.count+' 次'+(typeName[c.latestType]? "・上次委託"+typeName[c.latestType] : "")+'</span>'
 +'<span>'+escHtml(estTxt)+'</span>'
 +(c.open? '<span>'+pkg.name+' '+NT(displayPrice(a,pkg))+' 起'+(a.subsidy95?'（95折後）':"")+'</span>'
-+'<button type="button" class="btn btn-blue btn-small" data-gift-artist="'+escHtml(favKeyOf(a))+'" data-gift-plan="'+escHtml(plan.id)+'">看店面委託</button>' : "")
++'<button type="button" class="btn btn-blue btn-small" data-gift-artist="'+escHtml(favKeyOf(a))+'" data-gift-plan="'+escHtml(plan.id)+'">'+giftPickBtnLabel()+'</button>' : "")
 +'</div>';
 }).join("");
 var more=cands.length>3? '<p class="gift-fav-note">合作過的另外還有 '+(cands.length-3)+' 位，在「我的委託」的合作過的繪師看全部。</p>' : "";
@@ -12753,8 +12818,10 @@ if(giftPendingPlan){
 var a=curArtist();
 if(a && favKeyOf(a)===giftPendingPlan.artistKey){
 var plan=giftPlansLoad().filter(function(g){ return g.id===giftPendingPlan.planId; })[0];
+var pendCardId=giftPendingPlan.cardId;
 giftPendingPlan=null;
-if(plan) giftPlanApply("chat",plan);
+if(plan){ giftPlanApply("chat",plan);
+if(pendCardId) giftPickCardApply("chat",pendCardId); }
 }
 }
 if(giftPendingFestival){
@@ -12901,7 +12968,7 @@ kill.push("sanbi-announce-remind-v1");
 try{ announceJustExtended=null; }catch(e){}
 giftPendingPlan=null;
 giftPendingFestival=null;
-try{ favPendingPick=null; favPickCardId=null; }catch(e){}
+try{ favPendingPick=null; favPickCardId=null; giftPickCardId=null; }catch(e){}
 kill.forEach(function(k){ localStorage.removeItem(k); });
 }catch(e){}
 Object.keys(reqHelpers).forEach(function(prefix){

@@ -443,6 +443,12 @@
   .fav-cheapest{background:#DFF3E4;color:#14532D;border:1.5px solid #14532D;
     border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
   .fav-price-diff{color:var(--sub);font-size:.88rem;font-weight:700}
+  .fav-budget-in{background:#DFF3E4;color:#14532D;border:1.5px solid #14532D;
+    border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
+  .fav-budget-over{background:#FDE8E0;color:#8A2A0B;border:1.5px solid #8A2A0B;
+    border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
+  .fav-over-toggle{min-height:48px;border:2px solid var(--ink);background:var(--paper);
+    color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer;margin:6px 0}
   .rank-fav{margin-top:6px;margin-left:8px}
   .saved-search-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;
     border-top:1.5px dashed var(--line)}
@@ -6170,6 +6176,20 @@ if(best===null||price<best) best=price;
 });
 return best;
 }
+/* 收藏比價 × 預算上限：先講好這次最多花多少，收藏清單只先給你
+   預算內接單中的繪師，超出的摺疊起來並講明最少超多少，點開才看。
+   FB 社團只能逐個私訊問價再自己記；三筆價格先講好，預算一設就
+   知道這次能委託誰。預算只存這台裝置，換品項沿用同一個上限
+   （比的是所選品項起價，95折名額以 95折後價計，公開只寫 95折）。 */
+var FAV_BUDGET_KEY="sanbi-fav-budget-v1";
+var FAV_BUDGETS=[0,300,500,1000,2000,3000,5000];
+var favOverOpen=false;
+function favBudgetCap(){
+try{
+var v=Math.floor(Number(localStorage.getItem(FAV_BUDGET_KEY))||0);
+return FAV_BUDGETS.indexOf(v)>0? v : 0;
+}catch(e){ return 0; }
+}
 /* 找繪師最上方的收藏清單：接單狀態一眼看完，直接看作品或委託他 */
 function renderFavStrip(){
 var strip=$("favStrip"); if(!strip) return;
@@ -6187,6 +6207,46 @@ var sortNote=favSort.source==="history"
 : favSort.source==="manual"
 ? "依你選的「"+favPkg.name+"」起價排序（接單中優先、便宜在前）。"
 : "選你想委託的品項，這裡就依起價排好（接單中優先、便宜在前），不用逐個問價。";
+var favBudget=favBudgetCap();
+var inList=favBudget? found.filter(function(a){ return displayPrice(a,favPkg)<=favBudget; }) : found;
+var overList=favBudget? found.filter(function(a){ return displayPrice(a,favPkg)>favBudget; }) : [];
+var openIn=inList.filter(function(a){ return a.status!=="closed"; }).length;
+var nearestOver=null;
+overList.forEach(function(a){
+if(a.status==="closed") return;
+var price=displayPrice(a,favPkg);
+if(nearestOver===null||price<nearestOver) nearestOver=price;
+});
+var budgetNote="";
+if(favBudget){
+budgetNote=openIn>0
+? "預算 "+NT(favBudget)+" 內：有 "+openIn+" 位接單中的收藏繪師「"+favPkg.name+"」起價在預算內"
++(overList.length? "；超出預算的 "+overList.length+" 位先摺疊在下面，點開看差多少。" : "，收藏裡沒有超出預算的。")
+: "預算 "+NT(favBudget)+" 內目前沒有接單中的收藏繪師「"+favPkg.name+"」起價在預算內"
++(nearestOver!==null? "；最接近的是 "+NT(nearestOver)+" 起，差 "+NT(nearestOver-favBudget)+"，點開下面看。" : "。");
+}
+function favRowHtml(a){
+var price=displayPrice(a,favPkg);
+return '<div class="fav-row" data-fav-row="'+escHtml(favKeyOf(a))+'">'
++'<span class="fav-name">'+escHtml(a.name)+'</span>'
+ +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)
++(favHasNewWork(a)?'<span class="fav-new">有新作品</span>':'')
++favChangesOf(a).map(function(c){ return '<span class="fav-change">✦ '+escHtml(c)+'</span>'; }).join("")
++(favChangesOf(a).length?'<button type="button" class="btn btn-ink btn-small fav-change-ack" data-fav-ack="'+escHtml(favKeyOf(a))+'">知道了</button>':'')
++'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
++'<span class="from-price">'+escHtml(favPkg.name)+' <b>'+NT(price)+'</b> 起'
++(a.subsidy95?' <span class="disc-note">95折後</span>':"")+'</span>'
++(favBudget&&price<=favBudget&&a.status!=="closed"? '<span class="fav-budget-in">預算內</span>' : '')
++(favBudget&&price>favBudget? '<span class="fav-budget-over">超出預算 '+NT(price-favBudget)+'</span>' : '')
++(a.status!=="closed"&&cheapest!==null&&price===cheapest
+? '<span class="fav-cheapest">收藏裡'+escHtml(favPkg.name)+'最便宜</span>'
+: a.status!=="closed"&&cheapest!==null&&price>cheapest
+? '<span class="fav-price-diff">比收藏最低高 '+NT(price-cheapest)+'</span>' : '')
++(dueEstimateText(a)? '<span class="fav-due">'+escHtml(dueEstimateText(a))+'</span>' : '')
++'<span class="fav-spacer"></span>'
++worksBtn(a)+commissionBtn(a)+favBtnHtml(a)+cmpBtnHtml(a)
++'</div>';
+}
 strip.hidden=false;
 strip.innerHTML='<h3>♥ 我收藏的繪師（'+favIds.length+'）</h3>'
 +'<p class="fav-note">'+watchSyncNote()+'真繪師上新作品、起價變便宜、等級上升或重新開放時，這裡會標出來（回到三筆才看得到）；先看他還接不接單，再決定委託。</p>'
@@ -6197,36 +6257,54 @@ return '<button type="button" class="fav-sort-btn" data-fav-pkg="'+escHtml(pk.id
 +' aria-pressed="'+(pk.id===favPkg.id?"true":"false")+'">'+escHtml(pk.name)+'</button>';
 }).join("")+'</div>'
 +'<p class="fav-note">'+escHtml(sortNote)+'</p>'
-+found.map(function(a){
-return '<div class="fav-row" data-fav-row="'+escHtml(favKeyOf(a))+'">'
-+'<span class="fav-name">'+escHtml(a.name)+'</span>'
- +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')+verifiedBadgeHtml(a)
-+(favHasNewWork(a)?'<span class="fav-new">有新作品</span>':'')
-+favChangesOf(a).map(function(c){ return '<span class="fav-change">✦ '+escHtml(c)+'</span>'; }).join("")
-+(favChangesOf(a).length?'<button type="button" class="btn btn-ink btn-small fav-change-ack" data-fav-ack="'+escHtml(favKeyOf(a))+'">知道了</button>':'')
-+'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
-+'<span class="from-price">'+escHtml(favPkg.name)+' <b>'+NT(displayPrice(a,favPkg))+'</b> 起'
-+(a.subsidy95?' <span class="disc-note">95折後</span>':"")+'</span>'
-+(a.status!=="closed"&&cheapest!==null&&displayPrice(a,favPkg)===cheapest
-? '<span class="fav-cheapest">收藏裡'+escHtml(favPkg.name)+'最便宜</span>'
-: a.status!=="closed"&&cheapest!==null&&displayPrice(a,favPkg)>cheapest
-? '<span class="fav-price-diff">比收藏最低高 '+NT(displayPrice(a,favPkg)-cheapest)+'</span>' : '')
-+(dueEstimateText(a)? '<span class="fav-due">'+escHtml(dueEstimateText(a))+'</span>' : '')
-+'<span class="fav-spacer"></span>'
-+worksBtn(a)+commissionBtn(a)+favBtnHtml(a)+cmpBtnHtml(a)
-+'</div>';
-}).join("")
++'<div class="fav-sort" role="group" aria-label="收藏清單預算上限">'
++'<span class="fav-sort-label">預算上限</span>'
++FAV_BUDGETS.map(function(v){
+return '<button type="button" class="fav-sort-btn" data-fav-budget="'+v+'"'
++' aria-pressed="'+(v===favBudget?"true":"false")+'">'+(v? NT(v) : "不限")+'</button>';
+}).join("")+'</div>'
++(budgetNote? '<p class="fav-note">'+escHtml(budgetNote)+'</p>' : '')
++inList.map(favRowHtml).join("")
++(overList.length
+? '<button type="button" class="fav-over-toggle" data-fav-over-toggle aria-expanded="'+(favOverOpen?"true":"false")+'">'
++(favOverOpen? "收起超出預算的 "+overList.length+" 位"
+: "顯示超出預算的 "+overList.length+" 位"+(nearestOver!==null? "（最少超 "+NT(nearestOver-favBudget)+"）" : ""))
++'</button>'
++(favOverOpen? overList.map(favRowHtml).join("") : "")
+: '')
 +(missing?'<p class="fav-note">另有 '+missing+' 位收藏的繪師目前不在列表裡（可能暫停公開，或資料還在載入），收藏紀錄還留著。</p>':"");
 strip.querySelectorAll("[data-fav-pkg]").forEach(function(btn){
 btn.addEventListener("click",function(){
 try{ localStorage.setItem(FAV_PKG_KEY,btn.getAttribute("data-fav-pkg")); }catch(e){}
+favOverOpen=false;
 renderFavStrip();
 var again=strip.querySelector('[data-fav-pkg="'+btn.getAttribute("data-fav-pkg")+'"]');
 if(again) again.focus();
 });
 });
+strip.querySelectorAll("[data-fav-budget]").forEach(function(btn){
+btn.addEventListener("click",function(){
+var v=btn.getAttribute("data-fav-budget");
+try{
+if(v==="0") localStorage.removeItem(FAV_BUDGET_KEY);
+else localStorage.setItem(FAV_BUDGET_KEY,v);
+}catch(e){}
+favOverOpen=false;
+renderFavStrip();
+var again=strip.querySelector('[data-fav-budget="'+v+'"]');
+if(again) again.focus();
+});
+});
+var overToggle=strip.querySelector("[data-fav-over-toggle]");
+if(overToggle) overToggle.addEventListener("click",function(){
+favOverOpen=!favOverOpen;
+renderFavStrip();
+var again=strip.querySelector("[data-fav-over-toggle]");
+if(again) again.focus();
+});
+var renderList=inList.concat(favOverOpen? overList : []);
 var rows=strip.querySelectorAll("[data-fav-row]");
-found.forEach(function(a,i){
+renderList.forEach(function(a,i){
 var row=rows[i];
 if(row){ bindWorks(row,a); bindCommission(row,a,favPkg.id); bindFav(row,a); bindCmp(row,a);
 var ack=row.querySelector("[data-fav-ack]");

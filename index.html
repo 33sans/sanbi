@@ -484,6 +484,17 @@
   .year-review-stats li:first-child{border-top:0;padding-top:0}
   .year-review-stats b{font-weight:900;white-space:nowrap}
   .home-return-card.year-review .btn{margin-top:0;border:2px solid #2b2118;min-height:44px}
+  /* 開單公告到期提醒：固定淺底島＋深字深框（深色模式加淺色外圈），
+     主字 #20212E/#FFF6E9=14.87:1、次字 #3D4157=9.37:1、警示 #9E2B1F=6.96:1 */
+  .home-return-card.announce-remind{background:#FFF6E9;color:#20212E;
+    border:2px solid #20212E}
+  @media (prefers-color-scheme:dark){
+    .home-return-card.announce-remind{box-shadow:0 0 0 2px #F2F3FA}}
+  .home-return-card.announce-remind h3{color:#20212E}
+  .home-return-card.announce-remind p{color:#3D4157}
+  .home-return-card.announce-remind p b{color:#9E2B1F}
+  .home-return-card.announce-remind .btn{margin-top:0;min-height:48px;
+    border:2px solid #20212E}
   .passport.queue-focus{box-shadow:0 0 0 3px var(--coral)}
   @media (max-width:760px){.home-return-grid{grid-template-columns:1fr}}
   /* 首頁即時榜：現在可委託、最快交稿，不用逐位私訊問排單 */
@@ -1517,6 +1528,11 @@
   .dash-announce .ann-btn.primary{background:#20212E;color:#FFF6E9}
   .dash-announce .ann-btn[aria-pressed="true"]{background:#20212E;color:#FFF6E9}
   .dash-announce .ann-btn[disabled]{opacity:.45;cursor:not-allowed}
+  .dash-announce .ann-remind{margin:12px 0 0;padding:12px 14px;
+    border:2px solid #9E2B1F;border-radius:12px;background:#FFFFFF;
+    color:#20212E;font-weight:700;line-height:1.65}
+  .dash-announce .ann-remind[hidden]{display:none}
+  .dash-announce .ann-remind b{color:#9E2B1F}
   .portfolio-foot .btn{min-height:44px}
   .dash-reviews{margin-top:20px}
   .dash-reviews h3{margin:0 0 4px}
@@ -8032,6 +8048,24 @@ abtn="看訂單／排單"; adash=true;
 }
 cards.push({h:"🎨 繪師待辦",p:abody,btn:abtn,go:"artist-dashboard",dashOrders:adash,dashOrderId:aorder});
 }
+/* 開單公告到期提醒：公告明天/今天截止或已截止時，首頁主動提醒續開，
+   不用繪師自己記日期；一鍵續開 7 天或這輪先不開（同截止日不再吵）。
+   只認真的存過的公告、暫停接單不催（announceReminderState 守衛）。 */
+var annRemind=null;
+try{ if(typeof announceReminderState==="function")
+annRemind=announceReminderState(); }catch(e){}
+if(annRemind){
+var annHtml='<p><b>'+escHtml(annRemind.headline)+'</b>。'
++escHtml(annRemind.body)+'</p>'
++'<div class="home-priority-foot">'
++'<button type="button" class="btn btn-blue btn-small" '
++'data-announce-remind-extend="7">一鍵續開 7 天</button>'
++'<button type="button" class="btn btn-ink btn-small" '
++'data-home-go="artist-dashboard">去後台改公告</button>'
++'<button type="button" class="btn btn-ink btn-small" '
++'data-announce-remind-dismiss="1">這輪先不開</button></div>';
+cards.push({h:"📣 開單公告快到期",html:annHtml,cls:"announce-remind"});
+}
 if(nyData) cards.push({h:"🎆 跨年專注約定",
 html:newYearPledgeHtml(nyData),cls:"year-review"});
 var yrData=null;
@@ -8162,6 +8196,23 @@ if(b.getAttribute("data-home-dash-orders")){
 try{ dashTab="orders"; }catch(e){}
 }
 showView(b.getAttribute("data-home-go"));
+});
+});
+grid.querySelectorAll("[data-announce-remind-extend]").forEach(function(b){
+b.addEventListener("click",function(){
+var r=null;
+try{ r=announceExtendSaved(Number(b.getAttribute(
+"data-announce-remind-extend"))||7); }catch(e){}
+if(!r){ toast("公告設定讀不到，先去繪師後台確認開單公告"); return; }
+renderHomeReturn();
+toast("已續開到 "+r.label+"，去繪師後台複製新公告貼出就能繼續招客");
+});
+});
+grid.querySelectorAll("[data-announce-remind-dismiss]").forEach(function(b){
+b.addEventListener("click",function(){
+try{ announceDismissReminder(); }catch(e){}
+renderHomeReturn();
+toast("好，這輪先不開；之後想開單，繪師後台的公告產生器隨時能改日期");
 });
 });
 grid.querySelectorAll("[data-gift-ics]").forEach(function(b){
@@ -12513,6 +12564,7 @@ if(k && k.indexOf("sanbi-req-")===0) kill.push(k);
 kill.push(CHAR_CARDS_KEY);
 kill.push("sanbi-gift-plans-v1");
 kill.push("sanbi-opening-announce-v1");
+kill.push("sanbi-announce-remind-v1");
 giftPendingPlan=null;
 giftPendingFestival=null;
 kill.forEach(function(k){ localStorage.removeItem(k); });
@@ -16929,6 +16981,81 @@ headline:"本輪開單・"+cfg.slots+" 個名額"+demoTxt,
 detail:announceDeadlineText(cfg)+"・"+pkgNames,
 summary:"本輪 "+cfg.slots+" 個名額・"+announceDeadlineText(cfg)};
 }
+/* 開單公告到期提醒：只認真的存過且合法的公告（預設範例不催），
+   明天/今天截止或已截止 30 天內才提醒；暫停接單不催（已知狀態時），
+   按「這輪先不開」只記這個截止日，改日期/續開後新一輪會再提醒。
+   提醒與續開都只動本機設定，不自動送出任何公告。 */
+var ANNOUNCE_REMIND_KEY="sanbi-announce-remind-v1";
+function announceOwnClosed(){
+try{
+if(typeof dashProfile!=="undefined"&&dashProfile&&currentUser
+&&dashProfile.user_id===currentUser.id)
+return !dashProfile.accepting;
+var own=ARTISTS.filter(function(x){
+return x.real&&currentUser&&x.userId===currentUser.id; })[0];
+if(own) return own.status==="closed";
+}catch(e){}
+return false;
+}
+function announceReminderState(today){
+if(!currentUser||!hasArtistProfile) return null;
+if(typeof ANNOUNCE_KEY!=="string") return null;
+var raw=announceSavedRaw();
+if(!raw) return null;
+var v=announceValidate(raw,today);
+if(!v.ok) return null;
+var cfg=v.value;
+if(cfg.daysLeft>1||cfg.daysLeft<-30) return null;
+try{
+if(localStorage.getItem(ANNOUNCE_REMIND_KEY)===cfg.deadline) return null;
+}catch(e){}
+if(announceOwnClosed()) return null;
+var dl=announceParseDate(cfg.deadline);
+var label=(dl.getMonth()+1)+"/"+dl.getDate();
+var kind=cfg.expired? "expired" : cfg.daysLeft===0? "today" : "tomorrow";
+var headline=cfg.expired
+? "你這輪開單公告已在 "+label+" 截止"
+: cfg.daysLeft===0
+? "你這輪開單公告今天（"+label+"）截止"
+: "你這輪開單公告明天（"+label+"）截止";
+var body="本輪 "+cfg.slots+" 個名額，貼出去的公告與圖卡寫的都是這個日期。"
++(cfg.expired
+? "想繼續接單就一鍵續開，公告與圖卡會同步新日期；這輪先休息也可以。"
+: "還想繼續接單就先續開，免得客人看到已截止的公告白跑一趟。");
+return {kind:kind,cfg:cfg,headline:headline,body:body,label:label};
+}
+function announceExtendDeadline(currentDeadline,days,today){
+today=today||announceToday();
+var base=new Date(today);
+var cur=announceParseDate(currentDeadline);
+if(cur&&cur>base) base=cur;
+base.setDate(base.getDate()+(Number(days)||7));
+var cap=new Date(today); cap.setDate(cap.getDate()+60);
+if(base>cap) base=cap;
+return announceDateStr(base);
+}
+function announceExtendSaved(days,today){
+if(!currentUser||!hasArtistProfile) return null;
+var raw=announceSavedRaw();
+if(!raw) return null;
+var v=announceValidate(raw,today);
+if(!v.ok) return null;
+var cfg=v.value;
+cfg.deadline=announceExtendDeadline(cfg.deadline,days,today);
+if(!announceSave(cfg)) return null;
+try{ localStorage.removeItem(ANNOUNCE_REMIND_KEY); }catch(e){}
+var dl=announceParseDate(cfg.deadline);
+return {cfg:cfg,deadline:cfg.deadline,
+label:(dl.getMonth()+1)+"/"+dl.getDate()};
+}
+function announceDismissReminder(){
+var raw=announceSavedRaw();
+if(!raw) return false;
+var v=announceValidate(raw);
+if(!v.ok) return false;
+try{ localStorage.setItem(ANNOUNCE_REMIND_KEY,v.value.deadline);
+return true; }catch(e){ return false; }
+}
 /* 公告文案：mode="fb" 長版、"short" LINE/限動短版。
    只用真資料：沒評價不寫、交稿推估不到就寫先聊天確認、不編日期。 */
 function announceText(a,rawCfg,mode,opts){
@@ -17022,7 +17149,13 @@ return '<div class="dash-announce" id="dashAnnounce">'
 +'" value="'+escHtml(cfg.note)+'" placeholder="例：這輪以 Q版與頭貼為主">'
 +'</label></div>'
 +'<fieldset class="ann-pkgs"><legend>可接品項</legend>'+pkgHtml+'</fieldset>'
++'<p class="ann-remind" id="announceRemind" role="status" hidden></p>'
 +'<p class="ann-status" id="announceStatus" aria-live="polite"></p>'
++'<div class="ann-row" role="group" aria-label="一鍵續開">'
++'<button type="button" class="ann-btn" data-announce-extend="7">'
++'一鍵續開 7 天</button>'
++'<button type="button" class="ann-btn" data-announce-extend="14">'
++'一鍵續開 14 天</button></div>'
 +'<div class="ann-row" role="group" aria-label="預覽版本">'
 +'<button type="button" class="ann-btn" data-announce-mode="fb" '
 +'aria-pressed="true">預覽 FB 長版</button>'
@@ -17068,6 +17201,8 @@ if(status){ status.className="ann-status err";
 status.textContent=v.errors.join("；")
 +"，改好才會存、才能複製，圖卡先不套用這組設定。"; }
 if(preview) preview.textContent="設定還沒填好，改好上方欄位就會即時預覽公告。";
+var remindBad=box.querySelector("#announceRemind");
+if(remindBad) remindBad.hidden=true;
 try{ syncPromoCardFromAnnounce(true); }catch(e){}
 return v;
 }
@@ -17090,6 +17225,23 @@ status.textContent=a.status==="closed"
 : ctx.touched
 ? "已存好（這台裝置），公告與上方圖卡同步帶名額、截止日與最新價格，複製貼出就能招客。"
 : "這是預設範例：改名額、截止日或品項後，公告與上方圖卡會同步；還沒改之前圖卡維持原樣。";
+}
+var remind=box.querySelector("#announceRemind");
+if(remind){
+var showRemind=ctx.touched&&a.status!=="closed"
+&&v.daysLeft<=1&&v.daysLeft>=-30;
+remind.hidden=!showRemind;
+if(showRemind){
+remind.innerHTML="";
+var rb=document.createElement("b");
+rb.textContent=v.expired? "這輪公告已截止："
+: v.daysLeft===0? "這輪公告今天截止：" : "這輪公告明天截止：";
+remind.appendChild(rb);
+remind.appendChild(document.createTextNode(
+"貼出去的公告與圖卡寫的都是這個日期。還想繼續接單，"
++"按下方「一鍵續開」就會同步新日期，再複製新公告貼出；"
++"這輪先休息就不用理它，首頁提醒也能按「這輪先不開」。"));
+}
 }
 try{ syncPromoCardFromAnnounce(false); }catch(e){}
 return v;
@@ -17119,6 +17271,24 @@ x.getAttribute("data-announce-mode")===dashAnnounceCtx.mode
 ? "true" : "false");
 });
 refreshDashAnnounce();
+});
+});
+wrap.querySelectorAll("[data-announce-extend]").forEach(function(b){
+b.addEventListener("click",function(){
+if(!currentUser||currentUser.id!==uid) return;
+var dlEl=wrap.querySelector("#announceDeadline");
+if(!dlEl) return;
+var days=Number(b.getAttribute("data-announce-extend"))||7;
+dlEl.value=announceExtendDeadline(dlEl.value,days);
+if(dashAnnounceCtx&&dashAnnounceCtx.uid===uid)
+dashAnnounceCtx.touched=true;
+try{ localStorage.removeItem(ANNOUNCE_REMIND_KEY); }catch(e){}
+var v=refreshDashAnnounce();
+if(v&&v.ok){
+var dl=announceParseDate(v.value.deadline);
+toast("已續開到 "+(dl.getMonth()+1)+"/"+dl.getDate()
++"，公告與圖卡已同步新日期，複製貼出就能繼續招客");
+}else toast("先把名額與品項填好，才能續開公告");
 });
 });
 wrap.querySelectorAll("[data-announce-copy]").forEach(function(b){

@@ -447,6 +447,12 @@
     border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
   .fav-budget-over{background:#FDE8E0;color:#8A2A0B;border:1.5px solid #8A2A0B;
     border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
+  .fav-due-fit{background:#DFF3E4;color:#14532D;border:1.5px solid #14532D;
+    border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
+  .fav-due-late{background:#FDE8E0;color:#8A2A0B;border:1.5px solid #8A2A0B;
+    border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
+  .fav-due-unknown{background:#FFF3D6;color:#6B4A00;border:1.5px solid #6B4A00;
+    border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
   .fav-over-toggle{min-height:48px;border:2px solid var(--ink);background:var(--paper);
     color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer;margin:6px 0}
   .rank-fav{margin-top:6px;margin-left:8px}
@@ -6190,6 +6196,25 @@ var v=Math.floor(Number(localStorage.getItem(FAV_BUDGET_KEY))||0);
 return FAV_BUDGETS.indexOf(v)>0? v : 0;
 }catch(e){ return 0; }
 }
+/* 收藏預算 × 希望交稿期限：買家常同時卡預算和日期（送禮、活動用圖），
+   FB 社團要逐位私訊問價又問排單；三筆收藏清單再加一個期限切換，
+   預算內且依排單推估趕得上的排前面並標出來，趕不上/日程未載入
+   誠實標示不假裝。期限只存這台裝置，與預算、品項可自由組合。 */
+var FAV_DUE_KEY="sanbi-fav-due-v1";
+var FAV_DUES=[0,7,14,30,60];
+function favDueLimit(){
+try{
+var v=Math.floor(Number(localStorage.getItem(FAV_DUE_KEY))||0);
+return FAV_DUES.indexOf(v)>0? v : 0;
+}catch(e){ return 0; }
+}
+function favDueClass(a,limit){
+if(!limit) return -1;
+if(a.status==="closed") return 3;
+var est=dueEstimateFor(a);
+if(!est) return 1;
+return est.days<=limit? 0 : 2;
+}
 /* 找繪師最上方的收藏清單：接單狀態一眼看完，直接看作品或委託他 */
 function renderFavStrip(){
 var strip=$("favStrip"); if(!strip) return;
@@ -6225,6 +6250,35 @@ budgetNote=openIn>0
 : "預算 "+NT(favBudget)+" 內目前沒有接單中的收藏繪師「"+favPkg.name+"」起價在預算內"
 +(nearestOver!==null? "；最接近的是 "+NT(nearestOver)+" 起，差 "+NT(nearestOver-favBudget)+"，點開下面看。" : "。");
 }
+var favDue=favDueLimit();
+function favDuePartition(list){
+if(!favDue) return list;
+return list.map(function(a,i){ return {a:a,i:i,c:favDueClass(a,favDue)}; })
+.sort(function(x,y){ return x.c-y.c || x.i-y.i; })
+.map(function(x){ return x.a; });
+}
+inList=favDuePartition(inList);
+overList=favDuePartition(overList);
+var dueNote="";
+if(favDue){
+var dualFit=found.filter(function(a){
+return a.status!=="closed"&&favDueClass(a,favDue)===0
+&&(!favBudget||displayPrice(a,favPkg)<=favBudget); }).length;
+var fastest=null;
+found.forEach(function(a){
+if(a.status==="closed") return;
+if(favBudget&&displayPrice(a,favPkg)>favBudget) return;
+var est=dueEstimateFor(a);
+if(est&&(fastest===null||est.days<fastest)) fastest=est.days;
+});
+dueNote=dualFit>0
+? (favBudget? "預算 "+NT(favBudget)+" 內、"+favDue+" 天內交稿：有 "+dualFit+" 位收藏繪師兩個條件都符合，排在最前面。"
+: favDue+" 天內交稿：有 "+dualFit+" 位接單中的收藏繪師依排單推估趕得上，排在最前面。")
+: (favBudget? "預算 "+NT(favBudget)+" 內、"+favDue+" 天內交稿目前沒有兩個條件都符合的收藏繪師"
+: favDue+" 天內交稿目前沒有依排單推估趕得上的收藏繪師")
++(fastest!==null? "；"+(favBudget? "預算內" : "")+"最快的一位推估約 "+fastest+" 天後交稿，把期限放寬或預算調高再看。"
+: "；接單中繪師的日程還沒載入，無法推估，先進店面用聊天確認排單。");
+}
 function favRowHtml(a){
 var price=displayPrice(a,favPkg);
 return '<div class="fav-row" data-fav-row="'+escHtml(favKeyOf(a))+'">'
@@ -6238,6 +6292,14 @@ return '<div class="fav-row" data-fav-row="'+escHtml(favKeyOf(a))+'">'
 +(a.subsidy95?' <span class="disc-note">95折後</span>':"")+'</span>'
 +(favBudget&&price<=favBudget&&a.status!=="closed"? '<span class="fav-budget-in">預算內</span>' : '')
 +(favBudget&&price>favBudget? '<span class="fav-budget-over">超出預算 '+NT(price-favBudget)+'</span>' : '')
++(function(){
+if(!favDue||a.status==="closed") return '';
+var est=dueEstimateFor(a);
+if(!est) return '<span class="fav-due-unknown">日程未載入，交稿時間待確認</span>';
+return est.days<=favDue
+? '<span class="fav-due-fit">'+favDue+' 天內趕得上（推估約 '+est.days+' 天）</span>'
+: '<span class="fav-due-late">推估約 '+est.days+' 天，趕不上 '+favDue+' 天</span>';
+})()
 +(a.status!=="closed"&&cheapest!==null&&price===cheapest
 ? '<span class="fav-cheapest">收藏裡'+escHtml(favPkg.name)+'最便宜</span>'
 : a.status!=="closed"&&cheapest!==null&&price>cheapest
@@ -6264,6 +6326,13 @@ return '<button type="button" class="fav-sort-btn" data-fav-budget="'+v+'"'
 +' aria-pressed="'+(v===favBudget?"true":"false")+'">'+(v? NT(v) : "不限")+'</button>';
 }).join("")+'</div>'
 +(budgetNote? '<p class="fav-note">'+escHtml(budgetNote)+'</p>' : '')
++'<div class="fav-sort" role="group" aria-label="收藏清單希望交稿期限">'
++'<span class="fav-sort-label">希望交稿</span>'
++FAV_DUES.map(function(v){
+return '<button type="button" class="fav-sort-btn" data-fav-due="'+v+'"'
++' aria-pressed="'+(v===favDue?"true":"false")+'">'+(v? v+" 天內" : "不限")+'</button>';
+}).join("")+'</div>'
++(dueNote? '<p class="fav-note">'+escHtml(dueNote)+'</p>' : '')
 +inList.map(favRowHtml).join("")
 +(overList.length
 ? '<button type="button" class="fav-over-toggle" data-fav-over-toggle aria-expanded="'+(favOverOpen?"true":"false")+'">'
@@ -6292,6 +6361,18 @@ else localStorage.setItem(FAV_BUDGET_KEY,v);
 favOverOpen=false;
 renderFavStrip();
 var again=strip.querySelector('[data-fav-budget="'+v+'"]');
+if(again) again.focus();
+});
+});
+strip.querySelectorAll("[data-fav-due]").forEach(function(btn){
+btn.addEventListener("click",function(){
+var v=btn.getAttribute("data-fav-due");
+try{
+if(v==="0") localStorage.removeItem(FAV_DUE_KEY);
+else localStorage.setItem(FAV_DUE_KEY,v);
+}catch(e){}
+renderFavStrip();
+var again=strip.querySelector('[data-fav-due="'+v+'"]');
 if(again) again.focus();
 });
 });

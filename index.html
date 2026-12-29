@@ -455,6 +455,13 @@
     border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
   .fav-over-toggle{min-height:48px;border:2px solid var(--ink);background:var(--paper);
     color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer;margin:6px 0}
+  /* 收藏雙條件一鍵帶入卡：固定淺底島＋深色外框，深色模式加淺色外圈 */
+  .fav-pick-card{background:#FFF6E9;color:#1D2A4A;border:2px solid #1D2A4A;
+    border-radius:var(--radius);padding:14px 16px;margin:10px 0}
+  .fav-pick-card b{font-size:1.02rem}
+  .fav-pick-card p{color:#3E4A6B;margin:6px 0 10px;font-size:.92rem}
+  .fav-pick-card .btn{min-height:48px}
+  @media (prefers-color-scheme:dark){.fav-pick-card{outline:2px solid #FFF6E9;outline-offset:2px}}
   .rank-fav{margin-top:6px;margin-left:8px}
   .saved-search-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;
     border-top:1.5px dashed var(--line)}
@@ -6216,6 +6223,36 @@ var est=dueEstimateFor(a);
 if(!est) return 1;
 return est.days<=limit? 0 : 2;
 }
+/* 收藏雙條件 × 一鍵帶入：預算＋期限都符合的第一位，品項與希望
+   交稿日期直接帶進需求小幫手，不用進店面後再重講一次。預算是
+   買家自己的條件，不寫給繪師；草稿只填表單、不自動送出，換
+   繪師/換帳號作廢。FB 社團連問價問排單都要逐位私訊，條件講好
+   還要自己記著重打；三筆講一次，委託時自動帶著走。 */
+var favPendingPick=null;
+function favPickDateStr(days){
+var d=new Date(); d.setDate(d.getDate()+days);
+function z(n){ return (n<10?"0":"")+n; }
+return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate());
+}
+function favPickApply(prefix,pick){
+var h=(typeof reqHelpers!=="undefined")? reqHelpers[prefix] : null;
+if(!h||!pick) return false;
+if(FAV_DUES.indexOf(pick.days)<=0) return false;
+if(typeof pick.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(pick.date)) return false;
+h.deadline.value="有特定日期（寫在其他補充）";
+var line="希望交稿日期："+pick.date+" 前（我在收藏清單選了 "+pick.days+" 天內，依排單推估趕得上；實際排單再麻煩你確認）";
+var extra=h.inputs.extra, appended=false;
+if(extra.value.indexOf(pick.date)>=0) appended=true;
+else if((extra.value? extra.value.length+1 : 0)+line.length<=600){
+extra.value=extra.value? extra.value+"\n"+line : line;
+appended=true;
+}
+reqSave(prefix); reqRefresh(prefix);
+toast(appended
+? "已帶入希望交稿日期 "+pick.date+" 到需求小幫手（預算沒有寫給繪師），檢查後自己送出"
+: "希望交稿時間已帶入，但其他補充太長塞不下日期 "+pick.date+"，記得自己補上");
+return true;
+}
 /* 找繪師最上方的收藏清單：接單狀態一眼看完，直接看作品或委託他 */
 function renderFavStrip(){
 var strip=$("favStrip"); if(!strip) return;
@@ -6280,6 +6317,11 @@ dueNote=dualFit>0
 +(fastest!==null? "；"+(favBudget? "預算內" : "")+"最快的一位推估約 "+fastest+" 天後交稿，把期限放寬或預算調高再看。"
 : "；接單中繪師的日程還沒載入，無法推估，先進店面用聊天確認排單。");
 }
+var favPickArtist=null;
+if(favBudget&&favDue){
+favPickArtist=inList.filter(function(a){
+return a.status!=="closed"&&favDueClass(a,favDue)===0; })[0]||null;
+}
 function favRowHtml(a){
 var price=displayPrice(a,favPkg);
 return '<div class="fav-row" data-fav-row="'+escHtml(favKeyOf(a))+'">'
@@ -6334,6 +6376,16 @@ return '<button type="button" class="fav-sort-btn" data-fav-due="'+v+'"'
 +' aria-pressed="'+(v===favDue?"true":"false")+'">'+(v? v+" 天內" : "不限")+'</button>';
 }).join("")+'</div>'
 +(dueNote? '<p class="fav-note">'+escHtml(dueNote)+'</p>' : '')
++(favPickArtist? (function(){
+var est=dueEstimateFor(favPickArtist);
+return '<div class="fav-pick-card"><b>✅ 雙條件符合第一位：'+escHtml(favPickArtist.name)
++(favPickArtist.real? "" : "（示範繪師）")+'</b>'
++'<p>'+escHtml(favPkg.name)+' '+NT(displayPrice(favPickArtist,favPkg))+' 起'
++(favPickArtist.subsidy95? "（95折後）" : "")
++'，在預算 '+NT(favBudget)+' 內；依排單推估約 '+(est? est.days : "—")+' 天交稿，趕得上 '+favDue+' 天。'
++'點下面先進店面看作品，進下單頁會自動帶入品項與希望交稿日期到需求小幫手；預算不會寫給繪師，也不會自動送出。</p>'
++'<button type="button" class="btn btn-blue" data-fav-pick>用這個條件委託他</button></div>';
+})() : '')
 +inList.map(favRowHtml).join("")
 +(overList.length
 ? '<button type="button" class="fav-over-toggle" data-fav-over-toggle aria-expanded="'+(favOverOpen?"true":"false")+'">'
@@ -6383,6 +6435,11 @@ favOverOpen=!favOverOpen;
 renderFavStrip();
 var again=strip.querySelector("[data-fav-over-toggle]");
 if(again) again.focus();
+});
+var pickBtn=strip.querySelector("[data-fav-pick]");
+if(pickBtn&&favPickArtist) pickBtn.addEventListener("click",function(){
+openArtistPage(favPickArtist,{pkgId:favPkg.id,
+favPick:{artistKey:favKeyOf(favPickArtist),days:favDue,date:favPickDateStr(favDue)}});
 });
 var renderList=inList.concat(favOverOpen? overList : []);
 var rows=strip.querySelectorAll("[data-fav-row]");
@@ -10104,6 +10161,10 @@ function openArtistPage(a,opts){
  pageArtist=a;
  pageWorkFilter="all"; /* 換繪師/重開詳細頁，作品牆篩選回到全部 */
  pagePendingPkg=opts.pkgId||null;
+ try{
+  if(opts.favPick&&opts.favPick.artistKey===favKeyOf(a)) favPendingPick=opts.favPick;
+  else if(favPendingPick&&favPendingPick.artistKey!==favKeyOf(a)) favPendingPick=null;
+ }catch(e){}
  pageAlbums=null; pageReviews=null; pageReviewState="ok"; pageFlatWorks=[];
  var seq=++pageSeq;
  try{ markFavWorksSeen(a); }catch(e){}
@@ -12642,6 +12703,13 @@ var fest=giftPendingFestival; giftPendingFestival=null;
 festivalApply("chat",fest);
 }
 }
+if(typeof favPendingPick!=="undefined"&&favPendingPick){
+var pa=curArtist();
+if(pa && favKeyOf(pa)===favPendingPick.artistKey){
+var pick=favPendingPick; favPendingPick=null;
+favPickApply("chat",pick);
+}
+}
 }catch(e){}
 }
 function reqHelperSyncMchat(){ reqLoad("mchat"); }
@@ -12772,6 +12840,7 @@ kill.push("sanbi-announce-remind-v1");
 try{ announceJustExtended=null; }catch(e){}
 giftPendingPlan=null;
 giftPendingFestival=null;
+try{ favPendingPick=null; }catch(e){}
 kill.forEach(function(k){ localStorage.removeItem(k); });
 }catch(e){}
 Object.keys(reqHelpers).forEach(function(prefix){

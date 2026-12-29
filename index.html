@@ -6247,6 +6247,7 @@ return est.days<=limit? 0 : 2;
 var favPendingPick=null;
 var favPickCardId=null;
 var giftPickCardId=null;
+var festivalPickCardId=null;
 function favPickCards(){
 try{ return ((typeof charCardsLoad==="function")? charCardsLoad() : []).filter(function(c){ return /^[A-Za-z0-9_-]+$/.test(c.id); }); }
 catch(e){ return []; }
@@ -7544,6 +7545,7 @@ var cands=festRes.list;
 if(!cands.length){
 html+='<p class="gift-fav-note">目前沒有接單中的繪師可列，先去找繪師看看，別讓節日禮物遲到。</p>';
 }else{
+try{ html+=giftPickCardHtml("festival"); }catch(e){}
 html+='<div class="gift-fav-box"><h4>🎨 接單中的繪師，誰趕得上'+escHtml(near.name)+'？</h4>'
 +'<p class="gift-fav-note">依現在委託的交稿推估排序，趕得上的排前面'
 +(festRes.hasRel? '；同樣趕得上時，你合作過、收藏過的人排在前面，熟人不用重新找、不用重新問價' : '')
@@ -7564,7 +7566,7 @@ return '<div class="gift-fav-row"><b>'+escHtml(a.name||"繪師")+escHtml(verifie
 +'<span>頭貼 '+NT(displayPrice(a,PACKAGES[0]))+' 起'+(a.subsidy95?'（95折後）':"")+'</span>'
 +'<button type="button" class="btn btn-blue btn-small" data-festival-artist="'+escHtml(favKeyOf(a))
 +'" data-festival-date="'+escHtml(near.date)+'" data-festival-name="'+escHtml(near.name)+'"'
-+(nearSaved? ' data-festival-plan="'+escHtml(nearSaved.id)+'"' : "")+'>看店面委託</button>'
++(nearSaved? ' data-festival-plan="'+escHtml(nearSaved.id)+'"' : "")+'>'+giftPickBtnLabel("festival")+'</button>'
 +'</div>';
 }).join("")
 +(cands.length>3? '<p class="gift-fav-note">接單中的另外還有 '+(cands.length-3)+' 位，去找繪師看全部。</p>' : "")
@@ -8581,6 +8583,15 @@ var again=grid.querySelector('[data-gift-pick-card="'+id+'"]');
 if(again) again.focus();
 });
 });
+grid.querySelectorAll("[data-festival-pick-card]").forEach(function(b){
+b.addEventListener("click",function(){
+var id=b.getAttribute("data-festival-pick-card");
+festivalPickCardId=(festivalPickCardId===id)? null : id;
+renderHomeReturn();
+var again=grid.querySelector('[data-festival-pick-card="'+id+'"]');
+if(again) again.focus();
+});
+});
 grid.querySelectorAll("[data-gift-artist]").forEach(function(b){
 b.addEventListener("click",function(){
 var key=b.getAttribute("data-gift-artist");
@@ -8602,10 +8613,11 @@ var key=b.getAttribute("data-festival-artist");
 var a=ARTISTS.filter(function(x){ return favKeyOf(x)===key; })[0];
 if(!a) return;
 var savedPlanId=b.getAttribute("data-festival-plan");
-if(savedPlanId){ giftPendingPlan={planId:savedPlanId,artistKey:key};
+if(savedPlanId){ giftPendingPlan={planId:savedPlanId,artistKey:key,cardId:festivalPickCardId};
 giftPendingFestival=null; }
-else giftPendingFestival={date:b.getAttribute("data-festival-date"),
-name:b.getAttribute("data-festival-name")||"節日",artistKey:key};
+else{ giftPendingPlan=null;
+giftPendingFestival={date:b.getAttribute("data-festival-date"),
+name:b.getAttribute("data-festival-name")||"節日",artistKey:key,cardId:festivalPickCardId}; }
 openArtistPage(a);
 });
 });
@@ -12395,52 +12407,57 @@ var GIFT_PLANS_MAX=12;
    依交稿推估排「趕得上」在前；點下去先進店面（流程不變），
    進下單頁時計畫自動帶入需求小幫手，不用重打、不自動送出。 */
 var giftPendingPlan=null;
-/* 送禮推薦 × 角色設定卡：首頁送禮卡先選一張設定卡，點推薦繪師
-   先進店面（流程不變），進下單頁連送禮計畫與角色設定一起帶入
-   需求小幫手，不用重打、不自動送出；已填不同內容不覆蓋，卡已
-   不在裝置上誠實講明。FB 社團送禮委託連角色設定都要翻私訊重貼，
-   三筆講一次、帶著走。 */
-function giftPickSelCard(){
+/* 送禮/節日推薦 × 角色設定卡：首頁送禮卡或節日檔期卡先選一張
+   設定卡（兩處選擇各自獨立、互不干擾），點推薦繪師先進店面
+   （流程不變），進下單頁連送禮計畫/節日送達日與角色設定一起
+   帶入需求小幫手，不用重打、不自動送出；已填不同內容不覆蓋，
+   卡已不在裝置上誠實講明。FB 社團送禮委託連角色設定都要翻私訊
+   重貼，三筆講一次、帶著走。 */
+function pickSelCard(kind){
 try{
-var sel=favPickCards().filter(function(c){ return c.id===giftPickCardId; })[0]||null;
-if(!sel) giftPickCardId=null;
+var id=(kind==="festival")? festivalPickCardId : giftPickCardId;
+var sel=favPickCards().filter(function(c){ return c.id===id; })[0]||null;
+if(!sel){ if(kind==="festival") festivalPickCardId=null; else giftPickCardId=null; }
 return sel;
 }catch(e){ return null; }
 }
-function giftPickCardHtml(){
+function giftPickSelCard(){ return pickSelCard(); }
+function giftPickCardHtml(kind){
 try{
-var cards=favPickCards(), sel=giftPickSelCard();
-if(!cards.length) return '<p class="gift-fav-note">還沒有角色設定卡？進下單頁在需求小幫手存一張，下次送禮推薦就能連角色設定一起帶，不用重打。</p>';
-return '<p class="gift-fav-note">順便帶角色設定卡（可選）：選一張，再點下面任一推薦繪師的「看店面委託」，進下單頁會連送禮計畫與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。</p>'
-+'<div class="fav-pick-cards" role="group" aria-label="送禮推薦順便帶角色設定卡">'
+var fest=(kind==="festival");
+var cards=favPickCards(), sel=pickSelCard(kind);
+if(!cards.length) return '<p class="gift-fav-note">還沒有角色設定卡？進下單頁在需求小幫手存一張，下次'+(fest? "節日" : "送禮")+'推薦就能連角色設定一起帶，不用重打。</p>';
+return '<p class="gift-fav-note">順便帶角色設定卡（可選）：選一張，再點下面任一推薦繪師的「看店面委託」，進下單頁會連'+(fest? "節日送達日" : "送禮計畫")+'與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。</p>'
++'<div class="fav-pick-cards" role="group" aria-label="'+(fest? "節日" : "送禮")+'推薦順便帶角色設定卡">'
 +cards.map(function(c){
-return '<button type="button" class="fav-pick-card-btn" data-gift-pick-card="'+escHtml(c.id)+'"'
+return '<button type="button" class="fav-pick-card-btn" '+(fest? "data-festival-pick-card" : "data-gift-pick-card")+'="'+escHtml(c.id)+'"'
 +' aria-pressed="'+(sel&&c.id===sel.id? "true" : "false")+'">設定卡「'+escHtml(c.name)+'」</button>';
 }).join("")+'</div>';
 }catch(e){ return ""; }
 }
-function giftPickBtnLabel(){
-var sel=giftPickSelCard();
+function giftPickBtnLabel(kind){
+var sel=pickSelCard(kind);
 return sel? '帶設定卡「'+escHtml(sel.name)+'」看店面委託' : '看店面委託';
 }
-function giftPickCardApply(prefix,cardId){
+function giftPickCardApply(prefix,cardId,lead){
 var h=(typeof reqHelpers!=="undefined")? reqHelpers[prefix] : null;
 if(!h||typeof cardId!=="string"||!cardId||cardId.length>40) return false;
+if(typeof lead!=="string"||!lead) lead="已帶入送禮計畫";
 var card=favPickCards().filter(function(c){ return c.id===cardId; })[0]||null;
 var msg,ok=false;
-if(!card) msg="已帶入送禮計畫；設定卡已不在這台裝置，沒有帶入，角色設定再補上就好";
+if(!card) msg=lead+"；設定卡已不在這台裝置，沒有帶入，角色設定再補上就好";
 else{
 var clash=(h.inputs.look.value.trim()&&h.inputs.look.value.trim()!==card.look)
 ||(h.inputs.ref.value.trim()&&h.inputs.ref.value.trim()!==card.ref)
 ||(h.inputs.avoid.value.trim()&&h.inputs.avoid.value.trim()!==card.avoid);
-if(clash) msg="已帶入送禮計畫；設定卡「"+card.name+"」沒有覆蓋你已填的內容，可在需求小幫手手動帶入";
+if(clash) msg=lead+"；設定卡「"+card.name+"」沒有覆蓋你已填的內容，可在需求小幫手手動帶入";
 else{
 h.inputs.look.value=card.look;
 h.inputs.ref.value=card.ref;
 h.inputs.avoid.value=card.avoid;
 if(h.charName) h.charName.value=card.name;
 reqSave(prefix); reqRefresh(prefix);
-msg="已帶入送禮計畫＋設定卡「"+card.name+"」到需求小幫手，檢查後自己送出，不會自動送出";
+msg=lead+"＋設定卡「"+card.name+"」到需求小幫手，檢查後自己送出，不會自動送出";
 ok=true;
 }
 }
@@ -12829,6 +12846,8 @@ var fa=curArtist();
 if(fa && favKeyOf(fa)===giftPendingFestival.artistKey){
 var fest=giftPendingFestival; giftPendingFestival=null;
 festivalApply("chat",fest);
+if(fest.cardId) giftPickCardApply("chat",fest.cardId,
+"已帶入"+(fest.name||"節日")+"送禮委託（"+fest.date+"）");
 }
 }
 if(typeof favPendingPick!=="undefined"&&favPendingPick){
@@ -12968,7 +12987,7 @@ kill.push("sanbi-announce-remind-v1");
 try{ announceJustExtended=null; }catch(e){}
 giftPendingPlan=null;
 giftPendingFestival=null;
-try{ favPendingPick=null; favPickCardId=null; giftPickCardId=null; }catch(e){}
+try{ favPendingPick=null; favPickCardId=null; giftPickCardId=null; festivalPickCardId=null; }catch(e){}
 kill.forEach(function(k){ localStorage.removeItem(k); });
 }catch(e){}
 Object.keys(reqHelpers).forEach(function(prefix){

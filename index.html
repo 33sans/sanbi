@@ -461,6 +461,11 @@
   .fav-pick-card b{font-size:1.02rem}
   .fav-pick-card p{color:#3E4A6B;margin:6px 0 10px;font-size:.92rem}
   .fav-pick-card .btn{min-height:48px}
+  .fav-pick-cards{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+  .fav-pick-card-btn{min-height:48px;padding:10px 14px;border:2px solid #1D2A4A;
+    border-radius:999px;background:#FFFFFF;color:#1D2A4A;font-weight:800;cursor:pointer}
+  .fav-pick-card-btn[aria-pressed="true"]{background:#1D2A4A;color:#FFF6E9;
+    box-shadow:inset 0 0 0 2px #FFF6E9}
   @media (prefers-color-scheme:dark){.fav-pick-card{outline:2px solid #FFF6E9;outline-offset:2px}}
   .rank-fav{margin-top:6px;margin-left:8px}
   .saved-search-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;
@@ -6229,6 +6234,11 @@ return est.days<=limit? 0 : 2;
    繪師/換帳號作廢。FB 社團連問價問排單都要逐位私訊，條件講好
    還要自己記著重打；三筆講一次，委託時自動帶著走。 */
 var favPendingPick=null;
+var favPickCardId=null;
+function favPickCards(){
+try{ return ((typeof charCardsLoad==="function")? charCardsLoad() : []).filter(function(c){ return /^[A-Za-z0-9_-]+$/.test(c.id); }); }
+catch(e){ return []; }
+}
 function favPickDateStr(days){
 var d=new Date(); d.setDate(d.getDate()+days);
 function z(n){ return (n<10?"0":"")+n; }
@@ -6247,10 +6257,28 @@ else if((extra.value? extra.value.length+1 : 0)+line.length<=600){
 extra.value=extra.value? extra.value+"\n"+line : line;
 appended=true;
 }
+var cardNote="";
+if(typeof pick.cardId==="string"&&pick.cardId&&pick.cardId.length<=40){
+var card=favPickCards().filter(function(c){ return c.id===pick.cardId; })[0]||null;
+if(!card) cardNote="（設定卡已不在這台裝置，沒有帶入）";
+else{
+var clash=(h.inputs.look.value.trim()&&h.inputs.look.value.trim()!==card.look)
+||(h.inputs.ref.value.trim()&&h.inputs.ref.value.trim()!==card.ref)
+||(h.inputs.avoid.value.trim()&&h.inputs.avoid.value.trim()!==card.avoid);
+if(clash) cardNote="（設定卡「"+card.name+"」沒有覆蓋你已填的內容，可在小幫手手動帶入）";
+else{
+h.inputs.look.value=card.look;
+h.inputs.ref.value=card.ref;
+h.inputs.avoid.value=card.avoid;
+if(h.charName) h.charName.value=card.name;
+cardNote="＋設定卡「"+card.name+"」";
+}
+}
+}
 reqSave(prefix); reqRefresh(prefix);
 toast(appended
-? "已帶入希望交稿日期 "+pick.date+" 到需求小幫手（預算沒有寫給繪師），檢查後自己送出"
-: "希望交稿時間已帶入，但其他補充太長塞不下日期 "+pick.date+"，記得自己補上");
+? "已帶入希望交稿日期 "+pick.date+cardNote+" 到需求小幫手（預算沒有寫給繪師），檢查後自己送出"
+: "希望交稿時間已帶入，但其他補充太長塞不下日期 "+pick.date+"，記得自己補上"+cardNote);
 return true;
 }
 /* 找繪師最上方的收藏清單：接單狀態一眼看完，直接看作品或委託他 */
@@ -6378,13 +6406,25 @@ return '<button type="button" class="fav-sort-btn" data-fav-due="'+v+'"'
 +(dueNote? '<p class="fav-note">'+escHtml(dueNote)+'</p>' : '')
 +(favPickArtist? (function(){
 var est=dueEstimateFor(favPickArtist);
+var pickCards=favPickCards();
+var selCard=pickCards.filter(function(c){ return c.id===favPickCardId; })[0]||null;
+if(!selCard) favPickCardId=null;
 return '<div class="fav-pick-card"><b>✅ 雙條件符合第一位：'+escHtml(favPickArtist.name)
 +(favPickArtist.real? "" : "（示範繪師）")+'</b>'
 +'<p>'+escHtml(favPkg.name)+' '+NT(displayPrice(favPickArtist,favPkg))+' 起'
 +(favPickArtist.subsidy95? "（95折後）" : "")
 +'，在預算 '+NT(favBudget)+' 內；依排單推估約 '+(est? est.days : "—")+' 天交稿，趕得上 '+favDue+' 天。'
 +'點下面先進店面看作品，進下單頁會自動帶入品項與希望交稿日期到需求小幫手；預算不會寫給繪師，也不會自動送出。</p>'
-+'<button type="button" class="btn btn-blue" data-fav-pick>用這個條件委託他</button></div>';
++(pickCards.length
+? '<p>順便帶角色設定卡（可選）：選一張，進下單頁連角色與外觀、參考說明、禁忌一起帶好，不用再重打；再點一次取消。</p>'
++'<div class="fav-pick-cards" role="group" aria-label="收藏一鍵委託順便帶角色設定卡">'
++pickCards.map(function(c){
+return '<button type="button" class="fav-pick-card-btn" data-fav-pick-card="'+escHtml(c.id)+'"'
++' aria-pressed="'+(selCard&&c.id===selCard.id? "true" : "false")+'">設定卡「'+escHtml(c.name)+'」</button>';
+}).join("")+'</div>'
+: '<p>還沒有角色設定卡？進下單頁在需求小幫手存一張，下次收藏一鍵委託就能連角色設定一起帶。</p>')
++'<button type="button" class="btn btn-blue" data-fav-pick>'
++(selCard? '帶設定卡「'+escHtml(selCard.name)+'」' : '')+'用這個條件委託他</button></div>';
 })() : '')
 +inList.map(favRowHtml).join("")
 +(overList.length
@@ -6436,10 +6476,20 @@ renderFavStrip();
 var again=strip.querySelector("[data-fav-over-toggle]");
 if(again) again.focus();
 });
+strip.querySelectorAll("[data-fav-pick-card]").forEach(function(btn){
+btn.addEventListener("click",function(){
+var id=btn.getAttribute("data-fav-pick-card");
+favPickCardId=(favPickCardId===id)? null : id;
+renderFavStrip();
+var again=strip.querySelector('[data-fav-pick-card="'+id+'"]');
+if(again) again.focus();
+});
+});
 var pickBtn=strip.querySelector("[data-fav-pick]");
 if(pickBtn&&favPickArtist) pickBtn.addEventListener("click",function(){
 openArtistPage(favPickArtist,{pkgId:favPkg.id,
-favPick:{artistKey:favKeyOf(favPickArtist),days:favDue,date:favPickDateStr(favDue)}});
+favPick:{artistKey:favKeyOf(favPickArtist),days:favDue,date:favPickDateStr(favDue),
+cardId:favPickCardId}});
 });
 var renderList=inList.concat(favOverOpen? overList : []);
 var rows=strip.querySelectorAll("[data-fav-row]");
@@ -12840,7 +12890,7 @@ kill.push("sanbi-announce-remind-v1");
 try{ announceJustExtended=null; }catch(e){}
 giftPendingPlan=null;
 giftPendingFestival=null;
-try{ favPendingPick=null; }catch(e){}
+try{ favPendingPick=null; favPickCardId=null; }catch(e){}
 kill.forEach(function(k){ localStorage.removeItem(k); });
 }catch(e){}
 Object.keys(reqHelpers).forEach(function(prefix){

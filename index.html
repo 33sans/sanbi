@@ -1558,6 +1558,17 @@
     color:#20212E;font-weight:700;line-height:1.65}
   .dash-announce .ann-remind[hidden]{display:none}
   .dash-announce .ann-remind b{color:#9E2B1F}
+  /* 後台續開招客包：白底＋深色外框（深色模式加淺色外圈），
+     主字 #20212E/#FFFFFF=15.93:1、次字 #3D4157/#FFFFFF=10.04:1 */
+  .dash-announce .ann-extended-pack{margin-top:12px;padding:14px;
+    border:2px solid #20212E;border-radius:12px;background:#FFFFFF;
+    color:#20212E}
+  @media (prefers-color-scheme:dark){
+    .dash-announce .ann-extended-pack{box-shadow:0 0 0 2px #F2F3FA}}
+  .dash-announce .ann-extended-pack[hidden]{display:none}
+  .dash-announce .ann-extended-pack p{margin:0;color:#3D4157;
+    line-height:1.65}
+  .dash-announce .ann-extended-pack p b{color:#20212E}
   .portfolio-foot .btn{min-height:44px}
   .dash-reviews{margin-top:20px}
   .dash-reviews h3{margin:0 0 4px}
@@ -17423,6 +17434,52 @@ img.src=a.coverUrl;
 }else go(null);
 }
 function announceExtendedDone(){ announceJustExtended=null; }
+/* 後台續開招客包：跟首頁同一包（announceExtendedPack），續開完
+   就地複製/下載/分享，不用再往下找複製按鈕。只認這次續開的帳號
+   與截止日：公告改期失效、改名額同步更新、換帳號/登出清除、
+   暫停接單不出包（皆由 announceExtendedPack 守衛）。不自動送出。 */
+function renderDashExtendedPack(forceHide){
+var box=document.getElementById("announceExtendedPack");
+if(!box) return null;
+var pack=forceHide? null : announceExtendedPack();
+if(!pack){ box.hidden=true; box.innerHTML=""; return null; }
+box.hidden=false;
+box.innerHTML='<p><b>✅ 開單已續開到 '+escHtml(pack.label)
++'，本輪 '+pack.cfg.slots+' 個名額。</b>'
++'複製新公告貼到 FB／LINE '
++'再附開單圖卡，客人點店面連結就能看作品下單；'
++'公告若再改期，這包會自動失效，不拿舊公告招客。</p>'
++'<div class="ann-row">'
++'<button type="button" class="ann-btn primary" '
++'data-dash-extended-copy="fb">複製 FB 公告</button>'
++'<button type="button" class="ann-btn" '
++'data-dash-extended-copy="short">複製 LINE 短版</button>'
++'<button type="button" class="ann-btn" '
++'data-dash-extended-card="download">下載開單圖卡</button>'
++'<button type="button" class="ann-btn" '
++'data-dash-extended-card="share">分享圖卡＋公告</button>'
++'<button type="button" class="ann-btn" '
++'data-dash-extended-done="1">完成了</button></div>';
+box.querySelectorAll("[data-dash-extended-copy]").forEach(function(b){
+b.addEventListener("click",function(){
+try{ announceCopyExtended(b.getAttribute("data-dash-extended-copy")); }
+catch(e){ toast("公告讀不到，先確認上方開單公告設定"); }
+});
+});
+box.querySelectorAll("[data-dash-extended-card]").forEach(function(b){
+b.addEventListener("click",function(){
+try{ announceExtendedCard(b.getAttribute("data-dash-extended-card")); }
+catch(e){ toast("圖卡產生失敗，先複製公告貼出"); }
+});
+});
+box.querySelectorAll("[data-dash-extended-done]").forEach(function(b){
+b.addEventListener("click",function(){
+announceExtendedDone(); renderDashExtendedPack(true);
+toast("好，新一輪開單公告已就緒；快到期時首頁會再提醒你續開");
+});
+});
+return pack;
+}
 function announceDismissReminder(){
 var raw=announceSavedRaw();
 if(!raw) return false;
@@ -17528,9 +17585,11 @@ return '<div class="dash-announce" id="dashAnnounce">'
 +'<p class="ann-status" id="announceStatus" aria-live="polite"></p>'
 +'<div class="ann-row" role="group" aria-label="一鍵續開">'
 +'<button type="button" class="ann-btn" data-announce-extend="7">'
-+'一鍵續開 7 天</button>'
++'一鍵續開 7 天並複製公告</button>'
 +'<button type="button" class="ann-btn" data-announce-extend="14">'
-+'一鍵續開 14 天</button></div>'
++'一鍵續開 14 天並複製公告</button></div>'
++'<div class="ann-extended-pack" id="announceExtendedPack" '
++'aria-live="polite" hidden></div>'
 +'<div class="ann-row" role="group" aria-label="預覽版本">'
 +'<button type="button" class="ann-btn" data-announce-mode="fb" '
 +'aria-pressed="true">預覽 FB 長版</button>'
@@ -17579,6 +17638,7 @@ if(preview) preview.textContent="設定還沒填好，改好上方欄位就會�
 var remindBad=box.querySelector("#announceRemind");
 if(remindBad) remindBad.hidden=true;
 try{ syncPromoCardFromAnnounce(true); }catch(e){}
+try{ renderDashExtendedPack(true); }catch(e){}
 return v;
 }
 /* 還沒真的填過（只有預設範例）先不存檔，圖卡維持原樣不編名額；
@@ -17619,6 +17679,7 @@ remind.appendChild(document.createTextNode(
 }
 }
 try{ syncPromoCardFromAnnounce(false); }catch(e){}
+try{ renderDashExtendedPack(); }catch(e){}
 return v;
 }
 function bindDashAnnounce(box,completed,stats,uid){
@@ -17661,8 +17722,27 @@ try{ localStorage.removeItem(ANNOUNCE_REMIND_KEY); }catch(e){}
 var v=refreshDashAnnounce();
 if(v&&v.ok){
 var dl=announceParseDate(v.value.deadline);
-toast("已續開到 "+(dl.getMonth()+1)+"/"+dl.getDate()
+var label=(dl.getMonth()+1)+"/"+dl.getDate();
+var a=promoArtistData(completed);
+if(a.status==="closed"){
+announceJustExtended=null;
+try{ renderDashExtendedPack(true); }catch(e){}
+toast("已續開到 "+label+"，但你目前暫停接單，"
++"先不複製招客公告；重新開放接單後再複製貼出");
+}else{
+announceJustExtended={uid:uid,deadline:v.value.deadline};
+var pack=null;
+try{ pack=renderDashExtendedPack(); }catch(e){}
+if(pack){
+/* 同一次點擊手勢內自動複製新 FB 公告（與首頁一致）；
+   複製失敗由 copyShareText 誠實提示，招客包留著可原地重按。 */
+try{ announceCopyExtended("fb",
+"已續開到 "+label+"，FB 公告已複製，貼出就能繼續招客"); }
+catch(e){ toast("已續開到 "+label
++"，按招客包的複製公告貼出就能招客"); }
+}else toast("已續開到 "+label
 +"，公告與圖卡已同步新日期，複製貼出就能繼續招客");
+}
 }else toast("先把名額與品項填好，才能續開公告");
 });
 });

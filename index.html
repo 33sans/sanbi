@@ -435,6 +435,14 @@
     border-top:1.5px dashed var(--line)}
   .fav-row .fav-name{font-weight:900;overflow-wrap:anywhere}
   .fav-row .fav-spacer{flex:1}
+  .fav-sort{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
+  .fav-sort-label{font-weight:900}
+  .fav-sort-btn{min-height:48px;border:2px solid var(--ink);background:var(--paper);
+    color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer}
+  .fav-sort-btn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+  .fav-cheapest{background:#DFF3E4;color:#14532D;border:1.5px solid #14532D;
+    border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
+  .fav-price-diff{color:var(--sub);font-size:.88rem;font-weight:700}
   .rank-fav{margin-top:6px;margin-left:8px}
   .saved-search-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;
     border-top:1.5px dashed var(--line)}
@@ -5842,11 +5850,11 @@ function toast(msg){
 var t=$("toast"); t.textContent=msg; t.classList.add("show");
 clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},3200);
 }
-function bindCommission(el,a){
+function bindCommission(el,a,pkgId){
 var btn=el.querySelector("[data-commission]");
 if(btn && !btn.disabled){
 btn.addEventListener("click",function(){
-openArtistPage(a);
+openArtistPage(a,pkgId?{pkgId:pkgId}:undefined);
 });
 }
 }
@@ -6085,6 +6093,67 @@ saveFavSnaps();
 try{ renderFavStrip(); }catch(e){}
 try{ renderHomeReturn(); }catch(e){}
 }
+/* ---------- 收藏清單依常用品項比價排序（回購不用重新比） ----------
+   FB 社團收藏了一堆繪師，下次想委託同一個品項還要逐個私訊問價；
+   三筆把收藏清單依「你最常委託的品項」起價排好：預設讀你本人
+   已完成委託的品項次數（homeReturnOrders，只認同帳號、讀不到就
+   不猜），也可以手動切品項（存這台裝置）。接單中優先、起價低到
+   高、同價交稿推估早的在前；接單中最便宜的標出來，其他人標高出
+   多少。點「委託他」直接帶著該品項進店面頁。公開只顯示 95折。 */
+var FAV_PKG_KEY="sanbi-fav-pkg-v1";
+var FAV_TYPE_TO_PKG={avatar:"icon",q_avatar:"chibi",half:"half",full:"full"};
+function favManualPkgId(){
+try{
+var v=localStorage.getItem(FAV_PKG_KEY);
+return PACKAGES.some(function(pk){ return pk.id===v; })? v : "";
+}catch(e){ return ""; }
+}
+function favTopType(){
+try{
+if(typeof homeReturnOrders==="undefined"||!currentUser) return null;
+if(homeReturnOrders.uid!==currentUser.id||homeReturnOrders.state!=="ok") return null;
+var tc=homeReturnOrders.counts&&homeReturnOrders.counts.typeCounts;
+if(!tc||typeof tc!=="object") return null;
+var best=null;
+Object.keys(FAV_TYPE_TO_PKG).forEach(function(t){
+var n=Math.floor(Number(tc[t])||0);
+if(n>0&&(!best||n>best.n)) best={type:t,n:n};
+});
+return best;
+}catch(e){ return null; }
+}
+function favSortPkg(){
+var manual=favManualPkgId();
+if(manual) return {pkg:PACKAGES.filter(function(pk){ return pk.id===manual; })[0],
+source:"manual",topN:0};
+var top=favTopType();
+if(top) return {pkg:PACKAGES.filter(function(pk){
+return pk.id===FAV_TYPE_TO_PKG[top.type]; })[0],source:"history",topN:top.n};
+return {pkg:PACKAGES[0],source:"default",topN:0};
+}
+function favSortedArtists(found,pkg){
+return found.map(function(a,i){ return {a:a,i:i}; }).sort(function(x,y){
+var hx=(favHasNewWork(x.a)||favChangesOf(x.a).length>0)?1:0;
+var hy=(favHasNewWork(y.a)||favChangesOf(y.a).length>0)?1:0;
+var ox=x.a.status!=="closed"?1:0, oy=y.a.status!=="closed"?1:0;
+var ex=dueEstimateFor(x.a), ey=dueEstimateFor(y.a);
+var dx=ex?ex.days:1e9, dy=ey?ey.days:1e9;
+return hy-hx || oy-ox
+|| displayPrice(x.a,pkg)-displayPrice(y.a,pkg)
+|| dx-dy
+|| (isIdVerified(y.a)?1:0)-(isIdVerified(x.a)?1:0)
+|| (y.a.rating||0)-(x.a.rating||0) || x.i-y.i;
+}).map(function(x){ return x.a; });
+}
+function favCheapestOpen(found,pkg){
+var best=null;
+found.forEach(function(a){
+if(a.status==="closed") return;
+var price=displayPrice(a,pkg);
+if(best===null||price<best) best=price;
+});
+return best;
+}
 /* 找繪師最上方的收藏清單：接單狀態一眼看完，直接看作品或委託他 */
 function renderFavStrip(){
 var strip=$("favStrip"); if(!strip) return;
@@ -6094,10 +6163,24 @@ favIds.forEach(function(id){
 var a=ARTISTS.filter(function(x){ return favKeyOf(x)===id; })[0];
 if(a) found.push(a); else missing++;
 });
-found=verifiedFirst(found,function(a){ return favHasNewWork(a)||favChangesOf(a).length>0; });
+var favSort=favSortPkg(), favPkg=favSort.pkg;
+var cheapest=favCheapestOpen(found,favPkg);
+found=favSortedArtists(found,favPkg);
+var sortNote=favSort.source==="history"
+? "依你完成過 "+favSort.topN+" 次的「"+favPkg.name+"」起價排序（接單中優先、便宜在前），想換品項點上面切換。"
+: favSort.source==="manual"
+? "依你選的「"+favPkg.name+"」起價排序（接單中優先、便宜在前）。"
+: "選你想委託的品項，這裡就依起價排好（接單中優先、便宜在前），不用逐個問價。";
 strip.hidden=false;
 strip.innerHTML='<h3>♥ 我收藏的繪師（'+favIds.length+'）</h3>'
 +'<p class="fav-note">'+watchSyncNote()+'真繪師上新作品、起價變便宜、等級上升或重新開放時，這裡會標出來（回到三筆才看得到）；先看他還接不接單，再決定委託。</p>'
++'<div class="fav-sort" role="group" aria-label="收藏清單依品項起價排序">'
++'<span class="fav-sort-label">依品項比價</span>'
++PACKAGES.map(function(pk){
+return '<button type="button" class="fav-sort-btn" data-fav-pkg="'+escHtml(pk.id)+'"'
++' aria-pressed="'+(pk.id===favPkg.id?"true":"false")+'">'+escHtml(pk.name)+'</button>';
+}).join("")+'</div>'
++'<p class="fav-note">'+escHtml(sortNote)+'</p>'
 +found.map(function(a){
 return '<div class="fav-row" data-fav-row="'+escHtml(favKeyOf(a))+'">'
 +'<span class="fav-name">'+escHtml(a.name)+'</span>'
@@ -6106,17 +6189,30 @@ return '<div class="fav-row" data-fav-row="'+escHtml(favKeyOf(a))+'">'
 +favChangesOf(a).map(function(c){ return '<span class="fav-change">✦ '+escHtml(c)+'</span>'; }).join("")
 +(favChangesOf(a).length?'<button type="button" class="btn btn-ink btn-small fav-change-ack" data-fav-ack="'+escHtml(favKeyOf(a))+'">知道了</button>':'')
 +'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
-+fromPriceHtml(a)
++'<span class="from-price">'+escHtml(favPkg.name)+' <b>'+NT(displayPrice(a,favPkg))+'</b> 起'
++(a.subsidy95?' <span class="disc-note">95折後</span>':"")+'</span>'
++(a.status!=="closed"&&cheapest!==null&&displayPrice(a,favPkg)===cheapest
+? '<span class="fav-cheapest">收藏裡'+escHtml(favPkg.name)+'最便宜</span>'
+: a.status!=="closed"&&cheapest!==null&&displayPrice(a,favPkg)>cheapest
+? '<span class="fav-price-diff">比收藏最低高 '+NT(displayPrice(a,favPkg)-cheapest)+'</span>' : '')
 +(dueEstimateText(a)? '<span class="fav-due">'+escHtml(dueEstimateText(a))+'</span>' : '')
 +'<span class="fav-spacer"></span>'
 +worksBtn(a)+commissionBtn(a)+favBtnHtml(a)+cmpBtnHtml(a)
 +'</div>';
 }).join("")
 +(missing?'<p class="fav-note">另有 '+missing+' 位收藏的繪師目前不在列表裡（可能暫停公開，或資料還在載入），收藏紀錄還留著。</p>':"");
+strip.querySelectorAll("[data-fav-pkg]").forEach(function(btn){
+btn.addEventListener("click",function(){
+try{ localStorage.setItem(FAV_PKG_KEY,btn.getAttribute("data-fav-pkg")); }catch(e){}
+renderFavStrip();
+var again=strip.querySelector('[data-fav-pkg="'+btn.getAttribute("data-fav-pkg")+'"]');
+if(again) again.focus();
+});
+});
 var rows=strip.querySelectorAll("[data-fav-row]");
 found.forEach(function(a,i){
 var row=rows[i];
-if(row){ bindWorks(row,a); bindCommission(row,a); bindFav(row,a); bindCmp(row,a);
+if(row){ bindWorks(row,a); bindCommission(row,a,favPkg.id); bindFav(row,a); bindCmp(row,a);
 var ack=row.querySelector("[data-fav-ack]");
 if(ack) ack.addEventListener("click",function(){ ackFavChanges(a); }); }
 });
@@ -6838,7 +6934,8 @@ var applyRows=function(rows){
 if(!currentUser||currentUser.id!==me) return;
 var c={total:0,pending_payment:0,paid:0,in_progress:0,delivered:0,disputed:0,completed:0,
 overdue:0,overdueMax:0,soon:0,soonLabel:"",soonDays:null,pendingLong:0,
-nearestLabel:"",nearestDays:null,urgentId:null,urgentBy:{},coop:[],byYearCompleted:{}};
+nearestLabel:"",nearestDays:null,urgentId:null,urgentBy:{},coop:[],byYearCompleted:{},
+typeCounts:{}};
 var coopMap={};
 /* 買家最急的那筆（與「我的委託」排序同口徑：已交稿等確認→爭議
    →逾交稿最久→快到期最近→待付款等最久），首頁按鈕直達那一列 */
@@ -6858,6 +6955,11 @@ if(o.status==="completed"&&o.created_at){
 var oy=new Date(createdMs).getFullYear();
 if(oy>=2020&&oy<=2100) c.byYearCompleted[oy]=(c.byYearCompleted[oy]||0)+1;
 }
+/* 已完成委託的品項次數：收藏清單依最常委託的品項比價排序用，
+   只計四種正式品項、不帶金額。 */
+if(o.status==="completed"&&typeof o.commission_type==="string"
+&&["avatar","q_avatar","half","full"].indexOf(o.commission_type)>=0)
+c.typeCounts[o.commission_type]=(c.typeCounts[o.commission_type]||0)+1;
 /* 合作過的繪師彙總（完成單）：送禮計畫接近時首頁直接列出來回購，
    不用翻「我的委託」找人；只記次數與最近品項，不帶金額。 */
 if(o.status==="completed"&&typeof o.artist_id==="string"&&o.artist_id){
@@ -6893,6 +6995,7 @@ c.urgentId=pickB? pickB.id : null;
 Object.keys(urgent).forEach(function(k){ c.urgentBy[k]=urgent[k]? urgent[k].id : null; });
 homeReturnOrders={uid:me,state:"ok",counts:c,at:Date.now()};
 renderHomeReturn();
+try{ renderFavStrip(); }catch(e){}
 };
 var fail=function(){
 if(!currentUser||currentUser.id!==me) return;

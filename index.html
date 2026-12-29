@@ -498,14 +498,15 @@
   .home-return-card.year-review .btn{margin-top:0;border:2px solid #2b2118;min-height:44px}
   /* 開單公告到期提醒：固定淺底島＋深字深框（深色模式加淺色外圈），
      主字 #20212E/#FFF6E9=14.87:1、次字 #3D4157=9.37:1、警示 #9E2B1F=6.96:1 */
-  .home-return-card.announce-remind{background:#FFF6E9;color:#20212E;
+  .home-return-card.announce-remind,.home-return-card.announce-extended{background:#FFF6E9;color:#20212E;
     border:2px solid #20212E}
   @media (prefers-color-scheme:dark){
-    .home-return-card.announce-remind{box-shadow:0 0 0 2px #F2F3FA}}
-  .home-return-card.announce-remind h3{color:#20212E}
-  .home-return-card.announce-remind p{color:#3D4157}
+    .home-return-card.announce-remind,.home-return-card.announce-extended{box-shadow:0 0 0 2px #F2F3FA}}
+  .home-return-card.announce-remind h3,.home-return-card.announce-extended h3{color:#20212E}
+  .home-return-card.announce-remind p,.home-return-card.announce-extended p{color:#3D4157}
   .home-return-card.announce-remind p b{color:#9E2B1F}
-  .home-return-card.announce-remind .btn{margin-top:0;min-height:48px;
+  .home-return-card.announce-extended p b{color:#20212E}
+  .home-return-card.announce-remind .btn,.home-return-card.announce-extended .btn{margin-top:0;min-height:48px;
     border:2px solid #20212E}
   .passport.queue-focus{box-shadow:0 0 0 3px var(--coral)}
   @media (max-width:760px){.home-return-grid{grid-template-columns:1fr}}
@@ -8210,15 +8211,36 @@ cards.push({h:"🎨 繪師待辦",p:abody,btn:abtn,go:"artist-dashboard",dashOrd
 /* 開單公告到期提醒：公告明天/今天截止或已截止時，首頁主動提醒續開，
    不用繪師自己記日期；一鍵續開 7 天或這輪先不開（同截止日不再吵）。
    只認真的存過的公告、暫停接單不催（announceReminderState 守衛）。 */
+var annPack=null;
+try{ if(typeof announceExtendedPack==="function")
+annPack=announceExtendedPack(); }catch(e){}
+if(annPack){
+var annPackHtml='<p><b>已續開到 '+escHtml(annPack.label)
++'，本輪 '+annPack.cfg.slots+' 個名額。</b>'
++'新公告與圖卡已同步新日期，不用再進後台：複製貼到 FB／LINE，'
++'或下載圖卡一起貼，客人點店面連結就能看作品下單。</p>'
++'<div class="home-priority-foot">'
++'<button type="button" class="btn btn-blue btn-small" '
++'data-announce-extended-copy="fb">複製 FB 公告</button>'
++'<button type="button" class="btn btn-ink btn-small" '
++'data-announce-extended-copy="short">複製 LINE 短版</button>'
++'<button type="button" class="btn btn-ink btn-small" '
++'data-announce-extended-card="download">下載開單圖卡</button>'
++'<button type="button" class="btn btn-ink btn-small" '
++'data-announce-extended-card="share">分享圖卡＋公告</button>'
++'<button type="button" class="btn btn-ink btn-small" '
++'data-announce-extended-done="1">完成了</button></div>';
+cards.push({h:"✅ 開單已續開",html:annPackHtml,cls:"announce-extended"});
+}
 var annRemind=null;
-try{ if(typeof announceReminderState==="function")
+try{ if(!annPack&&typeof announceReminderState==="function")
 annRemind=announceReminderState(); }catch(e){}
 if(annRemind){
 var annHtml='<p><b>'+escHtml(annRemind.headline)+'</b>。'
 +escHtml(annRemind.body)+'</p>'
 +'<div class="home-priority-foot">'
 +'<button type="button" class="btn btn-blue btn-small" '
-+'data-announce-remind-extend="7">一鍵續開 7 天</button>'
++'data-announce-remind-extend="7">一鍵續開 7 天並複製公告</button>'
 +'<button type="button" class="btn btn-ink btn-small" '
 +'data-home-go="artist-dashboard">去後台改公告</button>'
 +'<button type="button" class="btn btn-ink btn-small" '
@@ -8364,7 +8386,30 @@ try{ r=announceExtendSaved(Number(b.getAttribute(
 "data-announce-remind-extend"))||7); }catch(e){}
 if(!r){ toast("公告設定讀不到，先去繪師後台確認開單公告"); return; }
 renderHomeReturn();
-toast("已續開到 "+r.label+"，去繪師後台複製新公告貼出就能繼續招客");
+/* 續開完直接複製新公告（同一次點擊手勢內），不用再進後台；
+   複製失敗也沒關係，首頁招客包卡留著可重按複製/下載圖卡。 */
+try{ announceCopyExtended("fb",
+"已續開到 "+r.label+"，FB 公告已複製，貼出就能繼續招客"); }
+catch(e){ toast("已續開到 "+r.label+"，按卡片上的複製公告貼出就能招客"); }
+});
+});
+grid.querySelectorAll("[data-announce-extended-copy]").forEach(function(b){
+b.addEventListener("click",function(){
+try{ announceCopyExtended(b.getAttribute("data-announce-extended-copy")); }
+catch(e){ toast("公告讀不到，先去繪師後台確認開單公告"); }
+});
+});
+grid.querySelectorAll("[data-announce-extended-card]").forEach(function(b){
+b.addEventListener("click",function(){
+try{ announceExtendedCard(b.getAttribute("data-announce-extended-card")); }
+catch(e){ toast("圖卡產生失敗，先複製公告貼出"); }
+});
+});
+grid.querySelectorAll("[data-announce-extended-done]").forEach(function(b){
+b.addEventListener("click",function(){
+try{ announceExtendedDone(); }catch(e){}
+renderHomeReturn();
+toast("好，新一輪開單公告已就緒；快到期時首頁會再提醒你續開");
 });
 });
 grid.querySelectorAll("[data-announce-remind-dismiss]").forEach(function(b){
@@ -12724,6 +12769,7 @@ kill.push(CHAR_CARDS_KEY);
 kill.push("sanbi-gift-plans-v1");
 kill.push("sanbi-opening-announce-v1");
 kill.push("sanbi-announce-remind-v1");
+try{ announceJustExtended=null; }catch(e){}
 giftPendingPlan=null;
 giftPendingFestival=null;
 kill.forEach(function(k){ localStorage.removeItem(k); });
@@ -17145,6 +17191,7 @@ summary:"本輪 "+cfg.slots+" 個名額・"+announceDeadlineText(cfg)};
    按「這輪先不開」只記這個截止日，改日期/續開後新一輪會再提醒。
    提醒與續開都只動本機設定，不自動送出任何公告。 */
 var ANNOUNCE_REMIND_KEY="sanbi-announce-remind-v1";
+var announceJustExtended=null;
 function announceOwnClosed(){
 try{
 if(typeof dashProfile!=="undefined"&&dashProfile&&currentUser
@@ -17203,10 +17250,60 @@ var cfg=v.value;
 cfg.deadline=announceExtendDeadline(cfg.deadline,days,today);
 if(!announceSave(cfg)) return null;
 try{ localStorage.removeItem(ANNOUNCE_REMIND_KEY); }catch(e){}
+announceJustExtended={uid:currentUser.id,deadline:cfg.deadline};
 var dl=announceParseDate(cfg.deadline);
 return {cfg:cfg,deadline:cfg.deadline,
 label:(dl.getMonth()+1)+"/"+dl.getDate()};
 }
+/* 續開後招客包：首頁一鍵續開完不用再進後台——新公告（FB/LINE）
+   與開單圖卡直接在首頁複製/下載/分享，圖文同口徑帶新日期。
+   只認這次續開的帳號與截止日：換帳號清除、公告又被改掉（截止日
+   對不上）或暫停接單就不出卡，不拿舊公告招客。不自動送出。 */
+function announceExtendedPack(today){
+if(!currentUser||!hasArtistProfile||!announceJustExtended) return null;
+if(announceJustExtended.uid!==currentUser.id) return null;
+var raw=announceSavedRaw(); if(!raw) return null;
+var v=announceValidate(raw,today);
+if(!v.ok||v.expired||v.value.deadline!==announceJustExtended.deadline)
+return null;
+if(announceOwnClosed()) return null;
+var a=promoArtistData();
+if(!a||a.status==="closed") return null;
+var dl=announceParseDate(v.value.deadline);
+return {cfg:v.value,artist:a,label:(dl.getMonth()+1)+"/"+dl.getDate(),
+fb:announceText(a,v.value,"fb"),short:announceText(a,v.value,"short")};
+}
+function announceCopyExtended(mode,okMsg){
+var pack=announceExtendedPack();
+if(!pack){ toast("公告讀不到，先去繪師後台確認開單公告"); return null; }
+var short=mode==="short";
+return copyShareText(short? pack.short : pack.fb,okMsg||(short
+? "LINE 短版公告已複製，貼到 LINE 或限動就能招客"
+: "FB 公告已複製，貼到 FB 再附開單圖卡就能開單"));
+}
+function announceExtendedCard(action){
+var pack=announceExtendedPack();
+if(!pack){ toast("公告讀不到，先去繪師後台確認開單公告"); return; }
+var uid=currentUser.id,a=pack.artist;
+var canvas=document.createElement("canvas");
+canvas.width=1200; canvas.height=630;
+var go=function(img){
+if(!currentUser||currentUser.id!==uid) return;
+try{ drawPromoCard(canvas,a,img||null); }catch(e){}
+if(action==="share") sharePromoCard(canvas,a,{text:pack.fb,
+title:(a.name||"繪師")+"｜三筆 SANBI 開單公告",
+filename:"sanbi-opening-card.png"});
+else downloadPromoCard(canvas,a,{filename:"sanbi-opening-card.png",
+toast:"開單圖卡已下載，貼到 FB 再附上公告文案就能開單"});
+};
+if(a.coverUrl){
+var img=new Image(); img.crossOrigin="anonymous";
+img.onload=function(){ go(img); };
+img.onerror=function(){ go(null); };
+img.src=a.coverUrl;
+}else go(null);
+}
+function announceExtendedDone(){ announceJustExtended=null; }
 function announceDismissReminder(){
 var raw=announceSavedRaw();
 if(!raw) return false;

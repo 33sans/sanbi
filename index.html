@@ -423,6 +423,10 @@
   .artist-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:8px}
   .artist-foot .btn{padding:9px 20px;font-size:.92rem}
   .empty{grid-column:1/-1;text-align:center;color:var(--sub);padding:40px 0}
+  /* 篩選救援：固定淺底島＋深色外框，深色模式加淺色外圈（深淺防呆） */
+  .filter-rescue{text-align:left;max-width:760px;margin:18px auto 0}
+  .filter-rescue .fav-pick-cards{margin-bottom:0}
+  @media (prefers-color-scheme:dark){.filter-rescue{outline:2px solid #FFF6E9;outline-offset:2px}}
   /* 收藏繪師：買家回來之路——喜歡的繪師一鍵收藏，下次直接回來找人 */
   .fav-btn{min-height:44px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);
     border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
@@ -11974,6 +11978,113 @@ strip.querySelectorAll("[data-ss-del]").forEach(function(b){
 b.addEventListener("click",function(){ deleteSavedSearch(b.getAttribute("data-ss-del")); });});
 }
 
+/* 篩選救援：FB 社團篩不到人只能自己改關鍵字重翻；三筆條件都結構化，
+   篩到 0 人時逐項算「只放寬這一項、其他不動」看得到幾位，預算跳到
+   下一個夠用的級距、希望交稿日延到推估最早能交的那天，一鍵套用。
+   數字全部即時算自目前列表，不編造；放寬一項還不夠就明講。 */
+var FILTER_BUDGET_TIERS=[200,300,500,800,1000,1500,2000,3000];
+function artistFilterMatch(a,st,ov){
+ov=ov||{};
+function pick(k){ return Object.prototype.hasOwnProperty.call(ov,k)? ov[k] : st[k]; }
+var style=pick("style"),stage=pick("stage"),q=pick("q"),pkg=pick("pkg"),
+budget=pick("budget"),dueP=pick("dueP");
+var stageMatch = stage==="全部"
+|| (stage==="特約繪師" ? !!a.special : artistLevel(a).name===stage);
+var searchMatch = !q || [a.name||""].concat(a.styles||[],a.tags||[],[a.intro||""]).join(" ").toLowerCase().indexOf(q)>=0;
+var favMatch = !pick("favOnly") || isFavArtist(a);
+var pkgMatch = !pkg || isUnlocked(a,pkg);
+var budgetMatch = !budget || displayPrice(a,pkg||PACKAGES[0])<=budget;
+var openMatch = !pick("openOnly") || a.status!=="closed";
+var verifiedMatch = !pick("verifiedOnly") || isIdVerified(a);
+var dueMatch = true;
+if(dueP){ var est=dueEstimateFor(a); dueMatch=!!est&&est.days<=dueP.days; }
+return (style==="全部"||a.styles.indexOf(style)>=0) && stageMatch && searchMatch && favMatch
+&& pkgMatch && budgetMatch && openMatch && verifiedMatch && dueMatch;
+}
+function filterRescueOptions(st){
+var opts=[];
+function countWith(ov){ return ARTISTS.filter(function(a){ return artistFilterMatch(a,st,ov); }).length; }
+function add(key,label,count,value){
+if(count>0) opts.push({key:key,label:label,count:count,value:value||""});
+}
+if(st.q) add("q","清除關鍵字「"+st.q+"」",countWith({q:""}));
+if(st.style!=="全部") add("style","不限風格（目前只看「"+st.style+"」）",countWith({style:"全部"}));
+if(st.stage!=="全部") add("stage","不限繪師等級（目前只看「"+st.stage+"」）",countWith({stage:"全部"}));
+if(st.pkg) add("pkg","不限品項（目前只看可接「"+st.pkg.name+"」）",countWith({pkg:null}));
+if(st.favOnly) add("fav","不只看我的收藏",countWith({favOnly:false}));
+if(st.openOnly) add("open","也看暫停接單的繪師",countWith({openOnly:false}));
+if(st.verifiedOnly) add("verified","不只看已驗證",countWith({verifiedOnly:false}));
+if(st.budget){
+var others=ARTISTS.filter(function(a){ return artistFilterMatch(a,st,{budget:0}); });
+if(others.length){
+var pricePkg=st.pkg||PACKAGES[0];
+var cheapest=Math.min.apply(null,others.map(function(a){ return displayPrice(a,pricePkg); }));
+var tier=FILTER_BUDGET_TIERS.filter(function(t){ return t>st.budget&&t>=cheapest; })[0];
+if(tier) add("budget","預算提高到 "+NT(tier)+"（最接近的起價 "+NT(cheapest)+"）",
+countWith({budget:tier}),String(tier));
+else add("budget","不限預算（最接近的起價 "+NT(cheapest)+"）",others.length,"");
+}
+}
+if(st.dueP){
+var dueOthers=ARTISTS.filter(function(a){ return artistFilterMatch(a,st,{dueP:null}); });
+var ests=dueOthers.map(function(a){ return dueEstimateFor(a); })
+.filter(function(e){ return !!e; });
+if(ests.length){
+var earliest=Math.min.apply(null,ests.map(function(e){ return e.days; }));
+var d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+earliest);
+function z(n){ return (n<10?"0":"")+n; }
+var dstr=d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate());
+add("due","希望交稿日延到 "+(d.getMonth()+1)+"/"+d.getDate()+"（依排單推估最早能交）",
+countWith({dueP:{days:earliest}}),dstr);
+}else if(dueOthers.length){
+add("due","不限希望交稿日（目前沒有可推估交稿的人，先聊天確認排單）",dueOthers.length,"");
+}
+}
+opts.sort(function(x,y){ return y.count-x.count; });
+return opts.slice(0,5);
+}
+function filterActiveCount(st){
+return (st.q?1:0)+(st.style!=="全部"?1:0)+(st.stage!=="全部"?1:0)+(st.pkg?1:0)
++(st.favOnly?1:0)+(st.openOnly?1:0)+(st.verifiedOnly?1:0)+(st.budget?1:0)+(st.dueP?1:0);
+}
+function filterRescueHtml(st){
+try{
+var opts=filterRescueOptions(st);
+if(opts.length){
+return '<div class="fav-pick-card filter-rescue"><b>放寬一項就看得到人（其他條件不動）：</b>'
++'<p>不用全部重選。點一項，只放寬那一項，馬上看得到符合的人數寫在按鈕上。</p>'
++'<div class="fav-pick-cards" role="group" aria-label="放寬一項篩選條件">'
++opts.map(function(o){
+return '<button type="button" class="fav-pick-card-btn" data-filter-rescue="'+escHtml(o.key)
++'" data-rescue-value="'+escHtml(o.value)+'">'+escHtml(o.label)+'・看得到 '+o.count+' 位</button>';
+}).join("")+'</div></div>';
+}
+if(filterActiveCount(st)>=2){
+return '<div class="fav-pick-card filter-rescue"><b>只放寬一項還不夠。</b>'
++'<p>這組條件要放寬至少兩項才看得到人；也可以先按上方「存下這個找法」，之後有新符合的真繪師，回到三筆就會標出來，不用每天自己翻。</p></div>';
+}
+return "";
+}catch(e){ return ""; }
+}
+function applyFilterRescue(key,value){
+var focusId="filterStyle";
+if(key==="q"){ if($("filterSearch")) $("filterSearch").value=""; focusId="filterSearch"; }
+else if(key==="style"){ $("filterStyle").value="全部"; }
+else if(key==="stage"){ $("filterStage").value="全部"; focusId="filterStage"; }
+else if(key==="pkg"){ if($("filterPkg")) $("filterPkg").value=""; focusId="filterPkg"; }
+else if(key==="fav"){ favOnly=false; focusId="favToggle"; }
+else if(key==="open"){ openOnly=false;
+if($("openOnlyToggle")) $("openOnlyToggle").setAttribute("aria-pressed","false");
+focusId="openOnlyToggle"; }
+else if(key==="verified"){ verifiedOnly=false;
+if($("verifiedToggle")) $("verifiedToggle").setAttribute("aria-pressed","false");
+focusId="verifiedToggle"; }
+else if(key==="budget"){ if($("filterBudget")) $("filterBudget").value=value||""; focusId="filterBudget"; }
+else if(key==="due"){ if($("filterDue")) $("filterDue").value=value||""; focusId="filterDue"; }
+try{ saveFindPrefs(); }catch(e){}
+renderArtists();
+var el=$(focusId); if(el) el.focus();
+}
 function renderArtists(){
 var style=$("filterStyle").value, stage=$("filterStage").value;
 var pkgEl=$("filterPkg"), budgetEl=$("filterBudget"), sortEl=$("filterSort");
@@ -11986,20 +12097,9 @@ var searchEl=$("filterSearch"), q=searchEl?searchEl.value.trim().toLowerCase():"
 var dueRaw=$("filterDue")?$("filterDue").value:"";
 var dueP=dueFilterActive(dueRaw);
 var dueExpired=!!dueRaw&&!dueP;
-var list=ARTISTS.filter(function(a){
-var stageMatch = stage==="全部"
-|| (stage==="特約繪師" ? !!a.special : artistLevel(a).name===stage);
-var searchMatch = !q || [a.name||""].concat(a.styles||[],a.tags||[],[a.intro||""]).join(" ").toLowerCase().indexOf(q)>=0;
-var favMatch = !favOnly || isFavArtist(a);
-var pkgMatch = !pkg || isUnlocked(a,pkg);
-var budgetMatch = !budget || displayPrice(a,pkg||PACKAGES[0])<=budget;
-var openMatch = !openOnly || a.status!=="closed";
-var verifiedMatch = !verifiedOnly || isIdVerified(a);
-var dueMatch = true;
-if(dueP){ var est=dueEstimateFor(a); dueMatch=!!est&&est.days<=dueP.days; }
-return (style==="全部"||a.styles.indexOf(style)>=0) && stageMatch && searchMatch && favMatch
-&& pkgMatch && budgetMatch && openMatch && verifiedMatch && dueMatch;
-});
+var filterState={style:style,stage:stage,q:q,pkg:pkg,budget:budget,dueP:dueP,
+favOnly:!!favOnly,openOnly:!!openOnly,verifiedOnly:!!verifiedOnly};
+var list=ARTISTS.filter(function(a){ return artistFilterMatch(a,filterState); });
 list=list.slice().sort(function(x,y){
 if(boostOn){
 var bx=(x.subsidy95?0:1)-(y.subsidy95?0:1);
@@ -12068,7 +12168,12 @@ grid.innerHTML='<div class="empty"><p>'+(dueP
 : favOnly
 ? "收藏的繪師目前不符合其他篩選，或暫時不在列表裡。清除篩選看看。"
 : "目前沒有符合的繪師，換個關鍵字或篩選看看。")+'</p>'
++filterRescueHtml(filterState)
 +'<button type="button" class="btn btn-ink btn-small" id="clearFilters">清除篩選，看全部繪師</button></div>';
+grid.querySelectorAll("[data-filter-rescue]").forEach(function(b){
+b.addEventListener("click",function(){
+applyFilterRescue(b.getAttribute("data-filter-rescue"),b.getAttribute("data-rescue-value")||"");
+});});
 $("clearFilters").addEventListener("click",function(){
 $("filterStyle").value="全部"; $("filterStage").value="全部"; if($("filterSearch")) $("filterSearch").value="";
 if($("filterPkg")) $("filterPkg").value="";

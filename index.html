@@ -437,6 +437,22 @@
   .wait-companion .wc-btn{background:#20212E;color:#FFF6E9;border:2px solid #20212E;
     min-height:48px}
   @media (prefers-color-scheme:dark){.wait-companion{outline:2px solid #FFF6E9;outline-offset:2px}}
+  /* 繪師端交稿陪跑：同委託等待陪跑的固定淺底島＋深色外框，深色模式加淺色外圈 */
+  .dash-rush{background:#FFF6E9;color:#20212E;border:2px solid #20212E;
+    border-radius:var(--radius);padding:14px 16px;margin-bottom:20px}
+  .dash-rush h3{margin:0 0 4px}
+  .dash-rush .dr-sub{color:#4A4238;font-size:.92rem;margin:0 0 8px}
+  .dash-rush .dr-row{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;
+    padding:9px 0;border-top:1.5px dashed #8A7B66}
+  .dash-rush .dr-main{flex:1 1 240px;min-width:0;overflow-wrap:anywhere}
+  .dash-rush .dr-due{background:#DFF3E4;color:#14532D;border:1.5px solid #14532D;
+    border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:900;white-space:nowrap}
+  .dash-rush .dr-due.urgent{background:#FDE8E0;color:#8A2A0B;border-color:#8A2A0B}
+  .dash-rush .dr-due.nodate{background:#FFF3D6;color:#6B4A00;border-color:#6B4A00}
+  .dash-rush .dash-attn-jump{background:#FFF6E9;color:#20212E;border-color:#20212E;margin-left:0}
+  .dash-rush .dr-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .dash-rush .dr-focus{background:#20212E;color:#FFF6E9;border:2px solid #20212E;min-height:48px}
+  @media (prefers-color-scheme:dark){.dash-rush{outline:2px solid #FFF6E9;outline-offset:2px}}
   /* 收藏繪師：買家回來之路——喜歡的繪師一鍵收藏，下次直接回來找人 */
   .fav-btn{min-height:44px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);
     border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
@@ -19305,6 +19321,110 @@ return '<div class="dash-income"><h4>💰 你的下一級收入預覽</h4><p>'
 +'data-dash-income-calc>'+(pv? "用我的數字試算 →" : "先用試算看看 →")
 +'</button></div>';
 }
+/* 繪師端交稿陪跑：買家端有「委託等待陪跑」，繪師端對照補齊——
+   FB 社團交稿日靠自己記、逾期才被買家追問；三筆後台概覽直接把
+   進行中最快到期的單排出來（逾期最前、沒定交稿日的排後面誠實講，
+   不編日期），快到期（3 天內含逾期）醒目標示，一鍵進專注小鎮趕稿，
+   並顯示今日／本週已專注分鐘（本機紀錄、與 homeFocusLocal 同口徑：
+   sanbi-lofi-stats-v1 的 days、本週週一到週日；壞資料當 0）。
+   純前端、沿用概覽已載入的訂單，不發楓葉、不改 60 分鐘 1 片規則；
+   金額只顯示繪師端既有口徑「完成後實收」。 */
+function dashRushDue(o,now){
+if(!o||!o.due_date) return null;
+var m=String(o.due_date).match(/^(\d{4})-(\d{2})-(\d{2})/);
+if(!m) return null;
+var y=+m[1],mo=+m[2],da=+m[3];
+var due=new Date(y,mo-1,da);
+if(due.getFullYear()!==y||due.getMonth()!==mo-1||due.getDate()!==da) return null;
+var t=new Date(now||Date.now());
+t=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+return {label:y+"/"+mo+"/"+da,days:Math.round((due-t)/86400000)};
+}
+function dashRushDueText(due){
+if(!due) return "還沒定交稿日";
+if(due.days<0) return "已逾期 "+(-due.days)+" 天（"+due.label+"）";
+if(due.days===0) return "今天交稿（"+due.label+"）";
+if(due.days===1) return "明天交稿（"+due.label+"）";
+return "還有 "+due.days+" 天（"+due.label+"）";
+}
+function dashRushFocus(now){
+var out={today:0,week:0};
+try{
+var d=JSON.parse(localStorage.getItem("sanbi-lofi-stats-v1")||"{}");
+if(!d||typeof d!=="object"||!d.days||typeof d.days!=="object") return out;
+var days={};
+Object.keys(d.days).forEach(function(k){
+var n=Number(d.days[k]);
+if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&isFinite(n)&&n>0) days[k]=Math.floor(n);
+});
+var key=function(dt){ return dt.getFullYear()+"-"
++String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0"); };
+var cur=new Date(now||Date.now());
+cur=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate());
+out.today=days[key(cur)]||0;
+var dow=(cur.getDay()+6)%7;
+for(var i=0;i<7;i++){
+var wd=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate()-dow+i);
+out.week+=days[key(wd)]||0;
+}
+}catch(e){}
+return out;
+}
+function dashRushInfo(orders,now){
+if(!orders||!Array.isArray(orders)) return null;
+var rows=orders.filter(function(o){
+return o&&(o.status==="paid"||o.status==="in_progress"); })
+.map(function(o){ return {o:o,due:dashRushDue(o,now)}; });
+if(!rows.length) return null;
+rows.sort(function(a,b){
+if(a.due&&b.due&&a.due.days!==b.due.days) return a.due.days-b.due.days;
+if(a.due&&!b.due) return -1;
+if(!a.due&&b.due) return 1;
+var ta=Date.parse(a.o.created_at||""),tb=Date.parse(b.o.created_at||"");
+if(isFinite(ta)&&isFinite(tb)&&ta!==tb) return ta-tb;
+return 0;
+});
+return {rows:rows,total:rows.length,
+urgent:rows.filter(function(r){ return r.due&&r.due.days<=3; }).length,
+focus:dashRushFocus(now)};
+}
+function dashRushHtml(orders,nick,now){
+try{
+var info=dashRushInfo(orders,now);
+if(!info) return "";
+var rowsHtml=info.rows.slice(0,3).map(function(r){
+var o=r.o;
+var prog=(typeof PROGRESS_LABEL!=="undefined"&&PROGRESS_LABEL[o.progress])
+||ORDER_STATUS_LABEL[o.status]||o.status;
+var dueCls=!r.due? "dr-due nodate"
+: (r.due.days<=3? "dr-due urgent" : "dr-due");
+var pay=Number(o.artist_payout_twd);
+return '<div class="dr-row"><div class="dr-main"><b>'
++escHtml(PKG_BY_TYPE[o.commission_type]||o.commission_type||"委託")+'</b>'
++'・買家 '+escHtml((nick&&nick[o.buyer_id])||"買家")
++'・'+escHtml(prog)
++(isFinite(pay)&&pay>0? '・完成後實收 '+NT(pay) : "")
++'</div><span class="'+dueCls+'">'+escHtml(dashRushDueText(r.due))+'</span>'
++(o.id? '<button type="button" class="dash-attn-jump" data-attn-order="'
++escHtml(String(o.id))+'" aria-label="直達這筆委託單">直達這筆 →</button>' : "")
++'</div>';
+}).join("");
+var more=info.total>3
+? '<p class="dr-sub">還有 '+(info.total-3)+' 筆進行中，點「直達這筆」或到訂單／排單看全部。</p>' : "";
+var f=info.focus;
+var focusText=(f.today>0||f.week>0)
+? "今天已專注 "+f.today+" 分鐘、本週 "+f.week+" 分鐘。坐進專注小鎮趕稿，邊畫邊累積楓葉（60 分鐘 1 片）。"
+: "還沒開始專注：坐進專注小鎮趕稿，邊畫邊累積楓葉（60 分鐘 1 片）。";
+return '<div class="dash-rush"><h3>⏰ 交稿陪跑'
++(info.urgent>0? '（'+info.urgent+' 筆快到期或已逾期）' : "")+'</h3>'
++'<p class="dr-sub">進行中 '+info.total+' 筆，最快到期的排最前面；'
++'來不及先在聊天跟買家講一聲，再更新交稿日。</p>'
++rowsHtml+more
++'<div class="dr-foot"><button type="button" class="btn dr-focus btn-small" '
++'data-dash-rush-focus="1" aria-label="去專注小鎮趕稿">去專注趕稿 →</button>'
++'<span class="dr-sub" style="margin:0">'+escHtml(focusText)+'</span></div></div>';
+}catch(e){ return ""; }
+}
 function renderDashOverview(orders,stats,nick,extra){
 var box=$("dashOverview"); if(!box || !dashProfile) return;
 var p=dashProfile;
@@ -19348,6 +19468,7 @@ var ladderHtml=p.is_special
 +NT(myLv.floors.full)+'</b> 起，全品項都能接</p>';
 box.innerHTML=dashFirstOrderHtml(orders,nick||{})
 +dashAttentionHtml(orders,nick||{})
++dashRushHtml(orders,nick||{})
 +dashMilestoneHtml(completed,rate)
 +dashReadinessHtml(extra? extra.works : null,completed)
 +dashTrustHtml()
@@ -19583,6 +19704,9 @@ toast(open? "已開放委託，招客圖卡已更新" : "已暫停接案，招�
 try{ loadDashOverview(); }catch(e){}
 }).catch(function(err){ b.disabled=false; toast(zhError(err)); });
 });
+});
+box.querySelectorAll("[data-dash-rush-focus]").forEach(function(b){
+b.addEventListener("click",function(){ showView("focus"); });
 });
 box.querySelectorAll("[data-attn-order]").forEach(function(b){
 if(b.hasAttribute("data-attn")) return;

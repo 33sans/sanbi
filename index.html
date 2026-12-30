@@ -834,6 +834,17 @@
   .gift-plan-wrap[hidden]{display:none}
   .gift-plan-wrap .btn{min-height:44px}
   .gift-plan-note{color:var(--sub);font-size:.88rem;line-height:1.6;margin:8px 0 0}
+  /* 我的資產備份／搬家：設定卡與送禮計畫只存這台裝置，備份碼/備份檔讓換手機不清零。
+     沿用主題變數，深色模式自動翻色；邊框用 --ink 深淺兩模式都看得見（深淺防呆）。 */
+  .asset-backup{border:2px solid var(--ink);border-radius:12px;padding:12px;margin:0 0 12px;background:var(--paper)}
+  .asset-backup h4{margin:0 0 6px;font-size:.98rem;color:var(--ink)}
+  .asset-backup-note{color:var(--sub);font-size:.88rem;line-height:1.6;margin:0 0 10px}
+  .asset-backup-count{color:var(--ink);font-weight:900;font-size:.92rem;line-height:1.6;margin:0 0 10px;overflow-wrap:anywhere}
+  .asset-backup-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+  .asset-backup-actions .btn{min-height:48px}
+  .asset-backup textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;border:1.5px solid var(--ink);
+    border-radius:10px;background:var(--paper);color:var(--ink);padding:10px 12px;resize:vertical}
+  .asset-backup-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
   .gift-plan-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
   .gift-plan-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
     border-top:1px dashed var(--line);padding-top:8px;font-size:.92rem}
@@ -12577,10 +12588,9 @@ var more=cands.length>3? '<p class="gift-fav-note">合作過的另外還有 '+(c
 return head+'<p class="gift-fav-note">合作過的人不用重新找、不用重新問價：依交稿推估排趕得上的在前面，點「看店面委託」先看作品集，送禮計畫會自動帶入需求小幫手，不用重打。</p>'
 +rows+more+'</div>';
 }
-function giftPlansLoad(){
+function giftPlansSanitize(raw){
 var out=[];
 try{
-var raw=JSON.parse(localStorage.getItem("sanbi-gift-plans-v1")||"[]");
 if(Array.isArray(raw)) raw.forEach(function(g){
 if(!g || typeof g!=="object" || Array.isArray(g)) return;
 var to=(typeof g.to==="string")? g.to.trim().slice(0,30) : "";
@@ -12595,6 +12605,10 @@ fest:(typeof FESTIVAL_NAMES!=="undefined"&&FESTIVAL_NAMES.indexOf(g.fest)>=0)? g
 }catch(e){}
 out.sort(function(a,b){ var ea=giftPlanDate(a),eb=giftPlanDate(b); return ea<eb? -1 : ea>eb? 1 : 0; });
 return out.slice(0,GIFT_PLANS_MAX);
+}
+function giftPlansLoad(){
+try{ return giftPlansSanitize(JSON.parse(localStorage.getItem("sanbi-gift-plans-v1")||"[]")); }
+catch(e){ return []; }
 }
 function giftPlansStore(list){
 try{ localStorage.setItem("sanbi-gift-plans-v1",JSON.stringify(list.slice(0,GIFT_PLANS_MAX))); return true; }
@@ -12684,7 +12698,7 @@ toast("已刪除送禮計畫");
 h.giftPlanList.appendChild(row);
 });
 }
-function giftPlansRenderAll(){ Object.keys(reqHelpers).forEach(giftPlansRender); }
+function giftPlansRenderAll(){ Object.keys(reqHelpers).forEach(giftPlansRender); try{ assetBackupRenderAll(); }catch(e){} }
 function giftPlanApply(prefix,plan){
 var h=reqHelpers[prefix]; if(!h) return;
 h.giftOn=true;
@@ -12868,10 +12882,9 @@ function reqHelperSyncMchat(){ reqLoad("mchat"); }
    帶入只填表單、不自動送出；換帳號/登出跟需求草稿一起清除，
    不留在共用裝置上給下一個人。 */
 var CHAR_CARDS_KEY="sanbi-char-cards-v1", CHAR_CARDS_MAX=8;
-function charCardsLoad(){
+function charCardsSanitize(raw){
 var out=[];
 try{
-var raw=JSON.parse(localStorage.getItem(CHAR_CARDS_KEY)||"[]");
 if(Array.isArray(raw)) raw.forEach(function(c){
 if(!c || typeof c!=="object" || Array.isArray(c)) return;
 var name=(typeof c.name==="string")? c.name.trim().slice(0,30) : "";
@@ -12884,6 +12897,10 @@ avoid:(typeof c.avoid==="string")? c.avoid.trim().slice(0,600) : ""});
 });
 }catch(e){}
 return out.slice(0,CHAR_CARDS_MAX);
+}
+function charCardsLoad(){
+try{ return charCardsSanitize(JSON.parse(localStorage.getItem(CHAR_CARDS_KEY)||"[]")); }
+catch(e){ return []; }
 }
 function charCardsStore(list){
 try{ localStorage.setItem(CHAR_CARDS_KEY,JSON.stringify(list.slice(0,CHAR_CARDS_MAX))); return true; }
@@ -12931,7 +12948,7 @@ toast("已刪除設定卡「"+card.name+"」");
 h.charList.appendChild(row);
 });
 }
-function charCardsRenderAll(){ Object.keys(reqHelpers).forEach(charCardsRender); }
+function charCardsRenderAll(){ Object.keys(reqHelpers).forEach(charCardsRender); try{ assetBackupRenderAll(); }catch(e){} }
 function charCardApply(prefix,card){
 var h=reqHelpers[prefix]; if(!h) return;
 var cur={look:h.inputs.look.value.trim(),ref:h.inputs.ref.value.trim(),avoid:h.inputs.avoid.value.trim()};
@@ -12965,6 +12982,145 @@ cards.push(card);
 if(!charCardsStore(cards)){ toast("這台裝置存不下設定卡，請檢查瀏覽器儲存空間"); return; }
 charCardsRenderAll();
 toast("已存好設定卡「"+name+"」，下次委託任何繪師都能一鍵帶入");
+}
+/* ---------- 我的資產備份／搬家（設定卡＋送禮計畫不清零） ----------
+   設定卡與送禮計畫是買家在三筆累積的資產，但只存這台裝置：換手機、
+   清瀏覽器資料、登出清除就沒了。FB 社團連這種資產都沒有，更不用說
+   搬家。這裡給一鍵備份：複製備份碼或下載備份檔，換裝置貼上/選檔
+   合併匯入（只合併、不刪現有，重複自動略過，壞資料以同一套消毒
+   規則擋下）。備份含收禮人與角色設定，文案提醒不要公開貼；不自動
+   送出、不上傳任何地方。跨裝置同步仍等資料庫欄位，這是先行的搬家路。 */
+var ASSET_BACKUP_PREFIX="SANBI-BACKUP-v1:";
+function assetBackupData(){
+return {app:"sanbi",kind:"asset-backup",v:1,
+exportedAt:new Date().toISOString().slice(0,10),
+charCards:charCardsLoad(),giftPlans:giftPlansLoad()};
+}
+function assetBackupCode(){
+var json=JSON.stringify(assetBackupData());
+return ASSET_BACKUP_PREFIX+btoa(unescape(encodeURIComponent(json)));
+}
+function assetBackupParse(text){
+if(typeof text!=="string") return null;
+var t=text.trim();
+if(!t||t.length>300000) return null;
+var json=t;
+if(t.indexOf(ASSET_BACKUP_PREFIX)===0){
+try{ json=decodeURIComponent(escape(atob(t.slice(ASSET_BACKUP_PREFIX.length).replace(/\s+/g,"")))); }
+catch(e){ return null; }
+}
+var data=null;
+try{ data=JSON.parse(json); }catch(e){ return null; }
+if(!data||typeof data!=="object"||Array.isArray(data)) return null;
+if(data.app!=="sanbi"||data.kind!=="asset-backup"||data.v!==1) return null;
+return {charCards:charCardsSanitize(data.charCards),
+giftPlans:giftPlansSanitize(data.giftPlans)};
+}
+function assetNewId(head,taken){
+var id="";
+do{ id=head+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+while(taken[id]);
+taken[id]=1; return id;
+}
+function assetBackupMerge(incoming){
+var cards=charCardsLoad(),plans=giftPlansLoad();
+var res={cardsAdded:0,cardsSkipped:0,plansAdded:0,plansSkipped:0};
+var cardIds={},cardNames={};
+cards.forEach(function(c){ cardIds[c.id]=1; cardNames[c.name]=c; });
+incoming.charCards.forEach(function(c){
+var same=cards.filter(function(x){
+return x.name===c.name&&x.look===c.look&&x.ref===c.ref&&x.avoid===c.avoid; })[0];
+if(same){ res.cardsSkipped++; return; }
+if(cards.length>=CHAR_CARDS_MAX){ res.cardsSkipped++; return; }
+var nc={id:c.id,name:c.name,look:c.look,ref:c.ref,avoid:c.avoid};
+if(cardNames[nc.name]){
+var renamed=(nc.name+"・備份").slice(0,30);
+if(cardNames[renamed]){ res.cardsSkipped++; return; }
+nc.name=renamed;
+}
+if(!/^[A-Za-z0-9_-]+$/.test(nc.id)||cardIds[nc.id]) nc.id=assetNewId("c",cardIds);
+else cardIds[nc.id]=1;
+cards.push(nc); cardNames[nc.name]=nc; res.cardsAdded++;
+});
+var planIds={};
+plans.forEach(function(g){ planIds[g.id]=1; });
+incoming.giftPlans.forEach(function(g){
+var same=plans.filter(function(x){
+return x.to===g.to&&x.date===g.date&&x.occ===g.occ&&x.msg===g.msg
+&&x.yearly===g.yearly&&x.fest===g.fest; })[0];
+if(same){ res.plansSkipped++; return; }
+if(plans.length>=GIFT_PLANS_MAX){ res.plansSkipped++; return; }
+var ng={id:g.id,to:g.to,occ:g.occ,date:g.date,secret:g.secret,inArt:g.inArt,
+msg:g.msg,yearly:g.yearly,fest:g.fest};
+if(!/^[A-Za-z0-9_-]+$/.test(ng.id)||planIds[ng.id]) ng.id=assetNewId("g",planIds);
+else planIds[ng.id]=1;
+plans.push(ng); res.plansAdded++;
+});
+if(res.cardsAdded&&!charCardsStore(cards)) return null;
+if(res.plansAdded&&!giftPlansStore(plans)) return null;
+return res;
+}
+function assetBackupRender(prefix){
+var h=reqHelpers[prefix]; if(!h||!h.assetCount) return;
+var cn=0,gn=0;
+try{ cn=charCardsLoad().length; }catch(e){}
+try{ gn=giftPlansLoad().length; }catch(e){}
+h.assetCount.textContent=(cn||gn)
+? "這台裝置目前有設定卡 "+cn+" 張、送禮計畫 "+gn+" 個。"
+: "這台裝置目前還沒有設定卡或送禮計畫可備份；存好之後回來這裡備份。";
+}
+function assetBackupRenderAll(){ Object.keys(reqHelpers).forEach(assetBackupRender); }
+function assetBackupEmpty(){
+var d=assetBackupData();
+return !d.charCards.length&&!d.giftPlans.length;
+}
+function assetBackupCopy(prefix){
+if(assetBackupEmpty()){ toast("還沒有設定卡或送禮計畫可備份，先存一張/一個再回來"); return; }
+var code=assetBackupCode();
+function fallback(){
+var h=reqHelpers[prefix];
+if(h&&h.assetImport){ h.assetImport.value=code; h.assetImport.focus(); h.assetImport.select(); }
+toast("複製失敗，備份碼已放進下方欄位，請長按全選複製保存");
+}
+if(navigator.clipboard&&navigator.clipboard.writeText){
+navigator.clipboard.writeText(code).then(function(){
+toast("備份碼已複製，存到你的筆記或傳給自己；裡面有收禮人與角色設定，不要公開貼");
+},fallback);
+}else fallback();
+}
+function assetBackupDownload(){
+if(assetBackupEmpty()){ toast("還沒有設定卡或送禮計畫可備份，先存一張/一個再回來"); return false; }
+try{
+var text=JSON.stringify(assetBackupData(),null,2);
+var blob=new Blob([text],{type:"application/json;charset=utf-8"});
+var url=URL.createObjectURL(blob);
+var a=document.createElement("a"); a.href=url;
+a.download="sanbi-backup-"+new Date().toISOString().slice(0,10)+".json";
+document.body.appendChild(a); a.click(); a.remove();
+setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} },1000);
+toast("備份檔已下載，換裝置時在這裡選這個檔匯入；不要公開分享這個檔");
+return true;
+}catch(e){ toast("備份檔下載失敗，改用「複製備份碼」保存"); return false; }
+}
+function assetBackupImportText(prefix,text){
+var incoming=assetBackupParse(text);
+if(!incoming){ toast("這份備份讀不懂：請貼上完整的備份碼，或選三筆下載的備份檔"); return false; }
+if(!incoming.charCards.length&&!incoming.giftPlans.length){
+toast("這份備份裡沒有可匯入的設定卡或送禮計畫"); return false; }
+if(!confirm("匯入這份備份？裡面有設定卡 "+incoming.charCards.length
++" 張、送禮計畫 "+incoming.giftPlans.length
++" 個。只會合併進這台裝置，不會刪除現有的，重複的會自動略過。")) return false;
+var res=assetBackupMerge(incoming);
+if(!res){ toast("這台裝置存不下匯入的資料，請檢查瀏覽器儲存空間"); return false; }
+charCardsRenderAll(); giftPlansRenderAll(); assetBackupRenderAll();
+if(typeof renderHomeReturn==="function") renderHomeReturn();
+var h=reqHelpers[prefix];
+if(h&&h.assetImport) h.assetImport.value="";
+var skipped=res.cardsSkipped+res.plansSkipped;
+toast("已匯入設定卡 "+res.cardsAdded+" 張、送禮計畫 "+res.plansAdded+" 個"
++(skipped? "（略過重複或超過上限 "+skipped+" 項）" : "")
++"，首頁倒數與帶卡委託照常可用");
+return true;
 }
 function giftSyncUi(h){
 if(!h || !h.giftFields) return;
@@ -13005,6 +13161,8 @@ if(h.giftMsg) h.giftMsg.value="";
 if(h.giftInArt) h.giftInArt.checked=false;
 giftSyncUi(h);
 reqRefresh(prefix); charCardsRender(prefix); giftPlansRender(prefix);
+if(h.assetImport) h.assetImport.value="";
+assetBackupRender(prefix);
 });
 if(typeof renderHomeReturn==="function") renderHomeReturn();
 }
@@ -13123,6 +13281,48 @@ giftPlanList.id=prefix+"GiftPlanList";
 giftPlanWrap.appendChild(giftPlanList);
 giftBox.appendChild(giftPlanWrap);
 panel.appendChild(giftBox);
+var assetBox=document.createElement("div"); assetBox.className="asset-backup";
+assetBox.id=prefix+"AssetBackup";
+var assetTitle=document.createElement("h4"); assetTitle.textContent="我的資產備份／搬家";
+assetBox.appendChild(assetTitle);
+var assetNote=document.createElement("p"); assetNote.className="asset-backup-note";
+assetNote.textContent="設定卡與送禮計畫只存在這台裝置，換手機、清瀏覽器資料或登出就會清掉。換裝置前先複製備份碼或下載備份檔，到新裝置貼上/選檔合併匯入，不用重打。備份裡有收禮人與角色設定，不要公開貼；匯入只合併、不刪現有的。";
+assetBox.appendChild(assetNote);
+var assetCount=document.createElement("p"); assetCount.className="asset-backup-count";
+assetCount.id=prefix+"AssetCount"; assetCount.setAttribute("role","status");
+assetBox.appendChild(assetCount);
+var assetActions=document.createElement("div"); assetActions.className="asset-backup-actions";
+var assetCopyBtn=document.createElement("button"); assetCopyBtn.type="button";
+assetCopyBtn.className="btn btn-blue"; assetCopyBtn.id=prefix+"AssetCopy";
+assetCopyBtn.textContent="複製備份碼";
+var assetDlBtn=document.createElement("button"); assetDlBtn.type="button";
+assetDlBtn.className="btn btn-ink"; assetDlBtn.id=prefix+"AssetDownload";
+assetDlBtn.textContent="下載備份檔";
+assetActions.appendChild(assetCopyBtn); assetActions.appendChild(assetDlBtn);
+assetBox.appendChild(assetActions);
+var assetImport=document.createElement("textarea"); assetImport.rows=3;
+assetImport.id=prefix+"AssetImport"; assetImport.name=prefix+"-asset-import";
+assetImport.autocomplete="off";
+assetImport.placeholder="換裝置時，把備份碼貼在這裡，再按「匯入合併」";
+assetImport.setAttribute("aria-label","貼上備份碼匯入");
+assetBox.appendChild(assetImport);
+var assetImportActions=document.createElement("div"); assetImportActions.className="asset-backup-actions";
+var assetImportBtn=document.createElement("button"); assetImportBtn.type="button";
+assetImportBtn.className="btn btn-ink"; assetImportBtn.id=prefix+"AssetImportBtn";
+assetImportBtn.textContent="匯入合併";
+var assetFileBtn=document.createElement("button"); assetFileBtn.type="button";
+assetFileBtn.className="btn btn-ink"; assetFileBtn.id=prefix+"AssetFileBtn";
+assetFileBtn.textContent="從備份檔匯入";
+var assetFile=document.createElement("input"); assetFile.type="file";
+assetFile.id=prefix+"AssetFile"; assetFile.name=prefix+"-asset-file";
+assetFile.accept=".json,application/json,text/plain";
+assetFile.className="asset-backup-file";
+assetFile.setAttribute("aria-label","選擇備份檔匯入");
+assetImportActions.appendChild(assetImportBtn);
+assetImportActions.appendChild(assetFileBtn);
+assetImportActions.appendChild(assetFile);
+assetBox.appendChild(assetImportActions);
+panel.appendChild(assetBox);
 var grid=document.createElement("div"); grid.className="req-grid";
 var h={wrap:wrap,toggle:toggle,panel:panel,context:context,inputs:{},key:null,
 convId:(opts&&opts.convId)||null,name:(opts&&opts.name)||""};
@@ -13178,13 +13378,30 @@ h.giftSelfBtn=giftSelfBtn; h.giftOnBtn=giftOnBtn;
 h.giftTo=giftTo; h.giftOcc=giftOcc; h.giftDate=giftDate;
 h.giftSecret=giftSecret; h.giftMsg=giftMsg; h.giftInArt=giftInArt;
 h.giftPlanWrap=giftPlanWrap; h.giftPlanList=giftPlanList; h.giftYearly=giftYearly;
+h.assetCount=assetCount; h.assetImport=assetImport;
 charSaveBtn.addEventListener("click",function(){ charCardSaveFrom(prefix); });
 charCardsRender(prefix);
 giftPlanSaveBtn.addEventListener("click",function(){ giftPlanSaveFrom(prefix); });
 giftPlansRender(prefix);
+assetCopyBtn.addEventListener("click",function(){ assetBackupCopy(prefix); });
+assetDlBtn.addEventListener("click",function(){ assetBackupDownload(); });
+assetImportBtn.addEventListener("click",function(){
+assetBackupImportText(prefix,assetImport.value); });
+assetFileBtn.addEventListener("click",function(){ assetFile.click(); });
+assetFile.addEventListener("change",function(){
+var f=assetFile.files&&assetFile.files[0];
+assetFile.value="";
+if(!f) return;
+if(f.size>512000){ toast("這個檔太大了，不像三筆的備份檔"); return; }
+var reader=new FileReader();
+reader.onload=function(){ assetBackupImportText(prefix,String(reader.result||"")); };
+reader.onerror=function(){ toast("備份檔讀取失敗，改用貼上備份碼匯入"); };
+reader.readAsText(f);
+});
+assetBackupRender(prefix);
 toggle.addEventListener("click",function(){
 var open=panel.hidden;
-if(open){ reqLoad(prefix,true); charCardsRender(prefix); giftPlansRender(prefix); } /* 強制重讀草稿：浮動窗與訊息頁共用同一份，跨介面編輯要同步 */
+if(open){ reqLoad(prefix,true); charCardsRender(prefix); giftPlansRender(prefix); assetBackupRender(prefix); } /* 強制重讀草稿：浮動窗與訊息頁共用同一份，跨介面編輯要同步 */
 panel.hidden=!open;
 toggle.setAttribute("aria-expanded",open?"true":"false");
 if(open){ var first=h.inputs.look; if(first) first.focus({preventScroll:true}); }

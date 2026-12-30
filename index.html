@@ -1580,6 +1580,29 @@
   .dash-announce .ann-extended-pack p{margin:0;color:#3D4157;
     line-height:1.65}
   .dash-announce .ann-extended-pack p b{color:#20212E}
+  .dash-announce .ann-link{margin-top:12px;padding:14px;border:2px solid #20212E;
+    border-radius:12px;background:#FFFFFF;color:#20212E}
+  .dash-announce .ann-link[hidden]{display:none}
+  .dash-announce .ann-link p{margin:0;color:#3D4157;line-height:1.65}
+  .dash-announce .ann-link p b{color:#20212E}
+  .dash-announce .ann-link input[type="text"]{flex:1 1 260px;min-height:48px;
+    padding:10px 12px;border:2px solid #20212E;border-radius:12px;
+    background:#FFF6E9;color:#20212E;font:inherit;max-width:100%}
+  /* 店面開單橫幅：固定淺底島＋深字深框（深色模式加淺色外圈），
+     主字 #20212E/#FFF6E9=14.87:1、次字 #3D4157=9.37:1、警示 #9E2B1F=6.96:1 */
+  .apage-open-banner{margin:0 0 16px;padding:16px;border:2px solid #20212E;
+    border-radius:14px;background:#FFF6E9;color:#20212E}
+  @media (prefers-color-scheme:dark){
+    .apage-open-banner{box-shadow:0 0 0 2px #F2F3FA}}
+  .apage-open-banner h3{margin:0 0 6px;color:#20212E}
+  .apage-open-banner p{margin:0 0 8px;color:#20212E;line-height:1.65}
+  .apage-open-banner .apage-open-note{color:#3D4157;font-size:.95rem}
+  .apage-open-banner.expired h3{color:#9E2B1F}
+  .apage-open-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .apage-open-actions button{min-height:48px;padding:12px 20px;
+    border:2px solid #20212E;border-radius:10px;background:#FFFFFF;
+    color:#20212E;font-weight:700;font-size:1rem;cursor:pointer}
+  .apage-open-actions button.primary{background:#20212E;color:#FFF6E9}
   .portfolio-foot .btn{min-height:44px}
   .dash-reviews{margin-top:20px}
   .dash-reviews h3{margin:0 0 4px}
@@ -9410,28 +9433,28 @@ copyShareText(text,"分享文案已複製，貼到 FB 或 LINE 就能招客");
 }
 /* 深連結進來時真繪師可能還沒載入完：先記下，等 loadRealArtists
    完成再開；真的找不到（未核准/停權/連結錯誤）就誠實告知。 */
-var pendingArtistShareId=null;
+var pendingArtistShareId=null,pendingArtistOpenRaw=null;
 function resolvePendingArtistShare(loadFailed){
 if(!pendingArtistShareId) return;
-var id=pendingArtistShareId;
+var id=pendingArtistShareId,openRaw=pendingArtistOpenRaw;
 var a=findArtistByShareId(id);
 if(a){
-pendingArtistShareId=null;
-if(location.hash==="#artist/"+encodeURIComponent(id))
-openArtistPage(a);
+pendingArtistShareId=null; pendingArtistOpenRaw=null;
+if(artistShareIdFromHash()===id)
+openArtistPage(a,{openRaw:openRaw});
 return;
 }
-pendingArtistShareId=null;
-if(location.hash!=="#artist/"+encodeURIComponent(id)) return;
+pendingArtistShareId=null; pendingArtistOpenRaw=null;
+if(artistShareIdFromHash()!==id) return;
 try{ history.replaceState(null,"","#artists"); }catch(e){}
 toast(loadFailed
 ? "繪師資料暫時載入不了，請稍後重新整理再點一次連結"
 : "找不到這位繪師，可能尚未通過審核或已暫停公開，先看看其他繪師");
 }
-function openArtistShare(id){
+function openArtistShare(id,openRaw){
 var a=findArtistByShareId(id);
-if(a){ openArtistPage(a); return; }
-pendingArtistShareId=id;
+if(a){ openArtistPage(a,{openRaw:openRaw||null}); return; }
+pendingArtistShareId=id; pendingArtistOpenRaw=openRaw||null;
 if(typeof sb==="undefined"||!sb){
 resolvePendingArtistShare(true);
 return;
@@ -10101,7 +10124,7 @@ function demoWorksFor(a){
 }
 var pageArtist=null,pageAlbums=null,pageReviews=null,pageReviewState="ok",
  pageSeq=0,pagePendingPkg=null,pageReturnHash="#artists",pageFlatWorks=[],
- pageWorkFilter="all";
+ pageWorkFilter="all",pageOpenAnnounce=null;
 function goOrderFromPage(a,pkgId){
  if(!a||a.status==="closed") return;
  selectArtist(a.id);
@@ -10320,6 +10343,19 @@ function openArtistPage(a,opts){
  pageArtist=a;
  pageWorkFilter="all"; /* 換繪師/重開詳細頁，作品牆篩選回到全部 */
  pagePendingPkg=opts.pkgId||null;
+ /* 開單公告只認這次進店面的連結參數（不存 localStorage）：
+    站內入口無參數就不顯示橫幅，帶參數連結重新整理可還原。 */
+ try{
+  var openRaw=opts.openRaw;
+  if(openRaw===undefined){
+   var parts=(typeof artistSharePartsFromHash==="function")
+    ? artistSharePartsFromHash() : null;
+   openRaw=(parts&&parts.id===artistShareId(a))? parts.openRaw : null;
+  }
+  var openCfg=(typeof announceParseLinkParam==="function")
+   ? announceParseLinkParam(openRaw) : null;
+  pageOpenAnnounce=openCfg? {artistId:a.id,cfg:openCfg} : null;
+ }catch(e){ pageOpenAnnounce=null; }
  try{
   if(opts.favPick&&opts.favPick.artistKey===favKeyOf(a)) favPendingPick=opts.favPick;
   else if(favPendingPick&&favPendingPick.artistKey!==favKeyOf(a)) favPendingPick=null;
@@ -10331,6 +10367,10 @@ function openArtistPage(a,opts){
  showView("artist-page",{keepHash:true});
  try{
   var h="#artist/"+encodeURIComponent(artistShareId(a));
+  if(pageOpenAnnounce&&typeof announceLinkParam==="function"){
+   var openParam=announceLinkParam(pageOpenAnnounce.cfg);
+   if(openParam) h+="?open="+openParam;
+  }
   if(location.hash!==h) history.pushState(null,"",h);
  }catch(e){}
  try{
@@ -10590,6 +10630,7 @@ function renderArtistPage(){
   +'<span class="spacer"></span>'
   +(a.real?'':'<span class="demo">示範繪師</span>')
   +'</div>'
+  +openAnnounceBannerHtml(a)
   +'<section class="apage-card apage-frame-'+s.frame+'">'
   +'<div class="apage-head">'
   +'<div class="apage-logo">'
@@ -10669,6 +10710,19 @@ function bindArtistPage(box,a){
   btn.addEventListener("click",function(){
    goOrderFromPage(a,btn.getAttribute("data-page-order"));
   });
+ });
+ box.querySelectorAll("[data-open-order]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   goOrderFromPage(a,btn.getAttribute("data-open-order"));
+  });
+ });
+ var openChat=box.querySelector("[data-open-chat]");
+ if(openChat) openChat.addEventListener("click",function(){
+  goOrderFromPage(a,pagePendingPkg);
+ });
+ var openFav=box.querySelector("[data-open-fav]");
+ if(openFav) openFav.addEventListener("click",function(){
+  toggleFavArtist(a); renderArtistPage();
  });
  box.querySelectorAll("[data-work-filter]").forEach(function(btn){
   btn.addEventListener("click",function(){
@@ -17521,13 +17575,15 @@ return PACKAGES.filter(function(pk){ return isUnlocked(a,pk)
 +(a.subsidy95? "（95折後）" : ""); });
 }
 function promoPostText(a){
-var url=artistShareUrlById(currentUser.id);
 var lines=[a.status==="closed"
 ? "【暫停接單】我是繪師「"+(a.name||"繪師")+"」，目前在三筆 SANBI 暫停接單，重新開放後會再公告！"
 : "【接委託】我是繪師「"+(a.name||"繪師")+"」，在三筆 SANBI 開放委託！"];
 if(a.styles&&a.styles.length) lines.push("風格："+a.styles.slice(0,6).join("／"));
 var cardState=(typeof announceCardState==="function")
 ? announceCardState(a) : null;
+var url=(cardState&&cardState.kind==="open")
+? announceOpenUrl(currentUser.id,a,cardState.cfg)
+: artistShareUrlById(currentUser.id);
 if(cardState&&cardState.kind==="open")
 lines.push("本輪名額："+cardState.cfg.slots+" 個・"
 +announceDeadlineText(cardState.cfg));
@@ -17682,6 +17738,112 @@ return {kind:"open",cfg:cfg,
 headline:"本輪開單・"+cfg.slots+" 個名額"+demoTxt,
 detail:announceDeadlineText(cfg)+"・"+pkgNames,
 summary:"本輪 "+cfg.slots+" 個名額・"+announceDeadlineText(cfg)};
+}
+/* 開單公告帶進分享連結：公告只存在繪師裝置，買家裝置沒有這份資料，
+   所以把名額/截止日/品項編進店面連結（#artist/<id>?open=名額.YYYYMMDD.品項），
+   買家點進店面就看到本輪開單橫幅，不用私訊問、也不假裝即時名額。
+   note 不進連結（任意文字不冒充公告）；只有真的存過、合法、未截止、
+   接單中的公告才產生帶參數連結，其餘維持原連結不編造。 */
+function announceLinkParam(cfg){
+if(!cfg) return null;
+var slots=Number(cfg.slots);
+if(!Number.isInteger(slots)||slots<1||slots>20) return null;
+if(!announceParseDate(cfg.deadline)) return null;
+var ids=PACKAGES.map(function(pk){ return pk.id; });
+var picked=ids.filter(function(id){
+return Array.isArray(cfg.pkgs)&&cfg.pkgs.indexOf(id)>=0; });
+if(!picked.length) return null;
+return slots+"."+String(cfg.deadline).replace(/-/g,"")+"."+picked.join("-");
+}
+function announceParseLinkParam(raw,today){
+if(typeof raw!=="string"||!raw||raw.length>60) return null;
+var m=/^(\d{1,2})\.(\d{4})(\d{2})(\d{2})\.([a-z]+(?:-[a-z]+)*)$/.exec(raw);
+if(!m) return null;
+var slots=Number(m[1]);
+if(!Number.isInteger(slots)||slots<1||slots>20) return null;
+var deadline=m[2]+"-"+m[3]+"-"+m[4];
+var dl=announceParseDate(deadline);
+if(!dl) return null;
+var ids=PACKAGES.map(function(pk){ return pk.id; });
+var parts=m[5].split("-");
+var seen={},picked=[];
+for(var i=0;i<parts.length;i++){
+if(ids.indexOf(parts[i])<0||seen[parts[i]]) return null;
+seen[parts[i]]=1; picked.push(parts[i]);
+}
+if(!picked.length) return null;
+today=today||announceToday();
+var daysLeft=Math.round((dl-today)/86400000);
+if(daysLeft>366) return null;
+return {slots:slots,deadline:deadline,
+pkgs:ids.filter(function(id){ return picked.indexOf(id)>=0; }),
+daysLeft:daysLeft,expired:daysLeft<0};
+}
+function announceOpenUrl(id,a,cfg,today){
+var plain=artistShareUrlById(id||"");
+if(!id||!a||a.status==="closed") return plain;
+var v=announceValidate(cfg,today);
+if(!v.ok||v.expired) return plain;
+var raw=announceSavedRaw();
+if(!raw) return plain;
+var sv=announceValidate(raw,today);
+if(!sv.ok||sv.value.slots!==v.value.slots
+||sv.value.deadline!==v.value.deadline
+||sv.value.pkgs.join("-")!==v.value.pkgs.join("-")) return plain;
+var param=announceLinkParam(v.value);
+return param? plain+"?open="+param : plain;
+}
+function announceSavedOpenUrl(a){
+if(!currentUser) return artistShareUrlById("");
+var cs=announceCardState(a);
+if(!cs||cs.kind!=="open") return artistShareUrlById(currentUser.id);
+return announceOpenUrl(currentUser.id,a,cs.cfg);
+}
+/* 店面頂部「本輪開單」橫幅：只在帶公告參數的連結進來時顯示，
+   名額明講是公告數字、非即時剩餘、以繪師回覆為準；已截止照實講
+   不招客（可收藏）；暫停接單以暫停狀態為準、不顯示名額。
+   參數已逐欄消毒，顯示仍走跳脫；CTA 沿用既有選品項/聊天流程，
+   不自動送出任何訊息。 */
+function openAnnounceBannerHtml(a){
+try{
+var o=(typeof pageOpenAnnounce!=="undefined")? pageOpenAnnounce : null;
+if(!o||!a||o.artistId!==a.id) return "";
+if(a.status==="closed") return "";
+var cfg=announceParseLinkParam(announceLinkParam(o.cfg));
+if(!cfg) return "";
+if(cfg.expired){
+return '<section class="apage-open-banner expired" aria-label="本輪開單已截止">'
++'<h3>📣 本輪開單已截止</h3>'
++'<p>這輪公告'+escHtml(announceDeadlineText(cfg))
++'，先不要照這輪名額下單；可以先收藏這位繪師，下一輪開放再委託，'
++'也可以先看作品集與評價。</p>'
++'<div class="apage-open-actions">'
++'<button type="button" data-open-fav aria-pressed="'
++(isFavArtist(a)?"true":"false")+'">'
++(isFavArtist(a)?"♥ 已收藏":"♡ 收藏這位繪師")+'</button>'
++'</div></section>';
+}
+var pkgTxt=PACKAGES.filter(function(pk){
+return cfg.pkgs.indexOf(pk.id)>=0; })
+.map(function(pk){ return pk.name+" "+NT(displayPrice(a,pk))+" 起"
++(a.subsidy95?"（95折後）":""); }).join("・");
+var pkgBtns=PACKAGES.filter(function(pk){
+return cfg.pkgs.indexOf(pk.id)>=0; })
+.map(function(pk,i){
+return '<button type="button"'+(i===0?' class="primary"':"")
++' data-open-order="'+escHtml(pk.id)+'">委託'
++escHtml(pk.name)+'</button>'; }).join("");
+return '<section class="apage-open-banner" aria-label="本輪開單公告">'
++'<h3>📣 本輪開單・公告名額 '+cfg.slots+' 個</h3>'
++'<p><b>'+escHtml(announceDeadlineText(cfg))+'</b>・可接品項：'
++escHtml(pkgTxt)+'</p>'
++'<p class="apage-open-note">名額是繪師公告的數字，不是即時剩餘名額，'
++'實際還有沒有名額以繪師回覆為準。價格先講好、全款交平台保管、'
++'確認交稿才撥款。</p>'
++'<div class="apage-open-actions">'+pkgBtns
++'<button type="button" data-open-chat>先聊需求</button>'
++'</div></section>';
+}catch(e){ return ""; }
 }
 /* 開單公告到期提醒：只認真的存過且合法的公告（預設範例不催），
    明天/今天截止或已截止 30 天內才提醒；暫停接單不催（已知狀態時），
@@ -17864,7 +18026,8 @@ var cfg=v.value;
 var name=(a&&a.name)||"繪師";
 var closed=!a||a.status==="closed";
 var demo=!!(a&&(a.demo||a.real===false));
-var url=opts.url||(currentUser? artistShareUrlById(currentUser.id) : "");
+var url=opts.url||(currentUser
+? announceOpenUrl(currentUser.id,a,cfg,opts.today) : "");
 var levelTxt=artistLevel(a||{done:0}).name
 +((a&&a.special)? "・特約繪師" : "");
 var reviewCount=(typeof opts.reviewCount==="number")? opts.reviewCount
@@ -17972,7 +18135,19 @@ return '<div class="dash-announce" id="dashAnnounce">'
 +'<button type="button" class="ann-btn primary" data-announce-card="download">'
 +'下載開單圖卡</button>'
 +'<button type="button" class="ann-btn" data-announce-card="share">'
-+'分享圖卡＋公告</button></div></div>';
++'分享圖卡＋公告</button></div>'
++'<div class="ann-link" id="announceLinkRow" hidden>'
++'<p><b>帶開單公告的店面連結</b>：客人點進店面，頂部就會看到'
++'本輪名額、截止日與可接品項（公告數字，以你回覆為準），'
++'不用再私訊問還有沒有名額。上面公告文案與招客包裡的連結'
++'也已經帶上公告；改名額/日期/品項，連結會跟著更新，'
++'已截止或暫停接單時自動回到原連結。</p>'
++'<div class="ann-row">'
++'<input type="text" id="announceLinkUrl" readonly '
++'aria-label="帶開單公告的店面連結">'
++'<button type="button" class="ann-btn primary" '
++'data-announce-link-copy>複製帶公告的連結</button>'
++'</div></div></div>';
 }
 var dashAnnounceCtx=null;
 function announceReadForm(box){
@@ -18004,6 +18179,8 @@ status.textContent=v.errors.join("；")
 if(preview) preview.textContent="設定還沒填好，改好上方欄位就會即時預覽公告。";
 var remindBad=box.querySelector("#announceRemind");
 if(remindBad) remindBad.hidden=true;
+var linkRowBad=box.querySelector("#announceLinkRow");
+if(linkRowBad) linkRowBad.hidden=true;
 try{ syncPromoCardFromAnnounce(true); }catch(e){}
 try{ renderDashExtendedPack(true); }catch(e){}
 return v;
@@ -18043,6 +18220,17 @@ remind.appendChild(document.createTextNode(
 "貼出去的公告與圖卡寫的都是這個日期。還想繼續接單，"
 +"按下方「一鍵續開」就會同步新日期，再複製新公告貼出；"
 +"這輪先休息就不用理它，首頁提醒也能按「這輪先不開」。"));
+}
+}
+var linkRow=box.querySelector("#announceLinkRow");
+if(linkRow){
+var linkUrl=(ctx.touched&&!v.expired&&a.status!=="closed")
+? announceOpenUrl(currentUser.id,a,v.value) : "";
+var hasParam=linkUrl.indexOf("?open=")>=0;
+linkRow.hidden=!hasParam;
+if(hasParam){
+var linkInput=box.querySelector("#announceLinkUrl");
+if(linkInput) linkInput.value=linkUrl;
 }
 }
 try{ syncPromoCardFromAnnounce(false); }catch(e){}
@@ -18131,6 +18319,17 @@ copyShareText(text,mode==="short"
 ? "LINE 短版公告已複製，貼到 LINE 或限動就能招客"
 : "FB 長版公告已複製，貼到 FB 再附開單圖卡就能開單");
 });
+});
+var linkCopyBtn=wrap.querySelector("[data-announce-link-copy]");
+if(linkCopyBtn) linkCopyBtn.addEventListener("click",function(){
+if(!currentUser||currentUser.id!==uid) return;
+var input=wrap.querySelector("#announceLinkUrl");
+var url=input? input.value : "";
+if(!url||url.indexOf("?open=")<0){
+toast("先把公告填好並存好，才有帶公告的連結"); return;
+}
+copyShareText(url,"帶開單公告的連結已複製，貼到 FB／LINE，客人點進店面就看到名額與截止日")
+.then(function(ok){ if(!ok&&input){ input.focus(); input.select(); } });
 });
 /* 開單圖卡下載/分享：沿用招客圖卡既有路徑，按下當下以最新
    公告設定重畫，圖文（圖卡＋FB 公告）同口徑一起帶走。 */
@@ -18350,7 +18549,9 @@ ctx.fillText("● "+status,64,cardState
 ctx.fillStyle="#5A6480";
 ctx.font="700 27px 'Noto Sans TC',sans-serif";
 ctx.fillText("價格先講好・全款保管・確認交稿才撥款",64,cardState? 576 : 566);
-var url=artistShareUrlById(currentUser? currentUser.id : "");
+var url=(cardState&&cardState.kind==="open"&&currentUser)
+? announceOpenUrl(currentUser.id,a,cardState.cfg)
+: artistShareUrlById(currentUser? currentUser.id : "");
 ctx.fillStyle="#1D5FD6";
 promoFitFont(ctx,url,1072,"700",27);
 ctx.fillText(url,64,604);
@@ -18391,7 +18592,7 @@ var file=null;
 try{ file=new File([blob],opts.filename||"sanbi-promo-card.png",
 {type:"image/png"}); }catch(e){}
 var payload={title:opts.title||((a.name||"繪師")+"｜三筆 SANBI 接委託"),
-text:opts.text||promoPostText(a),url:artistShareUrlById(currentUser.id)};
+text:opts.text||promoPostText(a),url:announceSavedOpenUrl(a)};
 if(file && navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
 payload.files=[file];
 navigator.share(payload).catch(function(err){
@@ -27358,10 +27559,21 @@ e.preventDefault();
 var mainContent=$("main-content");
 if(mainContent) mainContent.focus();
 });
-function artistShareIdFromHash(){
-var m=(location.hash||"").match(/^#artist\/(.+)$/);
+function artistSharePartsFromHash(){
+var m=(location.hash||"").match(/^#artist\/([^?]+)(?:\?(.+))?$/);
 if(!m) return null;
-try{ return decodeURIComponent(m[1]); }catch(e){ return m[1]; }
+var id;
+try{ id=decodeURIComponent(m[1]); }catch(e){ id=m[1]; }
+var openRaw=null;
+if(m[2]) m[2].split("&").forEach(function(kv){
+var i=kv.indexOf("=");
+if(i>0&&kv.slice(0,i)==="open") openRaw=kv.slice(i+1);
+});
+return {id:id,openRaw:openRaw};
+}
+function artistShareIdFromHash(){
+var parts=artistSharePartsFromHash();
+return parts? parts.id : null;
 }
 function viewFromHash(){
 var h=(location.hash||"").replace("#","");
@@ -27374,12 +27586,12 @@ return VIEWS.indexOf(h)>=0? h : "home";
 /* 上一頁/下一頁/手動改 hash 也要切換畫面（原本沒有監聽，改 hash 沒反應） */
 window.addEventListener("hashchange",function(){
 if(/access_token|type=(recovery|signup|magiclink|invite)/.test(location.hash||"")) return;
-var shareId=artistShareIdFromHash();
-if(shareId!==null){
-openArtistShare(shareId);
+var shareParts=artistSharePartsFromHash();
+if(shareParts!==null){
+openArtistShare(shareParts.id,shareParts.openRaw);
 return;
 }
-pendingArtistShareId=null;
+pendingArtistShareId=null; pendingArtistOpenRaw=null;
 if(typeof closeArtistPortfolio==="function"){
 /* 使用者已跳去別頁（上一頁/手動改 hash），關閉時不要把網址蓋回舊頁 */
 portfolioReturnHash=location.hash||"#home";
@@ -27388,11 +27600,11 @@ closeArtistPortfolio();
 showView(viewFromHash());
 });
 (function(){
-var shareId=authHashPending? null : artistShareIdFromHash();
+var shareParts=authHashPending? null : artistSharePartsFromHash();
 var h=viewFromHash();
 if(authHashPending) h=/type=recovery/.test(location.hash)? "login" : "home";
-showView(h, {scroll:false,keepHash:shareId!==null});
-if(shareId!==null) openArtistShare(shareId);
+showView(h, {scroll:false,keepHash:shareParts!==null});
+if(shareParts!==null) openArtistShare(shareParts.id,shareParts.openRaw);
 })();
 </script>
 <script>

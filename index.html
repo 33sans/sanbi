@@ -499,6 +499,17 @@
   .fav-pick-card-btn[aria-pressed="true"]{background:#1D2A4A;color:#FFF6E9;
     box-shadow:inset 0 0 0 2px #FFF6E9}
   @media (prefers-color-scheme:dark){.fav-pick-card{outline:2px solid #FFF6E9;outline-offset:2px}}
+  /* 收藏風格雷達：固定淺底島＋深色外框，深色模式加淺色外圈（深淺防呆） */
+  .fav-rec{background:#FFF6E9;color:#20212E;border:2px solid #20212E;
+    border-radius:var(--radius);padding:14px 16px;margin-top:14px}
+  .fav-rec h4{margin:0 0 4px;font-size:1.02rem}
+  .fav-rec .fav-rec-sub{color:#4A4238;font-size:.92rem;margin:0 0 6px}
+  .fav-rec .fav-row{border-top:1.5px dashed #8A7B66}
+  .fav-rec .fav-rec-shared{color:#4A4238;font-size:.9rem}
+  .fav-rec .fav-rec-shared b{color:#20212E}
+  .fav-rec-fit{background:#DFF3E4;color:#14532D;border:1.5px solid #14532D;
+    border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:900;white-space:nowrap}
+  @media (prefers-color-scheme:dark){.fav-rec{outline:2px solid #FFF6E9;outline-offset:2px}}
   .rank-fav{margin-top:6px;margin-left:8px}
   .saved-search-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;
     border-top:1.5px dashed var(--line)}
@@ -6407,6 +6418,82 @@ toast(appended
 : "希望交稿時間已帶入，但其他補充太長塞不下日期 "+effDate+"，記得自己補上"+cardNote+planNote);
 return true;
 }
+/* 收藏風格雷達：FB 社團收藏完就沒下文，想找同口味的新繪師只能
+   重新搜尋洗版貼文；三筆讀你收藏繪師的風格權重，推薦還沒收藏、
+   現在接單中的同風格繪師，並沿用你上面選的品項／預算／希望交稿
+   條件排序（雙條件符合排前面），起價與排單推估先講好，一鍵看
+   作品、收藏或委託他。有真繪師收藏時只推真繪師、不拿示範充數；
+   沒有同風格接單中的就不出假推薦。公開只顯示 95折。 */
+var favRecLast=[];
+function favStyleRecommendations(found,pkg,budget,due){
+try{
+var weights={}, hasReal=false;
+(found||[]).forEach(function(a){
+if(!a) return;
+if(a.real) hasReal=true;
+var seen={};
+(a.styles||a.tags||[]).forEach(function(t){
+if(typeof t!=="string"||!t||seen[t]) return;
+seen[t]=1; weights[t]=(weights[t]||0)+1; });
+});
+var topStyles=Object.keys(weights).sort(function(x,y){
+return weights[y]-weights[x]||x.localeCompare(y,"zh-Hant"); }).slice(0,4);
+if(!topStyles.length) return {list:[],topStyles:[]};
+var list=(typeof ARTISTS!=="undefined"?ARTISTS:[]).map(function(x,i){
+if(!x||x.status==="closed"||isFavArtist(x)) return null;
+if(hasReal&&!x.real) return null;
+var theirs=x.styles||x.tags||[];
+var shared=Object.keys(weights).filter(function(t){ return theirs.indexOf(t)>=0; })
+.sort(function(u,v){ return weights[v]-weights[u]||u.localeCompare(v,"zh-Hant"); });
+if(!shared.length) return null;
+var score=shared.reduce(function(n,t){ return n+weights[t]; },0);
+var price=displayPrice(x,pkg);
+var est=dueEstimateFor(x);
+var budgetFit=budget? price<=budget : null;
+var dueFit=due? (est? est.days<=due : null) : null;
+return {a:x,shared:shared,score:score,price:price,i:i,
+budgetFit:budgetFit,dueFit:dueFit,dueDays:est?est.days:1e9,
+bothFit:(budgetFit!==false&&dueFit!==false&&(budgetFit||dueFit))?1:0};
+}).filter(Boolean).sort(function(x,y){
+return y.bothFit-x.bothFit||y.score-x.score||x.price-y.price
+||x.dueDays-y.dueDays||(y.a.rating||0)-(x.a.rating||0)
+||(y.a.done||0)-(x.a.done||0)||x.i-y.i;
+}).slice(0,3);
+return {list:list,topStyles:topStyles};
+}catch(e){ return {list:[],topStyles:[]}; }
+}
+function favRecHtml(found,pkg,budget,due){
+try{
+var rec=favStyleRecommendations(found,pkg,budget,due);
+favRecLast=rec.list;
+if(!rec.list.length) return "";
+var cond=[pkg.name+"起價",budget? "預算 "+NT(budget)+" 內" : "",
+due? due+" 天內交稿" : ""].filter(Boolean).join("・");
+return '<section class="fav-rec" aria-label="依你的收藏風格推薦的新繪師">'
++'<h4>🧭 收藏風格雷達：你可能也會喜歡</h4>'
++'<p class="fav-rec-sub">你收藏的繪師最常出現「'+rec.topStyles.map(escHtml).join("・")
++'」；這幾位還沒收藏、同風格、現在接單中，依'+escHtml(cond)
++'排序，起價先講好，不用回社團重新搜。</p>'
++rec.list.map(function(it,idx){
+var a=it.a;
+return '<div class="fav-row" data-fav-rec-row="'+idx+'">'
++'<span class="fav-name">'+escHtml(a.name||"繪師")+'</span>'
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
++verifiedBadgeHtml(a)
++'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
++'<span class="fav-rec-shared">和你的收藏共同風格 <b>'
++it.shared.slice(0,4).map(escHtml).join("・")+'</b></span>'
++'<span class="from-price">'+escHtml(pkg.name)+' <b>'+NT(it.price)+'</b> 起'
++(a.subsidy95?' <span class="disc-note">95折後</span>':"")+'</span>'
++(it.budgetFit? '<span class="fav-rec-fit">預算內</span>' : '')
++(it.dueFit? '<span class="fav-rec-fit">'+due+' 天內趕得上</span>' : '')
++(dueEstimateText(a)? '<span class="fav-due">'+escHtml(dueEstimateText(a))+'</span>' : '')
++'<span class="fav-spacer"></span>'
++worksBtn(a)+commissionBtn(a)+favBtnHtml(a)
++'</div>';
+}).join("")+'</section>';
+}catch(e){ favRecLast=[]; return ""; }
+}
 /* 找繪師最上方的收藏清單：接單狀態一眼看完，直接看作品或委託他 */
 function renderFavStrip(){
 var strip=$("favStrip"); if(!strip) return;
@@ -6577,6 +6664,7 @@ return '<button type="button" class="fav-pick-card-btn" data-fav-pick-plan="'+es
 +'</button>'
 +(favOverOpen? overList.map(favRowHtml).join("") : "")
 : '')
++favRecHtml(found,favPkg,favBudget,favDue)
 +(missing?'<p class="fav-note">另有 '+missing+' 位收藏的繪師目前不在列表裡（可能暫停公開，或資料還在載入），收藏紀錄還留著。</p>':"");
 strip.querySelectorAll("[data-fav-pkg]").forEach(function(btn){
 btn.addEventListener("click",function(){
@@ -6650,6 +6738,10 @@ var row=rows[i];
 if(row){ bindWorks(row,a); bindCommission(row,a,favPkg.id); bindFav(row,a); bindCmp(row,a);
 var ack=row.querySelector("[data-fav-ack]");
 if(ack) ack.addEventListener("click",function(){ ackFavChanges(a); }); }
+});
+strip.querySelectorAll("[data-fav-rec-row]").forEach(function(row){
+var it=favRecLast[Number(row.getAttribute("data-fav-rec-row"))];
+if(it){ bindWorks(row,it.a); bindCommission(row,it.a,favPkg.id); bindFav(row,it.a); }
 });
 }
 

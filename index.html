@@ -11777,7 +11777,7 @@ return {id:x.id,cond:{style:x.cond.style,
 styles:Array.isArray(x.cond.styles)?x.cond.styles.filter(function(st,i,arr){return arr.indexOf(st)===i;}).slice(0,3):[],
 stage:x.cond.stage,pkg:x.cond.pkg,
 budget:String(x.cond.budget),q:x.cond.q,due:(typeof x.cond.due==="string"?x.cond.due:""),openOnly:x.cond.openOnly===true,
-verifiedOnly:x.cond.verifiedOnly===true,
+verifiedOnly:x.cond.verifiedOnly===true,favOnly:x.cond.favOnly===true,
 sort:(typeof x.cond.sort==="string"&&x.cond.sort!=="rec")?x.cond.sort:"",
 fromMatch:x.cond.fromMatch===true},
 seenIds:x.seenIds.filter(function(v){return typeof v==="string"&&v.length<=80;}).slice(0,500),
@@ -11802,6 +11802,7 @@ if(c.budget) parts.push((pkg?pkg.name:"頭貼")+" NT$"+Number(c.budget).toLocale
 if(c.due) parts.push(dueFilterLabel(c.due));
 if(c.openOnly) parts.push("接單中");
 if(c.verifiedOnly) parts.push("已驗證");
+if(c.favOnly) parts.push("我的收藏");
 if(c.sort&&SAVED_SEARCH_SORT_LABELS[c.sort]) parts.push(SAVED_SEARCH_SORT_LABELS[c.sort]+"優先");
 return parts.length? parts.join("・") : "全部繪師";
 }
@@ -11821,6 +11822,7 @@ if(q&&[a.name||""].concat(a.styles||[],a.tags||[],[a.intro||""]).join(" ").toLow
 if(budget&&displayPrice(a,pkg||PACKAGES[0])>budget) return false;
 if(c.openOnly&&a.status==="closed") return false;
 if(c.verifiedOnly&&!isIdVerified(a)) return false;
+if(c.favOnly&&!isFavArtist(a)) return false;
 if(c.due){
 var dueP=dueFilterActive(c.due);
 if(!dueP) return false; /* 存的交稿日已過期：不再宣稱新符合，套用時改日期 */
@@ -11852,13 +11854,13 @@ pkg:$("filterPkg")?$("filterPkg").value:"",
 budget:$("filterBudget")?$("filterBudget").value:"",
 q:$("filterSearch")?$("filterSearch").value.trim().slice(0,60):"",
 due:$("filterDue")?$("filterDue").value:"",
-openOnly:!!openOnly,verifiedOnly:!!verifiedOnly,
+openOnly:!!openOnly,verifiedOnly:!!verifiedOnly,favOnly:!!favOnly,
 styles:[],sort:($("filterSort")&&$("filterSort").value!=="rec")?$("filterSort").value:"",fromMatch:false};
 }
 function savedSearchKey(cond,ignoreDue){
 var c={style:cond.style||"全部",styles:Array.isArray(cond.styles)?cond.styles.slice():[],
 stage:cond.stage||"全部",pkg:cond.pkg||"",budget:String(cond.budget||""),q:cond.q||"",
-due:ignoreDue?"":(cond.due||""),openOnly:cond.openOnly===true,verifiedOnly:cond.verifiedOnly===true,
+due:ignoreDue?"":(cond.due||""),openOnly:cond.openOnly===true,verifiedOnly:cond.verifiedOnly===true,favOnly:cond.favOnly===true,
 sort:(cond.sort&&cond.sort!=="rec")?cond.sort:"",fromMatch:cond.fromMatch===true};
 return JSON.stringify(c);
 }
@@ -11889,7 +11891,7 @@ var sortMap={balanced:"",price:"price",rating:"rating",queue:"queue",fast:"fast"
 return {style:"全部",styles:matchState.styles.slice(0,3),stage:"全部",
 pkg:matchState.pkg,budget:matchState.budget?String(matchState.budget):"",q:"",
 due:matchState.due?matchDueDateStr(matchState.due):"",
-openOnly:true,verifiedOnly:false,sort:sortMap[matchState.priority]||"",fromMatch:true};
+openOnly:true,verifiedOnly:false,favOnly:false,sort:sortMap[matchState.priority]||"",fromMatch:true};
 }
 function matchSearchSaved(){
 var key=savedSearchKey(matchSearchCond(),true);
@@ -11901,9 +11903,13 @@ return saveSearchCond(matchSearchCond(),true);
 function saveCurrentSearch(){
 var cond=currentFindCond();
 if(savedSearchLabel(cond)==="全部繪師"){
-toast("先選一個風格、品項、預算或希望交稿日，再存下這個找法，有新符合的繪師才提醒得到你"); return;
+toast("先選一個風格、品項、預算或希望交稿日，再存下這個找法，有新符合的繪師才提醒得到你"); return false;
 }
-saveSearchCond(cond,false);
+return saveSearchCond(cond,false);
+}
+function currentSearchSaved(){
+var key=savedSearchKey(currentFindCond(),false);
+return loadSavedSearches().some(function(x){ return savedSearchKey(x.cond,false)===key; });
 }
 function applySavedSearch(entry){
 if(!entry) return;
@@ -11919,7 +11925,7 @@ if($("filterDue")) $("filterDue").value=(typeof c.due==="string"?c.due:"");
 openOnly=c.openOnly===true; verifiedOnly=c.verifiedOnly===true;
 if($("openOnlyToggle")) $("openOnlyToggle").setAttribute("aria-pressed",openOnly?"true":"false");
 if($("verifiedToggle")) $("verifiedToggle").setAttribute("aria-pressed",verifiedOnly?"true":"false");
-favOnly=false; boostOn=false;
+favOnly=c.favOnly===true; boostOn=false;
 if($("boostToggle")) $("boostToggle").setAttribute("aria-pressed","false");
 if($("boostBanner")) $("boostBanner").classList.remove("show");
 saveFindPrefs();
@@ -12047,6 +12053,25 @@ function filterActiveCount(st){
 return (st.q?1:0)+(st.style!=="全部"?1:0)+(st.stage!=="全部"?1:0)+(st.pkg?1:0)
 +(st.favOnly?1:0)+(st.openOnly?1:0)+(st.verifiedOnly?1:0)+(st.budget?1:0)+(st.dueP?1:0);
 }
+function filterRescueSaveHtml(){
+/* 不想放寬就存下原條件：就在救援卡裡一鍵存，不用回上方找按鈕。
+   存的條件與目前篩選一模一樣（含只看收藏）；已存/存滿誠實標示。 */
+try{
+var cond=currentFindCond();
+var label=savedSearchLabel(cond);
+if(label==="全部繪師") return "";
+var saved=currentSearchSaved();
+var full=!saved&&loadSavedSearches().length>=SAVED_SEARCH_MAX;
+return '<p style="margin-top:12px">不想放寬？把原條件存下來，之後有新符合的真繪師，回到三筆就會標出來，不用每天自己翻（紀錄存在這台裝置、不是推播）。</p>'
++'<div class="fav-pick-cards" role="group" aria-label="存下原條件找法">'
++(saved
+? '<button type="button" class="fav-pick-card-btn" data-filter-rescue-save disabled>✓ 已存下這個找法：「'+escHtml(label)+'」</button>'
+: full
+? '<button type="button" class="fav-pick-card-btn" data-filter-rescue-save disabled>找法已存滿 '+SAVED_SEARCH_MAX+' 個，先刪掉一個舊的再存「'+escHtml(label)+'」</button>'
+: '<button type="button" class="fav-pick-card-btn" data-filter-rescue-save>🔔 存下原條件找法：「'+escHtml(label)+'」</button>')
++'</div>';
+}catch(e){ return ""; }
+}
 function filterRescueHtml(st){
 try{
 var opts=filterRescueOptions(st);
@@ -12057,11 +12082,12 @@ return '<div class="fav-pick-card filter-rescue"><b>放寬一項就看得到人�
 +opts.map(function(o){
 return '<button type="button" class="fav-pick-card-btn" data-filter-rescue="'+escHtml(o.key)
 +'" data-rescue-value="'+escHtml(o.value)+'">'+escHtml(o.label)+'・看得到 '+o.count+' 位</button>';
-}).join("")+'</div></div>';
+}).join("")+'</div>'+filterRescueSaveHtml()+'</div>';
 }
 if(filterActiveCount(st)>=2){
 return '<div class="fav-pick-card filter-rescue"><b>只放寬一項還不夠。</b>'
-+'<p>這組條件要放寬至少兩項才看得到人；也可以先按上方「存下這個找法」，之後有新符合的真繪師，回到三筆就會標出來，不用每天自己翻。</p></div>';
++'<p>這組條件要放寬至少兩項才看得到人；也可以直接在這裡存下原條件找法，等新符合的真繪師出現。</p>'
++filterRescueSaveHtml()+'</div>';
 }
 return "";
 }catch(e){ return ""; }
@@ -12173,6 +12199,13 @@ grid.innerHTML='<div class="empty"><p>'+(dueP
 grid.querySelectorAll("[data-filter-rescue]").forEach(function(b){
 b.addEventListener("click",function(){
 applyFilterRescue(b.getAttribute("data-filter-rescue"),b.getAttribute("data-rescue-value")||"");
+});});
+grid.querySelectorAll("[data-filter-rescue-save]").forEach(function(b){
+b.addEventListener("click",function(){
+saveCurrentSearch();
+renderArtists();
+var nb=grid.querySelector("[data-filter-rescue-save]");
+if(nb) nb.focus(); else if($("clearFilters")) $("clearFilters").focus();
 });});
 $("clearFilters").addEventListener("click",function(){
 $("filterStyle").value="全部"; $("filterStage").value="全部"; if($("filterSearch")) $("filterSearch").value="";

@@ -427,6 +427,16 @@
   .filter-rescue{text-align:left;max-width:760px;margin:18px auto 0}
   .filter-rescue .fav-pick-cards{margin-bottom:0}
   @media (prefers-color-scheme:dark){.filter-rescue{outline:2px solid #FFF6E9;outline-offset:2px}}
+  /* 委託等待陪跑：固定淺底島＋深色外框，深色模式加淺色外圈（深淺防呆） */
+  .wait-companion{background:#FFF6E9;color:#20212E;border:2px solid #20212E;
+    border-radius:var(--radius);padding:12px 14px;margin-top:10px;
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .wait-companion .wc-text{flex:1 1 220px;min-width:0}
+  .wait-companion .wc-title{font-weight:800;margin:0 0 2px}
+  .wait-companion .wc-sub{color:#4A4238;font-size:.9rem;margin:0}
+  .wait-companion .wc-btn{background:#20212E;color:#FFF6E9;border:2px solid #20212E;
+    min-height:48px}
+  @media (prefers-color-scheme:dark){.wait-companion{outline:2px solid #FFF6E9;outline-offset:2px}}
   /* 收藏繪師：買家回來之路——喜歡的繪師一鍵收藏，下次直接回來找人 */
   .fav-btn{min-height:44px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);
     border-radius:999px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
@@ -867,7 +877,9 @@
   .gift-fav-fit{background:var(--yellow);color:#20212E;border:1.5px solid var(--ink);border-radius:999px;padding:1px 10px;font-size:.82rem;font-weight:900;white-space:nowrap}
   .gift-fav-fit.late{background:var(--paper);color:var(--ink)}
   .festival-save-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
-  .festival-save-row .btn{min-height:44px;margin-top:0;border:2px solid var(--ink)}
+  .festival-save-row .btn{min-height:48px;margin-top:0;border:2px solid var(--ink)}
+  .festival-ics-btn{background:var(--paper);color:var(--ink);border:2px solid var(--ink)}
+  .festival-ics-btn:hover{border-color:var(--blue);color:var(--blue)}
   .festival-saved{color:var(--ink);font-weight:700;font-size:.9rem;line-height:1.6;margin:8px 0 0}
   /* 跨年專注約定：固定淺底島＋深色外框，深字對比 15:1 以上（深淺防呆） */
   .newyear-pledge{background:#FFFDF4;color:#20212E;border:2px solid #20212E;
@@ -7585,13 +7597,52 @@ for(var i=0;i<plans.length;i++){ var g=plans[i];
 if(g&&g.fest===fest.name&&typeof giftPlanDate==="function"&&giftPlanDate(g)===fest.date) return g; }
 return null;
 }
+function festivalIcsBtnHtml(fest){
+return '<button type="button" class="btn festival-ics-btn btn-small" data-festival-ics="'
++escHtml(fest.name)+'" data-festival-ics-date="'+escHtml(fest.date)+'" aria-label="把'
++escHtml(fest.name)+'（'+escHtml(fest.date)
++'）加入行事曆，提前 21 天提醒可以開始委託、提前 3 天提醒送達">📅 加入行事曆</button>';
+}
 function festivalSaveRowHtml(fest,plans,label){
 var saved=festivalSavedPlan(fest,plans);
-if(saved) return '<p class="festival-saved">✓ '+escHtml(fest.name)
-+'已存成送禮計畫（送給「'+escHtml(saved.to)+'」），首頁送禮倒數會一起提醒，每年自動再提醒。</p>';
+if(saved) return '<div class="festival-save-row"><p class="festival-saved">✓ '+escHtml(fest.name)
++'已存成送禮計畫（送給「'+escHtml(saved.to)+'」），首頁送禮倒數會一起提醒，每年自動再提醒。</p>'
++festivalIcsBtnHtml(fest)+'</div>';
 return '<div class="festival-save-row"><button type="button" class="btn btn-blue btn-small" data-festival-save="'
 +escHtml(fest.name)+'" data-festival-save-date="'+escHtml(fest.date)+'">'
-+escHtml(label)+'</button><span class="gift-fav-note">存起來後首頁幫你倒數，接近時列出趕得上的收藏繪師。</span></div>';
++escHtml(label)+'</button>'+festivalIcsBtnHtml(fest)
++'<span class="gift-fav-note">存起來後首頁幫你倒數，接近時列出趕得上的收藏繪師；加入行事曆則提前 21 天提醒你開始委託，不用回站也不會錯過檔期。</span></div>';
+}
+/* 節日檔期 × 加入行事曆：節日卡的提醒原本只在回站時看得到，
+   FB 社團節日只能靠自己記；這裡把節日送達日送進使用者自己的
+   行事曆，提前 21 天提醒「可以開始委託了」、提前 3 天提醒送達。
+   只認 festivalUpcoming() 裡真實存在的節日（name+date 對得上），
+   過期/偽造參數不產檔。固定月日節日每年重複；母親節是五月
+   第二個週日、日期每年不同，不加每年重複並在描述誠實講明。
+   純前端重用 icsBuild/icsDownload，不寫收禮人、不含金額。 */
+function festivalCalendarEvent(fest){
+if(!fest) return null;
+var real=festivalUpcoming().filter(function(f){
+return f.name===fest.name&&f.date===fest.date; })[0];
+if(!real) return null;
+var title="🎁 節日檔期："+real.name+"送禮委託";
+var desc=real.name+"（"+real.date+"）送達日。常見委託："+real.idea+"。"
++"\n提前 21 天會先提醒你「可以開始委託了」，排單與修改都還有餘裕；提前 3 天再提醒送達。"
++(real.name==="母親節"
+? "\n母親節是五月第二個週日、每年日期不同，這個行事曆事件只提醒今年這一次，明年回三筆再加一次。"
+: "\n這個提醒每年都會再跳一次，不用每年重新記。")
++"\n回三筆看節日倒數與趕得上的繪師：\nhttps://33sans.github.io/sanbi/";
+var ev={uid:"sanbi-festival-"+real.date,
+date:real.date,title:title,desc:desc,url:"https://33sans.github.io/sanbi/",
+alarms:[{trigger:"-P21D",text:"可以開始委託了："+title+"（21 天後送達，現在委託排單剛好）"},
+{trigger:"-P3D",text:"三天後送達："+title}]};
+if(real.name!=="母親節") ev.rrule="FREQ=YEARLY";
+return ev;
+}
+function festivalCalendarDownload(name,date){
+var ev=festivalCalendarEvent({name:name,date:date});
+if(!ev){ toast("這個節日日期已經更新了，重新整理後再加入行事曆"); return false; }
+return icsDownload("sanbi-festival-"+ev.date+".ics",icsBuild(ev));
 }
 function festivalSavePlan(name,date){
 var fest=festivalUpcoming().filter(function(f){ return f.name===name&&f.date===date; })[0];
@@ -8707,6 +8758,12 @@ grid.querySelectorAll("[data-festival-save]").forEach(function(b){
 b.addEventListener("click",function(){
 festivalSavePlan(b.getAttribute("data-festival-save"),
 b.getAttribute("data-festival-save-date"));
+});
+});
+grid.querySelectorAll("[data-festival-ics]").forEach(function(b){
+b.addEventListener("click",function(){
+festivalCalendarDownload(b.getAttribute("data-festival-ics"),
+b.getAttribute("data-festival-ics-date"));
 });
 });
 grid.querySelectorAll("[data-festival-artist]").forEach(function(b){
@@ -14236,6 +14293,64 @@ return "你好 "+name+"，想跟你確認"+item+"委託目前爭議處理的進�
 +"如果有需要我補充說明的地方再告訴我，謝謝。";
 return "";
 }
+/* 委託等待陪跑：FB 社團委託下單後只能乾等私訊、不知道還要等多久；
+   三筆把等待變成回站理由——進行中訂單直接顯示交稿倒數，順便算出
+   等待期間你在專注遊戲累積的分鐘（本機紀錄，壞資料當 0），
+   一鍵進專注陪跑。沒有預計交稿日就誠實講先聊天確認，不編日期；
+   純前端、不發楓葉、不改規則，金額不進這張卡。 */
+function waitFocusMinutesSince(createdAt,now){
+try{
+var start=new Date(createdAt||"");
+if(isNaN(start.getTime())) return 0;
+var d=JSON.parse(localStorage.getItem("sanbi-lofi-stats-v1")||"{}");
+if(!d||typeof d!=="object"||!d.days||typeof d.days!=="object") return 0;
+var key=function(dt){ return dt.getFullYear()+"-"
++String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0"); };
+var fromKey=key(start),toKey=key(new Date(now));
+var total=0;
+Object.keys(d.days).forEach(function(k){
+if(!/^\d{4}-\d{2}-\d{2}$/.test(k)) return;
+if(k<fromKey||k>toKey) return;
+var n=Number(d.days[k]);
+if(isFinite(n)&&n>0) total+=Math.floor(n);
+});
+return total;
+}catch(e){ return 0; }
+}
+function waitCompanionInfo(o,now){
+if(!o||(o.status!=="paid"&&o.status!=="in_progress")) return null;
+var w=buyerOrderWatch(o,now);
+return {due:w.due||null,age:w.age,
+focusMin:waitFocusMinutesSince(o.created_at,now)};
+}
+function waitCompanionEl(o,now){
+var info=waitCompanionInfo(o,now);
+if(!info) return null;
+var box=document.createElement("div"); box.className="wait-companion";
+var text=document.createElement("div"); text.className="wc-text";
+var title=document.createElement("p"); title.className="wc-title";
+if(info.due&&info.due.days>0)
+title.textContent="⏳ 距預計交稿（"+info.due.label+"）還有 "+info.due.days+" 天";
+else if(info.due&&info.due.days===0)
+title.textContent="⏳ 今天就是預計交稿日（"+info.due.label+"）";
+else if(info.due)
+title.textContent="⏳ 已超過預計交稿日（"+info.due.label+"）"+(-info.due.days)+" 天";
+else
+title.textContent="⏳ 繪師繪製中（還沒定預計交稿日，先聊天確認）";
+text.appendChild(title);
+var sub=document.createElement("p"); sub.className="wc-sub";
+sub.textContent=info.focusMin>0
+? "等待這筆委託期間，你已專注 "+info.focusMin+" 分鐘。邊等邊專注，交稿那天一起收成。"
+: "等待不用乾等：進專注遊戲陪跑，邊等交稿邊累積楓葉（60 分鐘 1 片）。";
+text.appendChild(sub);
+box.appendChild(text);
+var btn=document.createElement("button"); btn.type="button";
+btn.className="btn wc-btn btn-small"; btn.textContent="去專注陪跑 →";
+btn.setAttribute("aria-label","去專注遊戲，邊等這筆委託交稿邊專注");
+btn.addEventListener("click",function(){ showView("focus"); });
+box.appendChild(btn);
+return box;
+}
 var buyerInquirySeq=0;
 function buyerInquiryBtn(o,artistName,main){
 var text=buyerInquiryText(o,artistName,Date.now());
@@ -14865,6 +14980,8 @@ var watchLine=document.createElement("div"); watchLine.className="my-order-watch
 watchLine.textContent="⚠ "+watchText;
 main.appendChild(watchLine);
 }
+var waitCard=waitCompanionEl(o,attnNow);
+if(waitCard) main.appendChild(waitCard);
 if(o.status==="completed"){
 main.appendChild(reviewBlock(o,nick[o.artist_id]||"繪師",myReviews[o.id],reviewsOk));
 }

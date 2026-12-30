@@ -452,6 +452,8 @@
   .dash-rush .dash-attn-jump{background:#FFF6E9;color:#20212E;border-color:#20212E;margin-left:0}
   .dash-rush .dr-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
   .dash-rush .dr-focus{background:#20212E;color:#FFF6E9;border:2px solid #20212E;min-height:48px}
+  .dash-rush .dr-report{background:#20212E;color:#FFF6E9;border:2px solid #20212E;
+    border-radius:999px;padding:8px 16px;min-height:48px;font:inherit;font-weight:800;cursor:pointer}
   @media (prefers-color-scheme:dark){.dash-rush{outline:2px solid #FFF6E9;outline-offset:2px}}
   /* 收藏繪師：買家回來之路——喜歡的繪師一鍵收藏，下次直接回來找人 */
   .fav-btn{min-height:44px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);
@@ -15300,10 +15302,13 @@ if(typeof renderSettingsMsgPref==="function") renderSettingsMsgPref();
 toast(pref==="dock"? "之後點通知會開浮動視窗" : "之後點通知會開獨立訊息頁");
 }
 function openConversationPreferred(conv,otherId,name,iAmBuyer){
-if(msgPref()==="dock"){ openDockConversation(conv,otherId,name,iAmBuyer); return; }
+if(msgPref()==="dock"){ openDockConversation(conv,otherId,name,iAmBuyer); }
+else{
 toggleDockList(false);
 showView("messages");
 openMsgConversation(conv,otherId,name,iAmBuyer);
+}
+try{ if(typeof rushDraftApply==="function") rushDraftApply(otherId); }catch(e){}
 }
 function dockIsMobile(){ try{ return window.matchMedia("(max-width:600px)").matches; }catch(e){ return false; } }
 function updateDockVisibility(){
@@ -16461,6 +16466,7 @@ else clearRefWork();
 }catch(e){}
 try{ if(typeof reqHelperAccountChange==="function") reqHelperAccountChange(); }catch(e){}
 try{ if(typeof replyHelperAccountChange==="function") replyHelperAccountChange(); }catch(e){}
+try{ pendingRushDraft=null; dashRushLast=null; }catch(e){}
 /* 換帳號/登出：專注計時、session、待坐下自動開始都不能留給下一個人
    （結算/購買/裝備進行中換帳號，舊結果也不能寫到新帳號畫面，見 game* 守衛） */
 try{ if(typeof gameResetForAccountChange==="function") gameResetForAccountChange(); }catch(e){}
@@ -19388,10 +19394,73 @@ return {rows:rows,total:rows.length,
 urgent:rows.filter(function(r){ return r.due&&r.due.days<=3; }).length,
 focus:dashRushFocus(now)};
 }
+var dashRushLast=null,pendingRushDraft=null;
+function dashRushReportText(o,nickName,now){
+var pkg=PKG_BY_TYPE[o.commission_type]||o.commission_type||"委託";
+var prog=(typeof PROGRESS_LABEL!=="undefined"&&PROGRESS_LABEL[o.progress])
+||ORDER_STATUS_LABEL[o.status]||"進行中";
+var due=dashRushDue(o,now);
+var hi=nickName? nickName+"，你好！" : "你好！";
+if(!due) return hi+"跟你報一下進度：這張"+pkg+"目前"+prog
++"，交稿日我還沒定下來，確認排單後馬上跟你說，謝謝你的耐心！";
+if(due.days<0) return hi+"不好意思，這張"+pkg+"已超過原定交稿日（"+due.label
++"），目前進度："+prog+"。我會優先趕這張，新的交稿時間確認後馬上跟你說，謝謝你的耐心！";
+if(due.days===0) return hi+"跟你報一下進度：這張"+pkg+"目前"+prog
++"，預計今天（"+due.label+"）交稿，我正在趕，交稿前會再跟你確認！";
+if(due.days===1) return hi+"跟你報一下進度：這張"+pkg+"目前"+prog
++"，預計明天（"+due.label+"）交稿，我正在趕，交稿前會再跟你確認！";
+if(due.days<=3) return hi+"跟你報一下進度：這張"+pkg+"目前"+prog
++"，預計 "+due.label+" 交稿（還有 "+due.days+" 天），我正在趕，交稿前會再跟你確認！";
+return hi+"跟你報一下進度：這張"+pkg+"目前"+prog
++"，預計 "+due.label+" 交稿（還有 "+due.days+" 天），有新進度會再跟你說，謝謝！";
+}
+/* 一鍵報進度：草稿先複製、再開與買家的聊天並帶入聊天框（不自動送出，
+   繪師檢查後自己送）；聊天框已有文字不覆蓋，草稿已複製可貼上。
+   pending 只認同帳號＋同買家＋5 分鐘內，換帳號清除。 */
+function dashRushReport(orderId){
+try{
+if(!currentUser||!dashRushLast||dashRushLast.uid!==currentUser.id) return;
+var rec=dashRushLast.byId[String(orderId)];
+if(!rec||!rec.o.buyer_id){ toast("找不到這筆訂單，請重新整理後台再試"); return; }
+var text=dashRushReportText(rec.o,rec.nick);
+pendingRushDraft={uid:currentUser.id,buyerId:rec.o.buyer_id,text:text,at:Date.now()};
+copyShareText(text,"進度草稿已複製，正在打開與買家的聊天，檢查後再送出");
+jumpToBuyerChat(rec.o.buyer_id,rec.nick||"買家");
+}catch(e){}
+}
+function rushDraftApply(otherId){
+try{
+if(!pendingRushDraft||!currentUser) return;
+if(pendingRushDraft.uid!==currentUser.id
+||pendingRushDraft.buyerId!==otherId) return;
+var draft=pendingRushDraft; pendingRushDraft=null;
+if(Date.now()-draft.at>5*60*1000) return;
+var input=null;
+if(msgPref()==="dock"){
+var convId=Object.keys(dock.wins).filter(function(id){
+return dock.wins[id]&&dock.wins[id].otherId===otherId; })[0];
+if(convId) input=$(dock.wins[convId].prefix+"Input");
+}else input=$("mchatInput");
+if(!input) return;
+if(input.value.trim()){
+toast("聊天框已有文字，進度草稿已複製，貼上即可（不會覆蓋你打的字）");
+return;
+}
+input.value=draft.text;
+input.dispatchEvent(new Event("input",{bubbles:true}));
+input.focus({preventScroll:true});
+toast("進度草稿已帶入聊天框，檢查一下再按送出（不會自己送出）");
+}catch(e){}
+}
 function dashRushHtml(orders,nick,now){
 try{
 var info=dashRushInfo(orders,now);
-if(!info) return "";
+if(!info){ dashRushLast=null; return ""; }
+dashRushLast={uid:(typeof currentUser!=="undefined"&&currentUser)? currentUser.id : null,byId:{}};
+info.rows.forEach(function(r){
+if(r.o.id) dashRushLast.byId[String(r.o.id)]={o:r.o,
+nick:(nick&&nick[r.o.buyer_id])||""};
+});
 var rowsHtml=info.rows.slice(0,3).map(function(r){
 var o=r.o;
 var prog=(typeof PROGRESS_LABEL!=="undefined"&&PROGRESS_LABEL[o.progress])
@@ -19407,6 +19476,8 @@ return '<div class="dr-row"><div class="dr-main"><b>'
 +'</div><span class="'+dueCls+'">'+escHtml(dashRushDueText(r.due))+'</span>'
 +(o.id? '<button type="button" class="dash-attn-jump" data-attn-order="'
 +escHtml(String(o.id))+'" aria-label="直達這筆委託單">直達這筆 →</button>' : "")
++((o.id&&o.buyer_id)? '<button type="button" class="dr-report" data-rush-report="'
++escHtml(String(o.id))+'" aria-label="一鍵報進度給買家（草稿帶入聊天框，不會自己送出）">一鍵報進度</button>' : "")
 +'</div>';
 }).join("");
 var more=info.total>3
@@ -19418,7 +19489,7 @@ var focusText=(f.today>0||f.week>0)
 return '<div class="dash-rush"><h3>⏰ 交稿陪跑'
 +(info.urgent>0? '（'+info.urgent+' 筆快到期或已逾期）' : "")+'</h3>'
 +'<p class="dr-sub">進行中 '+info.total+' 筆，最快到期的排最前面；'
-+'來不及先在聊天跟買家講一聲，再更新交稿日。</p>'
++'來不及先按「一鍵報進度」在聊天跟買家講一聲（草稿帶入聊天框、檢查後自己送，不會自己送出），再更新交稿日。</p>'
 +rowsHtml+more
 +'<div class="dr-foot"><button type="button" class="btn dr-focus btn-small" '
 +'data-dash-rush-focus="1" aria-label="去專注小鎮趕稿">去專注趕稿 →</button>'
@@ -19707,6 +19778,11 @@ try{ loadDashOverview(); }catch(e){}
 });
 box.querySelectorAll("[data-dash-rush-focus]").forEach(function(b){
 b.addEventListener("click",function(){ showView("focus"); });
+});
+box.querySelectorAll("[data-rush-report]").forEach(function(b){
+b.addEventListener("click",function(){
+dashRushReport(b.getAttribute("data-rush-report"));
+});
 });
 box.querySelectorAll("[data-attn-order]").forEach(function(b){
 if(b.hasAttribute("data-attn")) return;

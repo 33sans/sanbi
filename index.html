@@ -501,6 +501,13 @@
   .home-return-card p{margin:0;color:var(--sub);font-size:.92rem;overflow-wrap:anywhere}
   .home-return-card .btn{margin-top:auto;align-self:flex-start;min-height:44px}
   .home-return-bar{height:10px;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+  /* 存找法新符合直達店面：名字就是入口，不用再去列表重找 */
+  .ss-fresh-chips{display:flex;flex-wrap:wrap;gap:6px}
+  .ss-fresh-chips a{display:inline-flex;align-items:center;min-height:44px;
+    padding:6px 12px;border:2px solid var(--ink);border-radius:999px;
+    background:var(--paper);color:var(--ink);font-weight:700;font-size:.9rem;
+    text-decoration:none}
+  .ss-fresh-chips a:hover{border-color:var(--blue);color:var(--blue)}
   .home-return-bar i{display:block;height:100%;background:var(--mint)}
   /* 今日先處理：雙身分待辦合併排序，每項一鍵直達該筆訂單列 */
   .home-priority{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
@@ -8605,7 +8612,9 @@ cards.push({h:"🔔 我存的找法",
 p:ssSummary.newTotal
 ? "有 "+ssSummary.newTotal+" 位新符合你存的找法："+ssSummary.details.join("；")+"。趁排單還少先去看看，價格先講好。"
 : "你存了 "+ssSummary.count+" 個找法，目前暫時沒有新符合的真繪師；有人新入駐、降價或重新開放變符合，這裡就會標出來，不用每天自己翻。",
-btn:ssSummary.newTotal? "去看新符合的繪師":"看我存的找法",go:"artists"});
+btn:ssSummary.newTotal? "去看新符合的繪師":"看我存的找法",go:"artists",
+extra:(typeof savedSearchFreshChipsHtml==="function")
+? savedSearchFreshChipsHtml(ssSummary.freshArtists) : ""});
 }
 /* 專注月結算：月初 7 天內把上個月收成慶祝卡（純紀念、不發楓葉） */
 var fmData=null;
@@ -8624,7 +8633,7 @@ bar:pct,btn:"去專注小鎮",go:"focus"});
 grid.innerHTML=cards.map(function(card){
 if(card.html) return '<div class="home-return-card'+(card.cls? " "+escHtml(card.cls) : "")+'"><h3>'+escHtml(card.h)+'</h3>'+card.html+'</div>';
 return '<div class="home-return-card"><h3>'+escHtml(card.h)+'</h3><p>'
-+escHtml(card.p)+'</p>'
++escHtml(card.p)+'</p>'+(card.extra||"")
 +(card.bar!==undefined
 ? '<div class="home-return-bar" role="progressbar" aria-label="今日專注目標進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+card.bar+'"><i style="width:'+card.bar+'%"></i></div>'
 : "")
@@ -11896,13 +11905,27 @@ return a.real&&savedSearchMatches(a,entry.cond)&&entry.seenIds.indexOf(String(a.
 }
 function savedSearchSummary(){
 var list=loadSavedSearches();
-var total=0, details=[];
+var total=0, details=[], freshArtists=[], seenFresh={};
 list.forEach(function(entry){
 var fresh=savedSearchNewArtists(entry);
 if(fresh.length){ total+=fresh.length;
-details.push(savedSearchLabel(entry.cond)+"："+fresh.slice(0,3).map(function(a){return a.name;}).join("、")+(fresh.length>3?" 等":"")); }
+details.push(savedSearchLabel(entry.cond)+"："+fresh.slice(0,3).map(function(a){return a.name;}).join("、")+(fresh.length>3?" 等":""));
+fresh.forEach(function(a){ var k=String(artistShareId(a));
+if(k&&!seenFresh[k]){ seenFresh[k]=1; freshArtists.push(a); } }); }
 });
-return {count:list.length,newTotal:total,details:details};
+return {count:list.length,newTotal:total,details:details,freshArtists:freshArtists};
+}
+/* 存找法新符合直達店面：FB 社團看到名字還要自己搜人；三筆新符合的名字
+   直接是店面入口（#artist/<id>，價格排單評價一頁），點了就委託。
+   只列真繪師、最多 6 位，其餘用套用找法看全部；純前端不改資料庫。 */
+function savedSearchFreshChipsHtml(artists){
+var list=(artists||[]).filter(function(a){ return a&&a.real&&artistShareId(a); }).slice(0,6);
+if(!list.length) return "";
+return '<div class="ss-fresh-chips">'+list.map(function(a){
+return '<a href="#artist/'+escHtml(encodeURIComponent(artistShareId(a)))+'"'
++' aria-label="去看'+escHtml(a.name||"繪師")+'的店面，價格與排單先講好">'
++'✦ '+escHtml(a.name||"繪師")+' 店面 →</a>';
+}).join("")+'</div>';
 }
 function currentFindCond(){
 return {style:$("filterStyle")?$("filterStyle").value:"全部",
@@ -12024,6 +12047,7 @@ return '<div class="saved-search-row" data-ss-row="'+escHtml(entry.id)+'">'
 +(fresh.length
 ? '<span class="fav-change">✦ 新符合 '+fresh.length+' 位：'+escHtml(fresh.slice(0,3).map(function(a){return a.name;}).join("、"))+(fresh.length>3?" 等":"")+'</span>'
 : '<span>目前符合的真繪師 '+total+' 位，暫時沒有新的</span>')
++(fresh.length? savedSearchFreshChipsHtml(fresh) : "")
 +'<span class="fav-spacer"></span>'
 +'<button type="button" class="btn btn-blue btn-small" data-ss-apply="'+escHtml(entry.id)+'">套用這個找法</button>'
 +(fresh.length?'<button type="button" class="btn btn-ink btn-small" data-ss-ack="'+escHtml(entry.id)+'">知道了</button>':"")

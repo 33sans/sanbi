@@ -525,6 +525,12 @@
   .home-radar{margin-top:0}
   .home-radar .btn,.home-radar .fav-btn{min-height:48px}
   .home-radar-next{margin-top:8px}
+  .home-radar-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .home-radar-actions .btn{margin-top:0}
+  .home-radar-skip,.home-radar-restore{background:#FFFFFF;color:#20212E;
+    border:2px solid #20212E;min-height:48px}
+  .home-radar-skip:hover,.home-radar-restore:hover{background:#FFF6E9;color:#20212E;
+    border-color:#20212E}
   .rank-fav{margin-top:6px;margin-left:8px}
   .saved-search-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;
     border-top:1.5px dashed var(--line)}
@@ -6440,8 +6446,11 @@ return true;
    作品、收藏或委託他。有真繪師收藏時只推真繪師、不拿示範充數；
    沒有同風格接單中的就不出假推薦。公開只顯示 95折。 */
 var favRecLast=[];
-function favStyleRecommendations(found,pkg,budget,due){
+function favStyleRecommendations(found,pkg,budget,due,limit){
 try{
+var lim=(typeof limit==="number"&&isFinite(limit))? Math.floor(limit) : 3;
+if(lim<1) lim=3;
+if(lim>12) lim=12;
 var weights={}, hasReal=false;
 (found||[]).forEach(function(a){
 if(!a) return;
@@ -6473,7 +6482,7 @@ bothFit:(budgetFit!==false&&dueFit!==false&&(budgetFit||dueFit))?1:0};
 return y.bothFit-x.bothFit||y.score-x.score||x.price-y.price
 ||x.dueDays-y.dueDays||(y.a.rating||0)-(x.a.rating||0)
 ||(y.a.done||0)-(x.a.done||0)||x.i-y.i;
-}).slice(0,3);
+}).slice(0,lim);
 return {list:list,topStyles:topStyles};
 }catch(e){ return {list:[],topStyles:[]}; }
 }
@@ -6516,22 +6525,101 @@ return '<div class="fav-row" data-fav-rec-row="'+idx+'">'
    進店面。條件沿用收藏清單選的品項／預算／希望交稿；有真繪師收藏
    只推真繪師、示範推薦明講示範，沒有同風格接單中的不出假卡。
    FB 社團收藏完就沉底，三筆每天回來都有新的人可看。公開只寫 95折。 */
-var homeFavRadarLast=null,homeFavRadarIdx=0,homeFavRadarPkgId="";
-function homeFavRadarHtml(found){
+var RADAR_SKIP_KEY="sanbi-radar-skip-v1",RADAR_SKIP_MAX=200;
+function radarSkipList(){
 try{
-if(!found||!found.length){ homeFavRadarLast=null; return ""; }
+var raw=localStorage.getItem(RADAR_SKIP_KEY);
+if(!raw) return [];
+var arr=JSON.parse(raw);
+if(!Array.isArray(arr)) return [];
+var out=[],seen={};
+for(var i=0;i<arr.length&&out.length<RADAR_SKIP_MAX;i++){
+var k=arr[i];
+if(typeof k!=="string"||!k||k.length>128||seen[k]) continue;
+seen[k]=1; out.push(k);
+}
+return out;
+}catch(e){ return []; }
+}
+function radarSkipSave(list){
+try{
+localStorage.setItem(RADAR_SKIP_KEY,
+JSON.stringify((list||[]).slice(0,RADAR_SKIP_MAX)));
+return true;
+}catch(e){ return false; }
+}
+function homeRadarSkipArtist(key){
+var list=radarSkipList();
+if(typeof key!=="string"||!key||key.length>128) return list;
+if(list.indexOf(key)<0) list.push(key);
+while(list.length>RADAR_SKIP_MAX) list.shift();
+radarSkipSave(list);
+return list;
+}
+function homeRadarClearSkips(){
+try{ localStorage.removeItem(RADAR_SKIP_KEY); }catch(e){}
+return [];
+}
+/* 每日新面孔：以本機日期 YYYYMMDD 為 deterministic 種子，
+   同一天回來第一位穩定、不同天第一位輪替；可注入日期測試。 */
+function homeRadarDailyOffset(d){
+try{
+if(typeof d==="string"&&/^\d{8}$/.test(d)){
+var y=+d.slice(0,4),m=+d.slice(4,6),da=+d.slice(6,8);
+if(y>=2000&&m>=1&&m<=12&&da>=1&&da<=31) return y*10000+m*100+da;
+}
+var dt=(d instanceof Date)? d : (d? new Date(d) : new Date());
+if(!dt||isNaN(dt.getTime())) dt=new Date();
+return dt.getFullYear()*10000+(dt.getMonth()+1)*100+dt.getDate();
+}catch(e){ return 0; }
+}
+function homeRadarRestoreBtnHtml(skipList){
+if(!skipList||!skipList.length) return "";
+return '<button type="button" class="btn btn-small home-radar-restore" '
++'data-home-radar-restore="1">恢復跳過名單（已跳過 '+skipList.length+' 位）</button>';
+}
+function homeRadarSkipEmptyHtml(skipList,allSkipped){
+return '<section class="fav-rec home-radar" aria-label="依你的收藏風格推薦的新繪師">'
++'<p class="fav-rec-sub">'
++(allSkipped
+? '目前合口味的接單中繪師你都先跳過了（已跳過 '+skipList.length+' 位），所以首頁雷達先不推人、不拿不符合的充數。'
+: '目前沒有其他合口味的接單中繪師可推（你有 '+skipList.length+' 位跳過紀錄），先不拿不符合的充數。')
++'跳過只影響首頁雷達，不影響收藏清單底部的完整雷達與找繪師列表；想重新看，恢復跳過名單就好。</p>'
++'<div class="home-radar-actions">'+homeRadarRestoreBtnHtml(skipList)+'</div>'
++'</section>';
+}
+var homeFavRadarLast=null,homeFavRadarDay=homeRadarDailyOffset(),
+homeFavRadarIdx=homeFavRadarDay,homeFavRadarPkgId="";
+function homeFavRadarHtml(found,forDate){
+try{
+var today=homeRadarDailyOffset(forDate);
+if(today!==homeFavRadarDay){ homeFavRadarDay=today; homeFavRadarIdx=today; }
+var skipList=radarSkipList(),skipSet={};
+skipList.forEach(function(k){ skipSet[k]=1; });
+if(!found||!found.length){
+homeFavRadarLast=null;
+return skipList.length? homeRadarSkipEmptyHtml(skipList,false) : "";
+}
 var pkg=favSortPkg().pkg,budget=favBudgetCap(),due=favDueLimit();
-var rec=favStyleRecommendations(found,pkg,budget,due);
-if(!rec.list.length){ homeFavRadarLast=null; return ""; }
-homeFavRadarLast=rec.list; homeFavRadarPkgId=pkg.id;
-var idx=((homeFavRadarIdx%rec.list.length)+rec.list.length)%rec.list.length;
-var it=rec.list[idx],a=it.a;
+/* 抓較大池再排除跳過，首頁最多輪替 9 位新面孔 */
+var rec=favStyleRecommendations(found,pkg,budget,due,12);
+var pool=rec.list.filter(function(it){
+return !skipSet[favKeyOf(it.a)]; }).slice(0,9);
+if(!pool.length){
+homeFavRadarLast=[];
+if(!skipList.length) return "";
+return homeRadarSkipEmptyHtml(skipList,rec.list.length>0);
+}
+homeFavRadarLast=pool; homeFavRadarPkgId=pkg.id;
+var idx=((homeFavRadarIdx%pool.length)+pool.length)%pool.length;
+var it=pool[idx],a=it.a;
 var cond=[pkg.name+"起價",budget? "預算 "+NT(budget)+" 內" : "",
 due? due+" 天內交稿" : ""].filter(Boolean).join("・");
 return '<section class="fav-rec home-radar" aria-label="依你的收藏風格推薦的新繪師">'
 +'<p class="fav-rec-sub">你收藏的繪師最常出現「'+rec.topStyles.map(escHtml).join("・")
 +'」；這位還沒收藏、同風格、現在接單中，依'+escHtml(cond)
-+'挑的（第 '+(idx+1)+'／'+rec.list.length+' 位），起價先講好，不用回社團重新搜。</p>'
++'挑的（第 '+(idx+1)+'／'+pool.length+' 位），起價先講好，不用回社團重新搜。'
++'每天回來先露一位不同的新面孔，換一位可在這 '+pool.length+' 位裡輪。</p>'
 +'<div class="fav-row" data-home-radar-row="'+idx+'">'
 +'<span class="fav-name">'+escHtml(a.name||"繪師")+'</span>'
 +(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
@@ -6547,10 +6635,16 @@ return '<section class="fav-rec home-radar" aria-label="依你的收藏風格推
 +'<span class="fav-spacer"></span>'
 +worksBtn(a)+commissionBtn(a)+favBtnHtml(a)
 +'</div>'
-+(rec.list.length>1
++'<div class="home-radar-actions">'
++(pool.length>1
 ? '<button type="button" class="btn btn-ink btn-small home-radar-next" data-home-radar-next="1">換一位看看</button>'
 : '')
-+'<p class="fav-rec-sub">收藏清單底部有完整雷達（前 3 位），條件在那裡調整、這裡跟著變。</p>'
++'<button type="button" class="btn btn-small home-radar-skip" data-home-radar-skip="'
++escHtml(favKeyOf(a))+'">先跳過這位</button>'
++homeRadarRestoreBtnHtml(skipList)
++'</div>'
++'<p class="fav-rec-sub">先跳過只影響首頁雷達，不影響收藏清單底部的完整雷達（前 3 位）與找繪師列表；'
++'收藏清單底部有完整雷達，條件在那裡調整、這裡跟著變。</p>'
 +'</section>';
 }catch(e){ homeFavRadarLast=null; return ""; }
 }
@@ -8846,6 +8940,30 @@ b.addEventListener("click",function(){
 homeFavRadarIdx=(homeFavRadarIdx||0)+1;
 renderHomeReturn();
 var again=grid.querySelector("[data-home-radar-next]");
+if(again) again.focus();
+});
+});
+grid.querySelectorAll("[data-home-radar-skip]").forEach(function(b){
+b.addEventListener("click",function(){
+var key=b.getAttribute("data-home-radar-skip"),pos=0;
+(homeFavRadarLast||[]).forEach(function(it,i){
+if(favKeyOf(it.a)===key) pos=i; });
+if(typeof homeRadarSkipArtist==="function") homeRadarSkipArtist(key);
+/* 同位置現在是下一位；跳過最後一位時取模自動繞回第一位 */
+homeFavRadarIdx=pos;
+renderHomeReturn();
+var again=grid.querySelector("[data-home-radar-skip]")
+||grid.querySelector("[data-home-radar-restore]");
+if(again) again.focus();
+});
+});
+grid.querySelectorAll("[data-home-radar-restore]").forEach(function(b){
+b.addEventListener("click",function(){
+if(typeof homeRadarClearSkips==="function") homeRadarClearSkips();
+homeFavRadarIdx=homeFavRadarDay;
+renderHomeReturn();
+var again=grid.querySelector("[data-home-radar-next]")
+||grid.querySelector("[data-home-radar-skip]");
 if(again) again.focus();
 });
 });

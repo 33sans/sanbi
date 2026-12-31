@@ -454,6 +454,17 @@
   .dash-rush .dr-focus{background:#20212E;color:#FFF6E9;border:2px solid #20212E;min-height:48px}
   .dash-rush .dr-report{background:#20212E;color:#FFF6E9;border:2px solid #20212E;
     border-radius:999px;padding:8px 16px;min-height:48px;font:inherit;font-weight:800;cursor:pointer}
+  .dash-rush .dr-goal{border:2px solid #20212E;border-radius:12px;background:#FFFDF8;
+    padding:10px 12px;margin-top:10px}
+  .dash-rush .dr-goal-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    font-weight:900;color:#20212E}
+  .dash-rush .dr-goal-bar{height:14px;border:2px solid #20212E;border-radius:999px;
+    background:#FFF6E9;overflow:hidden;margin:8px 0}
+  .dash-rush .dr-goal-fill{height:100%;background:#20212E}
+  .dash-rush .dr-goal-fill.done{background:#14532D}
+  .dash-rush .dr-goal-btn{background:#20212E;color:#FFF6E9;border:2px solid #20212E;
+    border-radius:999px;padding:8px 16px;min-height:48px;font:inherit;font-weight:800;cursor:pointer}
+  .dash-rush .dr-goal-btn[disabled]{background:#E8DCC8;color:#20212E;cursor:default}
   @media (prefers-color-scheme:dark){.dash-rush{outline:2px solid #FFF6E9;outline-offset:2px}}
   /* 收藏繪師：買家回來之路——喜歡的繪師一鍵收藏，下次直接回來找人 */
   .fav-btn{min-height:44px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);
@@ -510,6 +521,10 @@
   .fav-rec-fit{background:#DFF3E4;color:#14532D;border:1.5px solid #14532D;
     border-radius:999px;padding:2px 10px;font-size:.85rem;font-weight:900;white-space:nowrap}
   @media (prefers-color-scheme:dark){.fav-rec{outline:2px solid #FFF6E9;outline-offset:2px}}
+  /* 首頁回訪雷達：沿用 fav-rec 淺底島，深色模式淺色外圈同上 */
+  .home-radar{margin-top:0}
+  .home-radar .btn,.home-radar .fav-btn{min-height:48px}
+  .home-radar-next{margin-top:8px}
   .rank-fav{margin-top:6px;margin-left:8px}
   .saved-search-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;
     border-top:1.5px dashed var(--line)}
@@ -6494,6 +6509,51 @@ return '<div class="fav-row" data-fav-rec-row="'+idx+'">'
 }).join("")+'</section>';
 }catch(e){ favRecLast=[]; return ""; }
 }
+/* 收藏風格雷達 × 首頁回訪：雷達以前藏在收藏清單底部，要進找繪師
+   才看得到；現在買家一回首頁，「回來了」就露一位合口味、還沒收藏、
+   現在接單中的同風格繪師（共同風格、品項起價、預算/期限符合、
+   排單推估先講好），可換一位、看作品、收藏，或委託他直接帶品項
+   進店面。條件沿用收藏清單選的品項／預算／希望交稿；有真繪師收藏
+   只推真繪師、示範推薦明講示範，沒有同風格接單中的不出假卡。
+   FB 社團收藏完就沉底，三筆每天回來都有新的人可看。公開只寫 95折。 */
+var homeFavRadarLast=null,homeFavRadarIdx=0,homeFavRadarPkgId="";
+function homeFavRadarHtml(found){
+try{
+if(!found||!found.length){ homeFavRadarLast=null; return ""; }
+var pkg=favSortPkg().pkg,budget=favBudgetCap(),due=favDueLimit();
+var rec=favStyleRecommendations(found,pkg,budget,due);
+if(!rec.list.length){ homeFavRadarLast=null; return ""; }
+homeFavRadarLast=rec.list; homeFavRadarPkgId=pkg.id;
+var idx=((homeFavRadarIdx%rec.list.length)+rec.list.length)%rec.list.length;
+var it=rec.list[idx],a=it.a;
+var cond=[pkg.name+"起價",budget? "預算 "+NT(budget)+" 內" : "",
+due? due+" 天內交稿" : ""].filter(Boolean).join("・");
+return '<section class="fav-rec home-radar" aria-label="依你的收藏風格推薦的新繪師">'
++'<p class="fav-rec-sub">你收藏的繪師最常出現「'+rec.topStyles.map(escHtml).join("・")
++'」；這位還沒收藏、同風格、現在接單中，依'+escHtml(cond)
++'挑的（第 '+(idx+1)+'／'+rec.list.length+' 位），起價先講好，不用回社團重新搜。</p>'
++'<div class="fav-row" data-home-radar-row="'+idx+'">'
++'<span class="fav-name">'+escHtml(a.name||"繪師")+'</span>'
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
++verifiedBadgeHtml(a)
++'<span class="status '+escHtml(a.status)+'">● '+escHtml(a.statusText)+'</span>'
++'<span class="fav-rec-shared">和你的收藏共同風格 <b>'
++it.shared.slice(0,4).map(escHtml).join("・")+'</b></span>'
++'<span class="from-price">'+escHtml(pkg.name)+' <b>'+NT(it.price)+'</b> 起'
++(a.subsidy95?' <span class="disc-note">95折後</span>':"")+'</span>'
++(it.budgetFit? '<span class="fav-rec-fit">預算內</span>' : '')
++(it.dueFit? '<span class="fav-rec-fit">'+due+' 天內趕得上</span>' : '')
++(dueEstimateText(a)? '<span class="fav-due">'+escHtml(dueEstimateText(a))+'</span>' : '')
++'<span class="fav-spacer"></span>'
++worksBtn(a)+commissionBtn(a)+favBtnHtml(a)
++'</div>'
++(rec.list.length>1
+? '<button type="button" class="btn btn-ink btn-small home-radar-next" data-home-radar-next="1">換一位看看</button>'
+: '')
++'<p class="fav-rec-sub">收藏清單底部有完整雷達（前 3 位），條件在那裡調整、這裡跟著變。</p>'
++'</section>';
+}catch(e){ homeFavRadarLast=null; return ""; }
+}
 /* 找繪師最上方的收藏清單：接單狀態一眼看完，直接看作品或委託他 */
 function renderFavStrip(){
 var strip=$("favStrip"); if(!strip) return;
@@ -8704,6 +8764,9 @@ return a.name+verifiedTag(a)+"（"+favChangesOf(a).join("、")+"）"; }).join("�
 +(names? "："+names+(favFound.length>3? " 等":"")+"。":"。")
 : "收藏 "+favIds.length+" 位，資料還在載入或繪師暫停公開，紀錄都還留著。");
 cards.push({h:"♥ 收藏的繪師",p:favBody,btn:favChanged.length?"去看好消息":(newWorks.length?"去看新作品":"看我的收藏"),go:"artists",fav:true});
+var radarHtml="";
+try{ radarHtml=(typeof homeFavRadarHtml==="function")? homeFavRadarHtml(favFound) : ""; }catch(e){}
+if(radarHtml) cards.push({h:"🧭 收藏風格雷達：你可能也會喜歡",html:radarHtml});
 }
 if(watchList.length){
 var watchOpen=[],watchWait=0;
@@ -8771,6 +8834,19 @@ if(b.getAttribute("data-home-dash-orders")){
 try{ dashTab="orders"; }catch(e){}
 }
 showView(b.getAttribute("data-home-go"));
+});
+});
+grid.querySelectorAll("[data-home-radar-row]").forEach(function(row){
+var it=(typeof homeFavRadarLast!=="undefined"&&homeFavRadarLast)
+? homeFavRadarLast[Number(row.getAttribute("data-home-radar-row"))] : null;
+if(it){ bindWorks(row,it.a); bindCommission(row,it.a,homeFavRadarPkgId); bindFav(row,it.a); }
+});
+grid.querySelectorAll("[data-home-radar-next]").forEach(function(b){
+b.addEventListener("click",function(){
+homeFavRadarIdx=(homeFavRadarIdx||0)+1;
+renderHomeReturn();
+var again=grid.querySelector("[data-home-radar-next]");
+if(again) again.focus();
 });
 });
 grid.querySelectorAll("[data-announce-remind-extend]").forEach(function(b){
@@ -19446,9 +19522,11 @@ if(due.days===1) return "明天交稿（"+due.label+"）";
 return "還有 "+due.days+" 天（"+due.label+"）";
 }
 function dashRushFocus(now){
-var out={today:0,week:0};
+var out={today:0,week:0,goal:50};
 try{
 var d=JSON.parse(localStorage.getItem("sanbi-lofi-stats-v1")||"{}");
+if(d&&typeof d==="object"&&[25,50,100,180].indexOf(Number(d.goal))>=0)
+out.goal=Number(d.goal);
 if(!d||typeof d!=="object"||!d.days||typeof d.days!=="object") return out;
 var days={};
 Object.keys(d.days).forEach(function(k){
@@ -19544,6 +19622,41 @@ input.focus({preventScroll:true});
 toast("進度草稿已帶入聊天框，檢查一下再按送出（不會自己送出）");
 }catch(e){}
 }
+/* 交稿陪跑 × 今日專注目標：依最快到期那筆建議今天專注分鐘
+   （逾期/今天/明天 100、3 天內 50、其餘維持目前每日目標；只建議、不自動改，
+   也不建議調低目前目標）。按鈕才把每日目標設成建議值：讀改寫
+   sanbi-lofi-stats-v1 保留既有專注紀錄，不經 lofiSetGoal，避免專注小鎮
+   還沒開過、記憶體紀錄是空的時把存好的天數洗掉。純本機、不發楓葉。 */
+function dashRushGoal(info){
+var f=info.focus,nearest=null;
+for(var i=0;i<info.rows.length;i++){ if(info.rows[i].due){ nearest=info.rows[i]; break; } }
+var tier=f.goal,reason="目前沒有快到期的單，維持你平常的每日目標就好。";
+if(nearest&&nearest.due.days<=1){ tier=100;
+reason=nearest.due.days<0? "有單已逾期，今天先專注趕這張。"
+: (nearest.due.days===0? "有單今天交稿，今天先專注趕這張。"
+: "有單明天交稿，今天先把進度往前推。"); }
+else if(nearest&&nearest.due.days<=3){ tier=50;
+reason="有單 "+nearest.due.days+" 天內交稿，今天先專注一段把進度往前推。"; }
+var suggest=Math.max(f.goal,tier);
+return {suggest:suggest,current:f.goal,today:f.today,
+pct:Math.min(100,Math.floor(f.today/suggest*100)),
+left:Math.max(0,suggest-f.today),done:f.today>=suggest,reason:reason};
+}
+function dashRushSetGoal(min,btn){
+try{
+min=Number(min);
+if([25,50,100,180].indexOf(min)<0) return;
+var d={};
+try{ d=JSON.parse(localStorage.getItem("sanbi-lofi-stats-v1")||"{}")||{}; }catch(e){ d={}; }
+if(typeof d!=="object"||Array.isArray(d)) d={};
+d.goal=min;
+localStorage.setItem("sanbi-lofi-stats-v1",JSON.stringify(d));
+try{ if(typeof lofi!=="undefined"&&lofi.stats) lofi.stats.goal=min; }catch(e){}
+try{ if(typeof lofiRenderStats==="function") lofiRenderStats(); }catch(e){}
+if(btn){ btn.disabled=true; btn.textContent="✓ 今日目標已設為 "+min+" 分鐘"; }
+toast("今日專注目標已設為 "+min+" 分鐘，去專注小鎮趕稿吧");
+}catch(e){}
+}
 function dashRushHtml(orders,nick,now){
 try{
 var info=dashRushInfo(orders,now);
@@ -19578,11 +19691,29 @@ var f=info.focus;
 var focusText=(f.today>0||f.week>0)
 ? "今天已專注 "+f.today+" 分鐘、本週 "+f.week+" 分鐘。坐進專注小鎮趕稿，邊畫邊累積楓葉（60 分鐘 1 片）。"
 : "還沒開始專注：坐進專注小鎮趕稿，邊畫邊累積楓葉（60 分鐘 1 片）。";
+var g=dashRushGoal(info);
+var goalHtml='<div class="dr-goal"><div class="dr-goal-head"><span>🎯 今日趕稿目標 '
++g.suggest+' 分鐘</span><span>'+g.pct+'%</span></div>'
++'<div class="dr-goal-bar" role="progressbar" aria-label="今日趕稿目標進度" '
++'aria-valuemin="0" aria-valuemax="'+g.suggest+'" aria-valuenow="'
++Math.min(g.today,g.suggest)+'"><div class="dr-goal-fill'+(g.done?" done":"")
++'" style="width:'+g.pct+'%"></div></div>'
++'<p class="dr-sub" style="margin:0 0 8px">'+escHtml(g.reason)
++(g.done? " 今天已專注 "+g.today+" 分鐘，目標達成，做得好。"
+: " 今天已專注 "+g.today+" 分鐘，還差 "+g.left+" 分鐘。")
++(g.suggest!==g.current? "（你目前的每日目標是 "+g.current+" 分鐘）" : "")
++'</p>'
++(g.suggest!==g.current
+? '<button type="button" class="dr-goal-btn" data-rush-goal="'+g.suggest
++'" aria-label="把今日專注目標設為 '+g.suggest+' 分鐘">把今日目標設為 '
++g.suggest+' 分鐘</button>'
+: '<p class="dr-sub" style="margin:0">✓ 今日目標已是 '+g.suggest+' 分鐘。</p>')
++'</div>';
 return '<div class="dash-rush"><h3>⏰ 交稿陪跑'
 +(info.urgent>0? '（'+info.urgent+' 筆快到期或已逾期）' : "")+'</h3>'
 +'<p class="dr-sub">進行中 '+info.total+' 筆，最快到期的排最前面；'
 +'來不及先按「一鍵報進度」在聊天跟買家講一聲（草稿帶入聊天框、檢查後自己送，不會自己送出），再更新交稿日。</p>'
-+rowsHtml+more
++rowsHtml+more+goalHtml
 +'<div class="dr-foot"><button type="button" class="btn dr-focus btn-small" '
 +'data-dash-rush-focus="1" aria-label="去專注小鎮趕稿">去專注趕稿 →</button>'
 +'<span class="dr-sub" style="margin:0">'+escHtml(focusText)+'</span></div></div>';
@@ -19870,6 +20001,10 @@ try{ loadDashOverview(); }catch(e){}
 });
 box.querySelectorAll("[data-dash-rush-focus]").forEach(function(b){
 b.addEventListener("click",function(){ showView("focus"); });
+});
+box.querySelectorAll("[data-rush-goal]").forEach(function(b){
+b.addEventListener("click",function(){
+dashRushSetGoal(b.getAttribute("data-rush-goal"),b); });
 });
 box.querySelectorAll("[data-rush-report]").forEach(function(b){
 b.addEventListener("click",function(){

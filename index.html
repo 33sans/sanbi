@@ -8929,7 +8929,9 @@ var slotHtml='<p><b>'+(slotFull
 +(sm.pending? '（其中待付款 '+sm.pending+' 個，先占名額）' : '')
 +'，取消的不算。'
 +(slotFull
-? '貼出去的公告若還寫有名額，客人會白跑——先去後台暫停接單、加名額，或開始新一輪再公告。'
+? (annSlot.canPause
+? '貼出去的公告若還寫有名額，客人會白跑——按下方一鍵暫停接單就好；想加名額或開始新一輪，再去後台處理。'
+: '貼出去的公告若還寫有名額，客人會白跑——先去後台暫停接單、加名額，或開始新一輪再公告。')
 : '貼出去的公告若還寫 '+sm.slots+' 個，按下方一鍵改成剩餘名額重新公告，數字就跟實際一致。')
 +'</p><div class="home-slot-bar" role="progressbar" '
 +'aria-label="本輪名額已接比例" aria-valuemin="0" aria-valuemax="100" '
@@ -8937,8 +8939,13 @@ var slotHtml='<p><b>'+(slotFull
 +(slotFull? " full" : "")+'" style="width:'+sm.pct+'%"></div></div>'
 +'<div class="home-priority-foot">'
 +(slotFull
+? (annSlot.canPause
 ? '<button type="button" class="btn btn-blue btn-small" '
-+'data-home-go="artist-dashboard">去後台處理名額</button>'
++'data-announce-slot-pause="1">一鍵暫停接單</button>'
++'<button type="button" class="btn btn-ink btn-small" '
++'data-home-go="artist-dashboard">去後台加名額／新一輪</button>'
+: '<button type="button" class="btn btn-blue btn-small" '
++'data-home-go="artist-dashboard">去後台處理名額</button>')
 : '<button type="button" class="btn btn-blue btn-small" '
 +'data-announce-slot-rebase="1">以剩餘 1 個名額重新公告並複製</button>'
 +'<button type="button" class="btn btn-ink btn-small" '
@@ -9171,6 +9178,12 @@ var done=false;
 try{ done=announceSlotRebaseCopy(); }catch(e){}
 if(!done){ toast("名額狀態讀不到，先去繪師後台確認開單公告"); return; }
 renderHomeReturn();
+});
+});
+grid.querySelectorAll("[data-announce-slot-pause]").forEach(function(b){
+b.addEventListener("click",function(){
+try{ announceSlotPauseFromHome(b); }
+catch(e){ toast("暫停接單沒送出，先去繪師後台暫停"); }
 });
 });
 grid.querySelectorAll("[data-announce-slot-dismiss]").forEach(function(b){
@@ -18739,6 +18752,19 @@ if(own) return own.status==="closed";
 }catch(e){}
 return false;
 }
+function announceOwnAccepting(){
+try{
+if(typeof dashProfile!=="undefined"&&dashProfile&&currentUser
+&&dashProfile.user_id===currentUser.id)
+return typeof dashProfile.accepting==="boolean"
+? dashProfile.accepting : null;
+var own=ARTISTS.filter(function(x){
+return x.real&&currentUser&&x.userId===currentUser.id; })[0];
+if(own) return own.status==="open"? true
+: own.status==="closed"? false : null;
+}catch(e){}
+return null;
+}
 function announceReminderState(today){
 if(!currentUser||!hasArtistProfile) return null;
 if(typeof ANNOUNCE_KEY!=="string") return null;
@@ -18923,7 +18949,8 @@ try{
 if(localStorage.getItem(ANNOUNCE_SLOT_REMIND_KEY)===dismissKey) return null;
 }catch(e){}
 return {kind:m.remaining===0? "full" : "last",cfg:v.value,meter:m,
-dismissKey:dismissKey};
+dismissKey:dismissKey,
+canPause:m.remaining===0&&announceOwnAccepting()===true};
 }
 function announceSlotDismiss(){
 var st=announceSlotHomeState();
@@ -18950,6 +18977,64 @@ copyShareText(announceText(a,cfg,"fb"),
 toast("已以剩餘 "+cfg.slots+" 個名額重新公告，去繪師後台複製新公告貼出");
 }
 return true;
+}
+/* 首頁名額已滿一鍵暫停接單：繪師自己按才寫（不自動暫停），寫入路徑
+   與後台開關相同（artist_profiles.accepting=false、eq 本人 user_id），
+   再用 .select 驗證回來的就是本人那列且 accepting=false 才更新 UI；
+   錯誤/回傳對不上就誠實說沒確認暫停、請去後台，不假裝成功。
+   寫入中防重複點擊；按下前重查狀態（已滿＋確定接單中），舊卡/換帳號
+   不動作；寫入途中換帳號不更新新帳號的畫面。 */
+var announceSlotPauseBusy=false;
+function announceSlotPauseFromHome(btn){
+if(announceSlotPauseBusy) return Promise.resolve(false);
+if(typeof sb==="undefined"||!sb||!currentUser||!hasArtistProfile){
+toast("現在讀不到繪師資料，先去繪師後台暫停接單");
+return Promise.resolve(false);
+}
+var st=announceSlotHomeState();
+if(!st||st.kind!=="full"||!st.canPause){
+toast("名額或接單狀態已變動，沒有幫你暫停，先去繪師後台確認");
+return Promise.resolve(false);
+}
+var uid=currentUser.id;
+announceSlotPauseBusy=true;
+var oldText=btn? btn.textContent : "";
+if(btn){ btn.disabled=true; btn.textContent="暫停中…";
+btn.setAttribute("aria-busy","true"); }
+var finish=function(ok,msg){
+announceSlotPauseBusy=false;
+if(btn){ btn.disabled=false; btn.textContent=oldText;
+btn.removeAttribute("aria-busy"); }
+if(msg) toast(msg);
+return ok;
+};
+return sb.from("artist_profiles").update({accepting:false})
+.eq("user_id",uid).select("user_id,accepting")
+.then(function(res){
+if(!currentUser||currentUser.id!==uid)
+return finish(false,"帳號已切換，暫停結果請回原帳號的繪師後台確認");
+if(res.error)
+return finish(false,"沒有暫停成功："+zhError(res.error)
++"，先去繪師後台暫停接單");
+var row=res.data&&res.data[0];
+if(!row||row.user_id!==uid||row.accepting!==false)
+return finish(false,"無法確認是否已暫停，先去繪師後台確認接單狀態");
+if(typeof dashProfile!=="undefined"&&dashProfile
+&&dashProfile.user_id===uid) dashProfile.accepting=false;
+try{ ARTISTS.forEach(function(x){
+if(x.real&&x.userId===uid){ x.status="closed";
+x.statusText="暫停接單"; } }); }catch(e){}
+try{ refreshDashPromo("accepting"); }catch(e){}
+announceSlotPauseBusy=false;
+try{ renderHomeReturn(); }catch(e){}
+toast("已暫停接單，客人不會再白跑；想再開放時去繪師後台重新開放委託");
+return true;
+}).catch(function(err){
+if(!currentUser||currentUser.id!==uid)
+return finish(false,"帳號已切換，暫停結果請回原帳號的繪師後台確認");
+return finish(false,"沒有暫停成功："+zhError(err)
++"，先去繪師後台暫停接單");
+});
 }
 /* 公告文案：mode="fb" 長版、"short" LINE/限動短版。
    只用真資料：沒評價不寫、交稿推估不到就寫先聊天確認、不編日期。 */

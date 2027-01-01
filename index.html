@@ -199,6 +199,14 @@
   .coop-meta{color:var(--sub);font-size:.9rem;margin-top:2px;overflow-wrap:anywhere}
   .coop-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .coop-actions .btn{min-height:44px}
+  /* 再委託選卡（首頁與我的委託共用同一份選擇）：chip 固定淺底深字、
+     選中深底淺字＋淺色內圈，深色模式再加淺色外框（深底淺框） */
+  .reorder-pick-box{margin:8px 0 4px}
+  .reorder-pick-box .fav-pick-cards{margin-bottom:6px}
+  .coop-actions .btn[data-reorder-label],
+  .my-order-actions .btn[data-reorder-label]{min-height:48px}
+  @media (prefers-color-scheme:dark){
+    .fav-pick-card-btn[aria-pressed="true"]{outline:2px solid #FFF6E9;outline-offset:1px}}
   /* 買家委託護照：完成/合作/評價累積成一頁，里程碑印章＋下一步 */
   .passport{border:2px solid var(--ink);border-radius:var(--radius);background:var(--paper);
     padding:16px 18px;margin-bottom:18px}
@@ -6432,6 +6440,71 @@ function favPickCards(){
 try{ return ((typeof charCardsLoad==="function")? charCardsLoad() : []).filter(function(c){ return /^[A-Za-z0-9_-]+$/.test(c.id); }); }
 catch(e){ return []; }
 }
+/* 再委託選卡共用（首頁「再委託同一位」與「我的委託」同一份選擇）：
+   在哪一邊選的卡，另一邊的 chip 與再委託鈕標籤都跟著變；點再委託
+   先進店面（流程不變），進下單頁沿用 giftPickCardApply 把設定卡
+   帶入需求小幫手——不自動送出、已填不同內容不覆蓋、卡不在裝置
+   誠實講。換帳號由 reqHelperAccountChange 清除選卡與 pending。 */
+function reorderSelCard(){
+try{
+var sel=favPickCards().filter(function(c){ return c.id===reorderPickCardId; })[0]||null;
+if(!sel) reorderPickCardId=null;
+return sel;
+}catch(e){ return null; }
+}
+function reorderBtnText(base){
+var sel=reorderSelCard();
+return sel? '帶設定卡「'+sel.name+'」'+base : base;
+}
+function reorderPickChipsHtml(){
+try{
+var cards=favPickCards(), sel=reorderSelCard();
+if(!cards.length) return "";
+return '<div class="fav-pick-cards" role="group" aria-label="再委託順便帶角色設定卡">'
++cards.map(function(c){
+return '<button type="button" class="fav-pick-card-btn" data-reorder-pick-card="'+escHtml(c.id)+'"'
++' aria-pressed="'+(sel&&c.id===sel.id? "true" : "false")+'">設定卡「'+escHtml(c.name)+'」</button>';
+}).join("")+'</div>';
+}catch(e){ return ""; }
+}
+function reorderPickSectionHtml(){
+try{
+if(!favPickCards().length)
+return '<p class="coop-note">還沒有角色設定卡？進下單頁在需求小幫手存一張，下次再委託同一位就能連角色設定一起帶，不用重打。</p>';
+return '<p class="coop-note">順便帶角色設定卡（可選）：先選一張，再點「再委託一次」，先進店面看作品，進下單頁會連上次品項與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。這裡選的卡跟首頁「再委託同一位」共用同一份選擇。</p>'
++reorderPickChipsHtml();
+}catch(e){ return ""; }
+}
+function reorderSyncPickUi(root){
+try{
+var sel=reorderSelCard();
+var scope=root||document;
+scope.querySelectorAll("[data-reorder-pick-card]").forEach(function(b){
+b.setAttribute("aria-pressed",
+(sel&&b.getAttribute("data-reorder-pick-card")===sel.id)? "true" : "false");
+});
+scope.querySelectorAll("[data-reorder-label]").forEach(function(b){
+var base=b.getAttribute("data-reorder-label")||"再委託一次";
+var txt=sel? '帶設定卡「'+sel.name+'」'+base : base;
+b.textContent=txt;
+var nm=b.getAttribute("data-reorder-name");
+if(nm) b.setAttribute("aria-label",txt+"："+nm);
+});
+}catch(e){}
+}
+function bindReorderPickCards(root){
+try{
+(root||document).querySelectorAll("[data-reorder-pick-card]").forEach(function(b){
+if(b.dataset.reorderBound) return;
+b.dataset.reorderBound="1";
+b.addEventListener("click",function(){
+var id=b.getAttribute("data-reorder-pick-card");
+reorderPickCardId=(reorderPickCardId===id)? null : id;
+reorderSyncPickUi(document);
+});
+});
+}catch(e){}
+}
 /* 收藏雙條件 × 送禮計畫：預算＋期限選好的人，順便選一個送禮
    計畫一起帶，收禮人/場合/送達日/保密/祝福小卡不用進下單頁再
    重打；依排單推估先標趕不趕得上送達日，趕不上也講明不假裝。
@@ -9309,15 +9382,7 @@ giftPendingPlan={planId:b.getAttribute("data-gift-plan"),artistKey:key,cardId:gi
 openArtistPage(a);
 });
 });
-grid.querySelectorAll("[data-reorder-pick-card]").forEach(function(b){
-b.addEventListener("click",function(){
-var id=b.getAttribute("data-reorder-pick-card");
-reorderPickCardId=(reorderPickCardId===id)? null : id;
-renderHomeReturn();
-var again=grid.querySelector('[data-reorder-pick-card="'+id+'"]');
-if(again) again.focus();
-});
-});
+bindReorderPickCards(grid);
 grid.querySelectorAll("[data-reorder-artist]").forEach(function(b){
 b.addEventListener("click",function(){
 var key=b.getAttribute("data-reorder-artist");
@@ -13556,8 +13621,7 @@ return ((y.open?1:0)-(x.open?1:0)) || y.count-x.count
 || y.latestAt-x.latestAt || ((y.a.rating||0)-(x.a.rating||0));
 });
 var cards=(typeof favPickCards==="function")? favPickCards() : [];
-var sel=cards.filter(function(c){ return c.id===reorderPickCardId; })[0]||null;
-if(!sel) reorderPickCardId=null;
+var sel=reorderSelCard();
 var anyOpen=cands.some(function(c){ return c.open; });
 var head='<p class="gift-fav-note">合作順利的人不用重新找、不用重新問價：'
 +(anyOpen? "點「再委託一次」先看他的店面，上次的品項會先選好"
@@ -13565,11 +13629,7 @@ var head='<p class="gift-fav-note">合作順利的人不用重新找、不用重
 +(anyOpen&&cards.length? "，先選一張角色設定卡還會一起帶進需求小幫手，不用重打、也不會自動送出；再點一次取消選卡。" : "。")
 +'</p>';
 if(anyOpen&&cards.length){
-head+='<div class="fav-pick-cards" role="group" aria-label="再委託順便帶角色設定卡">'
-+cards.map(function(c){
-return '<button type="button" class="fav-pick-card-btn" data-reorder-pick-card="'+escHtml(c.id)+'"'
-+' aria-pressed="'+(sel&&c.id===sel.id? "true" : "false")+'">設定卡「'+escHtml(c.name)+'」</button>';
-}).join("")+'</div>';
+head+=reorderPickChipsHtml();
 }else if(anyOpen){
 head+='<p class="gift-fav-note">還沒有角色設定卡？進下單頁在需求小幫手存一張，下次再委託同一位就能連角色設定一起帶。</p>';
 }
@@ -13584,8 +13644,9 @@ return '<div class="gift-fav-row"><b>'+escHtml(a.name||"繪師")+escHtml(verifie
 +'<span>'+escHtml(estTxt)+'</span>'
 +(c.open? '<span>'+pkg.name+' '+NT(displayPrice(a,pkg))+' 起'+(a.subsidy95?'（95折後）':"")+'</span>'
 +'<button type="button" class="btn btn-blue btn-small" data-reorder-artist="'+escHtml(favKeyOf(a))+'"'
-+' data-reorder-pkg="'+escHtml(pkg.id)+'">'
-+(sel? '帶設定卡「'+escHtml(sel.name)+'」再委託一次' : '再委託一次')+'</button>' : "")
++' data-reorder-pkg="'+escHtml(pkg.id)+'" data-reorder-label="再委託一次"'
++' data-reorder-name="'+escHtml(a.name||"繪師")+'">'
++escHtml(reorderBtnText("再委託一次"))+'</button>' : "")
 +'</div>';
 }).join("");
 var more=cands.length>3? '<p class="gift-fav-note">合作過的另外還有 '+(cands.length-3)+' 位，在「我的委託」的合作過的繪師看全部。</p>' : "";
@@ -15267,13 +15328,32 @@ var wrap=document.createElement("span");
 wrap.innerHTML=watchBtnHtml(a);
 return wrap;
 }
+var ownerId=(typeof currentUser!=="undefined"&&currentUser)? currentUser.id : null;
 var btn=document.createElement("button"); btn.type="button";
-btn.className="btn btn-blue btn-small"; btn.textContent=label;
-btn.setAttribute("aria-label",label+"："+(a.name||"繪師"));
+btn.className="btn btn-blue btn-small";
+btn.textContent=reorderBtnText(label);
+btn.setAttribute("data-reorder-label",label);
+btn.setAttribute("data-reorder-name",a.name||"繪師");
+btn.setAttribute("aria-label",reorderBtnText(label)+"："+(a.name||"繪師"));
 btn.addEventListener("click",function(){
+try{
+if(ownerId&&(!currentUser||currentUser.id!==ownerId)){
+toast("帳號已切換，這顆按鈕是上一個帳號的，請重新整理「我的委託」再委託");
+return;
+}
+var cur=artistByUserId(o.artist_id);
+if(!cur){ toast("這位繪師目前不在繪師列表裡，暫時不能直接再委託"); return; }
+if(cur.status==="closed"){
+reorderPendingCard=null;
+toast("這位繪師目前暫停接單，可以先收藏或設開單提醒，重新開放再委託");
+return;
+}
 var pkg=PACKAGES.filter(function(x){
 return x.id===REORDER_PKG_BY_TYPE[o.commission_type]; })[0];
-openArtistPage(a,{pkgId:pkg? pkg.id : null});
+var sel=reorderSelCard();
+reorderPendingCard=sel? {artistKey:favKeyOf(cur),cardId:sel.id} : null;
+openArtistPage(cur,{pkgId:pkg? pkg.id : null});
+}catch(e){}
 });
 return btn;
 }
@@ -15517,8 +15597,19 @@ var h=document.createElement("h3");
 h.textContent="🤝 合作過的繪師（"+groups.length+" 位）";
 box.appendChild(h);
 var note=document.createElement("p"); note.className="coop-note";
-note.textContent="合作過的人不用重新找：先看他現在接不接單，接單中一鍵再委託一次（上次的品項會自動帶入），價格與排單在下單頁和聊天室確認。";
+note.textContent="合作過的人不用重新找：先看他現在接不接單，接單中一鍵再委託一次（上次的品項會自動帶入，先選角色設定卡還會連設定一起帶），價格與排單在下單頁和聊天室確認。";
 box.appendChild(note);
+try{
+var anyCoopOpen=groups.some(function(g){
+var ca=artistByUserId(g.artistId);
+return ca&&ca.status!=="closed";
+});
+if(anyCoopOpen){
+var pickBox=document.createElement("div"); pickBox.className="reorder-pick-box";
+pickBox.innerHTML=reorderPickSectionHtml();
+if(pickBox.innerHTML){ box.appendChild(pickBox); box.dataset.reorderPick="1"; }
+}
+}catch(e){}
 groups.forEach(function(g){
 var o=g.latest;
 var a=artistByUserId(g.artistId);
@@ -15543,8 +15634,18 @@ var reviewText;
 if(!reviewsOk) reviewText="評價狀態暫時讀不到";
 else if(myReviews[o.id]) reviewText="最近一筆已評價 "+starsText(myReviews[o.id].rating);
 else reviewText="最近一筆尚未評價";
+var priceText="";
+try{
+if(a&&a.status!=="closed"){
+var lpkg=PACKAGES.filter(function(x){
+return x.id===REORDER_PKG_BY_TYPE[o.commission_type]; })[0]||PACKAGES[0];
+priceText="・"+lpkg.name+" "+NT(displayPrice(a,lpkg))+" 起"
++(a.subsidy95?"（95折後）":"");
+}
+}catch(e){}
 meta.textContent="合作 "+g.count+" 次・最近委託 "
 +(PKG_BY_TYPE[o.commission_type]||o.commission_type||"委託")
++priceText
 +"・"+reviewText
 +(a? "" : "・目前不在繪師列表裡，暫時不能直接再委託");
 main.appendChild(meta);
@@ -15682,6 +15783,24 @@ if(passport) list.appendChild(passport);
 try{ focusPendingPassport(); }catch(e){}
 var coopStrip=buildCoopStrip(orders,nick,myReviews,reviewsOk);
 if(coopStrip) list.appendChild(coopStrip);
+try{
+var hasReorderPick=!!(coopStrip&&coopStrip.dataset&&coopStrip.dataset.reorderPick);
+var anyReorderable=orders.some(function(o){
+if(o.status!=="completed"&&o.status!=="cancelled") return false;
+var ra=artistByUserId(o.artist_id);
+return ra&&ra.status!=="closed";
+});
+if(anyReorderable&&!hasReorderPick){
+var pickBar=document.createElement("div"); pickBar.className="coop-strip";
+var pbH=document.createElement("h3");
+pbH.textContent="🔁 再委託順便帶角色設定卡";
+pickBar.appendChild(pbH);
+var pbBox=document.createElement("div"); pbBox.className="reorder-pick-box";
+pbBox.innerHTML=reorderPickSectionHtml();
+pickBar.appendChild(pbBox);
+list.appendChild(pickBar);
+}
+}catch(e){}
 var rank=function(o){
 if(o.status==="delivered") return 0;
 if(o.status==="disputed") return 1;
@@ -15760,6 +15879,7 @@ actions.appendChild(cancelBtn);
 row.appendChild(actions);
 list.appendChild(row);
 });
+try{ bindReorderPickCards(list); reorderSyncPickUi(list); }catch(e){}
 try{ focusPendingMyOrder(list,me); }catch(e){}
 }).catch(function(){
 if(!currentUser || currentUser.id!==me) return;

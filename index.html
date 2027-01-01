@@ -944,7 +944,11 @@
   .char-card-list{display:grid;gap:8px;margin:0 0 10px}
   .char-card-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
   .char-card-row b{overflow-wrap:anywhere;margin-right:auto}
-  .char-card-row button{min-height:44px}
+  .char-card-row button{min-height:48px}
+  /* 需求小幫手共用已選徽章：固定淺底深字深框，深色模式也讀得清 */
+  .char-card-shared{background:#FFF3D6;color:#5B3A00;border:1.5px solid #5B3A00;border-radius:999px;padding:4px 10px;font-size:.82rem;font-weight:900}
+  .char-card-shared[hidden]{display:none}
+  .char-card-shared-note{color:var(--sub);font-size:.88rem;line-height:1.6;margin:0}
   .char-card-empty{color:var(--sub);font-size:.9rem;margin:0}
   .char-card-save{display:flex;gap:8px;flex-wrap:wrap}
   .char-card-save input{flex:1 1 160px;min-width:0;font:inherit;font-size:16px;border:1.5px solid var(--line);
@@ -6492,7 +6496,7 @@ function reorderPickSectionHtml(){
 try{
 if(!favPickCards().length)
 return '<p class="coop-note">還沒有角色設定卡？進下單頁在需求小幫手存一張，下次再委託同一位就能連角色設定一起帶，不用重打。</p>';
-return '<p class="coop-note">順便帶角色設定卡（可選）：先選一張，再點「再委託一次」，先進店面看作品，進下單頁會連上次品項與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。這裡選的卡跟首頁「再委託同一位」、收藏清單雙條件一鍵委託、收藏風格雷達、店面「委託類似這張」和下單頁「加上設定卡」共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
+return '<p class="coop-note">順便帶角色設定卡（可選）：先選一張，再點「再委託一次」，先進店面看作品，進下單頁會連上次品項與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。這裡選的卡跟首頁「再委託同一位」、收藏清單雙條件一鍵委託、收藏風格雷達、店面「委託類似這張」、下單頁「加上設定卡」和需求小幫手「帶入這張」共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
 +reorderPickChipsHtml();
 }catch(e){ return ""; }
 }
@@ -6554,6 +6558,18 @@ scope.querySelectorAll("[data-ref-pick-note]").forEach(function(b){
 b.textContent=(sel? '目前共用已選「'+sel.name+'」。' : "")
 +"加上設定卡會記成共用選擇，跟收藏雙條件、首頁／我的委託再委託、收藏風格雷達和店面「委託類似這張」同一份，下次不用重選；送禮／節日推薦另外選（收禮人的角色可能不同）。";
 });
+scope.querySelectorAll("[data-char-apply]").forEach(function(b){
+var on=!!(sel&&b.getAttribute("data-char-apply")===sel.id);
+b.setAttribute("aria-pressed",on? "true" : "false");
+b.textContent=on? "帶入這張（共用已選）" : "帶入這張";
+});
+scope.querySelectorAll("[data-char-shared-badge]").forEach(function(b){
+b.hidden=!(sel&&b.getAttribute("data-char-shared-badge")===sel.id);
+});
+scope.querySelectorAll("[data-char-shared-note]").forEach(function(b){
+b.textContent=(sel? '目前共用已選「'+sel.name+'」。' : "")
++"在這裡按「帶入這張」或存好一張卡，會記成共用選擇，跟收藏雙條件、首頁／我的委託再委託、收藏風格雷達、店面「委託類似這張」和下單頁「加上設定卡」同一份，下次不用重選；送禮模式帶入／存卡另外算，不會改共用選擇（收禮人的角色可能不同）。";
+});
 scope.querySelectorAll("[data-ref-shared-note]").forEach(function(b){
 var cid=b.getAttribute("data-ref-shared-note");
 b.textContent=(sel&&sel.id===cid)
@@ -6586,7 +6602,7 @@ function radarPickSectionHtml(){
 try{
 if(!favPickCards().length)
 return '<p class="fav-rec-sub">還沒有角色設定卡？進下單頁在需求小幫手存一張，下次雷達推新繪師就能連角色設定一起帶，不用重打。</p>';
-return '<p class="fav-rec-sub">順便帶角色設定卡（可選）：先選一張，再點「委託他」，先進店面看作品，進下單頁會連雷達選的品項與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。這裡選的卡跟收藏雙條件一鍵委託、首頁「再委託同一位」、「我的委託」再委託、店面「委託類似這張」和下單頁「加上設定卡」共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
+return '<p class="fav-rec-sub">順便帶角色設定卡（可選）：先選一張，再點「委託他」，先進店面看作品，進下單頁會連雷達選的品項與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。這裡選的卡跟收藏雙條件一鍵委託、首頁「再委託同一位」、「我的委託」再委託、店面「委託類似這張」、下單頁「加上設定卡」和需求小幫手「帶入這張」共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
 +reorderPickChipsHtml();
 }catch(e){ return ""; }
 }
@@ -7073,7 +7089,7 @@ return '<div class="fav-pick-card"><b>✅ 雙條件符合第一位：'+escHtml(f
 +'，在預算 '+NT(favBudget)+' 內；依排單推估約 '+(est? est.days : "—")+' 天交稿，趕得上 '+favDue+' 天。'
 +'點下面先進店面看作品，進下單頁會自動帶入品項與希望交稿日期到需求小幫手；預算不會寫給繪師，也不會自動送出。</p>'
 +(pickCards.length
-? '<p>順便帶角色設定卡（可選）：選一張，進下單頁連角色與外觀、參考說明、禁忌一起帶好，不用再重打；再點一次取消。這裡選的卡跟首頁「再委託同一位」、「我的委託」再委託、收藏風格雷達、店面「委託類似這張」和下單頁「加上設定卡」共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
+? '<p>順便帶角色設定卡（可選）：選一張，進下單頁連角色與外觀、參考說明、禁忌一起帶好，不用再重打；再點一次取消。這裡選的卡跟首頁「再委託同一位」、「我的委託」再委託、收藏風格雷達、店面「委託類似這張」、下單頁「加上設定卡」和需求小幫手「帶入這張」共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
 +'<div class="fav-pick-cards" role="group" aria-label="收藏一鍵委託順便帶角色設定卡">'
 +pickCards.map(function(c){
 return '<button type="button" class="fav-pick-card-btn" data-fav-pick-card="'+escHtml(c.id)+'"'
@@ -11647,7 +11663,7 @@ function wdCardPickHtml(a){
   return '<p class="wd-like-note">小提示：下單頁「需求小幫手」可以把角色設定存成設定卡，下次委託類似這張就能一鍵帶入，不用重打。</p>';
  var sel=(typeof reorderSelCard==="function")? reorderSelCard() : null;
  return '<div class="wd-card-pick" id="wdCardPick">'
-  +'<p>用我的角色設定卡一起委託（可選）：選一張，參考作品＋角色設定一次帶進聊天草稿，不會自動送出。這裡選的卡跟收藏雙條件一鍵委託、首頁「再委託同一位」、「我的委託」再委託、收藏風格雷達和下單頁「加上設定卡」共用同一份選擇，在別處選好的會直接帶進來；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
+  +'<p>用我的角色設定卡一起委託（可選）：選一張，參考作品＋角色設定一次帶進聊天草稿，不會自動送出。這裡選的卡跟收藏雙條件一鍵委託、首頁「再委託同一位」、「我的委託」再委託、收藏風格雷達、下單頁「加上設定卡」和需求小幫手「帶入這張」共用同一份選擇，在別處選好的會直接帶進來；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
   +'<div class="apage-choice-row" role="group" aria-label="委託類似這張順便帶角色設定卡">'
   +'<button type="button" class="apage-choice" data-wd-card="" aria-pressed="'+(!sel)+'">不用設定卡</button>'
   +cards.map(function(c){
@@ -11671,7 +11687,7 @@ function wallLikeStart(box,a,i){
  });
  var sel=(typeof reorderSelCard==="function")? reorderSelCard() : null;
  panel.innerHTML=workLikeInfoHtml(a,w)
-  +'<p>用我的角色設定卡一起委託（可選）：選一張，參考作品＋角色設定一次帶進聊天草稿，不會自動送出。這裡選的卡跟收藏雙條件一鍵委託、首頁「再委託同一位」、「我的委託」再委託、收藏風格雷達和下單頁「加上設定卡」共用同一份選擇，在別處選好的會直接帶進來；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
+  +'<p>用我的角色設定卡一起委託（可選）：選一張，參考作品＋角色設定一次帶進聊天草稿，不會自動送出。這裡選的卡跟收藏雙條件一鍵委託、首頁「再委託同一位」、「我的委託」再委託、收藏風格雷達、下單頁「加上設定卡」和需求小幫手「帶入這張」共用同一份選擇，在別處選好的會直接帶進來；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
   +'<div class="apage-choice-row" role="group" aria-label="委託類似這張順便帶角色設定卡">'
   +'<button type="button" class="apage-choice" data-wall-card="" aria-pressed="'+(!sel)+'">不用設定卡</button>'
   +cards.map(function(c){
@@ -13773,7 +13789,7 @@ var anyOpen=cands.some(function(c){ return c.open; });
 var head='<p class="gift-fav-note">合作順利的人不用重新找、不用重新問價：'
 +(anyOpen? "點「再委託一次」先看他的店面，上次的品項會先選好"
 : "你合作過的繪師目前都暫停接單，重新開放後這裡就能一鍵再委託")
-+(anyOpen&&cards.length? "，先選一張角色設定卡還會一起帶進需求小幫手，不用重打、也不會自動送出；再點一次取消選卡。這裡選的卡跟「我的委託」再委託、收藏清單雙條件一鍵委託、收藏風格雷達、店面「委託類似這張」和下單頁「加上設定卡」共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。" : "。")
++(anyOpen&&cards.length? "，先選一張角色設定卡還會一起帶進需求小幫手，不用重打、也不會自動送出；再點一次取消選卡。這裡選的卡跟「我的委託」再委託、收藏清單雙條件一鍵委託、收藏風格雷達、店面「委託類似這張」、下單頁「加上設定卡」和需求小幫手「帶入這張」共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。" : "。")
 +'</p>';
 if(anyOpen&&cards.length){
 head+=reorderPickChipsHtml();
@@ -14144,17 +14160,26 @@ var em=document.createElement("p"); em.className="char-card-empty";
 em.textContent="還沒有設定卡。先在下方填好「角色與外觀」（禁忌與參考說明也可以一起），取個名字存起來，下次委託誰都不用重打。";
 h.charList.appendChild(em); return;
 }
+var note=document.createElement("p"); note.className="char-card-shared-note";
+note.setAttribute("data-char-shared-note","1");
+h.charList.appendChild(note);
 cards.forEach(function(c){
 var row=document.createElement("div"); row.className="char-card-row";
 var b=document.createElement("b"); b.textContent=c.name; row.appendChild(b);
+var badge=document.createElement("span"); badge.className="char-card-shared";
+badge.setAttribute("data-char-shared-badge",c.id); badge.textContent="共用已選";
+badge.hidden=true; row.appendChild(badge);
 function mk(label,cls,fn){
 var btn=document.createElement("button"); btn.type="button";
 btn.className=cls; btn.textContent=label;
 btn.setAttribute("aria-label",label+"設定卡"+c.name);
 btn.addEventListener("click",function(){ fn(c); });
 row.appendChild(btn);
+return btn;
 }
-mk("帶入這張","btn btn-blue btn-small",function(card){ charCardApply(prefix,card); });
+var applyBtn=mk("帶入這張","btn btn-blue btn-small",function(card){ charCardApply(prefix,card); });
+applyBtn.setAttribute("data-char-apply",c.id);
+applyBtn.setAttribute("aria-pressed","false");
 mk("複製文字","btn btn-ink btn-small",function(card){
 var text=charCardText(card);
 function done(ok){ toast(ok? "設定卡文字已複製，貼到哪裡都能用" : "複製失敗，請用「帶入這張」後從表單複製"); }
@@ -14165,13 +14190,31 @@ navigator.clipboard.writeText(text).then(function(){ done(true); },function(){ d
 mk("刪除","btn btn-ink btn-small",function(card){
 if(!confirm("刪除設定卡「"+card.name+"」？刪了就救不回來。")) return;
 charCardsStore(charCardsLoad().filter(function(x){ return x.id!==card.id; }));
+var wasShared=false;
+try{ if(typeof reorderPickCardId!=="undefined"&&reorderPickCardId===card.id){ reorderPickCardId=null; wasShared=true; } }catch(e){}
 charCardsRenderAll();
-toast("已刪除設定卡「"+card.name+"」");
+try{ if(typeof reorderSyncPickUi==="function") reorderSyncPickUi(document); }catch(e){}
+toast("已刪除設定卡「"+card.name+"」"+(wasShared? "，共用選擇也一起清除了" : ""));
 });
 h.charList.appendChild(row);
 });
+try{ if(typeof reorderSyncPickUi==="function") reorderSyncPickUi(document); }catch(e){}
 }
-function charCardsRenderAll(){ Object.keys(reqHelpers).forEach(charCardsRender); try{ assetBackupRenderAll(); }catch(e){} }
+function charCardsRenderAll(){ Object.keys(reqHelpers).forEach(charCardsRender);
+try{ if(typeof reorderSyncPickUi==="function") reorderSyncPickUi(document); }catch(e){}
+try{ assetBackupRenderAll(); }catch(e){} }
+/* 需求小幫手也是共用選卡第七處：在這裡帶入／存好的卡寫回
+   reorderPickCardId，跟收藏/再委託/雷達/店面/下單頁同一份；
+   送禮模式不寫（收禮人的角色可能不同，送禮/節日另外選）；
+   id 形狀不合共用清單規則（舊匯入卡）就不寫、不假裝記住了。 */
+function charCardRememberShared(prefix,card){
+var h=reqHelpers[prefix];
+if(h&&h.giftOn) return "gift";
+if(!/^[A-Za-z0-9_-]+$/.test(card.id)) return "badid";
+try{ reorderPickCardId=card.id; }catch(e){ return "badid"; }
+try{ if(typeof reorderSyncPickUi==="function") reorderSyncPickUi(document); }catch(e){}
+return "shared";
+}
 function charCardApply(prefix,card){
 var h=reqHelpers[prefix]; if(!h) return;
 var cur={look:h.inputs.look.value.trim(),ref:h.inputs.ref.value.trim(),avoid:h.inputs.avoid.value.trim()};
@@ -14182,7 +14225,11 @@ h.inputs.ref.value=card.ref;
 h.inputs.avoid.value=card.avoid;
 if(h.charName) h.charName.value=card.name;
 reqSave(prefix); reqRefresh(prefix);
-toast("已帶入設定卡「"+card.name+"」，氛圍與交稿時間再補上就好");
+var remembered=charCardRememberShared(prefix,card);
+toast("已帶入設定卡「"+card.name+"」"
++(remembered==="shared"? "，也記成共用選擇（收藏／再委託／雷達／店面／下單頁下次直接帶）"
+: remembered==="gift"? "（送禮模式另外選，不改共用選擇）" : "")
++"，氛圍與交稿時間再補上就好");
 }
 function charCardSaveFrom(prefix){
 var h=reqHelpers[prefix]; if(!h) return;
@@ -14204,7 +14251,11 @@ cards.push(card);
 }
 if(!charCardsStore(cards)){ toast("這台裝置存不下設定卡，請檢查瀏覽器儲存空間"); return; }
 charCardsRenderAll();
-toast("已存好設定卡「"+name+"」，下次委託任何繪師都能一鍵帶入");
+var rememberedSave=charCardRememberShared(prefix,card);
+toast("已存好設定卡「"+name+"」"
++(rememberedSave==="shared"? "，也記成共用選擇，下次收藏／再委託／雷達／店面／下單頁直接帶"
+: rememberedSave==="gift"? "（送禮模式另外選，不改共用選擇）"
+: "，下次委託任何繪師都能一鍵帶入"));
 }
 /* ---------- 我的資產備份／搬家（設定卡＋送禮計畫不清零） ----------
    設定卡與送禮計畫是買家在三筆累積的資產，但只存這台裝置：換手機、
@@ -14411,7 +14462,7 @@ charBox.id=prefix+"CharCards";
 var charTitle=document.createElement("h4"); charTitle.textContent="我的角色設定卡";
 charBox.appendChild(charTitle);
 var charNote=document.createElement("p"); charNote.className="char-cards-note";
-charNote.textContent="角色設定存一次，委託哪位繪師都一鍵帶入，不用每次私訊重打。只存在這台裝置，換帳號或登出會清除；帶入只填表單，不會自動送出。";
+charNote.textContent="角色設定存一次，委託哪位繪師都一鍵帶入，不用每次私訊重打。在這裡帶入或存好的卡會記成共用選擇，收藏、再委託、雷達、店面和下單頁都同一份；送禮模式另外選。只存在這台裝置，換帳號或登出會清除；帶入只填表單，不會自動送出。";
 charBox.appendChild(charNote);
 var charList=document.createElement("div"); charList.className="char-card-list";
 charList.id=prefix+"CharCardList"; charBox.appendChild(charList);

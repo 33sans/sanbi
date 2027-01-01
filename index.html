@@ -6430,7 +6430,6 @@ return est.days<=limit? 0 : 2;
    繪師/換帳號作廢。FB 社團連問價問排單都要逐位私訊，條件講好
    還要自己記著重打；三筆講一次，委託時自動帶著走。 */
 var favPendingPick=null;
-var favPickCardId=null;
 var favPickPlanId=null;
 var giftPickCardId=null;
 var festivalPickCardId=null;
@@ -6440,11 +6439,14 @@ function favPickCards(){
 try{ return ((typeof charCardsLoad==="function")? charCardsLoad() : []).filter(function(c){ return /^[A-Za-z0-9_-]+$/.test(c.id); }); }
 catch(e){ return []; }
 }
-/* 再委託選卡共用（首頁「再委託同一位」與「我的委託」同一份選擇）：
-   在哪一邊選的卡，另一邊的 chip 與再委託鈕標籤都跟著變；點再委託
-   先進店面（流程不變），進下單頁沿用 giftPickCardApply 把設定卡
-   帶入需求小幫手——不自動送出、已填不同內容不覆蓋、卡不在裝置
-   誠實講。換帳號由 reqHelperAccountChange 清除選卡與 pending。 */
+/* 選卡共用（收藏雙條件一鍵委託、首頁「再委託同一位」與「我的
+   委託」再委託同一份選擇 reorderPickCardId）：在哪一邊選的卡，
+   其他兩處的 chip 與按鈕標籤都跟著變，不用重選；點下去都先進
+   店面（流程不變），進下單頁把設定卡帶入需求小幫手——不自動
+   送出、已填不同內容不覆蓋、卡不在裝置誠實講。送禮/節日推薦
+   另外選（giftPickCardId/festivalPickCardId，收禮人的角色可能
+   不同），不跟這份共用。換帳號由 reqHelperAccountChange 清除
+   選卡與 pending。 */
 function reorderSelCard(){
 try{
 var sel=favPickCards().filter(function(c){ return c.id===reorderPickCardId; })[0]||null;
@@ -6471,7 +6473,7 @@ function reorderPickSectionHtml(){
 try{
 if(!favPickCards().length)
 return '<p class="coop-note">還沒有角色設定卡？進下單頁在需求小幫手存一張，下次再委託同一位就能連角色設定一起帶，不用重打。</p>';
-return '<p class="coop-note">順便帶角色設定卡（可選）：先選一張，再點「再委託一次」，先進店面看作品，進下單頁會連上次品項與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。這裡選的卡跟首頁「再委託同一位」共用同一份選擇。</p>'
+return '<p class="coop-note">順便帶角色設定卡（可選）：先選一張，再點「再委託一次」，先進店面看作品，進下單頁會連上次品項與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。這裡選的卡跟首頁「再委託同一位」和收藏清單雙條件一鍵委託共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
 +reorderPickChipsHtml();
 }catch(e){ return ""; }
 }
@@ -6489,6 +6491,16 @@ var txt=sel? '帶設定卡「'+sel.name+'」'+base : base;
 b.textContent=txt;
 var nm=b.getAttribute("data-reorder-name");
 if(nm) b.setAttribute("aria-label",txt+"："+nm);
+});
+scope.querySelectorAll("[data-fav-pick-card]").forEach(function(b){
+b.setAttribute("aria-pressed",
+(sel&&b.getAttribute("data-fav-pick-card")===sel.id)? "true" : "false");
+});
+scope.querySelectorAll("[data-fav-pick]").forEach(function(b){
+var planTo=b.getAttribute("data-fav-pick-plan-to")||"";
+b.textContent=(sel? '帶設定卡「'+sel.name+'」' : "")
++(planTo? '帶送禮計畫（送給「'+planTo+'」）' : "")
++"用這個條件委託他";
 });
 }catch(e){}
 }
@@ -6947,8 +6959,8 @@ return '<button type="button" class="fav-sort-btn" data-fav-due="'+v+'"'
 +(favPickArtist? (function(){
 var est=dueEstimateFor(favPickArtist);
 var pickCards=favPickCards();
-var selCard=pickCards.filter(function(c){ return c.id===favPickCardId; })[0]||null;
-if(!selCard) favPickCardId=null;
+var selCard=pickCards.filter(function(c){ return c.id===reorderPickCardId; })[0]||null;
+if(!selCard) reorderPickCardId=null;
 var pickPlans=favPickPlans();
 var selPlan=pickPlans.filter(function(g){ return g.id===favPickPlanId; })[0]||null;
 if(!selPlan) favPickPlanId=null;
@@ -6959,7 +6971,7 @@ return '<div class="fav-pick-card"><b>✅ 雙條件符合第一位：'+escHtml(f
 +'，在預算 '+NT(favBudget)+' 內；依排單推估約 '+(est? est.days : "—")+' 天交稿，趕得上 '+favDue+' 天。'
 +'點下面先進店面看作品，進下單頁會自動帶入品項與希望交稿日期到需求小幫手；預算不會寫給繪師，也不會自動送出。</p>'
 +(pickCards.length
-? '<p>順便帶角色設定卡（可選）：選一張，進下單頁連角色與外觀、參考說明、禁忌一起帶好，不用再重打；再點一次取消。</p>'
+? '<p>順便帶角色設定卡（可選）：選一張，進下單頁連角色與外觀、參考說明、禁忌一起帶好，不用再重打；再點一次取消。這裡選的卡跟首頁「再委託同一位」和「我的委託」再委託共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
 +'<div class="fav-pick-cards" role="group" aria-label="收藏一鍵委託順便帶角色設定卡">'
 +pickCards.map(function(c){
 return '<button type="button" class="fav-pick-card-btn" data-fav-pick-card="'+escHtml(c.id)+'"'
@@ -6978,7 +6990,8 @@ return '<button type="button" class="fav-pick-card-btn" data-fav-pick-plan="'+es
 +(g.occ? "・"+escHtml(g.occ) : "")+"・"+escHtml(gd)+"（"+escHtml(giftPlanDaysLabel(gdays))+"・"+fit+"）</button>";
 }).join("")+'</div>'
 : '<p>還沒有送禮計畫？進下單頁在需求小幫手存一個，下次收藏一鍵委託就能連送禮資訊一起帶，首頁也會幫你倒數。</p>')
-+'<button type="button" class="btn btn-blue" data-fav-pick>'
++'<button type="button" class="btn btn-blue" data-fav-pick data-fav-pick-plan-to="'
++(selPlan? escHtml(selPlan.to) : "")+'">'
 +(selCard? '帶設定卡「'+escHtml(selCard.name)+'」' : '')
 +(selPlan? '帶送禮計畫（送給「'+escHtml(selPlan.to)+'」）' : '')
 +'用這個條件委託他</button></div>';
@@ -7037,10 +7050,11 @@ if(again) again.focus();
 strip.querySelectorAll("[data-fav-pick-card]").forEach(function(btn){
 btn.addEventListener("click",function(){
 var id=btn.getAttribute("data-fav-pick-card");
-favPickCardId=(favPickCardId===id)? null : id;
+reorderPickCardId=(reorderPickCardId===id)? null : id;
 renderFavStrip();
 var again=strip.querySelector('[data-fav-pick-card="'+id+'"]');
 if(again) again.focus();
+if(typeof reorderSyncPickUi==="function") reorderSyncPickUi(document);
 });
 });
 strip.querySelectorAll("[data-fav-pick-plan]").forEach(function(btn){
@@ -7056,7 +7070,7 @@ var pickBtn=strip.querySelector("[data-fav-pick]");
 if(pickBtn&&favPickArtist) pickBtn.addEventListener("click",function(){
 openArtistPage(favPickArtist,{pkgId:favPkg.id,
 favPick:{artistKey:favKeyOf(favPickArtist),days:favDue,date:favPickDateStr(favDue),
-cardId:favPickCardId,planId:favPickPlanId}});
+cardId:reorderPickCardId,planId:favPickPlanId}});
 });
 var renderList=inList.concat(favOverOpen? overList : []);
 var rows=strip.querySelectorAll("[data-fav-row]");
@@ -13438,7 +13452,7 @@ try{
 var fest=(kind==="festival");
 var cards=favPickCards(), sel=pickSelCard(kind);
 if(!cards.length) return '<p class="gift-fav-note">還沒有角色設定卡？進下單頁在需求小幫手存一張，下次'+(fest? "節日" : "送禮")+'推薦就能連角色設定一起帶，不用重打。</p>';
-return '<p class="gift-fav-note">順便帶角色設定卡（可選）：選一張，再點下面任一推薦繪師的「看店面委託」，進下單頁會連'+(fest? "節日送達日" : "送禮計畫")+'與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。</p>'
+return '<p class="gift-fav-note">順便帶角色設定卡（可選）：選一張，再點下面任一推薦繪師的「看店面委託」，進下單頁會連'+(fest? "節日送達日" : "送禮計畫")+'與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。送禮／節日另外選，不跟收藏／再委託共用同一份選擇（收禮人的角色可能不同）。</p>'
 +'<div class="fav-pick-cards" role="group" aria-label="'+(fest? "節日" : "送禮")+'推薦順便帶角色設定卡">'
 +cards.map(function(c){
 return '<button type="button" class="fav-pick-card-btn" '+(fest? "data-festival-pick-card" : "data-gift-pick-card")+'="'+escHtml(c.id)+'"'
@@ -13626,7 +13640,7 @@ var anyOpen=cands.some(function(c){ return c.open; });
 var head='<p class="gift-fav-note">合作順利的人不用重新找、不用重新問價：'
 +(anyOpen? "點「再委託一次」先看他的店面，上次的品項會先選好"
 : "你合作過的繪師目前都暫停接單，重新開放後這裡就能一鍵再委託")
-+(anyOpen&&cards.length? "，先選一張角色設定卡還會一起帶進需求小幫手，不用重打、也不會自動送出；再點一次取消選卡。" : "。")
++(anyOpen&&cards.length? "，先選一張角色設定卡還會一起帶進需求小幫手，不用重打、也不會自動送出；再點一次取消選卡。這裡選的卡跟「我的委託」再委託和收藏清單雙條件一鍵委託共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。" : "。")
 +'</p>';
 if(anyOpen&&cards.length){
 head+=reorderPickChipsHtml();
@@ -14218,7 +14232,7 @@ kill.push("sanbi-announce-reopen-remind-v1");
 try{ announceJustExtended=null; }catch(e){}
 giftPendingPlan=null;
 giftPendingFestival=null;
-try{ favPendingPick=null; favPickCardId=null; favPickPlanId=null; giftPickCardId=null; festivalPickCardId=null; reorderPickCardId=null; reorderPendingCard=null; }catch(e){}
+try{ favPendingPick=null; favPickPlanId=null; giftPickCardId=null; festivalPickCardId=null; reorderPickCardId=null; reorderPendingCard=null; }catch(e){}
 kill.forEach(function(k){ localStorage.removeItem(k); });
 }catch(e){}
 Object.keys(reqHelpers).forEach(function(prefix){

@@ -8955,6 +8955,37 @@ var slotHtml='<p><b>'+(slotFull
 cards.push({h:slotFull? "🎯 本輪開單名額已滿" : "🎯 本輪開單名額快滿",
 html:slotHtml,cls:"announce-slot"});
 }
+/* 暫停後開始新一輪：名額滿了暫停接單之後，首頁接續出卡讓繪師一鍵
+   開始新一輪並重新開放（同名額、截止日太近自動延 7 天、複製新公告），
+   開單節奏（公告→名額→暫停→新一輪）全在首頁閉環，不用進後台找開關。
+   只認確定暫停中＋本輪名額已滿才出卡，先休息按了只記這個狀態。 */
+var annReopen=null;
+try{ if(!annPack&&!annRemind&&!annSlot
+&&typeof announceReopenHomeState==="function")
+annReopen=announceReopenHomeState(); }catch(e){}
+if(annReopen){
+var rm=annReopen.meter;
+var reopenHtml='<p><b>本輪 '+rm.slots+' 個名額已滿，你目前暫停接單中</b>：已接 '
++rm.taken+'／'+rm.slots+' 個'
++(rm.pending? '（其中待付款 '+rm.pending+' 個，先占名額）' : '')
++'。想再接單，按下方一鍵開始新一輪——同樣 '+rm.slots+' 個名額、'
++(annReopen.extended
+? '截止日延到 '+escHtml(annReopen.newLabel)+'（原公告太近/已截止，先給你 7 天）'
+: '截止日沿用 '+escHtml(annReopen.newLabel))
++'，同時重新開放接單並複製新公告，貼出去就能招客；想改名額或品項再去後台。</p>'
++'<div class="home-slot-bar" role="progressbar" '
++'aria-label="本輪名額已接比例" aria-valuemin="0" aria-valuemax="100" '
++'aria-valuenow="'+rm.pct+'"><div class="home-slot-fill full" '
++'style="width:'+rm.pct+'%"></div></div>'
++'<div class="home-priority-foot">'
++'<button type="button" class="btn btn-blue btn-small" '
++'data-announce-reopen="1">開始新一輪並重新開放</button>'
++'<button type="button" class="btn btn-ink btn-small" '
++'data-home-go="artist-dashboard">去後台改名額</button>'
++'<button type="button" class="btn btn-ink btn-small" '
++'data-announce-reopen-dismiss="1">先休息，不提醒</button></div>';
+cards.push({h:"🎯 名額已滿・暫停接單中",html:reopenHtml,cls:"announce-slot"});
+}
 if(nyData) cards.push({h:"🎆 跨年專注約定",
 html:newYearPledgeHtml(nyData),cls:"year-review"});
 var yrData=null;
@@ -9191,6 +9222,19 @@ b.addEventListener("click",function(){
 try{ announceSlotDismiss(); }catch(e){}
 renderHomeReturn();
 toast("好，先不提醒這個名額狀態；名額再變動或新一輪開單時會再講");
+});
+});
+grid.querySelectorAll("[data-announce-reopen]").forEach(function(b){
+b.addEventListener("click",function(){
+try{ announceReopenFromHome(b); }
+catch(e){ toast("重新開放沒送出，先去繪師後台重新開放委託"); }
+});
+});
+grid.querySelectorAll("[data-announce-reopen-dismiss]").forEach(function(b){
+b.addEventListener("click",function(){
+try{ announceReopenDismiss(); }catch(e){}
+renderHomeReturn();
+toast("好，先休息；之後想開新一輪，繪師後台的公告產生器隨時能開始");
 });
 });
 grid.querySelectorAll("[data-gift-ics]").forEach(function(b){
@@ -14001,6 +14045,7 @@ kill.push("sanbi-gift-plans-v1");
 kill.push("sanbi-opening-announce-v1");
 kill.push("sanbi-announce-remind-v1");
 kill.push("sanbi-announce-slot-remind-v1");
+kill.push("sanbi-announce-reopen-remind-v1");
 try{ announceJustExtended=null; }catch(e){}
 giftPendingPlan=null;
 giftPendingFestival=null;
@@ -19027,13 +19072,137 @@ x.statusText="暫停接單"; } }); }catch(e){}
 try{ refreshDashPromo("accepting"); }catch(e){}
 announceSlotPauseBusy=false;
 try{ renderHomeReturn(); }catch(e){}
-toast("已暫停接單，客人不會再白跑；想再開放時去繪師後台重新開放委託");
+toast("已暫停接單，客人不會再白跑；想再開放時，首頁會出現開始新一輪的卡片");
 return true;
 }).catch(function(err){
 if(!currentUser||currentUser.id!==uid)
 return finish(false,"帳號已切換，暫停結果請回原帳號的繪師後台確認");
 return finish(false,"沒有暫停成功："+zhError(err)
 +"，先去繪師後台暫停接單");
+});
+}
+/* 暫停後 × 首頁開始新一輪：只認真的存過且合法的公告、本人已讀到的
+   訂單、確定暫停中（announceOwnAccepting===false）且本輪名額已滿
+   才出卡——暫停休息、名額還沒滿、狀態不明、訂單讀不到/截斷/舊存檔
+   無起算點都不吵、不編數字。截止日已過 30 天以上視為舊公告不出卡；
+   截止日剩不到 7 天（含已截止）新一輪自動延到 7 天後，卡片照實講。
+   按「先休息」只記這個狀態（起算點+名額+已接數+截止日），新一輪
+   再滿會再提醒；換帳號清除紀錄（reqHelperAccountChange）。 */
+var ANNOUNCE_REOPEN_REMIND_KEY="sanbi-announce-reopen-remind-v1";
+function announceReopenHomeState(today){
+if(!currentUser||!hasArtistProfile) return null;
+if(typeof ANNOUNCE_KEY!=="string") return null;
+if(typeof homeReturnArtist==="undefined"||!homeReturnArtist
+||homeReturnArtist.uid!==currentUser.id
+||homeReturnArtist.state!=="ok"||!homeReturnArtist.counts) return null;
+var counts=homeReturnArtist.counts;
+if(!Array.isArray(counts.slotRows)||counts.slotTruncated) return null;
+var raw=announceSavedRaw();
+if(!raw) return null;
+var v=announceValidate(raw,today);
+if(!v.ok||v.value.daysLeft<-30) return null;
+var startedAt=announceLoad().startedAt;
+if(!startedAt) return null;
+if(announceOwnAccepting()!==false) return null;
+var m=announceSlotMeter({slots:v.value.slots,startedAt:startedAt},
+counts.slotRows);
+if(!m||m.remaining!==0) return null;
+var cfg=v.value,newDeadline=cfg.deadline;
+if(cfg.daysLeft<7){
+var base=today? new Date(today) : announceToday();
+base.setDate(base.getDate()+7);
+newDeadline=announceDateStr(base);
+}
+var dl=announceParseDate(newDeadline);
+var dismissKey=startedAt+"|"+m.slots+"|"+m.taken+"|"+cfg.deadline;
+try{
+if(localStorage.getItem(ANNOUNCE_REOPEN_REMIND_KEY)===dismissKey) return null;
+}catch(e){}
+return {cfg:cfg,meter:m,dismissKey:dismissKey,
+newDeadline:newDeadline,extended:newDeadline!==cfg.deadline,
+newLabel:(dl.getMonth()+1)+"/"+dl.getDate()};
+}
+function announceReopenDismiss(){
+var st=announceReopenHomeState();
+if(!st) return false;
+try{ localStorage.setItem(ANNOUNCE_REOPEN_REMIND_KEY,st.dismissKey);
+return true; }catch(e){ return false; }
+}
+/* 首頁一鍵開始新一輪並重新開放：繪師自己按才寫（不自動開放）。
+   順序先寫資料庫重新開放（同後台路徑 accepting=true、eq 本人、
+   .select 驗證回傳本人那列）成功後，才重設本機公告起算（新一輪
+   名額重新計算）並複製新公告——資料庫沒成功就不動公告、不複製
+   招客文案，不假裝已開放；公告存檔失敗誠實講已開放但公告要去
+   後台重設。寫入中防重複；按下前重查狀態，舊卡/換帳號零寫入；
+   寫入途中換帳號不更新新帳號畫面、不複製公告。 */
+var announceReopenBusy=false;
+function announceReopenFromHome(btn){
+if(announceReopenBusy) return Promise.resolve(false);
+if(typeof sb==="undefined"||!sb||!currentUser||!hasArtistProfile){
+toast("現在讀不到繪師資料，先去繪師後台重新開放委託");
+return Promise.resolve(false);
+}
+var st=announceReopenHomeState();
+if(!st){
+toast("名額或接單狀態已變動，沒有幫你重新開放，先去繪師後台確認");
+return Promise.resolve(false);
+}
+var uid=currentUser.id;
+var cfg={slots:st.cfg.slots,deadline:st.newDeadline,
+pkgs:st.cfg.pkgs.slice(),note:st.cfg.note};
+announceReopenBusy=true;
+var oldText=btn? btn.textContent : "";
+if(btn){ btn.disabled=true; btn.textContent="重新開放中…";
+btn.setAttribute("aria-busy","true"); }
+var finish=function(ok,msg){
+announceReopenBusy=false;
+if(btn){ btn.disabled=false; btn.textContent=oldText;
+btn.removeAttribute("aria-busy"); }
+if(msg) toast(msg);
+return ok;
+};
+return sb.from("artist_profiles").update({accepting:true})
+.eq("user_id",uid).select("user_id,accepting")
+.then(function(res){
+if(!currentUser||currentUser.id!==uid)
+return finish(false,"帳號已切換，重新開放結果請回原帳號的繪師後台確認");
+if(res.error)
+return finish(false,"沒有重新開放成功："+zhError(res.error)
++"，公告沒有更動，先去繪師後台重新開放委託");
+var row=res.data&&res.data[0];
+if(!row||row.user_id!==uid||row.accepting!==true)
+return finish(false,"無法確認是否已重新開放，公告沒有更動，先去繪師後台確認接單狀態");
+if(typeof dashProfile!=="undefined"&&dashProfile
+&&dashProfile.user_id===uid) dashProfile.accepting=true;
+try{ ARTISTS.forEach(function(x){
+if(x.real&&x.userId===uid){ x.status="open";
+x.statusText="接單中"; } }); }catch(e){}
+try{ refreshDashPromo("accepting"); }catch(e){}
+var saved=announceSave(cfg,{restart:true});
+try{ localStorage.removeItem(ANNOUNCE_REOPEN_REMIND_KEY);
+localStorage.removeItem(ANNOUNCE_SLOT_REMIND_KEY); }catch(e){}
+announceReopenBusy=false;
+try{ renderHomeReturn(); }catch(e){}
+if(!saved){
+toast("已重新開放接單，但新一輪公告沒存成功，去繪師後台按「開始新一輪」重設名額");
+return true;
+}
+var a=null;
+try{ a=promoArtistData(); }catch(e){}
+if(a&&a.status!=="closed"){
+copyShareText(announceText(a,cfg,"fb"),
+"已重新開放並開始新一輪（"+cfg.slots+" 個名額、截止 "+st.newLabel
++"），FB 公告已複製，貼出就能招客");
+}else{
+toast("已重新開放並開始新一輪（"+cfg.slots+" 個名額、截止 "
++st.newLabel+"），去繪師後台複製新公告貼出");
+}
+return true;
+}).catch(function(err){
+if(!currentUser||currentUser.id!==uid)
+return finish(false,"帳號已切換，重新開放結果請回原帳號的繪師後台確認");
+return finish(false,"沒有重新開放成功："+zhError(err)
++"，公告沒有更動，先去繪師後台重新開放委託");
 });
 }
 /* 公告文案：mode="fb" 長版、"short" LINE/限動短版。

@@ -6426,6 +6426,8 @@ var favPickCardId=null;
 var favPickPlanId=null;
 var giftPickCardId=null;
 var festivalPickCardId=null;
+var reorderPickCardId=null;
+var reorderPendingCard=null;
 function favPickCards(){
 try{ return ((typeof charCardsLoad==="function")? charCardsLoad() : []).filter(function(c){ return /^[A-Za-z0-9_-]+$/.test(c.id); }); }
 catch(e){ return []; }
@@ -8832,6 +8834,16 @@ body="共 "+c.total+" 筆委託"+(c.completed? "，已完成 "+c.completed+" 筆
 }
 cards.push({h:"🧾 我的委託",p:body,btn:btn,go:go,myOrderId:border});
 }
+/* 再委託同一位：完成過的合作不用進「我的委託」翻，首頁直接列
+   接單中的合作繪師（合作次數、上次品項起價、交稿推估），
+   可先選角色設定卡，點下去先進店面、品項與設定卡帶進下單頁。 */
+if(logged&&homeReturnOrders.uid===currentUser.id
+&&homeReturnOrders.state==="ok"&&homeReturnOrders.counts
+&&typeof homeReorderHtml==="function"){
+var reorderHtml="";
+try{ reorderHtml=homeReorderHtml(homeReturnOrders.counts.coop); }catch(e){}
+if(reorderHtml) cards.push({h:"🔁 再委託同一位",html:reorderHtml});
+}
 if(logged&&hasArtistProfile&&!mergedPrio){
 var abody,abtn="去繪師後台",adash=false,aorder=null;
 if(homeReturnArtist.uid!==currentUser.id||homeReturnArtist.state==="idle"
@@ -9295,6 +9307,25 @@ var a=ARTISTS.filter(function(x){ return favKeyOf(x)===key; })[0];
 if(!a) return;
 giftPendingPlan={planId:b.getAttribute("data-gift-plan"),artistKey:key,cardId:giftPickCardId};
 openArtistPage(a);
+});
+});
+grid.querySelectorAll("[data-reorder-pick-card]").forEach(function(b){
+b.addEventListener("click",function(){
+var id=b.getAttribute("data-reorder-pick-card");
+reorderPickCardId=(reorderPickCardId===id)? null : id;
+renderHomeReturn();
+var again=grid.querySelector('[data-reorder-pick-card="'+id+'"]');
+if(again) again.focus();
+});
+});
+grid.querySelectorAll("[data-reorder-artist]").forEach(function(b){
+b.addEventListener("click",function(){
+var key=b.getAttribute("data-reorder-artist");
+var a=ARTISTS.filter(function(x){ return favKeyOf(x)===key; })[0];
+if(!a||a.status==="closed") return;
+reorderPendingCard=reorderPickCardId
+? {artistKey:key,cardId:reorderPickCardId} : null;
+openArtistPage(a,{pkgId:b.getAttribute("data-reorder-pkg")||null});
 });
 });
 grid.querySelectorAll("[data-festival-save]").forEach(function(b){
@@ -13492,6 +13523,75 @@ var more=cands.length>3? '<p class="gift-fav-note">合作過的另外還有 '+(c
 return head+'<p class="gift-fav-note">合作過的人不用重新找、不用重新問價：依交稿推估排趕得上的在前面，點「看店面委託」先看作品集，送禮計畫會自動帶入需求小幫手，不用重打。</p>'
 +rows+more+'</div>';
 }
+/* 首頁「再委託同一位」：FB 社團完成一單後想再找同一位，要翻私訊
+   找人、重問價、重貼角色設定；三筆打開首頁就列合作過且接單中
+   的繪師（合作次數、上次品項起價、交稿推估），先選一張角色
+   設定卡，點下去先進店面看作品，進下單頁上次品項已選好、設定
+   卡自動帶入需求小幫手（不自動送出、已填不同內容不覆蓋）。
+   暫停接單誠實標示不給委託鈕；合作繪師不在列表就不出卡，
+   不假裝。公開只顯示 95折。 */
+function homeReorderHtml(coop){
+try{
+if(!coop||!coop.length) return "";
+var typeName={avatar:"頭貼",q_avatar:"Q版頭貼",half:"半身",full:"全身"};
+var pkgId={avatar:"icon",q_avatar:"chibi",half:"half",full:"full"};
+var cands=[];
+(coop||[]).forEach(function(g){
+if(!g||typeof g.artistId!=="string"||!g.artistId) return;
+var count=Math.floor(Number(g.count)||0);
+if(!(count>0)) return;
+var a=null;
+try{ a=artistByUserId(g.artistId); }catch(e){}
+if(!a) return;
+var open=a.status!=="closed";
+var est=null;
+if(open){ try{ est=(typeof dueEstimateFor==="function")? dueEstimateFor(a) : null; }catch(e){} }
+cands.push({a:a,count:count,open:open,est:est,
+latestType:(typeof g.latestType==="string")? g.latestType : "",
+latestAt:Number(g.latestAt)||0});
+});
+if(!cands.length) return "";
+cands.sort(function(x,y){
+return ((y.open?1:0)-(x.open?1:0)) || y.count-x.count
+|| y.latestAt-x.latestAt || ((y.a.rating||0)-(x.a.rating||0));
+});
+var cards=(typeof favPickCards==="function")? favPickCards() : [];
+var sel=cards.filter(function(c){ return c.id===reorderPickCardId; })[0]||null;
+if(!sel) reorderPickCardId=null;
+var anyOpen=cands.some(function(c){ return c.open; });
+var head='<p class="gift-fav-note">合作順利的人不用重新找、不用重新問價：'
++(anyOpen? "點「再委託一次」先看他的店面，上次的品項會先選好"
+: "你合作過的繪師目前都暫停接單，重新開放後這裡就能一鍵再委託")
++(anyOpen&&cards.length? "，先選一張角色設定卡還會一起帶進需求小幫手，不用重打、也不會自動送出；再點一次取消選卡。" : "。")
++'</p>';
+if(anyOpen&&cards.length){
+head+='<div class="fav-pick-cards" role="group" aria-label="再委託順便帶角色設定卡">'
++cards.map(function(c){
+return '<button type="button" class="fav-pick-card-btn" data-reorder-pick-card="'+escHtml(c.id)+'"'
++' aria-pressed="'+(sel&&c.id===sel.id? "true" : "false")+'">設定卡「'+escHtml(c.name)+'」</button>';
+}).join("")+'</div>';
+}else if(anyOpen){
+head+='<p class="gift-fav-note">還沒有角色設定卡？進下單頁在需求小幫手存一張，下次再委託同一位就能連角色設定一起帶。</p>';
+}
+var rows=cands.slice(0,3).map(function(c){
+var a=c.a,est=c.est;
+var pkg=PACKAGES.filter(function(x){ return x.id===pkgId[c.latestType]; })[0]||PACKAGES[0];
+var estTxt=!c.open? "暫停接單中"
+: est? "現在委託預計 "+dueDateText(est)+" 交稿（約 "+est.days+" 天後，依排單推估）"
+: "交稿時間還沒載入，先聊天確認";
+return '<div class="gift-fav-row"><b>'+escHtml(a.name||"繪師")+escHtml(verifiedTag(a))+'</b>'
++'<span>合作 '+c.count+' 次'+(typeName[c.latestType]? "・上次委託"+typeName[c.latestType] : "")+'</span>'
++'<span>'+escHtml(estTxt)+'</span>'
++(c.open? '<span>'+pkg.name+' '+NT(displayPrice(a,pkg))+' 起'+(a.subsidy95?'（95折後）':"")+'</span>'
++'<button type="button" class="btn btn-blue btn-small" data-reorder-artist="'+escHtml(favKeyOf(a))+'"'
++' data-reorder-pkg="'+escHtml(pkg.id)+'">'
++(sel? '帶設定卡「'+escHtml(sel.name)+'」再委託一次' : '再委託一次')+'</button>' : "")
++'</div>';
+}).join("");
+var more=cands.length>3? '<p class="gift-fav-note">合作過的另外還有 '+(cands.length-3)+' 位，在「我的委託」的合作過的繪師看全部。</p>' : "";
+return head+rows+more;
+}catch(e){ return ""; }
+}
 function giftPlansSanitize(raw){
 var out=[];
 try{
@@ -13766,6 +13866,14 @@ var fest=giftPendingFestival; giftPendingFestival=null;
 festivalApply("chat",fest);
 if(fest.cardId) giftPickCardApply("chat",fest.cardId,
 "已帶入"+(fest.name||"節日")+"送禮委託（"+fest.date+"）");
+}
+}
+if(typeof reorderPendingCard!=="undefined"&&reorderPendingCard){
+var ra=curArtist();
+if(ra && favKeyOf(ra)===reorderPendingCard.artistKey){
+var rcard=reorderPendingCard.cardId; reorderPendingCard=null;
+if(rcard && typeof giftPickCardApply==="function")
+giftPickCardApply("chat",rcard,"已帶入上次品項");
 }
 }
 if(typeof favPendingPick!=="undefined"&&favPendingPick){
@@ -14049,7 +14157,7 @@ kill.push("sanbi-announce-reopen-remind-v1");
 try{ announceJustExtended=null; }catch(e){}
 giftPendingPlan=null;
 giftPendingFestival=null;
-try{ favPendingPick=null; favPickCardId=null; favPickPlanId=null; giftPickCardId=null; festivalPickCardId=null; }catch(e){}
+try{ favPendingPick=null; favPickCardId=null; favPickPlanId=null; giftPickCardId=null; festivalPickCardId=null; reorderPickCardId=null; reorderPendingCard=null; }catch(e){}
 kill.forEach(function(k){ localStorage.removeItem(k); });
 }catch(e){}
 Object.keys(reqHelpers).forEach(function(prefix){

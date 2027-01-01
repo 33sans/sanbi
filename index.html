@@ -630,16 +630,21 @@
   .home-return-card.year-review .btn{margin-top:0;border:2px solid #2b2118;min-height:44px}
   /* 開單公告到期提醒：固定淺底島＋深字深框（深色模式加淺色外圈），
      主字 #20212E/#FFF6E9=14.87:1、次字 #3D4157=9.37:1、警示 #9E2B1F=6.96:1 */
-  .home-return-card.announce-remind,.home-return-card.announce-extended{background:#FFF6E9;color:#20212E;
+  .home-return-card.announce-remind,.home-return-card.announce-extended,.home-return-card.announce-slot{background:#FFF6E9;color:#20212E;
     border:2px solid #20212E}
   @media (prefers-color-scheme:dark){
-    .home-return-card.announce-remind,.home-return-card.announce-extended{box-shadow:0 0 0 2px #F2F3FA}}
-  .home-return-card.announce-remind h3,.home-return-card.announce-extended h3{color:#20212E}
-  .home-return-card.announce-remind p,.home-return-card.announce-extended p{color:#3D4157}
-  .home-return-card.announce-remind p b{color:#9E2B1F}
+    .home-return-card.announce-remind,.home-return-card.announce-extended,.home-return-card.announce-slot{box-shadow:0 0 0 2px #F2F3FA}}
+  .home-return-card.announce-remind h3,.home-return-card.announce-extended h3,.home-return-card.announce-slot h3{color:#20212E}
+  .home-return-card.announce-remind p,.home-return-card.announce-extended p,.home-return-card.announce-slot p{color:#3D4157}
+  .home-return-card.announce-remind p b,.home-return-card.announce-slot p b{color:#9E2B1F}
   .home-return-card.announce-extended p b{color:#20212E}
-  .home-return-card.announce-remind .btn,.home-return-card.announce-extended .btn{margin-top:0;min-height:48px;
+  .home-return-card.announce-remind .btn,.home-return-card.announce-extended .btn,.home-return-card.announce-slot .btn{margin-top:0;min-height:48px;
     border:2px solid #20212E}
+  /* 名額快滿/已滿進度條：淺底島上深框軌道＋深綠/警示紅填充 */
+  .home-slot-bar{height:14px;margin:10px 0;border:2px solid #20212E;
+    border-radius:999px;background:#FFFFFF;overflow:hidden}
+  .home-slot-fill{height:100%;background:#0E5A4C}
+  .home-slot-fill.full{background:#9E2B1F}
   .passport.queue-focus{box-shadow:0 0 0 3px var(--coral)}
   @media (max-width:760px){.home-return-grid{grid-template-columns:1fr}}
   /* 首頁即時榜：現在可委託、最快交稿，不用逐位私訊問排單 */
@@ -7824,7 +7829,8 @@ var applyRows=function(rows){
 if(!currentUser||currentUser.id!==me) return;
 var c={active:0,pending:0,pendingLong:0,disputed:0,delivered:0,
 deliveredLong:0,working:0,overdue:0,overdueMax:0,soon:0,soonLabel:"",
-soonDays:null,nearestLabel:"",nearestDays:null,urgentId:null,urgentBy:{}};
+soonDays:null,nearestLabel:"",nearestDays:null,urgentId:null,urgentBy:{},
+slotRows:[],slotTruncated:(rows||[]).length>=500};
 /* 最急的那筆（與後台「需要你處理」同排序：爭議→逾交稿→等確認太久
    →快到期→待付款），首頁按鈕直接跳到那筆訂單列，不用自己翻 */
 var urgent={disputed:null,overdue:null,deliveredLong:null,soon:null,pending:null};
@@ -7835,6 +7841,9 @@ return key<cur.key? {id:o.id,key:key} : cur;
 };
 var now=Date.now();
 (rows||[]).forEach(function(o){
+c.slotRows.push({status:o.status,created_at:o.created_at});
+/* 已完成只供開單名額扣減，不算進行中待辦 */
+if(o.status==="completed") return;
 c.active++;
 var w=null;
 try{ if(typeof artistOrderWatch==="function") w=artistOrderWatch(o,now);
@@ -7881,7 +7890,7 @@ renderHomeReturn();
 };
 var q=function(cols){ return sb.from("orders").select(cols)
 .eq("artist_id",me)
-.in("status",["pending_payment","disputed","delivered","paid","in_progress"])
+.in("status",["pending_payment","disputed","delivered","paid","in_progress","completed"])
 .limit(500); };
 try{
 q("id,status,created_at,due_date").then(function(res){
@@ -8905,6 +8914,40 @@ var annHtml='<p><b>'+escHtml(annRemind.headline)+'</b>。'
 +'data-announce-remind-dismiss="1">這輪先不開</button></div>';
 cards.push({h:"📣 開單公告快到期",html:annHtml,cls:"announce-remind"});
 }
+/* 開單名額快滿/已滿提醒：名額儀表從後台搬到首頁主動講——剩 1 個或
+   已滿才出卡（還很多不吵），不用繪師自己數、不用客人私訊問還有沒有。
+   訂單讀不到/截斷/舊存檔無起算點/暫停接單/公告已截止都不出卡，
+   不編數字；到期提醒卡在場時讓它先講，避免兩張公告卡疊在一起。 */
+var annSlot=null;
+try{ if(!annPack&&!annRemind&&typeof announceSlotHomeState==="function")
+annSlot=announceSlotHomeState(); }catch(e){}
+if(annSlot){
+var sm=annSlot.meter,slotFull=annSlot.kind==="full";
+var slotHtml='<p><b>'+(slotFull
+? "本輪 "+sm.slots+" 個名額已滿"
+: "本輪名額只剩最後 1 個")+'</b>：已接 '+sm.taken+'／'+sm.slots+' 個'
++(sm.pending? '（其中待付款 '+sm.pending+' 個，先占名額）' : '')
++'，取消的不算。'
++(slotFull
+? '貼出去的公告若還寫有名額，客人會白跑——先去後台暫停接單、加名額，或開始新一輪再公告。'
+: '貼出去的公告若還寫 '+sm.slots+' 個，按下方一鍵改成剩餘名額重新公告，數字就跟實際一致。')
++'</p><div class="home-slot-bar" role="progressbar" '
++'aria-label="本輪名額已接比例" aria-valuemin="0" aria-valuemax="100" '
++'aria-valuenow="'+sm.pct+'"><div class="home-slot-fill'
++(slotFull? " full" : "")+'" style="width:'+sm.pct+'%"></div></div>'
++'<div class="home-priority-foot">'
++(slotFull
+? '<button type="button" class="btn btn-blue btn-small" '
++'data-home-go="artist-dashboard">去後台處理名額</button>'
+: '<button type="button" class="btn btn-blue btn-small" '
++'data-announce-slot-rebase="1">以剩餘 1 個名額重新公告並複製</button>'
++'<button type="button" class="btn btn-ink btn-small" '
++'data-home-go="artist-dashboard">去後台改公告</button>')
++'<button type="button" class="btn btn-ink btn-small" '
++'data-announce-slot-dismiss="1">知道了，先不提醒</button></div>';
+cards.push({h:slotFull? "🎯 本輪開單名額已滿" : "🎯 本輪開單名額快滿",
+html:slotHtml,cls:"announce-slot"});
+}
 if(nyData) cards.push({h:"🎆 跨年專注約定",
 html:newYearPledgeHtml(nyData),cls:"year-review"});
 var yrData=null;
@@ -9120,6 +9163,21 @@ b.addEventListener("click",function(){
 try{ announceDismissReminder(); }catch(e){}
 renderHomeReturn();
 toast("好，這輪先不開；之後想開單，繪師後台的公告產生器隨時能改日期");
+});
+});
+grid.querySelectorAll("[data-announce-slot-rebase]").forEach(function(b){
+b.addEventListener("click",function(){
+var done=false;
+try{ done=announceSlotRebaseCopy(); }catch(e){}
+if(!done){ toast("名額狀態讀不到，先去繪師後台確認開單公告"); return; }
+renderHomeReturn();
+});
+});
+grid.querySelectorAll("[data-announce-slot-dismiss]").forEach(function(b){
+b.addEventListener("click",function(){
+try{ announceSlotDismiss(); }catch(e){}
+renderHomeReturn();
+toast("好，先不提醒這個名額狀態；名額再變動或新一輪開單時會再講");
 });
 });
 grid.querySelectorAll("[data-gift-ics]").forEach(function(b){
@@ -13929,6 +13987,7 @@ kill.push(CHAR_CARDS_KEY);
 kill.push("sanbi-gift-plans-v1");
 kill.push("sanbi-opening-announce-v1");
 kill.push("sanbi-announce-remind-v1");
+kill.push("sanbi-announce-slot-remind-v1");
 try{ announceJustExtended=null; }catch(e){}
 giftPendingPlan=null;
 giftPendingFestival=null;
@@ -18834,6 +18893,63 @@ var v=announceValidate(raw);
 if(!v.ok) return false;
 try{ localStorage.setItem(ANNOUNCE_REMIND_KEY,v.value.deadline);
 return true; }catch(e){ return false; }
+}
+/* 開單名額 × 首頁提醒：只認真的存過且合法、未截止的公告與首頁已讀到
+   的本人訂單（homeReturnArtist.slotRows，含已完成、取消本來就不在查詢
+   內）；剩 1 個或已滿才提醒，還很多不吵。讀不到/讀滿 500 筆截斷/
+   舊存檔無起算點/暫停接單一律不出卡，不編數字。按「知道了」只記這個
+   狀態（起算點+名額+已接數）：再接一單變已滿、或新一輪起算，會再提醒。 */
+var ANNOUNCE_SLOT_REMIND_KEY="sanbi-announce-slot-remind-v1";
+function announceSlotHomeState(today){
+if(!currentUser||!hasArtistProfile) return null;
+if(typeof ANNOUNCE_KEY!=="string") return null;
+if(typeof homeReturnArtist==="undefined"||!homeReturnArtist
+||homeReturnArtist.uid!==currentUser.id
+||homeReturnArtist.state!=="ok"||!homeReturnArtist.counts) return null;
+var counts=homeReturnArtist.counts;
+if(!Array.isArray(counts.slotRows)||counts.slotTruncated) return null;
+var raw=announceSavedRaw();
+if(!raw) return null;
+var v=announceValidate(raw,today);
+if(!v.ok||v.expired) return null;
+var startedAt=announceLoad().startedAt;
+if(!startedAt) return null;
+if(announceOwnClosed()) return null;
+var m=announceSlotMeter({slots:v.value.slots,startedAt:startedAt},
+counts.slotRows);
+if(!m||m.taken<1||m.remaining>1) return null;
+var dismissKey=startedAt+"|"+m.slots+"|"+m.taken;
+try{
+if(localStorage.getItem(ANNOUNCE_SLOT_REMIND_KEY)===dismissKey) return null;
+}catch(e){}
+return {kind:m.remaining===0? "full" : "last",cfg:v.value,meter:m,
+dismissKey:dismissKey};
+}
+function announceSlotDismiss(){
+var st=announceSlotHomeState();
+if(!st) return false;
+try{ localStorage.setItem(ANNOUNCE_SLOT_REMIND_KEY,st.dismissKey);
+return true; }catch(e){ return false; }
+}
+/* 首頁一鍵以剩餘名額重新公告：名額改剩餘、重新起算（同後台 rebase），
+   接單狀態已知且接單中才順手複製新公告；狀態不明不拿暫停文案招客，
+   誠實請繪師去後台複製。不自動送出任何訊息。 */
+function announceSlotRebaseCopy(){
+var st=announceSlotHomeState();
+if(!st||st.kind!=="last") return false;
+var cfg=st.cfg;
+cfg.slots=st.meter.remaining;
+if(!announceSave(cfg,{restart:true})) return false;
+try{ localStorage.removeItem(ANNOUNCE_SLOT_REMIND_KEY); }catch(e){}
+var a=null;
+try{ a=promoArtistData(); }catch(e){}
+if(a&&a.status!=="closed"){
+copyShareText(announceText(a,cfg,"fb"),
+"已以剩餘 "+cfg.slots+" 個名額重新公告，FB 公告已複製，貼出就跟實際名額一致");
+}else{
+toast("已以剩餘 "+cfg.slots+" 個名額重新公告，去繪師後台複製新公告貼出");
+}
+return true;
 }
 /* 公告文案：mode="fb" 長版、"short" LINE/限動短版。
    只用真資料：沒評價不寫、交稿推估不到就寫先聊天確認、不編日期。 */

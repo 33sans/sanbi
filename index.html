@@ -3247,6 +3247,17 @@
 .apage-choice-row{display:flex;gap:8px;flex-wrap:wrap}
 .apage-choice{min-height:44px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:10px;padding:6px 12px;font-weight:700;cursor:pointer}
 .apage-choice[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+/* 委託類似這張選卡（與收藏/再委託/雷達共用同一份選擇）：固定淺底島
+   #FFF8EA＋深色外框，chip 白底深字、選中深底淺字，深色模式選中
+   再加淺色外圈（深底淺框），不吃主題變數避免深底深字 */
+.wd-card-pick,.wall-card-pick{box-shadow:0 0 0 2px #FFF8EA}
+.wd-card-pick .apage-choice,.wall-card-pick .apage-choice{min-height:48px;
+  background:#FFFFFF;color:#2B2118;border-color:#2B2118}
+.wd-card-pick .apage-choice[aria-pressed="true"],
+.wall-card-pick .apage-choice[aria-pressed="true"]{background:#2B2118;color:#FFF8EA}
+@media (prefers-color-scheme:dark){
+.wd-card-pick .apage-choice[aria-pressed="true"],
+.wall-card-pick .apage-choice[aria-pressed="true"]{outline:2px solid #FFF8EA;outline-offset:1px}}
 .apage-preview{border:2px dashed var(--line);border-radius:14px;padding:12px;margin-top:14px}
 .thumb-edit{display:grid;gap:6px;margin-top:8px}
 .thumb-edit input,.thumb-edit textarea{width:100%}
@@ -6440,7 +6451,7 @@ try{ return ((typeof charCardsLoad==="function")? charCardsLoad() : []).filter(f
 catch(e){ return []; }
 }
 /* 選卡共用（收藏雙條件一鍵委託、首頁「再委託同一位」、「我的
-   委託」再委託與收藏風格雷達同一份選擇 reorderPickCardId）：
+   委託」再委託、收藏風格雷達與店面「委託類似這張」同一份選擇 reorderPickCardId）：
    在哪一邊選的卡，其他處的 chip 與按鈕標籤都跟著變，不用重選；
    點下去都先進
    店面（流程不變），進下單頁把設定卡帶入需求小幫手——不自動
@@ -6474,7 +6485,7 @@ function reorderPickSectionHtml(){
 try{
 if(!favPickCards().length)
 return '<p class="coop-note">還沒有角色設定卡？進下單頁在需求小幫手存一張，下次再委託同一位就能連角色設定一起帶，不用重打。</p>';
-return '<p class="coop-note">順便帶角色設定卡（可選）：先選一張，再點「再委託一次」，先進店面看作品，進下單頁會連上次品項與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。這裡選的卡跟首頁「再委託同一位」、收藏清單雙條件一鍵委託和收藏風格雷達共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
+return '<p class="coop-note">順便帶角色設定卡（可選）：先選一張，再點「再委託一次」，先進店面看作品，進下單頁會連上次品項與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。這裡選的卡跟首頁「再委託同一位」、收藏清單雙條件一鍵委託、收藏風格雷達和店面「委託類似這張」共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
 +reorderPickChipsHtml();
 }catch(e){ return ""; }
 }
@@ -6502,6 +6513,22 @@ var txt=sel? '帶設定卡「'+sel.name+'」委託他' : "委託他";
 b.textContent=txt;
 var nm=b.getAttribute("data-radar-name");
 if(nm) b.setAttribute("aria-label",txt+"："+nm);
+});
+scope.querySelectorAll("[data-wd-card],[data-wall-card]").forEach(function(b){
+var cid=b.getAttribute("data-wd-card");
+if(cid===null) cid=b.getAttribute("data-wall-card");
+b.setAttribute("aria-pressed",
+((sel&&cid===sel.id)||(!sel&&!cid))? "true" : "false");
+});
+scope.querySelectorAll("[data-like-label]").forEach(function(b){
+var base=b.getAttribute("data-like-label")||"委託類似這張";
+var txt=sel? '帶設定卡「'+sel.name+'」'+base : base;
+b.textContent=txt;
+var nm=b.getAttribute("data-like-name");
+if(nm) b.setAttribute("aria-label",txt+"："+nm);
+});
+scope.querySelectorAll("[data-wall-go]").forEach(function(b){
+b.textContent=sel? '帶設定卡「'+sel.name+'」帶入草稿' : "帶入草稿";
 });
 scope.querySelectorAll("[data-fav-pick]").forEach(function(b){
 var planTo=b.getAttribute("data-fav-pick-plan-to")||"";
@@ -6535,7 +6562,7 @@ function radarPickSectionHtml(){
 try{
 if(!favPickCards().length)
 return '<p class="fav-rec-sub">還沒有角色設定卡？進下單頁在需求小幫手存一張，下次雷達推新繪師就能連角色設定一起帶，不用重打。</p>';
-return '<p class="fav-rec-sub">順便帶角色設定卡（可選）：先選一張，再點「委託他」，先進店面看作品，進下單頁會連雷達選的品項與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。這裡選的卡跟收藏雙條件一鍵委託、首頁「再委託同一位」和「我的委託」再委託共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
+return '<p class="fav-rec-sub">順便帶角色設定卡（可選）：先選一張，再點「委託他」，先進店面看作品，進下單頁會連雷達選的品項與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。這裡選的卡跟收藏雙條件一鍵委託、首頁「再委託同一位」、「我的委託」再委託和店面「委託類似這張」共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
 +reorderPickChipsHtml();
 }catch(e){ return ""; }
 }
@@ -7022,7 +7049,7 @@ return '<div class="fav-pick-card"><b>✅ 雙條件符合第一位：'+escHtml(f
 +'，在預算 '+NT(favBudget)+' 內；依排單推估約 '+(est? est.days : "—")+' 天交稿，趕得上 '+favDue+' 天。'
 +'點下面先進店面看作品，進下單頁會自動帶入品項與希望交稿日期到需求小幫手；預算不會寫給繪師，也不會自動送出。</p>'
 +(pickCards.length
-? '<p>順便帶角色設定卡（可選）：選一張，進下單頁連角色與外觀、參考說明、禁忌一起帶好，不用再重打；再點一次取消。這裡選的卡跟首頁「再委託同一位」和「我的委託」再委託共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
+? '<p>順便帶角色設定卡（可選）：選一張，進下單頁連角色與外觀、參考說明、禁忌一起帶好，不用再重打；再點一次取消。這裡選的卡跟首頁「再委託同一位」、「我的委託」再委託、收藏風格雷達和店面「委託類似這張」共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
 +'<div class="fav-pick-cards" role="group" aria-label="收藏一鍵委託順便帶角色設定卡">'
 +pickCards.map(function(c){
 return '<button type="button" class="fav-pick-card-btn" data-fav-pick-card="'+escHtml(c.id)+'"'
@@ -11347,9 +11374,12 @@ function pageWorksHtml(a,s){
       +meta
       +'</button>'
       +(canLike
-        ? '<button type="button" class="apage-work-like" data-work-like="'+i+'"'
-          +' aria-label="委託類似這張：'+escHtml(it.title||al.title)+'">委託類似這張'
-          +(pk?"（"+escHtml(pk.name)+"）":"")+(a.real?"":"（示範）")+'</button>'
+        ? (function(){ var likeBase="委託類似這張"+(pk?"（"+pk.name+"）":"")+(a.real?"":"（示範）");
+              var likeSel=(typeof reorderSelCard==="function")? reorderSelCard() : null;
+              var likeTxt=likeSel? '帶設定卡「'+likeSel.name+'」'+likeBase : likeBase;
+              return '<button type="button" class="apage-work-like" data-work-like="'+i+'"'
+              +' data-like-label="'+escHtml(likeBase)+'" data-like-name="'+escHtml(it.title||al.title)+'"'
+              +' aria-label="'+escHtml(likeTxt+"："+(it.title||al.title))+'">'+escHtml(likeTxt)+'</button>'; })()
           +'<div class="wall-card-pick" data-wall-pick="'+i+'" hidden></div>'
         : "")
       +'</div>';
@@ -11566,17 +11596,17 @@ var workDetailIdx=0;
 function wdCardPickHtml(a){
  if(!a||a.status==="closed") return "";
  if(a.real&&typeof currentUser!=="undefined"&&currentUser&&currentUser.id===a.userId) return "";
- var cards=[];
- try{ cards=(typeof charCardsLoad==="function")? charCardsLoad() : []; }catch(e){}
+ var cards=(typeof favPickCards==="function")? favPickCards() : [];
  if(!cards.length)
   return '<p class="wd-like-note">小提示：下單頁「需求小幫手」可以把角色設定存成設定卡，下次委託類似這張就能一鍵帶入，不用重打。</p>';
+ var sel=(typeof reorderSelCard==="function")? reorderSelCard() : null;
  return '<div class="wd-card-pick" id="wdCardPick">'
-  +'<p>用我的角色設定卡一起委託（可選）：選一張，參考作品＋角色設定一次帶進聊天草稿。</p>'
-  +'<div class="apage-choice-row">'
-  +'<button type="button" class="apage-choice" data-wd-card="" aria-pressed="true">不用設定卡</button>'
+  +'<p>用我的角色設定卡一起委託（可選）：選一張，參考作品＋角色設定一次帶進聊天草稿，不會自動送出。這裡選的卡跟收藏雙條件一鍵委託、首頁「再委託同一位」、「我的委託」再委託和收藏風格雷達共用同一份選擇，在別處選好的會直接帶進來；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
+  +'<div class="apage-choice-row" role="group" aria-label="委託類似這張順便帶角色設定卡">'
+  +'<button type="button" class="apage-choice" data-wd-card="" aria-pressed="'+(!sel)+'">不用設定卡</button>'
   +cards.map(function(c){
     return '<button type="button" class="apage-choice" data-wd-card="'+escHtml(c.id)
-     +'" aria-pressed="false">'+escHtml(c.name)+'</button>';
+     +'" aria-pressed="'+(sel&&c.id===sel.id)+'">'+escHtml(c.name)+'</button>';
    }).join("")
   +'</div></div>';
 }
@@ -11586,46 +11616,47 @@ function wdCardPickHtml(a){
    絕不自動送出。 */
 function wallLikeStart(box,a,i){
  var w=pageFlatWorks[i]; if(!box||!a||!w) return;
- var cards=[];
- try{ cards=(typeof charCardsLoad==="function")? charCardsLoad() : []; }catch(e){}
+ var cards=(typeof favPickCards==="function")? favPickCards() : [];
  if(!cards.length){ commissionLikeWork(a,w,null); return; }
  var panel=box.querySelector('[data-wall-pick="'+i+'"]');
  if(!panel){ commissionLikeWork(a,w,null); return; }
  box.querySelectorAll("[data-wall-pick]").forEach(function(pn){
   if(pn!==panel){ pn.hidden=true; pn.innerHTML=""; }
  });
- panel.dataset.cardId="";
+ var sel=(typeof reorderSelCard==="function")? reorderSelCard() : null;
  panel.innerHTML=workLikeInfoHtml(a,w)
-  +'<p>用我的角色設定卡一起委託（可選）：選一張，參考作品＋角色設定一次帶進聊天草稿。</p>'
-  +'<div class="apage-choice-row">'
-  +'<button type="button" class="apage-choice" data-wall-card="" aria-pressed="true">不用設定卡</button>'
+  +'<p>用我的角色設定卡一起委託（可選）：選一張，參考作品＋角色設定一次帶進聊天草稿，不會自動送出。這裡選的卡跟收藏雙條件一鍵委託、首頁「再委託同一位」、「我的委託」再委託和收藏風格雷達共用同一份選擇，在別處選好的會直接帶進來；送禮／節日推薦另外選（收禮人的角色可能不同）。</p>'
+  +'<div class="apage-choice-row" role="group" aria-label="委託類似這張順便帶角色設定卡">'
+  +'<button type="button" class="apage-choice" data-wall-card="" aria-pressed="'+(!sel)+'">不用設定卡</button>'
   +cards.map(function(c){
     return '<button type="button" class="apage-choice" data-wall-card="'+escHtml(c.id)
-     +'" aria-pressed="false">'+escHtml(c.name)+'</button>';
+     +'" aria-pressed="'+(sel&&c.id===sel.id)+'">'+escHtml(c.name)+'</button>';
    }).join("")
   +'</div>'
   +'<div class="wall-card-actions">'
-  +'<button type="button" class="wall-card-go" data-wall-go>帶入草稿</button>'
+  +'<button type="button" class="wall-card-go" data-wall-go>'
+  +(sel? escHtml('帶設定卡「'+sel.name+'」帶入草稿') : "帶入草稿")+'</button>'
   +'<button type="button" class="wall-card-cancel" data-wall-cancel>取消</button>'
   +'</div>';
  panel.hidden=false;
  panel.querySelectorAll("[data-wall-card]").forEach(function(btn){
   btn.addEventListener("click",function(){
-   panel.dataset.cardId=btn.getAttribute("data-wall-card")||"";
-   panel.querySelectorAll("[data-wall-card]").forEach(function(b){
-    b.setAttribute("aria-pressed",b===btn?"true":"false");
-   });
+   reorderPickCardId=btn.getAttribute("data-wall-card")||null;
+   if(typeof reorderSyncPickUi==="function") reorderSyncPickUi(document);
+   try{ btn.focus({preventScroll:true}); }catch(e){}
   });
  });
  var go=panel.querySelector("[data-wall-go]");
  if(go) go.addEventListener("click",function(){
-  commissionLikeWork(a,w,panel.dataset.cardId||null);
+  var cur=(typeof reorderSelCard==="function")? reorderSelCard() : null;
+  commissionLikeWork(a,w,cur? cur.id : null);
  });
  var cancel=panel.querySelector("[data-wall-cancel]");
  if(cancel) cancel.addEventListener("click",function(){
   panel.hidden=true; panel.innerHTML="";
  });
- var first=panel.querySelector("[data-wall-card]");
+ var first=panel.querySelector('[data-wall-card][aria-pressed="true"]')
+  ||panel.querySelector("[data-wall-card]");
  if(first) first.focus({preventScroll:true});
 }
 function openWorkDetail(i){
@@ -11667,9 +11698,12 @@ function renderWorkDetail(){
   +(a.status==="closed"? watchBtnHtml(a)
     : (a.real&&typeof currentUser!=="undefined"&&currentUser&&currentUser.id===a.userId)
       ? ""
-      : '<button type="button" class="btn btn-blue" id="wdLike">委託類似這張'
-        +(function(){ var g=guessWorkPackage(w); return g? "（"+escHtml(g.name)+"）" : ""; })()
-        +(a.real?"":"（示範）")+'</button>'
+      : (function(){ var g=guessWorkPackage(w);
+          var likeBase="委託類似這張"+(g? "（"+g.name+"）" : "")+(a.real?"":"（示範）");
+          var likeSel=(typeof reorderSelCard==="function")? reorderSelCard() : null;
+          var likeTxt=likeSel? '帶設定卡「'+likeSel.name+'」'+likeBase : likeBase;
+          return '<button type="button" class="btn btn-blue" id="wdLike" data-like-label="'
+          +escHtml(likeBase)+'" data-like-name="'+escHtml(w.title)+'">'+escHtml(likeTxt)+'</button>'; })()
         +'<button type="button" class="btn btn-ink" id="wdOrder">委託他・去下單</button>')
   +'<button type="button" class="btn btn-ink" id="wdPrev"'+(workDetailIdx<=0?" disabled":"")+'>← 上一張</button>'
   +'<button type="button" class="btn btn-ink" id="wdNext"'
@@ -11683,17 +11717,18 @@ function renderWorkDetail(){
  if(next) next.addEventListener("click",function(){ openWorkDetail(workDetailIdx+1); });
  var order=box.querySelector("#wdOrder");
  if(order) order.addEventListener("click",function(){ goOrderFromPage(a,pagePendingPkg); });
- var wdCardId="";
  box.querySelectorAll("[data-wd-card]").forEach(function(btn){
   btn.addEventListener("click",function(){
-   wdCardId=btn.getAttribute("data-wd-card")||"";
-   box.querySelectorAll("[data-wd-card]").forEach(function(b){
-    b.setAttribute("aria-pressed",b===btn?"true":"false");
-   });
+   reorderPickCardId=btn.getAttribute("data-wd-card")||null;
+   if(typeof reorderSyncPickUi==="function") reorderSyncPickUi(document);
+   try{ btn.focus({preventScroll:true}); }catch(e){}
   });
  });
  var like=box.querySelector("#wdLike");
- if(like) like.addEventListener("click",function(){ commissionLikeWork(a,w,wdCardId||null); });
+ if(like) like.addEventListener("click",function(){
+  var cur=(typeof reorderSelCard==="function")? reorderSelCard() : null;
+  commissionLikeWork(a,w,cur? cur.id : null);
+ });
  box.querySelectorAll("[data-watch]").forEach(function(btn){
   btn.addEventListener("click",function(){ toggleWatchArtist(a); });
  });
@@ -13692,7 +13727,7 @@ var anyOpen=cands.some(function(c){ return c.open; });
 var head='<p class="gift-fav-note">合作順利的人不用重新找、不用重新問價：'
 +(anyOpen? "點「再委託一次」先看他的店面，上次的品項會先選好"
 : "你合作過的繪師目前都暫停接單，重新開放後這裡就能一鍵再委託")
-+(anyOpen&&cards.length? "，先選一張角色設定卡還會一起帶進需求小幫手，不用重打、也不會自動送出；再點一次取消選卡。這裡選的卡跟「我的委託」再委託和收藏清單雙條件一鍵委託共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。" : "。")
++(anyOpen&&cards.length? "，先選一張角色設定卡還會一起帶進需求小幫手，不用重打、也不會自動送出；再點一次取消選卡。這裡選的卡跟「我的委託」再委託、收藏清單雙條件一鍵委託、收藏風格雷達和店面「委託類似這張」共用同一份選擇；送禮／節日推薦另外選（收禮人的角色可能不同）。" : "。")
 +'</p>';
 if(anyOpen&&cards.length){
 head+=reorderPickChipsHtml();

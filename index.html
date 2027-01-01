@@ -1710,6 +1710,22 @@
   .dash-announce .ann-link input[type="text"]{flex:1 1 260px;min-height:48px;
     padding:10px 12px;border:2px solid #20212E;border-radius:12px;
     background:#FFF6E9;color:#20212E;font:inherit;max-width:100%}
+  /* 開單名額自動扣減儀表：白底＋深色外框（深色模式加淺色外圈），
+     主字 #20212E/#FFFFFF=15.93:1、次字 #3D4157=10.04:1、警示 #9E2B1F */
+  .dash-announce .ann-meter{margin-top:12px;padding:14px;
+    border:2px solid #20212E;border-radius:12px;background:#FFFFFF;
+    color:#20212E}
+  @media (prefers-color-scheme:dark){
+    .dash-announce .ann-meter{box-shadow:0 0 0 2px #F2F3FA}}
+  .dash-announce .ann-meter[hidden]{display:none}
+  .dash-announce .ann-meter p{margin:0;color:#3D4157;line-height:1.65}
+  .dash-announce .ann-meter p b{color:#20212E}
+  .dash-announce .ann-meter p .ann-full{color:#9E2B1F;font-weight:800}
+  .dash-announce .ann-meter-bar{height:14px;margin-top:10px;
+    border:2px solid #20212E;border-radius:999px;background:#EDE9DC;
+    overflow:hidden}
+  .dash-announce .ann-meter-fill{height:100%;background:#0E5A4C}
+  .dash-announce .ann-meter-fill.full{background:#9E2B1F}
   /* 店面開單橫幅：固定淺底島＋深字深框（深色模式加淺色外圈），
      主字 #20212E/#FFF6E9=14.87:1、次字 #3D4157=9.37:1、警示 #9E2B1F=6.96:1 */
   .apage-open-banner{margin:0 0 16px;padding:16px;border:2px solid #20212E;
@@ -18413,15 +18429,55 @@ if(picked.length) out.pkgs=picked;
 }
 if(typeof raw.note==="string")
 out.note=raw.note.replace(/\s+/g," ").trim().slice(0,ANNOUNCE_NOTE_MAX);
+/* 本輪起算時間（名額自動扣減用）：合法 ISO 才保留，壞值/未來值丟棄，
+   舊版存檔沒有這個欄位就維持沒有，不假裝知道起算點。 */
+if(typeof raw.startedAt==="string"){
+var st=Date.parse(raw.startedAt);
+if(isFinite(st)&&st>Date.parse("2020-01-01")&&st<=Date.now()+86400000)
+out.startedAt=new Date(st).toISOString();
+}
 return out;
 }
 function announceLoad(){
 try{ return announceSanitize(JSON.parse(localStorage.getItem(ANNOUNCE_KEY)||"null")); }
 catch(e){ return announceDefault(); }
 }
-function announceSave(cfg){
-try{ localStorage.setItem(ANNOUNCE_KEY,JSON.stringify(announceSanitize(cfg)));
+function announceSave(cfg,opts){
+try{
+var clean=announceSanitize(cfg);
+var prev=announceSavedRaw();
+var keep=null;
+if(!(opts&&opts.restart)){
+if(prev&&typeof prev.startedAt==="string"
+&&announceSanitize(prev).startedAt) keep=announceSanitize(prev).startedAt;
+else if(clean.startedAt) keep=clean.startedAt;
+}
+/* 改名額/日期/備註都不重算起算點（同一輪繼續扣），
+   只有第一次存檔或按「開始新一輪/以剩餘名額重新公告」才重設。 */
+clean.startedAt=keep||new Date().toISOString();
+localStorage.setItem(ANNOUNCE_KEY,JSON.stringify(clean));
 return true; }catch(e){ return false; }
+}
+/* 開單名額自動扣減：從本輪起算時間後成立的訂單（取消的不算、
+   待付款先占名額並分開標示）自動扣掉，繪師不用自己數還剩幾個。
+   讀不到訂單或舊存檔沒有起算時間就回 null，畫面誠實說明、不編數字。 */
+function announceSlotMeter(cfg,orders){
+if(!cfg||!cfg.startedAt||!Array.isArray(orders)) return null;
+var start=Date.parse(cfg.startedAt);
+if(!isFinite(start)) return null;
+var taken=0,pending=0;
+orders.forEach(function(o){
+if(!o||o.status==="cancelled") return;
+var t=Date.parse(o.created_at||"");
+if(!isFinite(t)||t<start) return;
+taken++;
+if(o.status==="pending_payment") pending++;
+});
+var slots=cfg.slots;
+return {slots:slots,taken:taken,pending:pending,
+remaining:Math.max(0,slots-taken),
+pct:slots>0? Math.min(100,Math.round(taken/slots*100)) : 0,
+startedAt:cfg.startedAt};
 }
 /* 表單驗證：名額/日期格式/60 天上限/品項沒選都擋下；
    截止日已過不是格式錯誤，而是已截止狀態（文案照實講）。 */
@@ -18873,6 +18929,7 @@ return '<div class="dash-announce" id="dashAnnounce">'
 +'" value="'+escHtml(cfg.note)+'" placeholder="例：這輪以 Q版與頭貼為主">'
 +'</label></div>'
 +'<fieldset class="ann-pkgs"><legend>可接品項</legend>'+pkgHtml+'</fieldset>'
++'<div class="ann-meter" id="announceMeter" aria-live="polite" hidden></div>'
 +'<p class="ann-remind" id="announceRemind" role="status" hidden></p>'
 +'<p class="ann-status" id="announceStatus" aria-live="polite"></p>'
 +'<div class="ann-row" role="group" aria-label="一鍵續開">'
@@ -18984,6 +19041,49 @@ remind.appendChild(document.createTextNode(
 +"這輪先休息就不用理它，首頁提醒也能按「這輪先不開」。"));
 }
 }
+var meter=box.querySelector("#announceMeter");
+if(meter){
+if(!ctx.touched){ meter.hidden=true; meter.innerHTML=""; }
+else{
+meter.hidden=false;
+var savedCfg=announceLoad();
+var m=announceSlotMeter(
+{slots:v.value.slots,startedAt:savedCfg.startedAt},ctx.orders);
+if(!Array.isArray(ctx.orders)){
+meter.innerHTML='<p><b>本輪名額</b>：訂單暫時讀不到，'
++'名額先不自動扣減，公告數字以你回覆為準。</p>';
+}else if(!m){
+meter.innerHTML='<p><b>本輪名額</b>：這份公告是舊版存的、'
++'沒有起算時間。按下方開始新一輪後，之後成立的訂單會自動扣名額，'
++'不用自己數還剩幾個。</p>'
++'<div class="ann-row"><button type="button" class="ann-btn" '
++'data-announce-newround="1">開始新一輪（名額重新計算）</button></div>';
+}else{
+var sd=new Date(m.startedAt);
+var sLabel=(sd.getMonth()+1)+"/"+sd.getDate();
+meter.innerHTML='<p><b>本輪名額自動扣減</b>（'+sLabel+' 起算）：'
++'已接 <b>'+m.taken+'／'+m.slots+'</b> 個'
++(m.pending? '（其中待付款 '+m.pending+' 個，先占名額）' : '')
++'，取消的不算。'
++(m.remaining>0
+? '還剩 <b>'+m.remaining+' 個</b>，貼出去的公告若還寫 '
++m.slots+' 個，可按下方以剩餘名額重新公告。'
+: '<span class="ann-full">名額已滿</span>：建議先暫停接單、'
++'加名額，或開始新一輪再公告，免得客人白跑。')
++'</p><div class="ann-meter-bar" role="progressbar" '
++'aria-label="本輪名額已接比例" aria-valuemin="0" aria-valuemax="100" '
++'aria-valuenow="'+m.pct+'"><div class="ann-meter-fill'
++(m.remaining>0? "" : " full")+'" style="width:'+m.pct+'%"></div></div>'
++'<div class="ann-row">'
++(m.taken>0&&m.remaining>0
+? '<button type="button" class="ann-btn primary" '
++'data-announce-rebase="'+m.remaining+'">以剩餘 '+m.remaining
++' 個名額重新公告</button>' : '')
++'<button type="button" class="ann-btn" '
++'data-announce-newround="1">開始新一輪（名額重新計算）</button></div>';
+}
+}
+}
 var linkRow=box.querySelector("#announceLinkRow");
 if(linkRow){
 var linkUrl=(ctx.touched&&!v.expired&&a.status!=="closed")
@@ -18999,11 +19099,34 @@ try{ syncPromoCardFromAnnounce(false); }catch(e){}
 try{ renderDashExtendedPack(); }catch(e){}
 return v;
 }
-function bindDashAnnounce(box,completed,stats,uid){
+function bindDashAnnounce(box,completed,stats,uid,orders){
 var wrap=box.querySelector("#dashAnnounce");
 if(!wrap||!uid) return;
 dashAnnounceCtx={uid:uid,completed:completed,stats:stats||null,mode:"fb",
+orders:Array.isArray(orders)? orders : null,
 touched:!!announceSavedRaw()};
+wrap.addEventListener("click",function(ev){
+var t=ev.target;
+if(!t||!t.getAttribute||!currentUser||currentUser.id!==uid) return;
+var rebase=t.getAttribute("data-announce-rebase");
+var newRound=t.getAttribute("data-announce-newround");
+if(!rebase&&!newRound) return;
+var form=announceReadForm(wrap);
+if(rebase){
+var left=Number(rebase);
+if(!Number.isInteger(left)||left<1||left>20) return;
+form.slots=left;
+var slotsEl=wrap.querySelector("#announceSlots");
+if(slotsEl) slotsEl.value=left;
+}
+if(dashAnnounceCtx&&dashAnnounceCtx.uid===uid)
+dashAnnounceCtx.touched=true;
+announceSave(form,{restart:true});
+try{ localStorage.removeItem(ANNOUNCE_REMIND_KEY); }catch(e){}
+refreshDashAnnounce();
+toast(rebase? "已以剩餘名額重新公告，複製下方新公告貼出即可"
+: "新一輪開始，之後成立的訂單會自動扣名額");
+});
 wrap.querySelectorAll("input").forEach(function(el){
 var onEdit=function(){
 if(dashAnnounceCtx&&dashAnnounceCtx.uid===uid)
@@ -20233,7 +20356,7 @@ var a=refreshDashPromo("copy");
 if(a) copyShareText(promoPostText(a),
 "FB 貼文文案已複製（最新價格與接單狀態），貼上再附招客圖卡就能發文");
 });
-bindDashAnnounce(box,completed,stats,promoUid);
+bindDashAnnounce(box,completed,stats,promoUid,orders);
 }
 var reviewSpotUid=currentUser? currentUser.id : null;
 var reviewSpotGuard=function(){ return currentUser && currentUser.id===reviewSpotUid; };

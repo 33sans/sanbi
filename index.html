@@ -223,13 +223,56 @@
   .passport-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .passport-actions .btn{min-height:44px}
   .passport-rebate{border:2px dashed var(--line);border-radius:12px;padding:12px;margin:0 0 12px}
+  /* 買家下單升級之路：固定淺底島＋深色外框，深色模式下淺卡自成對比；
+     主字 #251A10、次字 #4A3620 壓 #FFFBF1 皆 ≥4.5:1，目前等級列深底淺字 */
+  .passport-road{background:#FFFBF1;color:#251A10;border:2px solid #251A10;border-radius:12px;
+    padding:14px;margin:0 0 12px;box-shadow:0 0 0 2px #FFFBF1}
+  .passport-road h4{margin:0 0 6px;font-size:1.05rem;color:#251A10}
+  .passport-road p{margin:0 0 8px;line-height:1.65;color:#4A3620;font-size:.92rem}
+  .passport-road ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .passport-road li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;
+    border:1.5px solid #251A10;border-radius:10px;padding:8px 10px;background:#FFFFFF;color:#251A10}
+  .passport-road li b{font-size:.98rem}
+  .passport-road li span{color:#4A3620;font-weight:700;font-size:.9rem}
+  .passport-road li.pr-cur{background:#251A10;color:#FFFBF1}
+  .passport-road li.pr-cur span{color:#FFFBF1}
+  .passport-road .pr-tag{border:1.5px solid currentColor;border-radius:99px;
+    padding:0 8px;font-size:.82rem;font-weight:900}
   .passport-rebate h4{margin:0 0 6px;font-size:1rem}
+  .apage-road{background:#FFFBF1;color:#251A10;border:2px solid #251A10;border-radius:12px;
+    padding:14px;margin:14px 0 0;box-shadow:0 0 0 2px #FFFBF1;text-align:left}
+  .apage-road h3{margin:0 0 6px;font-size:1.02rem;color:#251A10;overflow-wrap:anywhere}
+  .apage-road p{margin:0 0 8px;line-height:1.65;color:#4A3620;font-size:.92rem;overflow-wrap:anywhere}
+  .apage-road .ar-gain{color:#7A2E0E;font-weight:900}
+  .apage-road .ar-bar{height:12px;border:2px solid #251A10;border-radius:999px;overflow:hidden;
+    background:#FFFFFF;margin:8px 0 4px}
+  .apage-road .ar-bar i{display:block;height:100%;background:#40663A}
   .passport-rebate p{margin:0 0 8px;line-height:1.65;overflow-wrap:anywhere}
   .passport-rebate .btn{min-height:44px}
   .dash-income{border:2px dashed var(--line);border-radius:12px;padding:12px;margin:12px 0 0}
   .dash-income h4{margin:0 0 6px;font-size:1rem}
   .dash-income p{margin:0 0 8px;line-height:1.65;overflow-wrap:anywhere}
   .dash-income .btn{min-height:44px}
+  /* 繪師升級之路收益卡：固定淺底島＋深色外框，深色模式下淺卡自成對比；
+     主字 #251A10、次字 #4A3620、強調 #7A2E0E 壓 #FFFBF1 皆 ≥4.5:1 */
+  .dash-road{background:#FFFBF1;color:#251A10;border:2px solid #251A10;border-radius:12px;
+    padding:14px;margin:12px 0 0;box-shadow:0 0 0 2px #FFFBF1}
+  .dash-road h4{margin:0 0 6px;font-size:1.05rem;color:#251A10;overflow-wrap:anywhere}
+  .dash-road p{margin:0 0 8px;line-height:1.65;overflow-wrap:anywhere}
+  .dash-road .dr-sub{color:#4A3620;font-size:.9rem}
+  .dash-road .dr-gain{color:#7A2E0E;font-weight:900}
+  .dash-road .dr-badge{display:inline-block;padding:1px 10px;border:2px solid #251A10;border-radius:99px;
+    background:#FCE9B8;color:#251A10;font-weight:900;font-size:.85rem;white-space:nowrap}
+  .dash-road .dr-bar{height:12px;border:2px solid #251A10;border-radius:999px;overflow:hidden;
+    background:#FFFFFF;margin:8px 0 4px}
+  .dash-road .dr-bar i{display:block;height:100%;background:#40663A}
+  .dash-road .dr-floors{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}
+  .dash-road .dr-floor{border:1.5px solid #251A10;border-radius:10px;padding:8px 10px;background:#FFFFFF}
+  .dash-road .dr-floor b{display:block;font-size:.95rem}
+  .dash-road .dr-floor span{color:#4A3620;font-size:.88rem;font-weight:700}
+  .dash-road .dr-btn{min-height:48px;background:#251A10;color:#FFFBF1;border:2px solid #251A10;
+    border-radius:10px;padding:10px 16px;font-weight:900;cursor:pointer}
+  @media (max-width:560px){.dash-road .dr-floors{grid-template-columns:1fr}}
   /* 繪師等級／下單等級徽章 */
   .level-badge{display:inline-block;padding:1px 8px;border:1.5px solid var(--ink);
     border-radius:99px;font-size:.78rem;font-weight:800;line-height:1.5;vertical-align:middle;
@@ -531,6 +574,12 @@
     border:2px solid #20212E;min-height:48px}
   .home-radar-skip:hover,.home-radar-restore:hover{background:#FFF6E9;color:#20212E;
     border-color:#20212E}
+  /* 收藏清單雷達 × 跳過名單：與首頁雷達同一份名單，鈕同規格 */
+  .fav-rec .fav-rec-skip,.fav-rec .fav-rec-restore{background:#FFFFFF;color:#20212E;
+    border:2px solid #20212E;min-height:48px}
+  .fav-rec .fav-rec-skip:hover,.fav-rec .fav-rec-restore:hover{background:#FFF6E9;
+    color:#20212E;border-color:#20212E}
+  .fav-rec-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
   .rank-fav{margin-top:6px;margin-left:8px}
   .saved-search-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;
     border-top:1.5px dashed var(--line)}
@@ -3533,7 +3582,7 @@
 <tbody>
 <tr><td class="item">下單小學生</td><td>註冊即是</td><td>完成訂單得訂單金額 1% 楓葉回饋</td></tr>
 <tr><td class="item">下單國中生</td><td>滿 3 筆</td><td>下單等級徽章</td></tr>
-<tr><td class="item">下單高中生</td><td>滿 8 筆</td><td>楓葉回饋 +0.2%、客服優先、95 折名額優先</td></tr>
+<tr><td class="item">下單高中生</td><td>滿 8 筆</td><td>楓葉回饋 +0.2%、客服優先</td></tr>
 <tr><td class="item">下單大學生</td><td>滿 15 筆</td><td>楓葉回饋 +0.5%</td></tr>
 <tr><td class="item">下單碩士</td><td>滿 30 筆</td><td>楓葉回饋 +0.8%</td></tr>
 <tr><td class="item">下單博士</td><td>滿 60 筆</td><td>楓葉回饋 +1%</td></tr>
@@ -5904,14 +5953,14 @@ document.getElementById("buyerPerOrder").textContent=leafText(leavesPer);
 document.getElementById("buyerMonthly").textContent=leafText(leavesPer*perMonth);
 document.getElementById("buyerPay95").textContent=NT(amount*0.95);
 var nextEl=document.getElementById("buyerNext"),extra="";
-if(done>=8) extra="你已享有客服優先與 95 折名額優先。";
+if(done>=8) extra="你已享有客服優先。";
 if(lv.next){
 var nextPct=1+(lv.next.coinBonus||0);
 var gainLeaves=amount*(nextPct-pct)/100/0.01*perMonth;
 nextEl.innerHTML="再完成 <b>"+lv.toNext+" 筆</b>升"+escHtml(lv.next.name)
 +"，回饋變 <b>"+nextPct.toFixed(1).replace(/\.0$/,"")+"%</b>"
 +(gainLeaves>0? "；照目前委託量，每月約多拿 <b>"+leafText(gainLeaves)+"</b>。" : "。")
-+(lv.next.name==="下單高中生"? "高中生起還有客服優先與 95 折名額優先。" : "")
++(lv.next.name==="下單高中生"? "高中生起還有客服優先。" : "")
 +(extra? " "+extra : "");
 }else{
 nextEl.textContent="已是最高下單等級，回饋最高。"+(extra? " "+extra : "");
@@ -6488,9 +6537,28 @@ return {list:list,topStyles:topStyles};
 }
 function favRecHtml(found,pkg,budget,due){
 try{
-var rec=favStyleRecommendations(found,pkg,budget,due);
+/* 跳過名單全站一致：首頁雷達跳過的人，這裡也不再推；
+   抓較大池排除跳過後取前 3 位，不因跳過就少推或拿不符合充數。
+   radarSkipList 定義在下方，函式宣告提升、呼叫時已就緒。 */
+var skipList=(typeof radarSkipList==="function")? radarSkipList() : [];
+var skipSet={}; skipList.forEach(function(k){ skipSet[k]=1; });
+var pool=favStyleRecommendations(found,pkg,budget,due,12);
+var rec={list:pool.list.filter(function(it){
+return !skipSet[favKeyOf(it.a)]; }).slice(0,3),topStyles:pool.topStyles};
 favRecLast=rec.list;
-if(!rec.list.length) return "";
+if(!rec.list.length){
+if(!skipList.length) return "";
+return '<section class="fav-rec" aria-label="依你的收藏風格推薦的新繪師">'
++'<h4>🧭 收藏風格雷達：你可能也會喜歡</h4>'
++'<p class="fav-rec-sub">'
++(pool.list.length
+? '目前合口味的接單中繪師你都先跳過了（已跳過 '+skipList.length+' 位），所以雷達先不推人、不拿不符合的充數。'
+: '目前沒有其他合口味的接單中繪師可推（你有 '+skipList.length+' 位跳過紀錄），先不拿不符合的充數。')
++'跳過會同時影響首頁與收藏清單的雷達，不影響找繪師列表；想重新看，恢復跳過名單就好。</p>'
++'<div class="fav-rec-actions"><button type="button" class="btn btn-small fav-rec-restore" '
++'data-fav-rec-restore="1">恢復跳過名單（已跳過 '+skipList.length+' 位）</button></div>'
++'</section>';
+}
 var cond=[pkg.name+"起價",budget? "預算 "+NT(budget)+" 內" : "",
 due? due+" 天內交稿" : ""].filter(Boolean).join("・");
 return '<section class="fav-rec" aria-label="依你的收藏風格推薦的新繪師">'
@@ -6514,8 +6582,17 @@ return '<div class="fav-row" data-fav-rec-row="'+idx+'">'
 +(dueEstimateText(a)? '<span class="fav-due">'+escHtml(dueEstimateText(a))+'</span>' : '')
 +'<span class="fav-spacer"></span>'
 +worksBtn(a)+commissionBtn(a)+favBtnHtml(a)
++'<button type="button" class="btn btn-small fav-rec-skip" data-fav-rec-skip="'
++escHtml(favKeyOf(a))+'">先跳過這位</button>'
 +'</div>';
-}).join("")+'</section>';
+}).join("")
++'<div class="fav-rec-actions"><p class="fav-rec-sub">先跳過的人，首頁與收藏清單的雷達都不再推；'
++'找繪師列表不受影響，想找還是找得到。</p>'
++(skipList.length
+? '<button type="button" class="btn btn-small fav-rec-restore" data-fav-rec-restore="1">'
++'恢復跳過名單（已跳過 '+skipList.length+' 位）</button>'
+: '')
++'</div></section>';
 }catch(e){ favRecLast=[]; return ""; }
 }
 /* 收藏風格雷達 × 首頁回訪：雷達以前藏在收藏清單底部，要進找繪師
@@ -6584,7 +6661,7 @@ return '<section class="fav-rec home-radar" aria-label="依你的收藏風格推
 +(allSkipped
 ? '目前合口味的接單中繪師你都先跳過了（已跳過 '+skipList.length+' 位），所以首頁雷達先不推人、不拿不符合的充數。'
 : '目前沒有其他合口味的接單中繪師可推（你有 '+skipList.length+' 位跳過紀錄），先不拿不符合的充數。')
-+'跳過只影響首頁雷達，不影響收藏清單底部的完整雷達與找繪師列表；想重新看，恢復跳過名單就好。</p>'
++'跳過會同時影響首頁與收藏清單的雷達，不影響找繪師列表；想重新看，恢復跳過名單就好。</p>'
 +'<div class="home-radar-actions">'+homeRadarRestoreBtnHtml(skipList)+'</div>'
 +'</section>';
 }
@@ -6643,7 +6720,7 @@ return '<section class="fav-rec home-radar" aria-label="依你的收藏風格推
 +escHtml(favKeyOf(a))+'">先跳過這位</button>'
 +homeRadarRestoreBtnHtml(skipList)
 +'</div>'
-+'<p class="fav-rec-sub">先跳過只影響首頁雷達，不影響收藏清單底部的完整雷達（前 3 位）與找繪師列表；'
++'<p class="fav-rec-sub">先跳過的人，首頁與收藏清單的雷達都不再推；找繪師列表不受影響。'
 +'收藏清單底部有完整雷達，條件在那裡調整、這裡跟著變。</p>'
 +'</section>';
 }catch(e){ homeFavRadarLast=null; return ""; }
@@ -6896,6 +6973,26 @@ if(ack) ack.addEventListener("click",function(){ ackFavChanges(a); }); }
 strip.querySelectorAll("[data-fav-rec-row]").forEach(function(row){
 var it=favRecLast[Number(row.getAttribute("data-fav-rec-row"))];
 if(it){ bindWorks(row,it.a); bindCommission(row,it.a,favPkg.id); bindFav(row,it.a); }
+});
+strip.querySelectorAll("[data-fav-rec-skip]").forEach(function(btn){
+btn.addEventListener("click",function(){
+if(typeof homeRadarSkipArtist==="function")
+homeRadarSkipArtist(btn.getAttribute("data-fav-rec-skip"));
+renderFavStrip();
+if(typeof renderHomeReturn==="function") renderHomeReturn();
+var again=strip.querySelector("[data-fav-rec-skip]")
+||strip.querySelector("[data-fav-rec-restore]");
+if(again) again.focus();
+});
+});
+strip.querySelectorAll("[data-fav-rec-restore]").forEach(function(btn){
+btn.addEventListener("click",function(){
+if(typeof homeRadarClearSkips==="function") homeRadarClearSkips();
+renderFavStrip();
+if(typeof renderHomeReturn==="function") renderHomeReturn();
+var again=strip.querySelector("[data-fav-rec-skip]");
+if(again) again.focus();
+});
 });
 }
 
@@ -8952,6 +9049,7 @@ if(typeof homeRadarSkipArtist==="function") homeRadarSkipArtist(key);
 /* 同位置現在是下一位；跳過最後一位時取模自動繞回第一位 */
 homeFavRadarIdx=pos;
 renderHomeReturn();
+if(typeof renderFavStrip==="function") renderFavStrip();
 var again=grid.querySelector("[data-home-radar-skip]")
 ||grid.querySelector("[data-home-radar-restore]");
 if(again) again.focus();
@@ -8962,6 +9060,7 @@ b.addEventListener("click",function(){
 if(typeof homeRadarClearSkips==="function") homeRadarClearSkips();
 homeFavRadarIdx=homeFavRadarDay;
 renderHomeReturn();
+if(typeof renderFavStrip==="function") renderFavStrip();
 var again=grid.querySelector("[data-home-radar-next]")
 ||grid.querySelector("[data-home-radar-skip]");
 if(again) again.focus();
@@ -9845,6 +9944,38 @@ var portfolioReturnHash=null, portfolioPrevTitle=null;
    排單狀態、繪師等級、各品項起價、全款保管一次看完，不用私訊逐項問。
    只講查得到的真資料：身分驗證讀不到就不宣稱、示範繪師明講示範、
    排單未載入就請買家聊天確認，絕不編數字。 */
+/* 店面升級進度：等級不是藏在後台的數字，買家在店面就看得到這位繪師
+   累計完成幾單、還差幾單升下一級——委託完成會累積，FB 社團的貼文
+   沉下去就沒了，這裡的每一單都往上疊。示範繪師明講示範、暫停接單
+   不用進度催下單。 */
+function pageLevelRoadHtml(a){
+ try{
+  if(!a) return "";
+  var lv=artistLevel(a);
+  var demo=a.real? "" : "（示範資料）";
+  var head='<div class="apage-road" data-page-road><h3>升級進度'+demo+'</h3>';
+  if(!lv.next){
+   return head+'<p>已累計完成 <b>'+lv.done+'</b> 單，是最高等級「'
+    +escHtml(lv.name)+'」。每一單完成都會累積在這裡，評價與等級都跟著繪師走。</p></div>';
+  }
+  var goldNote="";
+  if(lv.next.name==="金級繪師")
+   goldNote="升到金級後，還有資格參與每月封面繪製。";
+  else if(lv.index>=3)
+   goldNote="金級以上已有每月封面繪製資格。";
+  var tail=(a.status==="closed")
+   ? "目前暫停接單，可以先收藏，等開單再回來。"
+   : "你的委託完成後，也會算進這個進度。";
+  return head
+   +'<p>已累計完成 <b>'+lv.done+'</b> 單（'+escHtml(lv.name)+'），還差 '
+   +'<span class="ar-gain">'+lv.toNext+' 單</span>升「'+escHtml(lv.next.name)+'」。'
+   +'升級後平台抽成下降、曝光優先，繪師賺得更輕鬆。'+goldNote+'</p>'
+   +'<div class="ar-bar" role="progressbar" aria-label="升級進度" aria-valuemin="0"'
+   +' aria-valuemax="100" aria-valuenow="'+lv.progress+'"><i style="width:'
+   +lv.progress+'%"></i></div>'
+   +'<p>往「'+escHtml(lv.next.name)+'」已走 '+lv.progress+'%。'+tail+'</p></div>';
+ }catch(e){ return ""; }
+}
 function trustCardHtml(a){
 try{
 var items=[];
@@ -11036,6 +11167,7 @@ function renderArtistPage(){
   +'</div>'
   +(intro? '<h3 style="margin:18px 0 6px">繪師介紹</h3><p class="apage-intro">'+escHtml(intro)+'</p>' : "")
   +trustCardHtml(a)
+  +pageLevelRoadHtml(a)
   +'</section>'
   +'<section class="apage-card apage-frame-'+s.frame+'"><h3>品項起價（價格先講好）</h3>'
   +'<div class="apage-price-grid">'+priceCards+'</div>'
@@ -14933,12 +15065,52 @@ if(gain>0) nextText="再完成 "+lv.toNext+" 筆升「"+lv.next.name
 +"」，同金額每單約多拿 "+gain.toLocaleString("zh-Hant-TW")+" 片。";
 else if(lv.next.name==="下單高中生") nextText="再完成 "+lv.toNext
 +" 筆升「下單高中生」，回饋變 "+String(nextPct).replace(/\.0$/,"")
-+"%，還有客服優先與 95 折名額優先。";
++"%，還有客服優先。";
 else nextText="再完成 "+lv.toNext+" 筆升「"+lv.next.name+"」。";
 }else nextText="你已是最高下單等級，回饋最高。";
 return {doneCount:amounts.length,avg:avg,leaves:leaves,
 leafTwd:Math.round(leaves*0.01),
 pctText:String(pct).replace(/\.0$/,""),nextText:nextText};
+}
+/* 買家「下單升級之路」：繪師端已有升級之路收益卡，買家端對照補齊——
+   護照以前只講目前等級與下一級，整條階梯（每級門檻、回饋%、每
+   NT$1,000 約拿幾片楓葉、高中生起客服優先）要去規則頁自己拼。
+   口徑只讀 BUYER_LEVELS，不另定數字；95折是站長挑選繪師的名額、
+   與下單等級無關，這裡不寫名額優先。純前端、不發楓葉。 */
+function buyerLevelRoad(done){
+if(typeof done!=="number"||!isFinite(done)||done<0) return null;
+var n=Math.floor(done),lv=buyerLevel(n);
+return {done:n,level:lv,next:lv.next,toNext:lv.toNext,isMax:!lv.next,
+rows:BUYER_LEVELS.map(function(l,i){
+var pct=1+(l.coinBonus||0);
+return {name:l.name,need:l.need,pct:pct,leavesPer1000:Math.round(1000*pct),
+support:i>=2,cur:i===lv.index,reached:n>=l.need,
+toReach:Math.max(0,l.need-n)};
+})};
+}
+function buyerRoadHtml(done){
+try{
+var r=buyerLevelRoad(done);
+if(!r) return "";
+var pctText=function(v){ return String(Math.round(v*10)/10).replace(/\.0$/,""); };
+var head='<div class="passport-road" data-buyer-road="1"><h4>🛤️ 你的下單升級之路</h4>'
++'<p>目前「'+escHtml(r.level.name)+'」、累計完成 '+r.done+' 筆'
++(r.isMax? "，已是最高等級、回饋最高。"
+: "；再完成 "+r.toNext+" 筆升「"+escHtml(r.next.name)+"」。")
++'每完成一單都有楓葉回饋（站內使用、不能換現金），等級越高、每單拿越多：</p><ul>';
+var rows=r.rows.map(function(row){
+return '<li'+(row.cur? ' class="pr-cur"' : "")+'><b>'+escHtml(row.name)+'</b>'
++'<span>滿 '+row.need+' 筆</span>'
++'<span>回饋 '+pctText(row.pct)+'%・每 NT$1,000 約 '
++row.leavesPer1000.toLocaleString("zh-Hant-TW")+' 片</span>'
++(row.support? '<span>客服優先</span>' : "")
++(row.cur? '<span class="pr-tag">你現在在這裡</span>'
+: row.reached? '<span class="pr-tag">已達成</span>'
+: '<span class="pr-tag">還差 '+row.toReach+' 筆</span>')
++'</li>';
+}).join("");
+return head+rows+'</ul></div>';
+}catch(e){ return ""; }
 }
 function buildBuyerPassport(orders,myReviews,reviewsOk,list){
 var live=orders.filter(function(o){ return o.status!=="cancelled"; });
@@ -14963,7 +15135,7 @@ var note=document.createElement("p"); note.className="passport-note";
 var myLv=buyerLevel(done.length);
 note.textContent="你在三筆的委託累積都在這頁，不用翻聊天找紀錄。目前下單等級「"
 +myLv.name+"」，完成訂單楓葉回饋 "+(1+myLv.coinBonus)+"%"
-+(myLv.index>=2? "，客服優先、95 折名額優先" : "")
++(myLv.index>=2? "，客服優先" : "")
 +(myLv.next? "；再完成 "+myLv.toNext+" 筆升「"+myLv.next.name+"」" : "，已是最高等級")+"。";
 box.appendChild(note);
 var stats=document.createElement("div"); stats.className="passport-stats";
@@ -15009,6 +15181,9 @@ toast(rebate? "已帶入你的完成數與平均單額，改金額就能看不�
 });
 rbBox.appendChild(rbBtn);
 box.appendChild(rbBox);
+var roadWrap=document.createElement("div");
+roadWrap.innerHTML=buyerRoadHtml(done.length);
+if(roadWrap.firstChild) box.appendChild(roadWrap.firstChild);
 var stamps=[
 ["✎","建立第一筆委託",live.length>=1],
 ["🔒","款項交平台保管",custodied],
@@ -19613,6 +19788,96 @@ return '<div class="dash-income"><h4>💰 你的下一級收入預覽</h4><p>'
 +'data-dash-income-calc>'+(pv? "用我的數字試算 →" : "先用試算看看 →")
 +'</button></div>';
 }
+/* 繪師「升級之路」收益卡：後台已有進度與平均單額預覽，缺的是把升級收益
+   一次講清——還差幾單、抽成降幾%、每 NT$1,000 多留多少、四品項起價地板
+   現行 vs 下一級、金級封面資格還差幾單。口徑只讀 ARTIST_LEVELS 與目前
+   有效抽成（commissionRate，特約/身分組優惠取較低者）：有效抽成已不高於
+   下一級時誠實講升級不會再降抽成，不宣稱一定降。完成單量只用已載入真
+   資料，未載入不出假數字。純前端、不改 Supabase、不發楓葉。 */
+function dashRoadPct(v){
+var n=Math.round(Number(v)*100)/100;
+return (n%1===0)? String(n) : String(n).replace(/0+$/,"").replace(/\.$/,"");
+}
+function dashLevelRoad(completed,ratePct,opts){
+opts=opts||{};
+if(typeof completed!=="number"||!isFinite(completed)||completed<0) return null;
+var done=Math.floor(completed),lv=artistLevel({done:done});
+var rate=(typeof ratePct==="number"&&isFinite(ratePct)&&ratePct>=0&&ratePct<=100)
+? ratePct : lv.rate*100;
+var next=lv.next,nextEff=next? Math.min(rate,next.rate*100) : rate;
+var drop=Math.max(0,rate-nextEff);
+var gold=null;
+ARTIST_LEVELS.forEach(function(l){ if(l.name==="金級繪師") gold=l; });
+var labels={icon:"頭貼",chibi:"Q版",half:"半身",full:"全身"};
+var floors=["icon","chibi","half","full"].map(function(id){
+return {id:id,label:labels[id],cur:lv.floors[id],
+next:next? next.floors[id] : lv.floors[id]};
+});
+return {done:done,level:lv,next:next,toNext:lv.toNext,progress:lv.progress,
+ratePct:rate,levelRatePct:lv.rate*100,nextRatePct:next? next.rate*100 : null,
+nextEffPct:nextEff,dropPct:drop,gainPer1000:Math.round(1000*drop/100),
+floors:floors,isMax:!next,special:!!opts.special,
+goldNeed:gold? gold.need : 60,
+toGold:gold? Math.max(0,gold.need-done) : 0,
+goldEligible:gold? done>=gold.need : false};
+}
+function dashLevelRoadHtml(completed,ratePct,opts){
+try{
+opts=opts||{};
+if(opts.loaded===false)
+return '<div class="dash-road" data-dash-road="loading"><h4>🛤️ 你的升級之路</h4>'
++'<p class="dr-sub">完成單量資料開通中，載入後這裡會顯示你目前等級、還差幾單升級、'
++'升級後每 NT$1,000 多留多少，不先拿假數字充數。</p></div>';
+var r=dashLevelRoad(completed,ratePct,opts);
+if(!r) return "";
+var name=opts.name? String(opts.name).slice(0,60) : "";
+var head='<div class="dash-road" data-dash-road="1"><h4>🛤️ 你的升級之路'
++(name? "・"+escHtml(name) : "")+'</h4>'
++'<p><span class="dr-badge">'+escHtml(r.special? "特約繪師・"+r.level.name : r.level.name)
++'</span> 累計完成 <b>'+r.done+'</b> 單・目前有效抽成 <b>'
++dashRoadPct(r.ratePct)+'%</b>'
++(r.ratePct<r.levelRatePct? "（低於等級抽成 "+dashRoadPct(r.levelRatePct)+"%，取較低者）" : "")
++'</p>';
+var body="";
+if(r.isMax){
+body+='<p>你已是最高等級<b>全能好手繪師</b>（滿 '+r.level.need+' 單），抽成 '
++dashRoadPct(r.ratePct)+'% 已是最低一級；接下來每一單都在累積評價、排單口碑與店面信任。</p>'
++'<div class="dr-bar" role="progressbar" aria-valuenow="100" aria-valuemin="0" '
++'aria-valuemax="100" aria-label="升級進度，已達最高等級"><i style="width:100%"></i></div>';
+}else{
+body+='<div class="dr-bar" role="progressbar" aria-valuenow="'+r.progress
++'" aria-valuemin="0" aria-valuemax="100" aria-label="升級進度：累計 '+r.done
++' 單，距'+escHtml(r.next.name)+'還差 '+r.toNext+' 單"><i style="width:'
++r.progress+'%"></i></div>'
++'<p>再完成 <b>'+r.toNext+'</b> 單升<b>'+escHtml(r.next.name)+'</b>（滿 '
++r.next.need+' 單，目前進度 '+r.progress+'%）。';
+if(r.dropPct>0)
+body+='升級後抽成由 '+dashRoadPct(r.ratePct)+'% 降到 '
++dashRoadPct(r.nextEffPct)+'%（降 '+dashRoadPct(r.dropPct)
++' 個百分點），<span class="dr-gain">每 NT$1,000 訂單多留約 NT$'
++r.gainPer1000+'</span>（依抽成差計算，未含其他費用；實際以訂單顯示為準）。</p>';
+else
+body+='你目前的有效抽成 '+dashRoadPct(r.ratePct)
++'% 已不高於下一級的 '+dashRoadPct(r.nextRatePct)
++'%，升級不會再降抽成、每 NT$1,000 多留 NT$0；升級的收益在起價地板提高與曝光優先。</p>';
+}
+body+='<p class="dr-sub" style="margin-bottom:2px">起價地板（最低起價）'
++(r.isMax? "，目前等級" : "：現在 → 升下一級後")
++(r.special? "；特約可自訂價格，等級地板供對照，自訂價地板仍為頭貼／Q版 NT$200、半身 NT$800、全身 NT$1,000" : "")
++'</p><div class="dr-floors">'
++r.floors.map(function(f){
+return '<div class="dr-floor"><b>'+escHtml(f.label)+' '+NT(f.cur)+' 起'
++(r.isMax? "" : " → "+NT(f.next)+" 起")+'</b><span>'
++(r.isMax? "最高等級地板" : "升級後地板 +"+NT(f.next-f.cur))+'</span></div>';
+}).join("")+'</div>';
+body+=r.goldEligible
+? '<p>🏆 你已達金級以上，具備<b>每月封面繪師資格</b>。</p>'
+: '<p>🏆 距金級封面資格還差 <b>'+r.toGold+'</b> 單（滿 '+r.goldNeed
++' 單升金級繪師，金級以上具備每月封面繪師資格）。</p>';
+body+='<button type="button" class="dr-btn" data-dash-road-pricing>看各等級抽成與地板表 →</button></div>';
+return head+body;
+}catch(e){ return ""; }
+}
 /* 繪師端交稿陪跑：買家端有「委託等待陪跑」，繪師端對照補齊——
    FB 社團交稿日靠自己記、逾期才被買家追問；三筆後台概覽直接把
    進行中最快到期的單排出來（逾期最前、沒定交稿日的排後面誠實講，
@@ -19861,13 +20126,19 @@ var rate=Math.round(commissionRate({done:completed,special:!!p.is_special,perms:
 var ratingHtml=(stats && stats.review_count>0)
 ? "★ "+Number(stats.avg_rating).toFixed(1)+"（"+stats.review_count+" 則評價）"
 : "尚無評價";
+var rateExact=commissionRate({done:completed,special:!!p.is_special,perms:myPerms()})*100;
+var roadLoaded=!!((orders!==null&&orders!==undefined)
+||(stats&&typeof stats.completed_orders==="number"));
 var unlockHtml;
 if(myLv.next){
 unlockHtml='<div class="dash-bar" role="progressbar" aria-valuenow="'+myLv.progress
 +'" aria-valuemin="0" aria-valuemax="100" aria-label="升級進度"><i style="width:'+myLv.progress+'%"></i></div>'
 +'<p class="sched-line">累計完成 <b>'+completed+'</b> 單・距<b>'+myLv.next.name
-+'</b>還差 <b>'+myLv.toNext+'</b> 單（滿 '+myLv.next.need+' 單，抽成降到 '
-+Math.round(myLv.next.rate*100)+'%）</p>';
++'</b>還差 <b>'+myLv.toNext+'</b> 單（滿 '+myLv.next.need+' 單，'
++(rateExact>myLv.next.rate*100
+? "抽成降到 "+Math.round(myLv.next.rate*100)+"%"
+: "目前有效抽成 "+dashRoadPct(rateExact)+"% 已不高於下一級，升級主要提高起價地板")
++'）</p>';
 }else{
 unlockHtml='<p class="sched-line">累計完成 <b>'+completed+'</b> 單・<b>全能好手繪師</b>，已是最高等級</p>';
 }
@@ -19898,6 +20169,8 @@ box.innerHTML=dashFirstOrderHtml(orders,nick||{})
 +'<div class="d">累計收入 '+NT(incomeTotal)+'</div></div>'
 +'</div>'
 +'<div class="panel"><h3>繪師等級與起價地板</h3>'+ladderHtml+unlockHtml+dashIncomeHtml(orders,completed,rate)
++dashLevelRoadHtml(completed,rateExact,{loaded:roadLoaded,special:!!p.is_special,
+name:(currentProfile&&currentProfile.nickname)? currentProfile.nickname : ""})
 +'<div class="dash-row" style="margin-top:16px"><span class="flabel">接案狀態</span>'
 +'<div class="seg" id="dashAccepting">'
 +'<button type="button" data-accepting="open" aria-pressed="'+(!!p.accepting)+'">開放委託<small>買家可以下單</small></button>'
@@ -19930,6 +20203,8 @@ if(calc){ try{ calc.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e)
 toast(pv? "已帶入你的完成數與平均單額，改單量就能看不同接案量的實拿"
 : "已帶入你的完成數，填每單金額就能看實拿");
 });
+var roadBtn=box.querySelector("[data-dash-road-pricing]");
+if(roadBtn) roadBtn.addEventListener("click",function(){ showTab("pricing"); });
 var promoCanvas=box.querySelector("#dashPromoCanvas");
 if(promoCanvas && currentUser){
 var promoUid=currentUser.id;

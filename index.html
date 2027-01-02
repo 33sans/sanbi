@@ -547,6 +547,22 @@
     border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
   .fav-due-unknown{background:#FFF3D6;color:#6B4A00;border:1.5px solid #6B4A00;
     border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
+  /* 收藏列委託前準備徽章＋總覽：固定淺底深字深框，已備齊深綠底白字，
+     深色模式加淺色外圈（深淺防呆），對比皆 ≥4.5:1 */
+  .fav-prep{background:#FFFDF4;color:#20212E;border:2px solid #20212E;
+    border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
+  .fav-prep.ready{background:#0E5A4C;color:#FFFFFF;border-color:#0E5A4C}
+  .fav-prep-summary{background:#FFFDF4;color:#20212E;border:2px solid #20212E;
+    border-radius:var(--radius);padding:12px 14px;margin:10px 0}
+  .fav-prep-summary b{font-size:1rem}
+  .fav-prep-summary p{color:#3F4652;margin:6px 0 10px;font-size:.92rem;line-height:1.6}
+  .fav-prep-sort{min-height:48px;border:2px solid #20212E;border-radius:999px;
+    background:#FFFFFF;color:#20212E;font:inherit;font-weight:900;
+    padding:8px 16px;cursor:pointer}
+  .fav-prep-sort[aria-pressed="true"]{background:#20212E;color:#FFFFFF}
+  @media (prefers-color-scheme:dark){
+    .fav-prep,.fav-prep-summary{outline:2px solid #F2F3FA;outline-offset:1px}
+    .fav-prep-sort[aria-pressed="true"]{outline:2px solid #F2F3FA;outline-offset:1px}}
   .fav-over-toggle{min-height:48px;border:2px solid var(--ink);background:var(--paper);
     color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer;margin:6px 0}
   /* 收藏雙條件一鍵帶入卡：固定淺底島＋深色外框，深色模式加淺色外圈 */
@@ -6618,6 +6634,15 @@ scope.querySelectorAll("[data-char-shared-note]").forEach(function(b){
 b.textContent=(sel? '目前共用已選「'+sel.name+'」。' : "")
 +"在這裡按「帶入這張」或存好一張卡，會記成共用選擇，跟收藏雙條件、首頁／我的委託再委託、收藏風格雷達、店面「委託類似這張」和下單頁「加上設定卡」同一份，下次不用重選；送禮模式帶入／存卡另外算，不會改共用選擇（收禮人的角色可能不同）。";
 });
+try{
+var favStripEl=document.getElementById("favStrip");
+if(favStripEl&&!favStripEl.hidden&&favStripEl.querySelector("[data-fav-prep]")
+ &&typeof renderFavStrip==="function"&&!window.__favPrepSyncing){
+window.__favPrepSyncing=true;
+try{ renderFavStrip(); }catch(e2){}
+window.__favPrepSyncing=false;
+}
+}catch(e){}
 scope.querySelectorAll("[data-ref-shared-note]").forEach(function(b){
 var cid=b.getAttribute("data-ref-shared-note");
 b.textContent=(sel&&sel.id===cid)
@@ -6853,6 +6878,13 @@ return '<div class="fav-row" data-fav-rec-row="'+idx+'">'
 +(it.budgetFit? '<span class="fav-rec-fit">預算內</span>' : '')
 +(it.dueFit? '<span class="fav-rec-fit">'+due+' 天內趕得上</span>' : '')
 +(dueEstimateText(a)? '<span class="fav-due">'+escHtml(dueEstimateText(a))+'</span>' : '')
++(function(){
+var st=favPrepState(a,pkg,budget,due,reorderSelCard());
+return '<span class="fav-prep'+(st.ready?' ready':'')+'" data-fav-prep-rec="'
++escHtml(favKeyOf(a))+'">'
++(st.ready? '✅ 已備齊 3/3・' : '準備 '+st.n+'/3・')
++escHtml(st.parts.join("・"))+'</span>';
+})()
 +'<span class="fav-spacer"></span>'
 +worksBtn(a)+radarCommissionBtnHtml(a)+favBtnHtml(a)
 +'<button type="button" class="btn btn-small fav-rec-skip" data-fav-rec-skip="'
@@ -7000,6 +7032,40 @@ return '<section class="fav-rec home-radar" aria-label="依你的收藏風格推
 }catch(e){ homeFavRadarLast=null; return ""; }
 }
 /* 找繪師最上方的收藏清單：接單狀態一眼看完，直接看作品或委託他 */
+/* 收藏 × 委託前準備清單：店面準備卡把設定卡/預算/期限對照一位
+   繪師；收藏列直接顯示每位收藏繪師的準備度，不用逐一進店面才
+   知道誰現在就能委託。口徑與店面一致：共用設定卡（reorderPickCardId）、
+   預算上限（所選品項起價在預算內才算備好，95折名額以95折後價計、
+   公開只寫95折）、希望交稿期限（排單推估趕得上才算備好；日程未
+   載入/暫停接單誠實標示、不算備好）。預算只存這台裝置，永遠不寫
+   給繪師。「已備齊優先」排序只存這台裝置，換帳號清除。 */
+var FAV_PREP_SORT_KEY="sanbi-fav-prep-sort-v1";
+function favPrepSortOn(){
+try{ return localStorage.getItem(FAV_PREP_SORT_KEY)==="1"; }catch(e){ return false; }
+}
+function favPrepState(a,pkg,budget,due,sel){
+var n=0, parts=[];
+if(sel){ n++; parts.push("設定卡「"+sel.name+"」已選"); }
+else parts.push("設定卡未選");
+var price=displayPrice(a,pkg);
+if(!budget) parts.push("預算未設");
+else if(price<=budget){
+n++;
+var within=PACKAGES.filter(function(pk){ return displayPrice(a,pk)<=budget; }).length;
+parts.push("預算內（"+pkg.name+"起價在內，共 "+within+" 個品項在預算內）");
+}
+else parts.push("超出預算 "+NT(price-budget));
+if(!due) parts.push("希望交稿期限未設");
+else if(a.status==="closed") parts.push("暫停接單，期限先留著");
+else{
+var est=null;
+try{ est=dueEstimateFor(a); }catch(e){}
+if(!est) parts.push("日程未載入，交稿時間待確認");
+else if(est.days<=due){ n++; parts.push(due+" 天內趕得上（推估約 "+est.days+" 天）"); }
+else parts.push("推估約 "+est.days+" 天，趕不上 "+due+" 天");
+}
+return {n:n,ready:n===3&&a.status!=="closed",parts:parts};
+}
 function renderFavStrip(){
 var strip=$("favStrip"); if(!strip) return;
 if(!favIds.length){ strip.hidden=true; strip.innerHTML=""; return; }
@@ -7063,6 +7129,21 @@ dueNote=dualFit>0
 +(fastest!==null? "；"+(favBudget? "預算內" : "")+"最快的一位推估約 "+fastest+" 天後交稿，把期限放寬或預算調高再看。"
 : "；接單中繪師的日程還沒載入，無法推估，先進店面用聊天確認排單。");
 }
+var favPrepSel=reorderSelCard();
+var favPrepSort=favPrepSortOn();
+var favReadyCount=found.filter(function(a){
+return favPrepState(a,favPkg,favBudget,favDue,favPrepSel).ready; }).length;
+if(favPrepSort){
+var favPrepPartition=function(list){
+return list.map(function(a,i){
+return {a:a,i:i,st:favPrepState(a,favPkg,favBudget,favDue,favPrepSel)}; })
+.sort(function(x,y){
+return (y.st.ready-x.st.ready)||(y.st.n-x.st.n)||(x.i-y.i); })
+.map(function(x){ return x.a; });
+};
+inList=favPrepPartition(inList);
+overList=favPrepPartition(overList);
+}
 var favPickArtist=null;
 if(favBudget&&favDue){
 favPickArtist=inList.filter(function(a){
@@ -7094,6 +7175,13 @@ return est.days<=favDue
 : a.status!=="closed"&&cheapest!==null&&price>cheapest
 ? '<span class="fav-price-diff">比收藏最低高 '+NT(price-cheapest)+'</span>' : '')
 +(dueEstimateText(a)? '<span class="fav-due">'+escHtml(dueEstimateText(a))+'</span>' : '')
++(function(){
+var st=favPrepState(a,favPkg,favBudget,favDue,favPrepSel);
+return '<span class="fav-prep'+(st.ready?' ready':'')+'" data-fav-prep="'
++escHtml(favKeyOf(a))+'">'
++(st.ready? '✅ 已備齊 3/3・' : '準備 '+st.n+'/3・')
++escHtml(st.parts.join("・"))+'</span>';
+})()
 +'<span class="fav-spacer"></span>'
 +worksBtn(a)+commissionBtn(a)+favBtnHtml(a)+cmpBtnHtml(a)
 +'</div>';
@@ -7122,6 +7210,24 @@ return '<button type="button" class="fav-sort-btn" data-fav-due="'+v+'"'
 +' aria-pressed="'+(v===favDue?"true":"false")+'">'+(v? v+" 天內" : "不限")+'</button>';
 }).join("")+'</div>'
 +(dueNote? '<p class="fav-note">'+escHtml(dueNote)+'</p>' : '')
++(found.length? (function(){
+var miss=[];
+if(!favPrepSel) miss.push("角色設定卡還沒選（在雙條件卡、店面準備清單或需求小幫手選一張，七處共用同一份）");
+if(!favBudget) miss.push("預算上限還沒設（上面選一個，只存這台裝置、不會寫給繪師）");
+if(!favDue) miss.push("希望交稿期限還沒設（上面選一個，馬上對照每位排單）");
+var head=favReadyCount>0
+? "✅ 委託前準備總覽：有 "+favReadyCount+" 位收藏繪師已備齊 3/3（設定卡已選、"
+  +escHtml(favPkg.name)+"起價在預算內、期限趕得上），點「委託他」先進店面就能開始談。"
+: "委託前準備總覽：目前沒有收藏繪師同時備齊 3/3"
+  +(miss.length? "，還差："+miss.join("；")+"。"
+    : "，設定都齊了，但沒有一位同時符合預算與期限，逐列徽章有寫差在哪。");
+return '<div class="fav-prep-summary" data-fav-prep-summary><b>'+head+'</b>'
++'<p>每列徽章把設定卡、預算、希望交稿期限三件一次對照這位繪師'
++(favPrepSel? "（目前共用設定卡「"+escHtml(favPrepSel.name)+"」）" : "")
++'，跟店面「委託前準備清單」同一份設定；日程未載入或暫停接單不會假裝備齊。</p>'
++'<button type="button" class="fav-prep-sort" data-fav-prep-sort aria-pressed="'
++(favPrepSort?"true":"false")+'">已備齊優先排序：'+(favPrepSort?"開":"關")+'</button></div>';
+})() : '')
 +(favPickArtist? (function(){
 var est=dueEstimateFor(favPickArtist);
 var pickCards=favPickCards();
@@ -7205,6 +7311,16 @@ renderFavStrip();
 var again=strip.querySelector('[data-fav-due="'+v+'"]');
 if(again) again.focus();
 });
+});
+var prepSortBtn=strip.querySelector("[data-fav-prep-sort]");
+if(prepSortBtn) prepSortBtn.addEventListener("click",function(){
+try{
+if(favPrepSortOn()) localStorage.removeItem(FAV_PREP_SORT_KEY);
+else localStorage.setItem(FAV_PREP_SORT_KEY,"1");
+}catch(e){}
+renderFavStrip();
+var again=strip.querySelector("[data-fav-prep-sort]");
+if(again) try{ again.focus(); }catch(e){}
 });
 var overToggle=strip.querySelector("[data-fav-over-toggle]");
 if(overToggle) overToggle.addEventListener("click",function(){
@@ -14824,6 +14940,7 @@ kill.push("sanbi-announce-remind-v1");
 kill.push("sanbi-announce-slot-remind-v1");
 kill.push("sanbi-announce-reopen-remind-v1");
 kill.push("sanbi-focus-month-goal-v1");
+kill.push("sanbi-fav-prep-sort-v1");
 try{ announceJustExtended=null; }catch(e){}
 giftPendingPlan=null;
 giftPendingFestival=null;

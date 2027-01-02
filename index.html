@@ -1020,6 +1020,21 @@
     background:#FFFFFF;color:#20212E;font:inherit;font-weight:900;padding:8px 16px;cursor:pointer}
   .newyear-pick button[aria-pressed="true"]{background:#20212E;color:#FFFFFF}
   @media (max-width:600px){.newyear-cells{grid-template-columns:1fr}}
+  /* 本月專注目標：固定淺底島＋深色外框（深淺防呆），深色模式加淺色外圈；
+     主字 #20212E/#FFFDF4、次字 #3F4652、選中白字/#20212E、取消 #5B3A00/#FFF3D6 */
+  .month-goal{background:#FFFDF4;color:#20212E;border:2px solid #20212E;
+    border-radius:12px;padding:10px 12px;margin-top:8px}
+  @media (prefers-color-scheme:dark){.month-goal{box-shadow:0 0 0 2px #F2F3FA}}
+  .month-goal p{color:#20212E;margin:0 0 6px;line-height:1.6}
+  .month-goal .month-goal-sub{color:#3F4652;font-size:.9rem;font-weight:700}
+  .month-goal-bar{height:14px;border:2px solid #20212E;border-radius:999px;
+    background:#FFFFFF;overflow:hidden;margin:6px 0}
+  .month-goal-bar i{display:block;height:100%;background:#0E5A4C}
+  .month-goal-pick{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .month-goal-pick button{min-height:48px;border:2px solid #20212E;border-radius:999px;
+    background:#FFFFFF;color:#20212E;font:inherit;font-weight:900;padding:8px 16px;cursor:pointer}
+  .month-goal-pick button[aria-pressed="true"]{background:#20212E;color:#FFFFFF}
+  .month-goal-pick button.month-goal-cancel{background:#FFF3D6;color:#5B3A00}
   @media (max-width:600px){.req-grid{grid-template-columns:1fr}.req-help{padding:10px 10px 0}.gift-fields{grid-template-columns:1fr}}
   .chat-attach-preview{display:flex;align-items:center;gap:12px;padding:12px 16px 0;background:var(--paper)}
   .chat-attach-preview img{width:56px;height:56px;object-fit:cover;border-radius:10px;
@@ -3269,6 +3284,34 @@
 @media (prefers-color-scheme:dark){
 .wd-card-pick .apage-choice[aria-pressed="true"],
 .wall-card-pick .apage-choice[aria-pressed="true"]{outline:2px solid #FFF8EA;outline-offset:1px}}
+/* 店面委託前準備清單：固定淺底島＋深色外框（深淺防呆），
+   深色模式加淺色外圈；主字 #20212E/#FFFDF4、次字 #3F4652、
+   chip 白底深字/選中深底白字、預算內 #0E5A4C 白字、
+   超出/未設定 #5B3A00/#FFF3D6，全部 ≥4.5:1 */
+.prep-card{background:#FFFDF4;color:#20212E;border:2px solid #20212E;
+  border-radius:12px;padding:12px 14px;margin-top:14px}
+@media (prefers-color-scheme:dark){.prep-card{outline:2px solid #F2F3FA;outline-offset:2px}}
+.prep-card h3{margin:0 0 6px;color:#20212E}
+.prep-card p{color:#20212E;line-height:1.65;margin:0 0 8px;font-weight:700}
+.prep-card .prep-sub{color:#3F4652;font-size:.92rem}
+.prep-row{border-top:2px solid #20212E;padding:10px 0 2px;margin-top:8px}
+.prep-row h4{margin:0 0 6px;color:#20212E}
+.prep-chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.prep-chips button{min-height:48px;border:2px solid #20212E;border-radius:999px;
+  background:#FFFFFF;color:#20212E;font:inherit;font-weight:900;padding:8px 16px;cursor:pointer}
+.prep-chips button[aria-pressed="true"]{background:#20212E;color:#FFFFFF}
+@media (prefers-color-scheme:dark){.prep-chips button[aria-pressed="true"]{outline:2px solid #F2F3FA;outline-offset:1px}}
+.prep-pkgs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.prep-pkg{border:2px solid #20212E;border-radius:10px;background:#FFFFFF;
+  color:#20212E;padding:8px 12px;font-weight:800;line-height:1.5}
+.prep-fit{display:inline-block;border:2px solid #0E5A4C;border-radius:999px;
+  background:#0E5A4C;color:#FFFFFF;padding:2px 10px;font-weight:900}
+.prep-over{display:inline-block;border:2px solid #5B3A00;border-radius:999px;
+  background:#FFF3D6;color:#5B3A00;padding:2px 10px;font-weight:900}
+.prep-bring{min-height:48px;border:2px solid #20212E;border-radius:999px;
+  background:#20212E;color:#FFFDF4;font:inherit;font-weight:900;
+  padding:10px 20px;cursor:pointer;margin-top:8px}
+.prep-bring[disabled]{background:#FFF3D6;color:#5B3A00;cursor:not-allowed}
 .apage-preview{border:2px dashed var(--line);border-radius:14px;padding:12px;margin-top:14px}
 .thumb-edit{display:grid;gap:6px;margin-top:8px}
 .thumb-edit input,.thumb-edit textarea{width:100%}
@@ -6525,6 +6568,11 @@ b.textContent=txt;
 var nm=b.getAttribute("data-radar-name");
 if(nm) b.setAttribute("aria-label",txt+"："+nm);
 });
+scope.querySelectorAll("[data-prep-card]").forEach(function(b){
+var pcid=b.getAttribute("data-prep-card");
+b.setAttribute("aria-pressed",
+((sel&&pcid===sel.id)||(!sel&&!pcid))? "true" : "false");
+});
 scope.querySelectorAll("[data-wd-card],[data-wall-card]").forEach(function(b){
 var cid=b.getAttribute("data-wd-card");
 if(cid===null) cid=b.getAttribute("data-wall-card");
@@ -7830,6 +7878,7 @@ return '<p>'+escHtml(d.year+" 年 "+d.month+" 月結算完成，本月節奏「"
 +rows.map(function(r){ return '<li><span>'+escHtml(r[0])+'</span><b>'
 +escHtml(r[1])+'</b></li>'; }).join("")
 +'</ul><p>'+escHtml(focusMonthSettleNext(d))+'</p>'
++focusMonthGoalHtml(focusMonthGoalData(new Date()))
 +'<div class="home-priority-foot">'
 +'<button type="button" class="btn btn-blue btn-small" data-focus-month-share="1">分享結算圖</button>'
 +'<button type="button" class="btn btn-blue btn-small" data-focus-month-image="1">下載結算圖</button>'
@@ -7843,6 +7892,130 @@ function focusMonthSettleDismiss(key){
 if(!/^\d{4}-\d{2}$/.test(String(key||""))) return;
 try{ localStorage.setItem(FOCUS_MONTH_SETTLE_KEY,String(key)); }catch(e){}
 renderHomeReturn();
+}
+/* ---------- 本月專注目標（結算之後的下一步） ----------
+   月結算看完就沒了，人就散了：結算卡順手一鍵定下本月目標
+   （依上月總分鐘給維持/挑戰/衝刺檔位，沒上月紀錄給固定檔位，
+   不假裝有結算），首頁今日專注卡每天顯示進度與誠實節奏推估，
+   把人帶進新一個月。FB 社團沒有專注陪伴，更沒有月目標。
+   純本機、純紀念、不發楓葉，楓葉規則不變；目標附月份鍵，
+   跨月自動失效提示重設，可改可取消，壞存檔退回未設定，
+   換帳號清除（reqHelperAccountChange）。 */
+var FOCUS_MONTH_GOAL_KEY="sanbi-focus-month-goal-v1";
+function focusMonthGoalKeyOf(dt){
+return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0");
+}
+function focusMonthGoalTiers(prevTotal){
+if(prevTotal>0){
+var r=function(n){ return Math.max(100,Math.round(n/50)*50); };
+var a=r(prevTotal),b=Math.max(a+50,r(prevTotal*1.25)),
+c=Math.max(b+50,r(prevTotal*1.5));
+return [{label:"維持",minutes:a},{label:"挑戰",minutes:b},
+{label:"衝刺",minutes:c}];
+}
+return [{label:"起步",minutes:300},{label:"穩定",minutes:600},
+{label:"衝刺",minutes:900}];
+}
+function focusMonthGoalData(now){
+now=(now&&typeof now.getFullYear==="function"&&isFinite(now))
+? new Date(now.getTime()) : new Date();
+var days={};
+try{
+var raw=JSON.parse(localStorage.getItem("sanbi-lofi-stats-v1")||"{}");
+if(raw&&typeof raw==="object"&&raw.days&&typeof raw.days==="object"){
+Object.keys(raw.days).forEach(function(k){
+var n=Number(raw.days[k]);
+if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&isFinite(n)&&n>0) days[k]=Math.floor(n);
+});}
+}catch(e){}
+var cur=focusMonthStats(days,50,now.getFullYear(),now.getMonth());
+var prevD=new Date(now.getFullYear(),now.getMonth()-1,1);
+var prev=focusMonthStats(days,50,prevD.getFullYear(),prevD.getMonth());
+var key=focusMonthGoalKeyOf(now),goal=0,expired=0;
+try{
+var g=JSON.parse(localStorage.getItem(FOCUS_MONTH_GOAL_KEY)||"null");
+if(g&&typeof g==="object"&&/^\d{4}-\d{2}$/.test(String(g.month||""))){
+var gm=Math.floor(Number(g.minutes));
+if(isFinite(gm)&&gm>=100&&gm<=5000){
+if(g.month===key) goal=gm;
+else if(g.month<key) expired=gm;
+}}
+}catch(e){}
+var daysInMonth=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+var dayOfMonth=now.getDate();
+var remain=goal>0? Math.max(0,goal-cur.total) : 0;
+return {key:key,year:now.getFullYear(),month:now.getMonth()+1,
+goal:goal,expired:expired,total:cur.total,active:cur.active,
+prevTotal:prev.total,tiers:focusMonthGoalTiers(prev.total),
+pct:goal>0? Math.min(100,Math.floor(cur.total/goal*100)) : 0,
+remain:remain,achieved:goal>0&&cur.total>=goal,
+daysInMonth:daysInMonth,dayOfMonth:dayOfMonth,
+daysLeft:daysInMonth-dayOfMonth+1,
+projected:cur.total>0? Math.round(cur.total/dayOfMonth*daysInMonth) : 0,
+perDay:remain>0? Math.ceil(remain/(daysInMonth-dayOfMonth+1)) : 0};
+}
+function focusMonthGoalSet(minutes){
+var n=Math.floor(Number(minutes));
+if(!isFinite(n)||n<100||n>5000) return false;
+var now=new Date();
+try{ localStorage.setItem(FOCUS_MONTH_GOAL_KEY,
+JSON.stringify({month:focusMonthGoalKeyOf(now),minutes:n})); }
+catch(e){ return false; }
+renderHomeReturn();
+toast("定好了："+(now.getMonth()+1)+" 月專注目標 "+n
++" 分鐘，首頁每天幫你看進度");
+return true;
+}
+function focusMonthGoalClear(){
+try{ localStorage.removeItem(FOCUS_MONTH_GOAL_KEY); }catch(e){}
+renderHomeReturn();
+toast("本月專注目標已取消，想定再選一個就好");
+}
+function focusMonthGoalPickHtml(d){
+var opts=d.tiers.slice();
+if(d.goal>0&&!opts.some(function(t){ return t.minutes===d.goal; }))
+opts.push({label:"目前",minutes:d.goal});
+return '<div class="month-goal-pick" role="group" aria-label="'
++d.month+' 月專注目標分鐘數">'
++opts.map(function(t){
+return '<button type="button" data-month-goal="'+t.minutes
++'" aria-pressed="'+(d.goal===t.minutes?"true":"false")+'">'
++escHtml(t.label)+" "+t.minutes+" 分鐘</button>";
+}).join("")
++(d.goal>0? '<button type="button" class="month-goal-cancel" '
++'data-month-goal-clear="1">取消目標</button>' : "")
++'</div>';
+}
+function focusMonthGoalHtml(d){
+var head,sub="";
+if(d.achieved){
+head="🎉 "+d.month+" 月專注目標達成：已專注 "+d.total+"／"+d.goal
++" 分鐘（"+d.pct+"%）。這個月填滿了，純紀念、不發楓葉；"
++"想挑戰更高可以直接改選。";
+}else if(d.goal>0){
+head=d.month+" 月專注目標：已專注 "+d.total+"／"+d.goal+" 分鐘（"
++d.pct+"%），還差 "+d.remain+" 分鐘。";
+if(d.total<=0) sub="還沒開始，今天坐下來填第一格，節奏就跑起來了。";
+else if(d.projected>=d.goal) sub="照目前節奏，月底約 "+d.projected
++" 分鐘，有機會達成；剩 "+d.daysLeft+" 天（含今天），平均每天約 "
++d.perDay+" 分鐘就夠。";
+else sub="照目前節奏，月底約 "+d.projected+" 分鐘，還差一點；剩 "
++d.daysLeft+" 天（含今天），平均每天約 "+d.perDay+" 分鐘就追得上。";
+}else if(d.expired>0){
+head="上個月的專注目標（"+d.expired+" 分鐘）已經結束，選一個 "
++d.month+" 月的新目標，把這個月接著填。";
+}else{
+head="定一個 "+d.month+" 月專注目標，首頁每天幫你看進度與節奏。";
+sub=d.prevTotal>0? "檔位依上月專注 "+d.prevTotal
++" 分鐘給建議，選了隨時可改、可取消。"
+: "還沒有上月紀錄，先從固定檔位開始，選了隨時可改、可取消。";
+}
+return '<div class="month-goal"><p>'+escHtml(head)+'</p>'
++(sub? '<p class="month-goal-sub">'+escHtml(sub)+'</p>' : "")
++(d.goal>0? '<div class="month-goal-bar" role="progressbar" aria-label="'
++d.month+' 月專注目標進度" aria-valuemin="0" aria-valuemax="100" '
++'aria-valuenow="'+d.pct+'"><i style="width:'+d.pct+'%"></i></div>' : "")
++focusMonthGoalPickHtml(d)+'</div>';
 }
 /* ---------- 跨年專注約定（12/26–1/7） ----------
    年底最容易斷掉的就是連續紀錄：12/31 的最後一格、1/1 的第一格
@@ -9301,14 +9474,18 @@ try{ fmData=focusMonthSettleData(new Date()); }catch(e){}
 if(fmData) cards.push({h:"📅 "+fmData.month+" 月專注月結算",
 html:focusMonthSettleHtml(fmData),cls:"year-review"});
 var pct=Math.min(100,Math.floor(focus.today/focus.goal*100));
+var mgData=null;
+try{ mgData=focusMonthGoalData(new Date()); }catch(e){}
 cards.push({h:"今日專注",
-p:(focus.today>=focus.goal
+html:'<p>'+escHtml((focus.today>=focus.goal
 ? "今日目標 "+focus.goal+" 分鐘已達成（"+focus.today+" 分）・連續 "+focus.streak+" 天。明天再來把連續接下去。"
 : "今日已專注 "+focus.today+"／"+focus.goal+" 分鐘，還差 "+(focus.goal-focus.today)
 +" 分鐘達標・連續 "+focus.streak+" 天。坐下來聽 lofi，滿 60 分鐘得 1 片楓葉。")
 +(focus.has? "本週挑戰完成 "+focus.weekDone+"／3（本週 "+focus.weekTotal+"／"+focus.weekTarget+" 分）。" : "")
-+(focus.has? "本月專注 "+focus.monthTotal+" 分・"+focus.monthActive+" 天有專注・"+focus.monthGoalDays+" 天達標，去專注小鎮看月曆把這個月填滿。" : ""),
-bar:pct,btn:"去專注小鎮",go:"focus"});
++(focus.has? "本月專注 "+focus.monthTotal+" 分・"+focus.monthActive+" 天有專注・"+focus.monthGoalDays+" 天達標，去專注小鎮看月曆把這個月填滿。" : ""))+'</p>'
++'<div class="home-return-bar" role="progressbar" aria-label="今日專注目標進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div>'
++(mgData? focusMonthGoalHtml(mgData) : "")
++'<div class="home-priority-foot"><button type="button" class="btn btn-blue btn-small" data-home-go="focus">去專注小鎮</button></div>'});
 grid.innerHTML=cards.map(function(card){
 if(card.html) return '<div class="home-return-card'+(card.cls? " "+escHtml(card.cls) : "")+'"><h3>'+escHtml(card.h)+'</h3>'+card.html+'</div>';
 return '<div class="home-return-card"><h3>'+escHtml(card.h)+'</h3><p>'
@@ -9626,6 +9803,22 @@ var data=null;
 try{ data=newYearPledgeData(new Date()); }catch(e){}
 if(!data){ toast("跨年約定目前不在活動期間"); return; }
 copyShareText(newYearPledgeText(data),"邀請文案已複製，貼給想一起跨年專注的人");
+});
+});
+grid.querySelectorAll("[data-month-goal]").forEach(function(b){
+b.addEventListener("click",function(){
+var v=b.getAttribute("data-month-goal");
+if(focusMonthGoalSet(v)){
+var again=grid.querySelector('[data-month-goal="'+v+'"]');
+if(again) again.focus();
+}
+});
+});
+grid.querySelectorAll("[data-month-goal-clear]").forEach(function(b){
+b.addEventListener("click",function(){
+focusMonthGoalClear();
+var again=grid.querySelector("[data-month-goal]");
+if(again) again.focus();
 });
 });
 grid.querySelectorAll("[data-passport-copy]").forEach(function(b){
@@ -11246,6 +11439,7 @@ function openArtistPage(a,opts){
  try{
   if(opts.favPick&&opts.favPick.artistKey===favKeyOf(a)) favPendingPick=opts.favPick;
   else if(favPendingPick&&favPendingPick.artistKey!==favKeyOf(a)) favPendingPick=null;
+  if(typeof prepPending!=="undefined"&&prepPending&&prepPending.artistKey!==favKeyOf(a)) prepPending=null;
  }catch(e){}
  pageAlbums=null; pageReviews=null; pageReviewState="ok"; pageFlatWorks=[];
  var seq=++pageSeq;
@@ -11497,6 +11691,209 @@ return '<section class="apage-card apage-frame-'+s.frame+' apage-share-card">'
 +'<button type="button" class="btn btn-ink" data-store-share="native">分享…</button>'
 +'</div></section>';
 }
+
+/* ---------- 店面委託前準備清單（買家私人準備卡） ----------
+   FB 社團委託前要自己記：角色設定貼過沒、預算夠不夠、排單趕不
+   趕得上，全靠私訊逐項問。三筆把三件已有的強項在店面一次對照
+   這位繪師：共用角色設定卡（reorderPickCardId，與收藏/再委託/
+   雷達/委託類似這張/下單頁/需求小幫手同一份）、收藏頁的預算
+   上限（sanbi-fav-budget-v1，對照各品項起價，95折名額以95折
+   後價計、公開只寫95折）、希望交稿期限（sanbi-fav-due-v1，
+   對照 dueEstimateFor 排單推估）。預算與期限可在店面直接調整、
+   寫回同一把 key，回收藏頁同步；預算只存這台裝置，永遠不寫給
+   繪師。一鍵把準備帶進聊天草稿（設定卡＋希望交稿期限），不自
+   動送出；暫停接單誠實標示、不給帶入。未設定就講未設定，不假
+   裝備齊；三項都設定才顯示已備齊。 */
+var prepPending=null;
+function prepOwner(a){
+ return !!(a&&a.real&&typeof currentUser!=="undefined"&&currentUser&&currentUser.id===a.userId);
+}
+function prepCardHtml(a){
+ if(prepOwner(a))
+  return '<section class="prep-card" data-prep-card-box><h3>委託前準備清單（買家看到的）</h3>'
+   +'<p class="prep-sub">這是你的店面預覽：買家在這裡會看到一張私人準備卡，對照他的角色設定卡、預算與希望交稿期限和你的起價/排單；預算只存在買家裝置，不會給你看。</p></section>';
+ var sel=(typeof reorderSelCard==="function")? reorderSelCard() : null;
+ var cards=(typeof favPickCards==="function")? favPickCards() : [];
+ var budget=(typeof favBudgetCap==="function")? favBudgetCap() : 0;
+ var due=(typeof favDueLimit==="function")? favDueLimit() : 0;
+ var closed=a.status==="closed";
+ var est=null;
+ if(!closed){ try{ est=dueEstimateFor(a); }catch(e){} }
+ var missing=[];
+ if(!sel) missing.push("角色設定卡");
+ if(!budget) missing.push("預算上限");
+ if(!due) missing.push("希望交稿期限");
+ var ready=3-missing.length;
+ var head=ready===3
+  ? "✅ 已備齊 3/3：設定卡、預算、希望交稿期限都設定好了，對照結果在下面，帶進聊天就能開始談。"
+  : "已準備 "+ready+"/3，還差："+missing.join("、")+"（未設定）。在這裡直接設定就好，不用先跑去收藏頁。";
+ var cardRow='<div class="prep-row"><h4>1. 角色設定卡</h4>'
+  +(sel
+    ? '<p>已選「'+escHtml(sel.name)+'」，跟收藏雙條件、首頁/我的委託再委託、收藏風格雷達、委託類似這張、下單頁和需求小幫手共用同一份選擇；送禮/節日另外選。</p>'
+    : '<p>未設定：還沒選設定卡。'+(cards.length? "選一張，委託時連角色與外觀一起帶，不用重打。" : "還沒有設定卡？進下單頁在需求小幫手存一張，下次委託誰都能一鍵帶。")+'</p>')
+  +(cards.length
+    ? '<div class="prep-chips" role="group" aria-label="委託前準備選角色設定卡">'
+      +'<button type="button" data-prep-card="" aria-pressed="'+(!sel)+'">不用設定卡</button>'
+      +cards.map(function(c){
+        return '<button type="button" data-prep-card="'+escHtml(c.id)+'" aria-pressed="'
+         +(sel&&c.id===sel.id)+'">設定卡「'+escHtml(c.name)+'」</button>';
+       }).join("")+'</div>'
+    : "")
+  +'</div>';
+ var within=0, cheapest=null;
+ var pkgHtml=PACKAGES.map(function(pk){
+  var price=displayPrice(a,pk);
+  if(cheapest===null||price<cheapest) cheapest=price;
+  var fit=budget&&price<=budget;
+  if(fit) within++;
+  return '<span class="prep-pkg">'+escHtml(pk.name)+' '+NT(price)+' 起'
+   +(a.subsidy95?'（95折後）':"")
+   +(budget
+     ? (fit? ' <span class="prep-fit">✓ 預算內</span>'
+           : ' <span class="prep-over">超出預算 '+NT(price-budget)+'</span>')
+     : "")
+   +'</span>';
+ }).join("");
+ var budgetRow='<div class="prep-row"><h4>2. 預算上限（只存這台裝置，不會寫給繪師）</h4>'
+  +(budget
+    ? '<p>你的預算上限 '+NT(budget)+'，對照這位繪師各品項起價'+(a.subsidy95?"（95折後）":"")
+      +'：'+(within? "有 "+within+" 個品項在預算內。" : "目前沒有品項在預算內，最便宜起價 "+NT(cheapest)+"。")
+      +'這裡改了，收藏頁的預算也同步。</p>'
+    : '<p>未設定：選一個預算上限，馬上看這位繪師哪些品項在預算內；跟收藏頁共用同一份設定。</p>')
+  +'<div class="prep-chips" role="group" aria-label="委託前準備預算上限">'
+  +FAV_BUDGETS.map(function(v){
+    return '<button type="button" data-prep-budget="'+v+'" aria-pressed="'
+     +(v===budget)+'">'+(v? NT(v) : "不限")+'</button>';
+   }).join("")+'</div>'
+  +'<div class="prep-pkgs">'+pkgHtml+'</div></div>';
+ var dueTxt;
+ if(!due) dueTxt="未設定：選一個希望交稿期限，馬上對照這位繪師的排單推估趕不趕得上；跟收藏頁共用同一份設定。";
+ else if(closed) dueTxt="你希望 "+due+" 天內交稿；這位繪師暫停接單中，先記著，重新開放再對照排單。";
+ else if(!est) dueTxt="你希望 "+due+" 天內交稿；這位繪師的日程未載入，交稿時間待確認，先在聊天室問清楚再下單。";
+ else if(est.days<=due) dueTxt="你希望 "+due+" 天內交稿；依排單推估約 "+est.days+" 天（預計 "+dueDateText(est)+" 交稿），趕得上。";
+ else dueTxt="你希望 "+due+" 天內交稿；依排單推估約 "+est.days+" 天（預計 "+dueDateText(est)+" 交稿），趕不上這個期限，要嘛放寬期限、要嘛先聊天確認。";
+ var dueRow='<div class="prep-row"><h4>3. 希望交稿期限</h4><p>'+escHtml(dueTxt)+'</p>'
+  +'<div class="prep-chips" role="group" aria-label="委託前準備希望交稿期限">'
+  +FAV_DUES.map(function(v){
+    return '<button type="button" data-prep-due="'+v+'" aria-pressed="'
+     +(v===due)+'">'+(v? v+" 天內" : "不限")+'</button>';
+   }).join("")+'</div></div>';
+ var bring=closed
+  ? '<button type="button" class="prep-bring" data-prep-bring disabled>暫停接單中，不能帶入聊天</button>'
+    +'<p class="prep-sub">這位繪師暫停接單，準備先留著，重新開放就能一鍵帶入；也可以先收藏或設開單提醒。</p>'
+  : '<button type="button" class="prep-bring" data-prep-bring>把準備帶進聊天</button>'
+    +'<p class="prep-sub">帶入的是設定卡內容與希望交稿期限（有設定才帶），預算不會寫給繪師；只填草稿、不會自動送出，檢查改好再自己送出。'
+    +(a.real? "" : "這是示範繪師，草稿只留在這個頁面，不會真的送出。")+'</p>';
+ return '<section class="prep-card" data-prep-card-box aria-label="委託前準備清單">'
+  +'<h3>委託前準備清單'+(a.real?"":"（示範繪師）")+'</h3>'
+  +'<p data-prep-status>'+escHtml(head)+'</p>'
+  +cardRow+budgetRow+dueRow+bring+'</section>';
+}
+function prepRefresh(box,focusSel){
+ renderArtistPage();
+ var again=box&&box.ownerDocument? box.ownerDocument.querySelector(focusSel) : null;
+ if(again) try{ again.focus({preventScroll:true}); }catch(e){}
+}
+function applyPrepDraft(a,pick){
+ var card=pick.cardId? refWorkCardById(pick.cardId) : null;
+ var h=(typeof reqHelpers!=="undefined")? reqHelpers.chat : null;
+ var cardNote="";
+ if(pick.cardId&&!card) cardNote="（設定卡已不在這台裝置，沒有帶入）";
+ if(h&&card){
+  var clash=(h.inputs.look.value.trim()&&h.inputs.look.value.trim()!==card.look)
+   ||(h.inputs.ref.value.trim()&&h.inputs.ref.value.trim()!==card.ref)
+   ||(h.inputs.avoid.value.trim()&&h.inputs.avoid.value.trim()!==card.avoid);
+  if(clash) cardNote="（設定卡「"+card.name+"」沒有覆蓋你已填的內容，可在需求小幫手手動帶入）";
+  else{
+   h.inputs.look.value=card.look; h.inputs.ref.value=card.ref;
+   h.inputs.avoid.value=card.avoid;
+   if(h.charName) h.charName.value=card.name;
+  }
+ }
+ var dateStr=pick.days? favPickDateStr(pick.days) : "";
+ if(h&&pick.days){
+  h.deadline.value="有特定日期（寫在其他補充）";
+  var line="希望交稿日期："+dateStr+" 前（我希望 "+pick.days+" 天內；實際排單再麻煩你確認能不能趕上）";
+  var extra=h.inputs.extra;
+  if(extra.value.indexOf(dateStr)<0
+   &&(extra.value? extra.value.length+1 : 0)+line.length<=600)
+   extra.value=extra.value? extra.value+"\n"+line : line;
+ }
+ if(h){ try{ reqSave("chat"); reqRefresh("chat"); }catch(e){} }
+ var lines=["你好，我想委託你，先把我的準備帶過來："];
+ if(card) lines=lines.concat(refWorkCardLines(card));
+ if(pick.days) lines.push("・希望交稿日期："+dateStr+" 前（我希望 "+pick.days+" 天內，實際排單再麻煩你確認能不能趕上）");
+ lines.push("再麻煩你確認這樣能不能畫、最終金額與排單時間，謝謝！");
+ var text=lines.join("\n");
+ var input=$("chatInput");
+ var marker=card? "我的角色設定卡「"+card.name+"」" : dateStr;
+ if(input&&marker&&input.value.indexOf(marker)<0){
+  var next=input.value.trim()? input.value.replace(/\s+$/,"")+"\n\n"+text : text;
+  if(next.length>2000){ toast("準備草稿會超過聊天框 2000 字，先縮短草稿再帶入"); return false; }
+  input.value=next;
+  try{ autoGrowChat(); }catch(e){}
+ }
+ toast("已把準備帶進聊天草稿"
+  +(card? "＋設定卡「"+card.name+"」" : "")
+  +(pick.days? "＋希望交稿日期 "+dateStr : "")
+  +cardNote+"（預算沒有寫給繪師），檢查改好再自己送出");
+ return true;
+}
+function prepBring(a){
+ if(!a) return;
+ if(a.status==="closed"){ toast("這位繪師暫停接單中，準備先留著，重新開放再帶入聊天"); return; }
+ if(prepOwner(a)) return;
+ var sel=(typeof reorderSelCard==="function")? reorderSelCard() : null;
+ var due=(typeof favDueLimit==="function")? favDueLimit() : 0;
+ if(!sel&&!due){ toast("先在準備清單選一張設定卡或設定希望交稿期限，再帶進聊天"); return; }
+ var pick={artistKey:favKeyOf(a),cardId:sel? sel.id : null,days:due};
+ var uid=(typeof currentUser!=="undefined"&&currentUser)? currentUser.id : null;
+ goOrderFromPage(a,pagePendingPkg);
+ if(a.real&&!uid){
+  prepPending=pick;
+  toast("先登入，登入後準備草稿會自動帶進聊天框，不用重點");
+  return;
+ }
+ applyPrepDraft(a,pick);
+ var input=$("chatInput");
+ if(input&&$("chatForm")&&!$("chatForm").hidden) input.focus({preventScroll:true});
+}
+function bindPrepCard(box,a){
+ var wrap=box.querySelector("[data-prep-card-box]");
+ if(!wrap) return;
+ wrap.querySelectorAll("[data-prep-card]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   reorderPickCardId=btn.getAttribute("data-prep-card")||null;
+   if(typeof reorderSyncPickUi==="function") reorderSyncPickUi(document);
+   prepRefresh(box,'[data-prep-card="'+(reorderPickCardId||"")+'"]');
+  });
+ });
+ wrap.querySelectorAll("[data-prep-budget]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   var v=btn.getAttribute("data-prep-budget");
+   try{
+    if(v==="0") localStorage.removeItem(FAV_BUDGET_KEY);
+    else localStorage.setItem(FAV_BUDGET_KEY,v);
+   }catch(e){}
+   try{ if(typeof renderFavStrip==="function") renderFavStrip(); }catch(e){}
+   prepRefresh(box,'[data-prep-budget="'+v+'"]');
+  });
+ });
+ wrap.querySelectorAll("[data-prep-due]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+   var v=btn.getAttribute("data-prep-due");
+   try{
+    if(v==="0") localStorage.removeItem(FAV_DUE_KEY);
+    else localStorage.setItem(FAV_DUE_KEY,v);
+   }catch(e){}
+   try{ if(typeof renderFavStrip==="function") renderFavStrip(); }catch(e){}
+   prepRefresh(box,'[data-prep-due="'+v+'"]');
+  });
+ });
+ var bring=wrap.querySelector("[data-prep-bring]");
+ if(bring&&!bring.disabled) bring.addEventListener("click",function(){ prepBring(a); });
+}
+
 function renderArtistPage(){
  var box=$("artistPageBody"); if(!box||!pageArtist) return;
  var a=pageArtist, s=pageSettingsFor(a);
@@ -11558,6 +11955,7 @@ function renderArtistPage(){
   +'<div class="apage-price-grid">'+priceCards+'</div>'
   +'<p class="note">最終金額在下單頁一次顯示；委託款先全額交平台保管，確認交稿後才撥款。'
   +(a.subsidy95?"標示 95 折的價格已套折扣，繪師收入不打折。":"")+'</p></section>'
+  +prepCardHtml(a)
   +worksHtml
   +storeShareCardHtml(a,s)
   +'<section class="apage-card apage-frame-'+s.frame+'">'
@@ -11589,6 +11987,7 @@ function bindArtistPage(box,a){
   });
  });
  bindFav(box,a);
+ try{ bindPrepCard(box,a); }catch(e){}
  try{ bindCmp(box,a); }catch(e){}
  box.querySelectorAll("[data-watch]").forEach(function(btn){
   btn.addEventListener("click",function(){ toggleWatchArtist(a); });
@@ -14103,6 +14502,14 @@ if(rcard && typeof giftPickCardApply==="function")
 giftPickCardApply("chat",rcard,rnote);
 }
 }
+if(typeof prepPending!=="undefined"&&prepPending){
+var ppA=curArtist();
+if(ppA && favKeyOf(ppA)===prepPending.artistKey
+ && typeof currentUser!=="undefined"&&currentUser){
+var ppPick=prepPending; prepPending=null;
+applyPrepDraft(ppA,ppPick);
+}
+}
 if(typeof favPendingPick!=="undefined"&&favPendingPick){
 var pa=curArtist();
 if(pa && favKeyOf(pa)===favPendingPick.artistKey){
@@ -14416,10 +14823,11 @@ kill.push("sanbi-opening-announce-v1");
 kill.push("sanbi-announce-remind-v1");
 kill.push("sanbi-announce-slot-remind-v1");
 kill.push("sanbi-announce-reopen-remind-v1");
+kill.push("sanbi-focus-month-goal-v1");
 try{ announceJustExtended=null; }catch(e){}
 giftPendingPlan=null;
 giftPendingFestival=null;
-try{ favPendingPick=null; favPickPlanId=null; giftPickCardId=null; festivalPickCardId=null; reorderPickCardId=null; reorderPendingCard=null; }catch(e){}
+try{ favPendingPick=null; favPickPlanId=null; giftPickCardId=null; festivalPickCardId=null; reorderPickCardId=null; reorderPendingCard=null; prepPending=null; }catch(e){}
 kill.forEach(function(k){ localStorage.removeItem(k); });
 }catch(e){}
 Object.keys(reqHelpers).forEach(function(prefix){

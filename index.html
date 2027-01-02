@@ -1077,6 +1077,12 @@
   .festival-ics-btn{background:var(--paper);color:var(--ink);border:2px solid var(--ink)}
   .festival-ics-btn:hover{border-color:var(--blue);color:var(--blue)}
   .festival-saved{color:var(--ink);font-weight:700;font-size:.9rem;line-height:1.6;margin:8px 0 0}
+  .festival-save-row .festival-prep-btn{background:#FFFFFF;color:#1D2A4A;border:2px solid #1D2A4A}
+  .festival-prep-on{display:inline-flex;align-items:center;min-height:48px;padding:8px 14px;
+    border-radius:999px;background:#EAF7EF;color:#0E5A4C;border:2px solid #0E5A4C;
+    font-weight:800;font-size:.9rem;line-height:1.5}
+  @media (prefers-color-scheme:dark){
+    .festival-save-row .festival-prep-btn,.festival-prep-on{box-shadow:0 0 0 2px #F2F3FA}}
   /* 跨年專注約定：固定淺底島＋深色外框，深字對比 15:1 以上（深淺防呆） */
   .newyear-pledge{background:#FFFDF4;color:#20212E;border:2px solid #20212E;
     border-radius:12px;padding:10px 12px;margin-top:8px}
@@ -8855,11 +8861,65 @@ return '<button type="button" class="btn festival-ics-btn btn-small" data-festiv
 +escHtml(fest.name)+'（'+escHtml(fest.date)
 +'）加入行事曆，提前 21 天提醒可以開始委託、提前 3 天提醒送達">📅 加入行事曆</button>';
 }
+/* 節日存計畫 × 全站接續：存好節日計畫的那一刻，首頁準備卡與
+   收藏準備總覽共用的對照計畫（homePrepGiftPlanId）直接切到新
+   計畫，節日卡選好的設定卡也接續給送禮推薦，不用存完再自己
+   去切換、重選一次。切換時取消指向舊計畫的「順便帶入」與收藏
+   雙條件卡已選計畫，避免帶錯收禮人（與前兩輪切換口徑一致）；
+   已存過節日計畫的列也能一鍵切回對照。FB 社團存了日期還要
+   自己記著對排單，三筆存好就全站對照好。 */
+function festivalPrepSwitchTo(planId){
+var cleared=false;
+try{
+if(typeof homePrepGiftPlanId==="undefined") return false;
+if(homePrepGiftPlanId!==planId){
+if((typeof homePrepGiftAttach!=="undefined"&&homePrepGiftAttach)
+||(typeof favPickPlanId!=="undefined"&&favPickPlanId&&favPickPlanId!==planId)) cleared=true;
+if(typeof homePrepGiftAttach!=="undefined") homePrepGiftAttach=false;
+if(typeof favPickPlanId!=="undefined"&&favPickPlanId!==planId) favPickPlanId=null;
+}
+homePrepGiftPlanId=planId;
+}catch(e){}
+return cleared;
+}
+function festivalPrepPlanClick(id,grid){
+try{
+var plans=(typeof giftPlansLoad==="function")? giftPlansLoad() : [];
+var plan=plans.filter(function(g){ return g&&g.id===id; })[0];
+if(!plan){
+toast("這個送禮計畫已不在這台裝置，先確認計畫再對照");
+if(typeof renderHomeReturn==="function") renderHomeReturn();
+if(typeof renderFavStrip==="function") renderFavStrip();
+return false;
+}
+var cleared=festivalPrepSwitchTo(id);
+if(typeof renderHomeReturn==="function") renderHomeReturn();
+if(typeof renderFavStrip==="function") renderFavStrip();
+if(/^[A-Za-z0-9_-]+$/.test(id)){
+var again=(grid? grid.querySelector('[data-festival-prep-on="'+id+'"]') : null)
+||document.querySelector('[data-festival-prep-on="'+id+'"]');
+if(again) try{ again.focus(); }catch(e){}
+}
+var label=plan.secret? "保密送禮計畫"
+: "「"+(plan.to||"")+"」的"+(plan.fest? plan.fest+"送禮計畫" : "送禮計畫");
+toast("已改用"+label+"對照收藏繪師，首頁準備卡與收藏總覽都跟著切換"
++(cleared? "；「順便帶入」與收藏雙條件卡已選計畫先取消，要帶入這個計畫再選一次" : ""));
+return true;
+}catch(e){ return false; }
+}
 function festivalSaveRowHtml(fest,plans,label){
 var saved=festivalSavedPlan(fest,plans);
-if(saved) return '<div class="festival-save-row"><p class="festival-saved">✓ '+escHtml(fest.name)
+if(saved){
+var prepOn=false;
+try{ var curGp=(typeof homePrepGiftPlan==="function")? homePrepGiftPlan() : null;
+prepOn=!!(curGp&&curGp.g&&curGp.g.id===saved.id); }catch(e){}
+return '<div class="festival-save-row"><p class="festival-saved">✓ '+escHtml(fest.name)
 +'已存成送禮計畫（送給「'+escHtml(saved.to)+'」），首頁送禮倒數會一起提醒，每年自動再提醒。</p>'
++(prepOn
+? '<span class="festival-prep-on" data-festival-prep-on="'+escHtml(saved.id)+'" tabindex="-1">✓ 首頁準備卡與收藏總覽正在對照這個計畫</span>'
+: '<button type="button" class="btn festival-prep-btn btn-small" data-festival-prep-plan="'+escHtml(saved.id)+'">用這個計畫對照收藏繪師</button>')
 +festivalIcsBtnHtml(fest)+'</div>';
+}
 return '<div class="festival-save-row"><button type="button" class="btn btn-blue btn-small" data-festival-save="'
 +escHtml(fest.name)+'" data-festival-save-date="'+escHtml(fest.date)+'">'
 +escHtml(label)+'</button>'+festivalIcsBtnHtml(fest)
@@ -8913,10 +8973,26 @@ secret:1,msg:"",inArt:0,yearly:1,fest:fest.name};
 plans.push(plan);
 if(typeof giftPlansStore!=="function"||!giftPlansStore(plans)){
 toast("這台裝置存不下送禮計畫，請檢查瀏覽器儲存空間"); return false; }
+var prepCleared=festivalPrepSwitchTo(plan.id);
+var inheritedCard=null;
+try{
+if(typeof festivalPickCardId!=="undefined"&&festivalPickCardId
+&&typeof favPickCards==="function"){
+var cardsNow=favPickCards();
+var festCard=cardsNow.filter(function(c){ return c.id===festivalPickCardId; })[0];
+var giftCard=(typeof giftPickCardId!=="undefined"&&giftPickCardId)
+? cardsNow.filter(function(c){ return c.id===giftPickCardId; })[0] : null;
+if(festCard&&!giftCard){ giftPickCardId=festCard.id; inheritedCard=festCard; }
+}
+}catch(e){}
 if(typeof giftPlansRenderAll==="function") giftPlansRenderAll();
 if(typeof renderHomeReturn==="function") renderHomeReturn();
+if(typeof renderFavStrip==="function") renderFavStrip();
 toast("已存好"+fest.name+"送禮計畫（送給「"+to+"」，"
-+giftPlanDaysLabel(fest.days)+"），每年首頁都會再提醒");
++giftPlanDaysLabel(fest.days)+"），每年首頁都會再提醒"
++"；首頁準備卡與收藏總覽已改對照這個計畫"
++(prepCleared? "，「順便帶入」與收藏雙條件卡已選計畫先取消，要帶入這個計畫再選一次" : "")
++(inheritedCard? "；送禮推薦也接續同一張設定卡「"+inheritedCard.name+"」" : ""));
 return true;
 }
 function festivalHomeHtml(){
@@ -10282,6 +10358,11 @@ grid.querySelectorAll("[data-festival-save]").forEach(function(b){
 b.addEventListener("click",function(){
 festivalSavePlan(b.getAttribute("data-festival-save"),
 b.getAttribute("data-festival-save-date"));
+});
+});
+grid.querySelectorAll("[data-festival-prep-plan]").forEach(function(b){
+b.addEventListener("click",function(){
+festivalPrepPlanClick(b.getAttribute("data-festival-prep-plan"),grid);
 });
 });
 grid.querySelectorAll("[data-festival-ics]").forEach(function(b){

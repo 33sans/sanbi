@@ -598,6 +598,16 @@
   @media (prefers-color-scheme:dark){
     .home-return-card.home-prep-card{box-shadow:0 0 0 2px #F2F3FA}
     .home-prep-gift{box-shadow:0 0 0 2px #F2F3FA}}
+  /* 收藏準備總覽 × 送禮計畫：總覽淺底島內再分一層白底島＋深色外框，
+     主字 #20212E、次字 #3F4652、chip 白底深字/深底白字、徽章沿用
+     home-prep-gift-fit/late/unknown，皆 ≥4.5:1；深色模式加淺色外圈 */
+  .fav-prep-gift{border:2px solid #20212E;border-radius:12px;background:#FFFFFF;
+    padding:10px 12px;margin-top:10px;color:#20212E}
+  .fav-prep-gift p{color:#3F4652;margin:4px 0}
+  .fav-prep-gift p b{color:#20212E}
+  @media (prefers-color-scheme:dark){
+    .fav-prep-gift{box-shadow:0 0 0 2px #F2F3FA}
+    .home-prep-gift-plan[aria-pressed="true"]{outline:2px solid #F2F3FA;outline-offset:1px}}
   .fav-over-toggle{min-height:48px;border:2px solid var(--ink);background:var(--paper);
     color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer;margin:6px 0}
   /* 收藏雙條件一鍵帶入卡：固定淺底島＋深色外框，深色模式加淺色外圈 */
@@ -7263,6 +7273,58 @@ else tail="最接近的「"+(best.a.name||"繪師")+"」推估約 "+best.est.day
 }
 return head+escHtml(tail)+'</p>'+homePrepGiftPlansHtml(gp)+'</div>';
 }
+/* 收藏準備總覽 × 多計畫切換：總覽以前只對照設定卡/預算/期限，
+   送達日要回首頁或雙條件卡才對得到；現在總覽直接對照選的送禮
+   計畫（與首頁準備卡共用同一個選擇 homePrepGiftPlanId，預設最近
+   的未來計畫），逐列徽章標趕得上/趕不上，總覽講清幾位趕得上。
+   保密計畫不露收禮人/場合/祝福；切換計畫會取消首頁「順便帶入」
+   與雙條件卡已選計畫，避免帶錯收禮人。FB 社團送禮要自己記日期
+   對排單，三筆收藏清單一次對照好。 */
+function favPrepGiftHtml(found){
+try{
+var gp=(typeof homePrepGiftPlan==="function")? homePrepGiftPlan() : null;
+if(!gp) return "";
+var head='<div class="fav-prep-gift" data-fav-prep-gift-card><p><b>🎁 '
++escHtml(homePrepGiftLabel(gp))+'</b>：希望 '+escHtml(gp.date)+' 送達（'
++escHtml(giftPlanDaysLabel(gp.days))+'）。';
+if(gp.days<0){
+return head+'這個日期已經過了，先到需求小幫手的送禮區改個新日期，'
++'這裡才會幫你對照哪位收藏繪師趕得上。</p></div>';
+}
+var fit=0,late=0,unknown=0,closed=0;
+(found||[]).forEach(function(a){
+if(a.status==="closed"){ closed++; return; }
+var est=null; try{ est=dueEstimateFor(a); }catch(e){}
+if(!est) unknown++;
+else if(est.days<=gp.days) fit++;
+else late++;
+});
+var sum="收藏的 "+(found||[]).length+" 位裡，"+fit
++" 位依排單推估趕得上送達日";
+if(late) sum+="、"+late+" 位推估趕不上";
+if(unknown) sum+="、"+unknown+" 位日程未載入無法判斷";
+if(closed) sum+="、"+closed+" 位暫停接單";
+sum+="；每列都標好了，推估不是保證，實際排單進聊天再確認。";
+var all=homePrepGiftPlans(), chips="";
+if(all.future.length>=2){
+var shown=all.future.slice(0,8);
+chips='<p>你有 '+all.future.length+' 個送禮計畫，選一個來對照'
++'（跟首頁準備卡同一個選擇）：</p><div class="home-prep-gift-plans">'
++shown.map(function(x){
+var on=x.g.id===gp.g.id;
+return '<button type="button" class="home-prep-gift-plan" '
++'data-fav-prep-gift-plan="'+escHtml(x.g.id)+'" aria-pressed="'
++(on? "true" : "false")+'">'
++(on? "✓ " : "")+escHtml(homePrepGiftLabel(x))+'・'+escHtml(x.date)
++'（'+escHtml(giftPlanDaysLabel(x.days))+'）</button>';
+}).join("")+'</div>'
++(all.future.length>shown.length? '<p>另外還有 '
++(all.future.length-shown.length)
++' 個較晚的計畫，在需求小幫手的送禮區看得到全部。</p>' : "");
+}
+return head+escHtml(sum)+'</p>'+chips+'</div>';
+}catch(e){ return ""; }
+}
 function homeFavPrepHtml(favFound){
 try{
 homeFavPrepLast=null;
@@ -7411,6 +7473,7 @@ if(favBudget&&favDue){
 favPickArtist=inList.filter(function(a){
 return a.status!=="closed"&&favDueClass(a,favDue)===0; })[0]||null;
 }
+var favGiftPlan=(typeof homePrepGiftPlan==="function")? homePrepGiftPlan() : null;
 function favRowHtml(a){
 var price=displayPrice(a,favPkg);
 return '<div class="fav-row" data-fav-row="'+escHtml(favKeyOf(a))+'">'
@@ -7443,6 +7506,17 @@ return '<span class="fav-prep'+(st.ready?' ready':'')+'" data-fav-prep="'
 +escHtml(favKeyOf(a))+'">'
 +(st.ready? '✅ 已備齊 3/3・' : '準備 '+st.n+'/3・')
 +escHtml(st.parts.join("・"))+'</span>';
+})()
++(function(){
+if(!favGiftPlan||favGiftPlan.days<0||a.status==="closed") return '';
+var est=null; try{ est=dueEstimateFor(a); }catch(e){}
+if(!est) return '<span class="home-prep-gift-unknown" data-fav-prep-gift="unknown">'
++'🎁 日程未載入，趕不趕得上送達日待確認</span>';
+return est.days<=favGiftPlan.days
+? '<span class="home-prep-gift-fit" data-fav-prep-gift="fit">'
+  +'🎁 推估趕得上送達日（餘裕 '+(favGiftPlan.days-est.days)+' 天）</span>'
+: '<span class="home-prep-gift-late" data-fav-prep-gift="late">'
+  +'⚠ 推估趕不上送達日（差 '+(est.days-favGiftPlan.days)+' 天）</span>';
 })()
 +'<span class="fav-spacer"></span>'
 +worksBtn(a)+commissionBtn(a)+favBtnHtml(a)+cmpBtnHtml(a)
@@ -7488,7 +7562,8 @@ return '<div class="fav-prep-summary" data-fav-prep-summary><b>'+head+'</b>'
 +(favPrepSel? "（目前共用設定卡「"+escHtml(favPrepSel.name)+"」）" : "")
 +'，跟店面「委託前準備清單」同一份設定；日程未載入或暫停接單不會假裝備齊。</p>'
 +'<button type="button" class="fav-prep-sort" data-fav-prep-sort aria-pressed="'
-+(favPrepSort?"true":"false")+'">已備齊優先排序：'+(favPrepSort?"開":"關")+'</button></div>';
++(favPrepSort?"true":"false")+'">已備齊優先排序：'+(favPrepSort?"開":"關")+'</button>'
++favPrepGiftHtml(found)+'</div>';
 })() : '')
 +(favPickArtist? (function(){
 var est=dueEstimateFor(favPickArtist);
@@ -7572,6 +7647,31 @@ else localStorage.setItem(FAV_DUE_KEY,v);
 renderFavStrip();
 var again=strip.querySelector('[data-fav-due="'+v+'"]');
 if(again) again.focus();
+});
+});
+strip.querySelectorAll("[data-fav-prep-gift-plan]").forEach(function(btn){
+btn.addEventListener("click",function(){
+try{
+var id=btn.getAttribute("data-fav-prep-gift-plan");
+var all=(typeof homePrepGiftPlans==="function")? homePrepGiftPlans()
+: {future:[]};
+var picked=all.future.filter(function(x){ return x.g.id===id; })[0];
+if(!picked){
+homePrepGiftPlanId=null; homePrepGiftAttach=false; favPickPlanId=null;
+toast("這個送禮計畫已不在這台裝置或日期已過，先確認計畫再對照");
+renderFavStrip();
+if(typeof renderHomeReturn==="function") renderHomeReturn();
+return; }
+if(homePrepGiftPlanId!==id&&(homePrepGiftAttach||favPickPlanId)){
+homePrepGiftAttach=false; favPickPlanId=null;
+toast("已切換對照的送禮計畫，「順便帶入」與雙條件卡已選計畫先取消，要帶入這個計畫再選一次");
+}
+homePrepGiftPlanId=id;
+if(typeof renderHomeReturn==="function") renderHomeReturn();
+renderFavStrip();
+var again=strip.querySelector('[data-fav-prep-gift-plan="'+id+'"]');
+if(again) again.focus();
+}catch(e){}
 });
 });
 var prepSortBtn=strip.querySelector("[data-fav-prep-sort]");
@@ -9909,11 +10009,14 @@ var all=(typeof homePrepGiftPlans==="function")? homePrepGiftPlans()
 var picked=all.future.filter(function(x){ return x.g.id===id; })[0];
 if(!picked){
 homePrepGiftPlanId=null; homePrepGiftAttach=false;
+try{ favPickPlanId=null; }catch(e){}
 toast("這個送禮計畫已不在這台裝置或日期已過，先確認計畫再對照");
 renderHomeReturn(); return; }
-if(homePrepGiftPlanId!==id&&homePrepGiftAttach){
+if(homePrepGiftPlanId!==id&&(homePrepGiftAttach
+||(typeof favPickPlanId!=="undefined"&&favPickPlanId))){
 homePrepGiftAttach=false;
-toast("已切換對照的送禮計畫，「順便帶入」先取消，要帶入這個計畫再勾一次");
+try{ favPickPlanId=null; }catch(e){}
+toast("已切換對照的送禮計畫，「順便帶入」與收藏雙條件卡已選計畫先取消，要帶入這個計畫再選一次");
 }
 homePrepGiftPlanId=id;
 renderHomeReturn();

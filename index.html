@@ -575,8 +575,24 @@
   .home-prep-ready{background:#0E5A4C;color:#FFFFFF;border:2px solid #0E5A4C;
     border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
   .home-return-card.home-prep-card .home-priority-foot .btn{min-height:48px;border:2px solid #20212E}
+  /* 首頁準備卡 × 送禮計畫：送禮段固定淺底島內再分一層，
+     趕得上 #0E5A4C 底白字、趕不上 #8F1D1D 底白字、無法判斷 #4A4238 底白字，
+     切換鈕白底深字/深底白字，皆 ≥4.5:1；深色模式加淺色外圈 */
+  .home-prep-gift{border:2px solid #20212E;border-radius:12px;background:#FFFFFF;
+    padding:10px 12px;margin-top:10px;color:#20212E}
+  .home-prep-gift p{margin:4px 0}
+  .home-prep-gift-fit,.home-prep-gift-late,.home-prep-gift-unknown{
+    border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900;color:#FFFFFF}
+  .home-prep-gift-fit{background:#0E5A4C;border:2px solid #0E5A4C}
+  .home-prep-gift-late{background:#8F1D1D;border:2px solid #8F1D1D}
+  .home-prep-gift-unknown{background:#4A4238;border:2px solid #4A4238}
+  .home-prep-gift-toggle{min-height:48px;border:2px solid #20212E;background:#FFFFFF;
+    color:#20212E;border-radius:999px;padding:8px 16px;font-weight:900;cursor:pointer;
+    font:inherit;margin-top:6px}
+  .home-prep-gift-toggle[aria-pressed="true"]{background:#20212E;color:#FFFFFF}
   @media (prefers-color-scheme:dark){
-    .home-return-card.home-prep-card{box-shadow:0 0 0 2px #F2F3FA}}
+    .home-return-card.home-prep-card{box-shadow:0 0 0 2px #F2F3FA}
+    .home-prep-gift{box-shadow:0 0 0 2px #F2F3FA}}
   .fav-over-toggle{min-height:48px;border:2px solid var(--ink);background:var(--paper);
     color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer;margin:6px 0}
   /* 收藏雙條件一鍵帶入卡：固定淺底島＋深色外框，深色模式加淺色外圈 */
@@ -7126,6 +7142,90 @@ return {n:n,ready:n===3&&a.status!=="closed",parts:parts};
    任一條件時，講清最接近的一位還差什麼；三件都沒設就不出卡吵人。
    日程未載入/暫停接單誠實不算備齊；公開只寫 95折。 */
 var homeFavPrepLast=null;
+/* 首頁準備卡 × 送禮計畫：已備齊/還差一點的收藏繪師，直接對照最近一個
+   未來送禮計畫的送達日——推估交稿趕不趕得上、還剩多少餘裕一眼看清，
+   不用回首頁送禮卡自己對日期。保密計畫不露收禮人/場合/祝福；
+   日期壞值（2/31 之類）誠實忽略不編日期；日程未載入講無法判斷。
+   「順便帶入計畫」是買家自己按的切換（預設關），點委託他才把計畫
+   帶進需求小幫手（沿用 favPickApply 的 planId），不自動送出；
+   換帳號清除。FB 社團送禮要自己記日期對排單，三筆對照好給你看。 */
+var homePrepGiftAttach=false;
+function homePrepGiftValidDate(ds){
+if(typeof ds!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return false;
+var y=+ds.slice(0,4),m=+ds.slice(5,7),d=+ds.slice(8,10);
+var dt=new Date(y,m-1,d);
+return dt.getFullYear()===y&&dt.getMonth()===m-1&&dt.getDate()===d;
+}
+function homePrepGiftPlan(){
+try{
+if(typeof giftPlansLoad!=="function") return null;
+var future=null,expired=null;
+giftPlansLoad().forEach(function(g){
+var date=giftPlanDate(g);
+if(!homePrepGiftValidDate(date)) return;
+var days=giftPlanDays(date);
+if(!isFinite(days)) return;
+var item={g:g,date:date,days:days};
+if(days>=0){ if(!future||date<future.date) future=item; }
+else if(!expired||date>expired.date) expired=item;
+});
+return future||expired;
+}catch(e){ return null; }
+}
+function homePrepGiftLabel(gp){
+if(gp.g.secret) return "保密送禮計畫";
+return "送給「"+(gp.g.to||"")+"」"+(gp.g.occ? "・"+gp.g.occ : "")+"的送禮計畫";
+}
+function homePrepGiftBadge(est,gp){
+if(gp.days<0) return '<span class="home-prep-gift-late" data-home-prep-gift="late">'
++'⚠ 送達日已過，來不及</span>';
+if(!est) return '<span class="home-prep-gift-unknown" data-home-prep-gift="unknown">'
++'日程未載入，趕不趕得上送達日待確認</span>';
+if(est.days<=gp.days) return '<span class="home-prep-gift-fit" data-home-prep-gift="fit">'
++'🎁 推估趕得上送達日（餘裕 '+(gp.days-est.days)+' 天）</span>';
+return '<span class="home-prep-gift-late" data-home-prep-gift="late">'
++'⚠ 推估趕不上送達日（差 '+(est.days-gp.days)+' 天）</span>';
+}
+function homePrepGiftHtml(gp,ready,best){
+if(!gp){ homePrepGiftAttach=false; return ""; }
+var head='<div class="home-prep-gift" data-home-prep-gift-card><p><b>🎁 '
++escHtml(homePrepGiftLabel(gp))+'</b>：希望 '+escHtml(gp.date)+' 送達（'
++escHtml(giftPlanDaysLabel(gp.days))+'）。';
+if(gp.days<0){
+homePrepGiftAttach=false;
+return head+'這個日期已經過了，先到需求小幫手的送禮區改個新日期，'
++'這裡才會幫你對照哪位繪師趕得上。</p></div>';
+}
+if(ready&&ready.length){
+var fit=ready.filter(function(x){ return x.est&&x.est.days<=gp.days; }).length;
+var late=ready.filter(function(x){ return x.est&&x.est.days>gp.days; }).length;
+var unknown=ready.length-fit-late;
+var sum="已備齊的 "+ready.length+" 位裡，"+fit+" 位依排單推估趕得上送達日";
+if(late) sum+="、"+late+" 位推估趕不上";
+if(unknown) sum+="、"+unknown+" 位日程未載入無法判斷";
+sum+="；每位下面都標好了，推估不是保證，實際排單進聊天再確認。";
+return head+escHtml(sum)+'</p>'
++'<button type="button" class="home-prep-gift-toggle" data-home-prep-gift-toggle '
++'aria-pressed="'+(homePrepGiftAttach? "true" : "false")+'">'
++(homePrepGiftAttach? "☑" : "☐")+' 這次是送禮委託，點「委託他」時順便帶入這個計畫'
++'（收禮人、送達日一起帶好，不自動送出）</button></div>';
+}
+homePrepGiftAttach=false;
+var tail="";
+if(best){
+if(best.a.status==="closed") tail="最接近的「"+(best.a.name||"繪師")
++"」目前暫停接單，先把上面還差的條件補好，再看誰趕得上送達日。";
+else if(!best.est) tail="最接近的「"+(best.a.name||"繪師")
++"」日程還沒載入，趕不趕得上送達日待確認；先把上面還差的條件補好。";
+else if(best.est.days<=gp.days) tail="最接近的「"+(best.a.name||"繪師")
++"」推估約 "+best.est.days+" 天交稿，趕得上送達日（餘裕 "+(gp.days-best.est.days)
++" 天）；把上面還差的條件補好就能直接委託。";
+else tail="最接近的「"+(best.a.name||"繪師")+"」推估約 "+best.est.days
++" 天交稿，趕不上送達日（差 "+(best.est.days-gp.days)
++" 天）；條件補好後也建議挑排單短一點的繪師，或把送達日往後挪。";
+}
+return head+escHtml(tail)+'</p></div>';
+}
 function homeFavPrepHtml(favFound){
 try{
 homeFavPrepLast=null;
@@ -7140,6 +7240,7 @@ if(x.a.status!=="closed"){ try{ x.est=dueEstimateFor(x.a); }catch(e){} } });
 var ready=states.filter(function(x){ return x.st.ready; })
 .sort(function(x,y){ return x.price-y.price
 || ((x.est?x.est.days:1e9)-(y.est?y.est.days:1e9)); });
+var giftPlan=homePrepGiftPlan();
 if(ready.length){
 homeFavPrepLast={pkgId:pkg.id,due:due,
 keys:ready.slice(0,3).map(function(x){ return favKeyOf(x.a); })};
@@ -7152,6 +7253,7 @@ return '<div class="home-prep-row" data-home-prep-row="'+i+'">'
 +'<span>'+escHtml(pkg.name)+' <b>'+NT(x.price)+'</b> 起'
 +(a.subsidy95?'（95折後）':"")+'</span>'
 +'<span>推估約 '+(x.est?x.est.days:"—")+' 天交稿，趕得上 '+due+' 天</span>'
++(giftPlan? homePrepGiftBadge(x.est,giftPlan) : "")
 +'<button type="button" class="btn btn-blue btn-small" '
 +'data-home-prep-commission="'+i+'" aria-label="'
 +escHtml('帶設定卡「'+(sel?sel.name:"")+'」委託他：'+(a.name||"繪師"))+'">'
@@ -7165,6 +7267,7 @@ return '<div data-home-prep-card><p><b>有 '+ready.length
 +'預算不會寫給繪師，也不會自動送出。</p>'+rows
 +(ready.length>3? '<p>另外還有 '+(ready.length-3)
 +' 位也已備齊，在收藏清單的準備總覽看全部。</p>' : "")
++homePrepGiftHtml(giftPlan,ready,null)
 +'</div>';
 }
 if(!sel&&!budget&&!due) return "";
@@ -7176,6 +7279,7 @@ var miss=[];
 if(!sel) miss.push("角色設定卡還沒選");
 if(!budget) miss.push("預算上限還沒設");
 if(!due) miss.push("希望交稿期限還沒設");
+var bestState=states.filter(function(x){ return x.a===best.a; })[0]||best;
 return '<div data-home-prep-card><p><b>還沒有收藏繪師備齊 3/3</b>'
 +(miss.length? '，還差：'+escHtml(miss.join("、"))+'。' : '。')
 +'最接近的是「'+escHtml(best.a.name||"繪師")+'」準備 '+best.st.n+'/3（'
@@ -7183,7 +7287,8 @@ return '<div data-home-prep-card><p><b>還沒有收藏繪師備齊 3/3</b>'
 +'這裡就會直接列出能一鍵委託的人，不用逐位私訊問價問排單。</p>'
 +'<div class="home-priority-foot">'
 +'<button type="button" class="btn btn-blue btn-small" data-home-go="artists" '
-+'data-home-fav="1">去收藏清單設定</button></div></div>';
++'data-home-fav="1">去收藏清單設定</button></div>'
++homePrepGiftHtml(giftPlan,null,bestState)+'</div>';
 }catch(e){ homeFavPrepLast=null; return ""; }
 }
 function renderFavStrip(){
@@ -9758,6 +9863,19 @@ try{ dashTab="orders"; }catch(e){}
 showView(b.getAttribute("data-home-go"));
 });
 });
+grid.querySelectorAll("[data-home-prep-gift-toggle]").forEach(function(b){
+b.addEventListener("click",function(){
+try{
+var gp=(typeof homePrepGiftPlan==="function")? homePrepGiftPlan() : null;
+if(!gp||gp.days<0){ homePrepGiftAttach=false;
+toast("送禮計畫已不在這台裝置或日期已過，先確認計畫再帶入"); renderHomeReturn(); return; }
+homePrepGiftAttach=!homePrepGiftAttach;
+renderHomeReturn();
+var again=grid.querySelector("[data-home-prep-gift-toggle]");
+if(again) again.focus();
+}catch(e){}
+});
+});
 grid.querySelectorAll("[data-home-prep-commission]").forEach(function(b){
 b.addEventListener("click",function(){
 try{
@@ -9777,9 +9895,19 @@ if(!st2.ready||!sel2||!due2){
 toast("準備條件剛剛變了，先確認設定卡、預算與希望交稿期限");
 renderHomeReturn(); return;
 }
+var giftPlanId=null;
+if(typeof homePrepGiftAttach!=="undefined"&&homePrepGiftAttach){
+var gp2=(typeof homePrepGiftPlan==="function")? homePrepGiftPlan() : null;
+if(!gp2||gp2.days<0||!/^[A-Za-z0-9_-]+$/.test(gp2.g.id)){
+homePrepGiftAttach=false;
+toast("送禮計畫已不在這台裝置或日期已過，這次先不帶入計畫");
+renderHomeReturn(); return;
+}
+giftPlanId=gp2.g.id;
+}
 openArtistPage(cur,{pkgId:pkg2.id,
 favPick:{artistKey:favKeyOf(cur),days:due2,date:favPickDateStr(due2),
-cardId:sel2.id,source:"首頁委託前準備"}});
+cardId:sel2.id,planId:giftPlanId,source:"首頁委託前準備"}});
 }catch(e){}
 });
 });
@@ -15135,7 +15263,7 @@ kill.push("sanbi-fav-prep-sort-v1");
 try{ announceJustExtended=null; }catch(e){}
 giftPendingPlan=null;
 giftPendingFestival=null;
-try{ favPendingPick=null; favPickPlanId=null; giftPickCardId=null; festivalPickCardId=null; reorderPickCardId=null; reorderPendingCard=null; prepPending=null; }catch(e){}
+try{ favPendingPick=null; favPickPlanId=null; giftPickCardId=null; festivalPickCardId=null; reorderPickCardId=null; reorderPendingCard=null; prepPending=null; homePrepGiftAttach=false; }catch(e){}
 kill.forEach(function(k){ localStorage.removeItem(k); });
 }catch(e){}
 Object.keys(reqHelpers).forEach(function(prefix){

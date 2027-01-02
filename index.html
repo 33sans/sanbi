@@ -563,6 +563,20 @@
   @media (prefers-color-scheme:dark){
     .fav-prep,.fav-prep-summary{outline:2px solid #F2F3FA;outline-offset:1px}
     .fav-prep-sort[aria-pressed="true"]{outline:2px solid #F2F3FA;outline-offset:1px}}
+  /* 首頁委託前準備卡：固定淺底島＋深字深框，深色模式加淺色外圈，
+     主字 #20212E/#FFFDF4、次字 #3F4652、已備齊 #0E5A4C 底白字，對比皆 ≥4.5:1 */
+  .home-return-card.home-prep-card{background:#FFFDF4;color:#20212E;border:2px solid #20212E}
+  .home-return-card.home-prep-card h3{color:#20212E}
+  .home-return-card.home-prep-card p{color:#3F4652}
+  .home-return-card.home-prep-card p b{color:#20212E}
+  .home-prep-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    border-top:1.5px dashed #8A7B66;padding-top:8px;font-size:.92rem;color:#20212E}
+  .home-prep-row .btn{margin-top:0;margin-left:auto;min-height:48px;border:2px solid #20212E}
+  .home-prep-ready{background:#0E5A4C;color:#FFFFFF;border:2px solid #0E5A4C;
+    border-radius:999px;padding:2px 10px;font-size:.82rem;font-weight:900}
+  .home-return-card.home-prep-card .home-priority-foot .btn{min-height:48px;border:2px solid #20212E}
+  @media (prefers-color-scheme:dark){
+    .home-return-card.home-prep-card{box-shadow:0 0 0 2px #F2F3FA}}
   .fav-over-toggle{min-height:48px;border:2px solid var(--ink);background:var(--paper);
     color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;cursor:pointer;margin:6px 0}
   /* 收藏雙條件一鍵帶入卡：固定淺底島＋深色外框，深色模式加淺色外圈 */
@@ -6643,6 +6657,17 @@ try{ renderFavStrip(); }catch(e2){}
 window.__favPrepSyncing=false;
 }
 }catch(e){}
+try{
+var homeGridEl=document.getElementById("homeReturnGrid");
+var activeEl=document.activeElement;
+if(homeGridEl&&homeGridEl.querySelector("[data-home-prep-card]")
+ &&typeof renderHomeReturn==="function"&&!window.__homePrepSyncing
+ &&!(activeEl&&homeGridEl.contains(activeEl))){
+window.__homePrepSyncing=true;
+try{ renderHomeReturn(); }catch(e2){}
+window.__homePrepSyncing=false;
+}
+}catch(e){}
 scope.querySelectorAll("[data-ref-shared-note]").forEach(function(b){
 var cid=b.getAttribute("data-ref-shared-note");
 b.textContent=(sel&&sel.id===cid)
@@ -6735,7 +6760,8 @@ if(!plan) planNote="（送禮計畫已不在這台裝置或日期已過，沒有
 else planDate=giftPlanDate(plan);
 }
 var effDate=(plan&&planDate<pick.date)? planDate : pick.date;
-var line="希望交稿日期："+effDate+" 前（我在收藏清單選了 "+pick.days+" 天內"
+var pickSrc=(typeof pick.source==="string"&&pick.source&&pick.source.length<=20)? pick.source : "收藏清單";
+var line="希望交稿日期："+effDate+" 前（我在"+pickSrc+"選了 "+pick.days+" 天內"
 +(plan? "，這是送禮委託、希望 "+planDate+" 前送達" : "")
 +"；實際排單再麻煩你確認能不能趕上）";
 var extra=h.inputs.extra, appended=false;
@@ -7065,6 +7091,75 @@ else if(est.days<=due){ n++; parts.push(due+" 天內趕得上（推估約 "+est.
 else parts.push("推估約 "+est.days+" 天，趕不上 "+due+" 天");
 }
 return {n:n,ready:n===3&&a.status!=="closed",parts:parts};
+}
+/* 準備總覽 × 首頁回訪：收藏準備度以前要進找繪師收藏清單才看得到；
+   現在回首頁「回來了」就講清幾位收藏繪師已備齊 3/3（共用設定卡、
+   所選品項起價在預算內、希望交稿期限趕得上，口徑與收藏總覽/店面
+   準備卡一致），已備齊前 3 位一鍵先進店面，品項＋設定卡＋希望
+   交稿日期一起帶進需求小幫手（沿用 favPendingPick，不自動送出、
+   已填不同內容不覆蓋、預算永遠不寫給繪師）。還沒備齊但已設了
+   任一條件時，講清最接近的一位還差什麼；三件都沒設就不出卡吵人。
+   日程未載入/暫停接單誠實不算備齊；公開只寫 95折。 */
+var homeFavPrepLast=null;
+function homeFavPrepHtml(favFound){
+try{
+homeFavPrepLast=null;
+if(!favFound||!favFound.length) return "";
+var pkg=favSortPkg().pkg, budget=favBudgetCap(), due=favDueLimit(),
+sel=reorderSelCard();
+var states=favFound.map(function(a){
+return {a:a,st:favPrepState(a,pkg,budget,due,sel),
+price:displayPrice(a,pkg),est:null}; });
+states.forEach(function(x){
+if(x.a.status!=="closed"){ try{ x.est=dueEstimateFor(x.a); }catch(e){} } });
+var ready=states.filter(function(x){ return x.st.ready; })
+.sort(function(x,y){ return x.price-y.price
+|| ((x.est?x.est.days:1e9)-(y.est?y.est.days:1e9)); });
+if(ready.length){
+homeFavPrepLast={pkgId:pkg.id,due:due,
+keys:ready.slice(0,3).map(function(x){ return favKeyOf(x.a); })};
+var rows=ready.slice(0,3).map(function(x,i){
+var a=x.a;
+return '<div class="home-prep-row" data-home-prep-row="'+i+'">'
++'<span class="home-prep-ready">✅ 已備齊 3/3</span>'
++'<b>'+escHtml(a.name||"繪師")+'</b>'
++(a.real?'<span class="real-badge">真繪師</span>':'<span class="demo">示範繪師</span>')
++'<span>'+escHtml(pkg.name)+' <b>'+NT(x.price)+'</b> 起'
++(a.subsidy95?'（95折後）':"")+'</span>'
++'<span>推估約 '+(x.est?x.est.days:"—")+' 天交稿，趕得上 '+due+' 天</span>'
++'<button type="button" class="btn btn-blue btn-small" '
++'data-home-prep-commission="'+i+'" aria-label="'
++escHtml('帶設定卡「'+(sel?sel.name:"")+'」委託他：'+(a.name||"繪師"))+'">'
++escHtml('帶設定卡「'+(sel?sel.name:"")+'」委託他')+'</button></div>';
+}).join("");
+return '<div data-home-prep-card><p><b>有 '+ready.length
++' 位收藏繪師已備齊 3/3</b>：設定卡「'+escHtml(sel?sel.name:"")
++'」已選、'+escHtml(pkg.name)+'起價在預算 '+NT(budget)
++' 內、希望 '+due+' 天內交稿依排單推估趕得上。點「委託他」先進店面看作品，'
++'進下單頁會自動帶入品項、設定卡與希望交稿日期到需求小幫手；'
++'預算不會寫給繪師，也不會自動送出。</p>'+rows
++(ready.length>3? '<p>另外還有 '+(ready.length-3)
++' 位也已備齊，在收藏清單的準備總覽看全部。</p>' : "")
++'</div>';
+}
+if(!sel&&!budget&&!due) return "";
+var best=states.slice().sort(function(x,y){
+return (y.st.n-x.st.n)
+|| ((y.a.status!=="closed")-(x.a.status!=="closed"))
+|| x.price-y.price; })[0];
+var miss=[];
+if(!sel) miss.push("角色設定卡還沒選");
+if(!budget) miss.push("預算上限還沒設");
+if(!due) miss.push("希望交稿期限還沒設");
+return '<div data-home-prep-card><p><b>還沒有收藏繪師備齊 3/3</b>'
++(miss.length? '，還差：'+escHtml(miss.join("、"))+'。' : '。')
++'最接近的是「'+escHtml(best.a.name||"繪師")+'」準備 '+best.st.n+'/3（'
++escHtml(best.st.parts.join("・"))+'）。去收藏清單把條件設好，'
++'這裡就會直接列出能一鍵委託的人，不用逐位私訊問價問排單。</p>'
++'<div class="home-priority-foot">'
++'<button type="button" class="btn btn-blue btn-small" data-home-go="artists" '
++'data-home-fav="1">去收藏清單設定</button></div></div>';
+}catch(e){ homeFavPrepLast=null; return ""; }
 }
 function renderFavStrip(){
 var strip=$("favStrip"); if(!strip) return;
@@ -9559,6 +9654,9 @@ return a.name+verifiedTag(a)+"（"+favChangesOf(a).join("、")+"）"; }).join("�
 +(names? "："+names+(favFound.length>3? " 等":"")+"。":"。")
 : "收藏 "+favIds.length+" 位，資料還在載入或繪師暫停公開，紀錄都還留著。");
 cards.push({h:"♥ 收藏的繪師",p:favBody,btn:favChanged.length?"去看好消息":(newWorks.length?"去看新作品":"看我的收藏"),go:"artists",fav:true});
+var prepHtml="";
+try{ prepHtml=(typeof homeFavPrepHtml==="function")? homeFavPrepHtml(favFound) : ""; }catch(e){}
+if(prepHtml) cards.push({h:"✅ 委託前準備",html:prepHtml,cls:"home-prep-card"});
 var radarHtml="";
 try{ radarHtml=(typeof homeFavRadarHtml==="function")? homeFavRadarHtml(favFound) : ""; }catch(e){}
 if(radarHtml) cards.push({h:"🧭 收藏風格雷達：你可能也會喜歡",html:radarHtml});
@@ -9633,6 +9731,31 @@ if(b.getAttribute("data-home-dash-orders")){
 try{ dashTab="orders"; }catch(e){}
 }
 showView(b.getAttribute("data-home-go"));
+});
+});
+grid.querySelectorAll("[data-home-prep-commission]").forEach(function(b){
+b.addEventListener("click",function(){
+try{
+var idx=Number(b.getAttribute("data-home-prep-commission"));
+var last=(typeof homeFavPrepLast!=="undefined")? homeFavPrepLast : null;
+var key=(last&&last.keys)? last.keys[idx] : null;
+var cur=key? ARTISTS.filter(function(x){ return favKeyOf(x)===key; })[0] : null;
+if(!cur){ toast("這位繪師目前不在繪師列表裡，先去收藏清單確認"); renderHomeReturn(); return; }
+if(cur.status==="closed"){
+toast("這位繪師目前暫停接單，可以先收藏或設開單提醒，重新開放再委託");
+renderHomeReturn(); return;
+}
+var pkg2=PACKAGES.filter(function(pk){ return pk.id===last.pkgId; })[0]||PACKAGES[0];
+var sel2=reorderSelCard(), budget2=favBudgetCap(), due2=favDueLimit();
+var st2=favPrepState(cur,pkg2,budget2,due2,sel2);
+if(!st2.ready||!sel2||!due2){
+toast("準備條件剛剛變了，先確認設定卡、預算與希望交稿期限");
+renderHomeReturn(); return;
+}
+openArtistPage(cur,{pkgId:pkg2.id,
+favPick:{artistKey:favKeyOf(cur),days:due2,date:favPickDateStr(due2),
+cardId:sel2.id,source:"首頁委託前準備"}});
+}catch(e){}
 });
 });
 grid.querySelectorAll("[data-home-radar-row]").forEach(function(row){

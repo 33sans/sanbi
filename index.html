@@ -1024,6 +1024,18 @@
   .gift-fav-box{border-top:1.5px dashed var(--line);margin-top:10px;padding-top:10px}
   .gift-fav-box h4{margin:0 0 4px;font-size:.96rem;color:var(--ink)}
   .gift-fav-note{color:var(--sub);font-size:.88rem;line-height:1.6;margin:0 0 6px}
+  /* 送禮/節日選卡 × 共用選卡橋接：固定淺底島＋深色外框，
+     深色模式加淺色外圈（深淺防呆），沿用鈕 ≥48px */
+  .gift-pick-bridge{background:#FFFDF4;color:#20212E;border:2px solid #20212E;
+    border-radius:12px;padding:10px 12px;margin:0 0 10px}
+  .gift-pick-bridge p{color:#3F4652;font-size:.9rem;line-height:1.6;margin:0 0 8px}
+  .gift-pick-bridge p b{color:#20212E}
+  .gift-pick-bridge p:last-child{margin-bottom:0}
+  .gift-pick-bridge-btn{min-height:48px;padding:10px 14px;border:2px solid #1D2A4A;
+    border-radius:999px;background:#FFFFFF;color:#1D2A4A;font-weight:800;cursor:pointer}
+  .gift-pick-bridge-btn[disabled]{background:#E8E4D8;color:#20212E;cursor:default}
+  @media (prefers-color-scheme:dark){
+    .gift-pick-bridge{box-shadow:0 0 0 2px #F2F3FA}}
   .gift-fav-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:8px;font-size:.92rem}
   .gift-fav-row b{overflow-wrap:anywhere}
   .gift-fav-row .btn{min-height:44px;margin-top:0;margin-left:auto}
@@ -6660,7 +6672,8 @@ window.__favPrepSyncing=false;
 try{
 var homeGridEl=document.getElementById("homeReturnGrid");
 var activeEl=document.activeElement;
-if(homeGridEl&&homeGridEl.querySelector("[data-home-prep-card]")
+if(homeGridEl&&(homeGridEl.querySelector("[data-home-prep-card]")
+ ||homeGridEl.querySelector("[data-gift-pick-bridge]"))
  &&typeof renderHomeReturn==="function"&&!window.__homePrepSyncing
  &&!(activeEl&&homeGridEl.contains(activeEl))){
 window.__homePrepSyncing=true;
@@ -6686,6 +6699,18 @@ var id=b.getAttribute("data-reorder-pick-card");
 reorderPickCardId=(reorderPickCardId===id)? null : id;
 reorderSyncPickUi(document);
 try{ b.focus(); }catch(e){}
+/* 首頁格內的再委託 chip 改了共用選擇：送禮/節日橋接列顯示的
+   共用卡名要即時跟上，重繪後焦點回到同一顆 chip。 */
+try{
+var homeGrid=document.getElementById("homeReturnGrid");
+if(homeGrid&&homeGrid.contains(b)
+ &&homeGrid.querySelector("[data-gift-pick-bridge]")
+ &&typeof renderHomeReturn==="function"){
+renderHomeReturn();
+var again=homeGrid.querySelector('[data-reorder-pick-card="'+id+'"]');
+if(again) again.focus();
+}
+}catch(e){}
 });
 });
 }catch(e){}
@@ -9920,6 +9945,27 @@ festivalPickCardId=(festivalPickCardId===id)? null : id;
 renderHomeReturn();
 var again=grid.querySelector('[data-festival-pick-card="'+id+'"]');
 if(again) again.focus();
+});
+});
+/* 送禮/節日 × 共用選卡橋接：一鍵沿用共用卡當專用（快照式複製，
+   之後兩邊各自獨立）；點擊時重驗共用卡還在裝置上，不在就誠實
+   講明不沿用並刷新。沿用後橋接鈕變已沿用停用狀態，焦點移到
+   已選的專用 chip。 */
+grid.querySelectorAll("[data-gift-pick-bridge-btn]").forEach(function(b){
+b.addEventListener("click",function(){
+if(b.disabled) return;
+var fest=b.getAttribute("data-gift-pick-bridge-btn")==="festival";
+var shared=(typeof reorderSelCard==="function")? reorderSelCard() : null;
+if(!shared){
+renderHomeReturn();
+toast("共用選擇的卡已不在這台裝置，沒有沿用，先重新選一張共用卡");
+return;
+}
+if(fest) festivalPickCardId=shared.id; else giftPickCardId=shared.id;
+renderHomeReturn();
+var again=grid.querySelector('['+(fest? "data-festival-pick-card" : "data-gift-pick-card")+'="'+shared.id+'"]');
+if(again) again.focus();
+toast("已沿用共用卡「"+shared.name+"」當"+(fest? "節日" : "送禮")+"專用，之後改共用選擇不會牽動這邊");
 });
 });
 grid.querySelectorAll("[data-gift-artist]").forEach(function(b){
@@ -14237,13 +14283,35 @@ function giftPickSelCard(){ return pickSelCard(); }
 function giftPickCardHtml(kind){
 try{
 var fest=(kind==="festival");
+var kindName=fest? "節日" : "送禮";
 var cards=favPickCards(), sel=pickSelCard(kind);
-if(!cards.length) return '<p class="gift-fav-note">還沒有角色設定卡？進下單頁在需求小幫手存一張，下次'+(fest? "節日" : "送禮")+'推薦就能連角色設定一起帶，不用重打。</p>';
-return '<p class="gift-fav-note">順便帶角色設定卡（可選）：選一張，再點下面任一推薦繪師的「看店面委託」，進下單頁會連'+(fest? "節日送達日" : "送禮計畫")+'與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。送禮／節日另外選，不跟收藏／再委託共用同一份選擇（收禮人的角色可能不同）。</p>'
-+'<div class="fav-pick-cards" role="group" aria-label="'+(fest? "節日" : "送禮")+'推薦順便帶角色設定卡">'
+var shared=(typeof reorderSelCard==="function")? reorderSelCard() : null;
+if(!cards.length) return '<p class="gift-fav-note">還沒有角色設定卡？進下單頁在需求小幫手存一張，下次'+kindName+'推薦就能連角色設定一起帶，不用重打。</p>';
+/* 橋接列：共用選擇（收藏/再委託/雷達/店面/下單頁/需求小幫手/
+   準備清單同一份）已選好時，一鍵沿用成送禮/節日專用，不用再找
+   一次；沿用是快照式複製，之後改共用選擇不牽動送禮/節日專用，
+   改專用也不牽動共用（收禮人的角色可能不同，兩份本來就分開）。 */
+var bridge;
+if(shared){
+var adopted=!!(sel&&sel.id===shared.id);
+bridge='<div class="gift-pick-bridge" data-gift-pick-bridge="'+(fest? "festival" : "gift")+'">'
++'<p>共用選擇目前是<b>「'+escHtml(shared.name)+'」</b>（收藏／再委託／店面／下單頁共用那份）。</p>'
++(adopted
+? '<button type="button" class="gift-pick-bridge-btn" data-gift-pick-bridge-btn="'+(fest? "festival" : "gift")+'" disabled>✓ 已沿用共用卡「'+escHtml(shared.name)+'」當'+kindName+'專用</button>'
+: '<button type="button" class="gift-pick-bridge-btn" data-gift-pick-bridge-btn="'+(fest? "festival" : "gift")+'">沿用共用卡「'+escHtml(shared.name)+'」當'+kindName+'專用</button>')
++'<p>沿用是複製一份當'+kindName+'專用：之後改共用選擇，不會牽動這邊；改這邊的專用選擇，也不會牽動共用。</p></div>';
+}else{
+bridge='<div class="gift-pick-bridge" data-gift-pick-bridge="'+(fest? "festival" : "gift")+'">'
++'<p>共用選擇目前還沒選卡。可以先在收藏／再委託等處選一張共用卡，再回來一鍵沿用；或直接在下面選一張'+kindName+'專用卡，兩份選擇分開、不互相牽動。</p></div>';
+}
+return '<p class="gift-fav-note">順便帶角色設定卡（可選）：選一張，再點下面任一推薦繪師的「看店面委託」，進下單頁會連'+(fest? "節日送達日" : "送禮計畫")+'與角色設定一起帶好，不用重打，也不會自動送出；再點一次取消。'+kindName+'是專用選擇，不跟共用選擇自動同步（收禮人的角色可能不同）；想用同一張，按下面沿用就好。</p>'
++bridge
++'<div class="fav-pick-cards" role="group" aria-label="'+kindName+'推薦順便帶角色設定卡">'
 +cards.map(function(c){
+var tag=(sel&&c.id===sel.id)? "（"+kindName+"專用已選）"
+: ((shared&&c.id===shared.id)? "（共用已選）" : "");
 return '<button type="button" class="fav-pick-card-btn" '+(fest? "data-festival-pick-card" : "data-gift-pick-card")+'="'+escHtml(c.id)+'"'
-+' aria-pressed="'+(sel&&c.id===sel.id? "true" : "false")+'">設定卡「'+escHtml(c.name)+'」</button>';
++' aria-pressed="'+(sel&&c.id===sel.id? "true" : "false")+'">設定卡「'+escHtml(c.name)+'」'+tag+'</button>';
 }).join("")+'</div>';
 }catch(e){ return ""; }
 }
